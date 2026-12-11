@@ -43,7 +43,9 @@ Consumers install with an `.npmrc` that maps the scope: `@tekmadev:registry=http
 
 ## Deploys
 
-- Vercel builds a preview for every pull request and production from `main`. Root directory: `apps/web`.
+- Vercel builds a preview for every pull request and production from `main`.
+- Project setup (once): in Vercel, Add New, Project, import `Tekmadev/abar-web`, set Root Directory to `apps/web`, keep "Include files outside the root directory" on, and deploy. `apps/web/vercel.json` sets the install command (pnpm 12) and the build command (the shared package, then the app); Node 26 comes from `engines` in `package.json`.
+- Environment variables go in the Vercel project settings, never in the repo. See `.env.example`.
 - Dev pages (`/dev/components`) are on for previews and off in production.
 
 ## If a secret is committed

@@ -27,10 +27,11 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 16. **Camera.** `Permissions-Policy` currently denies the camera. The diner web flow does not scan QR codes in the browser; if a web feature ever needs the camera, allow it for that path only.
 17. **Shared package versions for the app.** The app pins exact versions. Copy keys the app asked for (`app.tabs.*`, `app.placeholder.body`, `app.permissions.camera`) ship in 0.0.1.
 
-### Build machine (Mac Mini)
+### Accounts and settings
 
 18. **Xcode license.** The Xcode license on the build machine is not accepted, so `/usr/bin/git` and `python3` fail unless `DEVELOPER_DIR=/Library/Developer/CommandLineTools` is set. Fix: Shajeed runs `sudo xcodebuild -license accept` once.
 19. **GitHub settings.** Turn on secret scanning and push protection for `Tekmadev/abar-web` (repo Settings, then Code security). Plan section 12 assigns this to Shajeed in W0.
+20. **Vercel project.** Creating the project through the Vercel connector was refused (403: no permission to create projects in the team), and the Vercel CLI is not installed on the build machine. Shajeed creates it once in the dashboard (steps in `docs/RUNBOOK.md`, Deploys); `apps/web/vercel.json` already holds the install and build settings.
 
 ## Decided
 
