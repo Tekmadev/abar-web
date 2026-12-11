@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "Abar library (no DOM, runs in Node, React Native and Deno)",
+  "extends": "./base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "declaration": true,
+    "declarationMap": true,
+    "noEmit": true
+  }
+}

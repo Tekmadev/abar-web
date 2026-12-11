@@ -1,0 +1,41 @@
+{
+  "name": "abar-web",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=@abar/web...",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint && pnpm run lint:styles && pnpm run format:check",
+    "lint:styles": "node scripts/check-hardcoded-styles.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "turbo run test && pnpm run test:scripts",
+    "test:db": "supabase test db",
+    "test:edge": "cd supabase/functions && deno fmt --check && deno lint && deno check . && deno test --frozen --permit-no-files",
+    "e2e": "turbo run e2e",
+    "lhci": "lhci autorun --config=./lighthouserc.cjs",
+    "prepare": "husky",
+    "test:scripts": "node --test scripts/"
+  },
+  "devDependencies": {
+    "@abar/config": "workspace:*",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@lhci/cli": "0.17.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "prettier": "3.10.2",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "supabase": "3.6.0",
+    "turbo": "2.11.14",
+    "typescript": "6.0.3"
+  },
+  "lint-staged": {
+    "*.{js,mjs,cjs,ts,tsx,mts,json,md,yml,yaml,css}": "prettier --write"
+  }
+}
