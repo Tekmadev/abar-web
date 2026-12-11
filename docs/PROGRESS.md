@@ -27,6 +27,8 @@ Newest phase first. Each entry says what shipped, what changed from the plan, an
 - E2E and Lighthouse run against a local production build in CI, not against the Vercel preview (Q11).
 - Supabase: no Docker on the build machine, so database tests run in CI only; the existing "Abar" project (ca-central-1) is used as `abar-dev` (Q10).
 - The full build plan stays in the project files; `docs/BUILD_PLAN.md` is an index (Q9).
+- `@tekmadev/abar-shared@0.0.1` was published from the W0 branch (tag `shared-v0.0.1`) once CI was green, before the merge, so the app could start. Later versions are tagged on `main`.
+- The Vercel project could not be created from the build session (no permission); Shajeed creates it once (Q20).
 
 ### Known issues
 
