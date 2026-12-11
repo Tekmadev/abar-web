@@ -1,0 +1,52 @@
+{
+  "name": "@abar/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@sentry/nextjs": "11.26.0",
+    "@tekmadev/abar-shared": "workspace:*",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "1.89.0",
+    "next": "16.5.1",
+    "posthog-js": "1.458.7",
+    "radix-ui": "1.8.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "tailwind-merge": "3.7.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@abar/config": "workspace:*",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/turbopack": "4.3.5",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "fast-check": "4.11.0",
+    "jsdom": "31.1.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

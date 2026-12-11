@@ -1,0 +1,71 @@
+'use client';
+
+import { Dialog } from 'radix-ui';
+import type { ReactNode } from 'react';
+
+import { cn } from '@/lib/cn';
+
+import { CloseButton, Overlay } from './dialog-parts';
+
+export interface ModalProps {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** The element that opens the modal, usually a Button. */
+  trigger?: ReactNode;
+  title: string;
+  description?: ReactNode;
+  children?: ReactNode;
+  /** Buttons at the bottom. Put the main action last. */
+  actions?: ReactNode;
+  className?: string;
+}
+
+/** Centered dialog for decisions on wide screens (dashboard, Orders). On phones prefer Sheet. */
+export function Modal({
+  open,
+  defaultOpen,
+  onOpenChange,
+  trigger,
+  title,
+  description,
+  children,
+  actions,
+  className,
+}: ModalProps) {
+  return (
+    <Dialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+      {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
+      <Dialog.Portal>
+        <Overlay />
+        <Dialog.Content
+          {...(description ? {} : { 'aria-describedby': undefined })}
+          className={cn(
+            'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2*var(--abar-screen-margin))] w-[calc(100vw-2*var(--abar-screen-margin))] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto',
+            'rounded-sheet bg-surface p-6 text-ink shadow-float',
+            'focus-visible:outline-none data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in',
+            className,
+          )}
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-1 pt-2.5">
+              <Dialog.Title className="font-heading text-h2 text-ink">{title}</Dialog.Title>
+              {description ? (
+                <Dialog.Description className="text-body text-muted">
+                  {description}
+                </Dialog.Description>
+              ) : null}
+            </div>
+            <CloseButton className="-mt-1 -mr-3" />
+          </div>
+          {children}
+          {actions ? (
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">{actions}</div>
+          ) : null}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+export const ModalClose = Dialog.Close;
