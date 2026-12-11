@@ -1,0 +1,50 @@
+name: Publish shared package
+
+# Push a tag named shared-v<version> (for example shared-v0.0.1) on a commit in main to publish
+# @tekmadev/abar-shared to GitHub Packages. The tag must match packages/shared/package.json.
+on:
+  push:
+    tags: ['shared-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-shared
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish @tekmadev/abar-shared
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Check the tag matches the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(node -p "require('./packages/shared/package.json').version")
+          if [ "$TAG" != "shared-v$version" ]; then
+            echo "::error::Tag $TAG does not match packages/shared version $version"
+            exit 1
+          fi
+      - name: Build, lint and test
+        run: pnpm turbo run build lint test typecheck --filter=@tekmadev/abar-shared
+      - name: Point the @tekmadev scope at GitHub Packages
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+          registry-url: https://npm.pkg.github.com
+          scope: '@tekmadev'
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm --filter @tekmadev/abar-shared publish --no-git-checks --access restricted

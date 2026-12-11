@@ -1,0 +1,43 @@
+// Lighthouse CI on diner pages (build plan section 13, Performance row):
+// LCP under 2.5 s on a simulated mid-range phone, and under 170 KB of gzipped JavaScript.
+// Runs against a local production build (`next build && next start`), not a Vercel preview,
+// so results do not depend on preview protection or network noise.
+
+const port = process.env.LHCI_PORT ?? '3200';
+const base = `http://localhost:${port}`;
+
+/** @type {import('@lhci/utils/src/lighthouserc').LighthouseRc} */
+module.exports = {
+  ci: {
+    collect: {
+      startServerCommand: `pnpm --filter @abar/web exec next start --port ${port}`,
+      startServerReadyPattern: 'Ready',
+      startServerReadyTimeout: 60000,
+      url: [`${base}/r/bella-casa`, `${base}/`],
+      numberOfRuns: 3,
+      settings: {
+        // Lighthouse's default mobile profile: Moto G Power class phone on slow 4G.
+        formFactor: 'mobile',
+        throttlingMethod: 'simulate',
+        chromeFlags: '--no-sandbox --headless=new',
+      },
+    },
+    assert: {
+      assertions: {
+        'categories:performance': ['error', { minScore: 0.9 }],
+        'categories:accessibility': ['error', { minScore: 1 }],
+        'categories:best-practices': ['error', { minScore: 0.9 }],
+        'largest-contentful-paint': ['error', { maxNumericValue: 2500 }],
+        'cumulative-layout-shift': ['error', { maxNumericValue: 0.1 }],
+        'total-blocking-time': ['warn', { maxNumericValue: 200 }],
+        // Transfer size of all scripts, which next start serves gzipped: 170 KB.
+        'resource-summary:script:size': ['error', { maxNumericValue: 170 * 1024 }],
+      },
+    },
+    upload: {
+      // Reports stay on the runner and are uploaded as a workflow artifact, never to public storage.
+      target: 'filesystem',
+      outputDir: './.lighthouseci/reports',
+    },
+  },
+};
