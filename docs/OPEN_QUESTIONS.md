@@ -1,0 +1,39 @@
+# Open questions
+
+When something in the plan is wrong, unclear or blocked: add it here, choose the safest reversible option, note it in the pull request, and continue. Close an entry by writing the answer and who decided.
+
+## Open
+
+### From the build plan (section 19)
+
+1. **Product name.** An app called "Abar | ابار" exists in the Food & Drink category on the US and Canadian App Store. Trademark search (CIPO, USPTO) before launch. The name lives only in `packages/shared/src/copy` and config.
+2. **Domain.** Is `abar.food` registered? Is a short deep-link domain needed?
+3. **Legal wording** for SMS and push consent, the privacy policy and terms needs a lawyer's review. Blocker for W10.
+4. **Twilio Canadian sender:** long code or toll-free; expected monthly volume.
+5. **Points rule default** (per visit or per dollar) and the first reward threshold.
+6. **Setup fee and hardware** (tablet, printer) bundle: not in the MVP. Confirm before W10 whether a manual invoice is enough.
+7. **Printer to recommend:** Star mC-Print3 or TSP143IV with CloudPRNT.
+8. **Repo visibility:** `abar-web` stays public for now (Vercel free plan). Before real restaurants go live, check Vercel's Hobby plan terms (meant for non-commercial use) and move to Pro if needed.
+
+### Raised in W0
+
+9. **Build plan copy.** The plan asks for the full plan in `docs/BUILD_PLAN.md`. It names specific AI models, vendors and commercial plans, and this repo is public, so W0 keeps the full text in the project files and puts an index in `docs/`. Safe option: index only. Shajeed can ask for the full copy.
+10. **Supabase `abar-dev`.** A project named "Abar" (ca-central-1, Postgres 17) already exists; W0 uses it as `abar-dev` rather than creating another. The build machine has no Docker, so pgTAP runs only in CI against a local stack. The CLI is not linked yet: someone signed in must run `pnpm exec supabase login` on the build machine, then `pnpm exec supabase link --project-ref iycyawpuhjfhrjacftup`. Nothing has been pushed to the remote project. A workflow that applies migrations to `abar-dev` when a PR merges comes in W1, once its secrets exist.
+11. **Where browser tests run.** The plan says Playwright runs against a preview. W0 runs Playwright, axe and Lighthouse against a production build inside CI, so results do not depend on a Vercel deploy finishing or on preview protection. A smoke test against the preview URL can be added once the Vercel project exists.
+12. **Shared package registry.** Published to GitHub Packages as planned. Installing it needs a token with `read:packages`, also for public packages, and the app repo's workflows need read access granted in the package settings ("Manage Actions access"). If that becomes a burden, npmjs.com with a public package is the alternative.
+13. **Consent for analytics.** PostHog keeps its anonymous ID in local storage (no cookies) and runs without a consent banner, with no autocapture or session replay, Do Not Track respected, and person profiles only after sign-in. Whether Canadian law (PIPEDA, Quebec Law 25) needs an opt-in banner for this is part of Q3.
+14. **Content Security Policy** is deferred to W10 hardening, when the third-party hosts (Supabase, PostHog, Sentry, Twilio) are final. The other security headers ship in W0.
+15. **Soft 404 for streamed pages.** `/r/<slug>` streams, so an impossible slug shows the not-found page with `noindex` but HTTP 200. Real slugs are looked up in W4; revisit then (for example, validate the slug in `proxy.ts` and answer 404 before streaming).
+16. **Camera.** `Permissions-Policy` currently denies the camera. The diner web flow does not scan QR codes in the browser; if a web feature ever needs the camera, allow it for that path only.
+17. **Shared package versions for the app.** The app pins exact versions. Copy keys the app asked for (`app.tabs.*`, `app.placeholder.body`, `app.permissions.camera`) ship in 0.0.1.
+
+### Build machine (Mac Mini)
+
+18. **Xcode license.** The Xcode license on the build machine is not accepted, so `/usr/bin/git` and `python3` fail unless `DEVELOPER_DIR=/Library/Developer/CommandLineTools` is set. Fix: Shajeed runs `sudo xcodebuild -license accept` once.
+19. **GitHub settings.** Turn on secret scanning and push protection for `Tekmadev/abar-web` (repo Settings, then Code security). Plan section 12 assigns this to Shajeed in W0.
+
+## Decided
+
+- **TypeScript 6.0** (not 7): typescript-eslint supports TypeScript below 6.1 only, so the repo stays on 6.0 until it supports 7.
+- **gitleaks** runs as the official binary with a pinned checksum, not the GitHub Action, because the Action needs a paid license for organization repositories.
+- **ESLint 10:** some plugins still declare ESLint 9 as a peer dependency. They work; the warnings are expected until they publish updates.
