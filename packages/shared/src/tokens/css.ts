@@ -1,0 +1,104 @@
+import { colors } from './colors';
+import { elevation, type ShadowLayer } from './elevation';
+import { layout, radius } from './layout';
+import { motion } from './motion';
+import {
+  defaultTheme,
+  DEMO_THEME_IDS,
+  demoThemes,
+  THEME_COLOR_KEYS,
+  type ThemeColors,
+} from './themes';
+import { typography } from './typography';
+
+/** Every CSS custom property Abar defines starts with this prefix. */
+export const CSS_VAR_PREFIX = '--abar-';
+
+/** `primarySoft` -> `primary-soft` */
+export function toKebabCase(name: string): string {
+  return name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+}
+
+/** The CSS custom property name for a token, for example `cssVar('primarySoft')` -> `--abar-primary-soft`. */
+export function cssVarName(token: string): `--abar-${string}` {
+  return `--abar-${toKebabCase(token)}`;
+}
+
+function hexToRgbTriplet(hex: string): string {
+  const value = hex.replace('#', '');
+  const r = Number.parseInt(value.slice(0, 2), 16);
+  const g = Number.parseInt(value.slice(2, 4), 16);
+  const b = Number.parseInt(value.slice(4, 6), 16);
+  return `${String(r)} ${String(g)} ${String(b)}`;
+}
+
+/** `box-shadow` value for a list of shadow layers. */
+export function shadowToCss(layers: readonly ShadowLayer[]): string {
+  if (layers.length === 0) return 'none';
+  return layers
+    .map(
+      (l) =>
+        `${String(l.offsetX)}px ${String(l.offsetY)}px ${String(l.blur)}px ${String(l.spread)}px rgb(${hexToRgbTriplet(l.color)} / ${String(l.opacity)})`,
+    )
+    .join(', ');
+}
+
+/** CSS variables for a restaurant theme, ready for a `style` attribute. */
+export function themeToCssVariables(theme: ThemeColors): Record<`--abar-${string}`, string> {
+  const vars: Record<`--abar-${string}`, string> = {};
+  for (const key of THEME_COLOR_KEYS) {
+    vars[cssVarName(key)] = theme[key];
+  }
+  return vars;
+}
+
+/** All fixed tokens as CSS variables (colors, radii, shadows, motion, type sizes). */
+export function tokensToCssVariables(): Record<`--abar-${string}`, string> {
+  const vars: Record<`--abar-${string}`, string> = {};
+  for (const [name, value] of Object.entries(colors)) {
+    vars[cssVarName(name)] = value;
+  }
+  Object.assign(vars, themeToCssVariables(defaultTheme));
+  for (const [name, value] of Object.entries(radius)) {
+    vars[cssVarName(`radius-${name}`)] = `${String(value)}px`;
+  }
+  for (const [name, layers] of Object.entries(elevation)) {
+    vars[cssVarName(`shadow-${name}`)] = shadowToCss(layers);
+  }
+  for (const [name, ms] of Object.entries(motion.duration)) {
+    vars[cssVarName(`duration-${name}`)] = `${String(ms)}ms`;
+  }
+  for (const [name, points] of Object.entries(motion.easing)) {
+    vars[cssVarName(`ease-${name}`)] = `cubic-bezier(${points.join(', ')})`;
+  }
+  for (const [name, style] of Object.entries(typography)) {
+    vars[cssVarName(`text-${name}-size`)] = `${String(style.fontSize)}px`;
+    vars[cssVarName(`text-${name}-line-height`)] = `${String(style.lineHeight)}px`;
+    vars[cssVarName(`text-${name}-weight`)] = String(style.fontWeight);
+    vars[cssVarName(`text-${name}-tracking`)] = `${String(style.letterSpacing)}px`;
+  }
+  for (const [name, value] of Object.entries(layout)) {
+    vars[cssVarName(name)] = `${String(value)}px`;
+  }
+  return vars;
+}
+
+function block(selector: string, vars: Record<string, string>): string {
+  const body = Object.entries(vars)
+    .map(([k, v]) => `  ${k}: ${v};`)
+    .join('\n');
+  return `${selector} {\n${body}\n}\n`;
+}
+
+/**
+ * The `tokens.css` file shipped in the package: fixed tokens on `:root`, plus one
+ * `[data-abar-theme="<id>"]` block per demo theme.
+ */
+export function buildTokensCss(): string {
+  const header = '/* @tekmadev/abar-shared tokens. Generated from src/tokens: do not edit. */\n';
+  const root = block(':root', tokensToCssVariables());
+  const themes = DEMO_THEME_IDS.map((id) =>
+    block(`[data-abar-theme='${id}']`, themeToCssVariables(demoThemes[id].colors)),
+  ).join('\n');
+  return `${header}${root}\n${themes}`;
+}

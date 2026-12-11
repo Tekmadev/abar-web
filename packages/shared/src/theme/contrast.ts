@@ -1,0 +1,71 @@
+/**
+ * WCAG 2.x contrast helpers. Pure functions, no DOM. The full theme engine
+ * (logo color -> theme) builds on these in phase W2.
+ */
+
+export interface Rgb {
+  readonly r: number;
+  readonly g: number;
+  readonly b: number;
+}
+
+const HEX_PATTERN = /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+export function isHexColor(value: string): boolean {
+  return HEX_PATTERN.test(value);
+}
+
+/**
+ * Parses `#RGB`, `#RRGGBB` or `#RRGGBBAA` (alpha is ignored).
+ * Throws on anything else, so bad data never silently becomes black.
+ */
+export function parseHex(value: string): Rgb {
+  const match = HEX_PATTERN.exec(value);
+  const digits = match?.[1];
+  if (digits === undefined) {
+    throw new Error(`Not a hex color: ${JSON.stringify(value)}`);
+  }
+  const full =
+    digits.length === 3
+      ? digits
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : digits.slice(0, 6);
+  return {
+    r: Number.parseInt(full.slice(0, 2), 16),
+    g: Number.parseInt(full.slice(2, 4), 16),
+    b: Number.parseInt(full.slice(4, 6), 16),
+  };
+}
+
+function channelToLinear(channel: number): number {
+  const c = channel / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+/** WCAG relative luminance, 0 (black) to 1 (white). */
+export function relativeLuminance(color: string | Rgb): number {
+  const { r, g, b } = typeof color === 'string' ? parseHex(color) : color;
+  return 0.2126 * channelToLinear(r) + 0.7152 * channelToLinear(g) + 0.0722 * channelToLinear(b);
+}
+
+/** WCAG contrast ratio between two colors, 1 to 21. Order does not matter. */
+export function contrastRatio(a: string | Rgb, b: string | Rgb): number {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  const [lighter, darker] = la > lb ? [la, lb] : [lb, la];
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/** Minimum ratios: 4.5 for body text, 3 for large text (24 px, or 19 px bold) and UI parts. */
+export const CONTRAST_AA_TEXT = 4.5;
+export const CONTRAST_AA_LARGE = 3;
+
+export function meetsContrast(
+  foreground: string | Rgb,
+  background: string | Rgb,
+  minimum: number = CONTRAST_AA_TEXT,
+): boolean {
+  return contrastRatio(foreground, background) >= minimum;
+}

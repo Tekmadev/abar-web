@@ -1,0 +1,46 @@
+# @tekmadev/abar-shared
+
+Design tokens, copy, schemas and business rules shared by the Abar web app (`Tekmadev/abar-web`) and the React Native app (`Tekmadev/abar`).
+
+Pure TypeScript compiled to ES2020 modules. No Node, DOM or React Native imports, so it runs in Next.js, React Native (Metro) and Deno.
+
+## Install (React Native app)
+
+The package is published to GitHub Packages. Add an `.npmrc`:
+
+```
+@tekmadev:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+```
+
+`NODE_AUTH_TOKEN` is a GitHub token with `read:packages`. Pin an exact version:
+
+```
+pnpm add @tekmadev/abar-shared@0.0.1 --save-exact
+```
+
+## Entry points
+
+| Import                              | Contents                                                                                                   |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `@tekmadev/abar-shared/tokens`      | `tokens`, `colors`, `typography`, `spacing`, `radius`, `elevation`, `motion`, `demoThemes`, `defaultTheme` |
+| `@tekmadev/abar-shared/theme`       | Contrast helpers (`contrastRatio`, `meetsContrast`) and `ThemeColors`                                      |
+| `@tekmadev/abar-shared/copy`        | `t(key, vars)`, `en`, `createTranslator(locale)`                                                           |
+| `@tekmadev/abar-shared/features`    | `hasFeature(restaurant, feature)`                                                                          |
+| `@tekmadev/abar-shared/tokens.json` | All tokens as JSON                                                                                         |
+| `@tekmadev/abar-shared/tokens.css`  | Tokens as CSS variables (web only)                                                                         |
+
+```ts
+import { tokens } from '@tekmadev/abar-shared/tokens';
+import { t } from '@tekmadev/abar-shared/copy';
+
+tokens.colors.ink; // '#1F1B16'
+tokens.typography.h1; // { fontFamily: 'heading', fontWeight: 800, fontSize: 26, lineHeight: 32, letterSpacing: -0.13 }
+t('a11y.stepOf', { current: 2, total: 4 }); // 'Step 2 of 4'
+```
+
+## Releasing
+
+1. Bump `version` in `package.json` and add a `CHANGELOG.md` entry that tells the app what to change.
+2. Merge to `main`, then push a tag `shared-v<version>` (for example `shared-v0.0.1`).
+3. The `Publish shared package` workflow builds, tests and publishes it.
