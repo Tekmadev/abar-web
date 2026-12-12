@@ -10,7 +10,7 @@ The web's opening-soon page can collect restaurant leads (switched off until the
 - `@tekmadev/abar-shared/schemas`: `RestaurantLeadInput` (restaurant name, contact name, email, optional phone as E.164 and city, news opt-in, locale) with the same limits as the `restaurant_leads` table, and `normalizeLeadPhone`.
 - `@tekmadev/abar-shared/constants`: `LEAD_LOCALES` (`en`, `fr`) and `LEAD_LIMITS`.
 - New subpath `@tekmadev/abar-shared/business`: `BUSINESS_DETAILS` (legal name, mailing address, contact email, privacy contact; all `null` until provided), `missingBusinessDetails()` and `completeBusinessDetails()`.
-- New subpath `@tekmadev/abar-shared/consent`: `LEAD_CONSENT` (the versioned consent statements `invite-v1` and `news-v1`), `leadConsentWording(kind, business)`, which gives the exact text shown and its SHA-256, and `sha256Hex()`, a dependency-free SHA-256 that gives the same hash in Node, browsers, React Native and Deno.
+- New subpath `@tekmadev/abar-shared/consent`: `LEAD_CONSENT` (the versioned consent statements `invite-v1` and `news-v2`), `leadConsentWording(kind, business)`, which gives the exact text shown and its SHA-256, and `sha256Hex()`, a dependency-free SHA-256 that gives the same hash in Node, browsers, React Native and Deno.
 - `@tekmadev/abar-shared/db`: types for `restaurant_leads` and its functions `submit_restaurant_lead`, `mark_restaurant_lead_notified` and `lead_keep_alive` (the daily keep-alive count).
 - New copy keys: `leads.*` (the form, its states and the emails to the Abar team: `leads.notification.*` lists every detail of a lead, with `backupSubject`, `backupIntro` and `backupWhat` for a lead the database could not take) and `privacy.*` (the privacy notice, which says details are also emailed to the Abar team).
 

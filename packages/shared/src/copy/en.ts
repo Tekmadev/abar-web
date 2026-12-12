@@ -255,7 +255,7 @@ export const en = {
     consent: {
       invite:
         'By sending this form, you agree that {legalName} may email you an invitation to set up Abar for your restaurant, and follow-up messages about getting started. You can withdraw your consent at any time. Contact us at {contactEmail} or by mail at {mailingAddress}.',
-      news: 'Also email me news and product updates from {legalName}. I can unsubscribe at any time.',
+      news: '{legalName} may also email me news and product updates. I can unsubscribe at any time.',
     },
     privacyLink: 'How we handle your information',
     success: {

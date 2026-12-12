@@ -22,8 +22,8 @@ export const LEAD_CONSENT = {
   },
   /** Optional, separate consent to product news (an unchecked box). */
   news: {
-    version: 'news-v1',
-    templateSha256: 'd9e93c82901cc574174a2f331e2f5632a85b7a3eeb69d735bdbd4aa9daea9cbd',
+    version: 'news-v2',
+    templateSha256: '0c77ee62211d372492ea9f16b994474021595348934faeea2836bdc247fb06d0',
   },
 } as const;
 

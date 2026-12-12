@@ -39,12 +39,22 @@ describe('lead consent wording', () => {
 
   it('the news statement is its own purpose, with its own version', () => {
     const wording = leadConsentWording('news', business, 'en');
-    expect(wording).toMatchObject({ kind: 'news', version: 'news-v1' });
+    expect(wording).toMatchObject({ kind: 'news', version: 'news-v2' });
     expect(wording.text).toContain('Example Company Inc.');
     expect(wording.text).toMatch(/unsubscribe at any time/);
     expect(wording.text).not.toMatch(/\{\w+\}/);
     expect(wording.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
+
+  it.each(Object.keys(LEAD_CONSENT) as (keyof typeof LEAD_CONSENT)[])(
+    'the %s statement reads cleanly when the legal name ends with a period',
+    (kind) => {
+      // Registered names such as "Example Company Inc." end with a period.
+      const text = leadConsentWording(kind, business).text;
+      expect(text).not.toMatch(/\.\./);
+      expect(text).not.toMatch(/\. ?[.,;:]/);
+    },
+  );
 
   it('the hash follows the exact text, so other business details give another hash', () => {
     const other = leadConsentWording('invite', { ...business, contactEmail: 'team@example.com' });
