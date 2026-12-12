@@ -1,0 +1,274 @@
+/*
+ * Abar design tokens come from @tekmadev/abar-shared (packages/shared/src/tokens) as CSS
+ * variables. This file maps them into Tailwind and removes Tailwind's default palette,
+ * fonts, radii, shadows and type scale, so components can only use tokens.
+ * Do not add raw colors or sizes here: add a token to the shared package instead.
+ */
+@import 'tailwindcss';
+@import '@tekmadev/abar-shared/tokens.css';
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--abar-bg);
+  --color-surface: var(--abar-surface);
+  --color-sunken: var(--abar-sunken);
+  --color-ink: var(--abar-ink);
+  --color-muted: var(--abar-muted);
+  --color-line: var(--abar-line);
+  --color-brand: var(--abar-brand);
+  --color-brand-soft: var(--abar-brand-soft);
+  --color-on-brand: var(--abar-on-brand);
+  --color-success: var(--abar-success);
+  --color-success-soft: var(--abar-success-soft);
+  --color-on-success: var(--abar-on-success);
+  --color-reward: var(--abar-reward);
+  --color-reward-soft: var(--abar-reward-soft);
+  --color-on-reward: var(--abar-on-reward);
+  --color-danger: var(--abar-danger);
+  --color-danger-soft: var(--abar-danger-soft);
+  --color-on-danger: var(--abar-on-danger);
+  --color-focus: var(--abar-focus);
+  --color-scrim: var(--abar-scrim);
+  /* Per-restaurant theme colors: these change inside [data-abar-theme]. */
+  --color-primary: var(--abar-primary);
+  --color-on-primary: var(--abar-on-primary);
+  --color-primary-soft: var(--abar-primary-soft);
+  --color-header-bg: var(--abar-header-bg);
+  --color-on-header: var(--abar-on-header);
+
+  --font-*: initial;
+  --font-heading: var(--font-nunito), ui-rounded, system-ui, sans-serif;
+  --font-body: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --text-*: initial;
+  --text-display: var(--abar-text-display-size);
+  --text-display--line-height: var(--abar-text-display-line-height);
+  --text-display--font-weight: var(--abar-text-display-weight);
+  --text-display--letter-spacing: var(--abar-text-display-tracking);
+  --text-h1: var(--abar-text-h1-size);
+  --text-h1--line-height: var(--abar-text-h1-line-height);
+  --text-h1--font-weight: var(--abar-text-h1-weight);
+  --text-h1--letter-spacing: var(--abar-text-h1-tracking);
+  --text-h2: var(--abar-text-h2-size);
+  --text-h2--line-height: var(--abar-text-h2-line-height);
+  --text-h2--font-weight: var(--abar-text-h2-weight);
+  --text-h2--letter-spacing: var(--abar-text-h2-tracking);
+  --text-h3: var(--abar-text-h3-size);
+  --text-h3--line-height: var(--abar-text-h3-line-height);
+  --text-h3--font-weight: var(--abar-text-h3-weight);
+  --text-h3--letter-spacing: var(--abar-text-h3-tracking);
+  --text-body: var(--abar-text-body-size);
+  --text-body--line-height: var(--abar-text-body-line-height);
+  --text-body--font-weight: var(--abar-text-body-weight);
+  --text-body--letter-spacing: var(--abar-text-body-tracking);
+  --text-small: var(--abar-text-small-size);
+  --text-small--line-height: var(--abar-text-small-line-height);
+  --text-small--font-weight: var(--abar-text-small-weight);
+  --text-small--letter-spacing: var(--abar-text-small-tracking);
+  --text-caption: var(--abar-text-caption-size);
+  --text-caption--line-height: var(--abar-text-caption-line-height);
+  --text-caption--font-weight: var(--abar-text-caption-weight);
+  --text-caption--letter-spacing: var(--abar-text-caption-tracking);
+  --text-code: var(--abar-text-code-size);
+  --text-code--line-height: var(--abar-text-code-line-height);
+  --text-code--font-weight: var(--abar-text-code-weight);
+  --text-code--letter-spacing: var(--abar-text-code-tracking);
+  --text-code-large: var(--abar-text-code-large-size);
+  --text-code-large--line-height: var(--abar-text-code-large-line-height);
+  --text-code-large--font-weight: var(--abar-text-code-large-weight);
+  --text-code-large--letter-spacing: var(--abar-text-code-large-tracking);
+
+  --radius-*: initial;
+  --radius-logo: var(--abar-radius-logo);
+  --radius-thumb: var(--abar-radius-thumb);
+  --radius-input: var(--abar-radius-input);
+  --radius-card: var(--abar-radius-card);
+  --radius-sheet: var(--abar-radius-sheet);
+  --radius-reward-card: var(--abar-radius-reward-card);
+  --radius-checkbox: var(--abar-radius-checkbox);
+  --radius-pill: var(--abar-radius-pill);
+
+  --shadow-*: initial;
+  --shadow-float: var(--abar-shadow-float);
+  --shadow-sheet: var(--abar-shadow-sheet);
+  --shadow-reward-card: var(--abar-shadow-reward-card);
+
+  --ease-*: initial;
+  --ease-enter: var(--abar-ease-enter);
+  --ease-exit: var(--abar-ease-exit);
+  --ease-move: var(--abar-ease-move);
+
+  /* Named sizes from the layout tokens: h-button, h-input, min-h-touch, px-screen, max-w-phone... */
+  --spacing-touch: var(--abar-min-touch-target);
+  --spacing-button: var(--abar-button-height);
+  --spacing-button-lg: var(--abar-button-height-large);
+  --spacing-input: var(--abar-input-height);
+  --spacing-chip: var(--abar-chip-height);
+  --spacing-screen: var(--abar-screen-margin);
+  --container-phone: var(--abar-max-phone-width);
+
+  --animate-*: initial;
+  --animate-shimmer: abar-shimmer 1.4s var(--abar-ease-move) infinite;
+  --animate-spin: abar-spin 0.9s linear infinite;
+  --animate-fade-in: abar-fade-in var(--abar-duration-base) var(--abar-ease-enter);
+  --animate-fade-out: abar-fade-out var(--abar-duration-fast) var(--abar-ease-exit);
+  --animate-sheet-in: abar-sheet-in var(--abar-duration-slow) var(--abar-ease-enter);
+  --animate-sheet-out: abar-sheet-out var(--abar-duration-base) var(--abar-ease-exit);
+  --animate-pop-in: abar-pop-in var(--abar-duration-base) var(--abar-ease-enter);
+  --animate-pop-out: abar-pop-out var(--abar-duration-fast) var(--abar-ease-exit);
+  --animate-toast-in: abar-toast-in var(--abar-duration-base) var(--abar-ease-enter);
+  --animate-steam: abar-steam 3.6s var(--abar-ease-move) infinite;
+
+  @keyframes abar-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes abar-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes abar-sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes abar-sheet-out {
+    to {
+      transform: translateY(100%);
+    }
+  }
+
+  /* Uses the individual `scale` property so it composes with Tailwind's `translate` utilities. */
+  @keyframes abar-pop-in {
+    from {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+
+  @keyframes abar-pop-out {
+    to {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+
+  @keyframes abar-toast-in {
+    from {
+      opacity: 0;
+      translate: 0 100%;
+    }
+  }
+
+  @keyframes abar-shimmer {
+    0% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  /* Rising steam on the opening-soon illustration. Pair with transform-box: fill-box. */
+  @keyframes abar-steam {
+    0% {
+      opacity: 0;
+      translate: 0 20%;
+    }
+    35% {
+      opacity: 0.8;
+    }
+    100% {
+      opacity: 0;
+      translate: 0 -25%;
+    }
+  }
+
+  @keyframes abar-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
+/* Design canvas outlines use inset box shadows instead of borders, so sizes never shift. */
+@utility ring-line {
+  box-shadow: inset 0 0 0 var(--abar-hairline) var(--abar-line);
+}
+
+@utility ring-line-strong {
+  box-shadow: inset 0 0 0 calc(var(--abar-hairline) * 1.5) var(--abar-line);
+}
+
+@utility ring-ink {
+  box-shadow: inset 0 0 0 calc(var(--abar-hairline) * 2) var(--abar-ink);
+}
+
+@utility ring-reward {
+  box-shadow: inset 0 0 0 var(--abar-hairline) var(--abar-reward);
+}
+
+@utility ring-danger {
+  box-shadow: inset 0 0 0 calc(var(--abar-hairline) * 2) var(--abar-danger);
+}
+
+@utility focus-ring {
+  outline: calc(var(--abar-hairline) * 2) solid var(--abar-focus);
+  outline-offset: calc(var(--abar-hairline) * 2);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--abar-bg);
+    color: var(--abar-ink);
+    font-family: var(--font-body);
+    font-size: var(--abar-text-body-size);
+    line-height: var(--abar-text-body-line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+  }
+
+  :focus-visible {
+    outline: calc(var(--abar-hairline) * 2) solid var(--abar-focus);
+    outline-offset: calc(var(--abar-hairline) * 2);
+  }
+
+  ::selection {
+    background-color: var(--abar-primary-soft);
+    color: var(--abar-ink);
+  }
+
+  /* Motion is decoration: users who ask for less get none (brief section 5.9). */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

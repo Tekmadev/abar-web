@@ -1,0 +1,19 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm blocks dependency install scripts by default. Only these may run.
+allowBuilds:
+  supabase: true
+  sharp: false
+  unrs-resolver: false
+  esbuild: false
+  '@tailwindcss/oxide': false
+  core-js: false
+
+# Refuse packages published less than a day ago (supply-chain safety).
+minimumReleaseAge: 1440
+
+permissions:
+  posthog-js:
+    skills: false

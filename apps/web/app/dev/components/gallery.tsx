@@ -1,0 +1,511 @@
+'use client';
+
+// Dev-only page (never on production, see lib/dev-pages.ts). Its demo labels are not
+// product copy, so they live here instead of in packages/shared/src/copy. The components
+// themselves take all user-facing text from the copy module or from props.
+
+import { t } from '@tekmadev/abar-shared/copy';
+import { DEMO_THEME_IDS, type DemoThemeId, demoThemes } from '@tekmadev/abar-shared/theme';
+import { colors } from '@tekmadev/abar-shared/tokens';
+import {
+  ChefHat,
+  CircleCheck,
+  Clock,
+  Gift,
+  Inbox,
+  Leaf,
+  MessageCircleQuestion,
+  Plus,
+  Trash2,
+  Utensils,
+} from 'lucide-react';
+import { type ReactNode, useState } from 'react';
+
+import { ThemeScope } from '@/components/theme/theme-scope';
+import { Banner } from '@/components/ui/banner';
+import { Button, IconButton } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Chip } from '@/components/ui/chip';
+import { CodeInput } from '@/components/ui/code-input';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Modal, ModalClose } from '@/components/ui/modal';
+import { PhoneInput } from '@/components/ui/phone-input';
+import { Progress } from '@/components/ui/progress';
+import { SearchInput } from '@/components/ui/search-input';
+import { Sheet, SheetClose } from '@/components/ui/sheet';
+import { Skeleton, SkeletonGroup, SkeletonText } from '@/components/ui/skeleton';
+import { Stepper } from '@/components/ui/stepper';
+import { Tag } from '@/components/ui/tag';
+import { TextInput } from '@/components/ui/text-input';
+import { useToast } from '@/components/ui/toast';
+import { Toggle } from '@/components/ui/toggle';
+import { track } from '@/lib/analytics/client';
+import { cn } from '@/lib/cn';
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className="flex scroll-mt-48 flex-col gap-4 border-t border-line pt-8"
+    >
+      <h2 id={`${id}-title`} className="font-heading text-h2 text-ink">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function Row({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-caption text-muted">{label}</p>
+      <div className={cn('flex flex-wrap items-center gap-3', className)}>{children}</div>
+    </div>
+  );
+}
+
+const STEPS = ['Your restaurant', 'Brand', 'Menu', 'Go live'] as const;
+
+export function Gallery() {
+  const [themeId, setThemeId] = useState<DemoThemeId>('abar');
+  const theme = demoThemes[themeId];
+
+  return (
+    <ThemeScope themeId={themeId} className="min-h-dvh bg-bg">
+      <header className="sticky top-0 z-30 flex flex-col gap-3 bg-header-bg px-screen py-4 text-on-header shadow-float">
+        <h1 className="font-heading text-h1">Components</h1>
+        <div role="group" aria-label="Theme" className="flex flex-wrap gap-2">
+          {DEMO_THEME_IDS.map((id) => (
+            <Chip
+              key={id}
+              selected={id === themeId}
+              onClick={() => {
+                setThemeId(id);
+                track('dev_gallery_theme_changed', { theme: id });
+              }}
+            >
+              {demoThemes[id].name}
+            </Chip>
+          ))}
+        </div>
+      </header>
+
+      <main id="main" className="mx-auto flex max-w-3xl flex-col gap-10 px-screen py-8">
+        <p className="text-body text-muted">
+          Theme: <span className="font-semibold text-ink">{theme.name}</span>. Only the five theme
+          colors change between themes; layout, type and the fixed colors stay the same.
+        </p>
+
+        <ButtonsSection />
+        <InputsSection />
+        <SelectionSection />
+        <ChipsAndTagsSection />
+        <CardsSection />
+        <OverlaysSection />
+        <FeedbackSection />
+        <ProgressSection />
+        <TypographySection />
+        <AllThemesSection />
+      </main>
+    </ThemeScope>
+  );
+}
+
+function ButtonsSection() {
+  return (
+    <Section id="buttons" title="Buttons">
+      {(['primary', 'secondary', 'tertiary', 'destructive'] as const).map((variant) => (
+        <Row key={variant} label={variant}>
+          <Button variant={variant}>Get my reward</Button>
+          <Button variant={variant} disabled>
+            Disabled
+          </Button>
+          <Button variant={variant} loading>
+            Saving
+          </Button>
+        </Row>
+      ))}
+      <Row label="sizes">
+        <Button size="sm">Small</Button>
+        <Button size="md">Medium</Button>
+        <Button size="lg">Large CTA</Button>
+      </Row>
+      <Row label="full width with icon">
+        <Button fullWidth size="lg" leadingIcon={<Plus aria-hidden="true" className="size-5" />}>
+          Add to order
+        </Button>
+      </Row>
+      <Row label="icon buttons">
+        <IconButton label="Add" icon={<Plus />} />
+        <IconButton label="Add" icon={<Plus />} variant="surface" />
+        <IconButton label="Add" icon={<Plus />} variant="primary" />
+        <IconButton label="Delete" icon={<Trash2 />} variant="surface" disabled />
+      </Row>
+      <Row label="as a link">
+        <Button asChild variant="secondary">
+          <a href="#buttons">Jump to buttons</a>
+        </Button>
+      </Row>
+    </Section>
+  );
+}
+
+function InputsSection() {
+  const [phone, setPhone] = useState('4165550182');
+  return (
+    <Section id="inputs" title="Inputs">
+      <div className="grid gap-6 sm:grid-cols-2">
+        <TextInput label={t('fields.firstName')} placeholder="Mary" autoComplete="given-name" />
+        <TextInput label={t('fields.firstName')} defaultValue="Mary" />
+        <TextInput label={t('fields.firstName')} error={t('errors.required')} />
+        <TextInput label="Birthday" optional hint="We'll send a treat on the day." />
+        <TextInput label={t('fields.firstName')} defaultValue="Mary" disabled />
+        <PhoneInput
+          hint={t('fields.mobileNumberHint')}
+          value={phone}
+          onValueChange={(digits) => {
+            setPhone(digits);
+          }}
+        />
+        <PhoneInput error="That number looks too short." defaultValue="416555" />
+        <PhoneInput disabled defaultValue="4165550182" />
+        <CodeInput />
+        <CodeInput defaultValue="482" />
+        <CodeInput
+          defaultValue="482913"
+          error="That code didn't work. Try again or get a new one."
+        />
+        <SearchInput label={t('fields.searchMenu')} />
+        <SearchInput label={t('fields.searchMenu')} defaultValue="gluten free" />
+      </div>
+    </Section>
+  );
+}
+
+function SelectionSection() {
+  return (
+    <Section id="selection" title="Checkbox and toggle">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Checkbox label="Unchecked" />
+        <Checkbox label="Checked" defaultChecked />
+        <Checkbox label="Indeterminate" checked="indeterminate" />
+        <Checkbox label="Disabled" disabled />
+        <Checkbox
+          card
+          className="sm:col-span-2"
+          label="Yes, send me Bella Casa offers and reminders by push or text, about 4 a month."
+          description="Message and data rates may apply. Reply STOP to opt out anytime."
+        />
+        <Toggle label="Birthday offer" />
+        <Toggle label="Win-back message" defaultChecked />
+        <Toggle label="Review request" description="Sent 2 hours after the visit." defaultChecked />
+        <Toggle label="Disabled" disabled />
+      </div>
+    </Section>
+  );
+}
+
+function ChipsAndTagsSection() {
+  const [selected, setSelected] = useState<string[]>(['Vegetarian']);
+  const filters = ['Vegetarian', 'Gluten-free', 'Spicy', 'Kids'];
+  return (
+    <Section id="chips-tags" title="Chips and tags">
+      <Row label="chips">
+        {filters.map((filter) => (
+          <Chip
+            key={filter}
+            selected={selected.includes(filter)}
+            onClick={() => {
+              setSelected((current) =>
+                current.includes(filter)
+                  ? current.filter((item) => item !== filter)
+                  : [...current, filter],
+              );
+            }}
+          >
+            {filter}
+          </Chip>
+        ))}
+        <Chip icon={<Utensils aria-hidden="true" />}>With icon</Chip>
+        <Chip disabled>Disabled</Chip>
+      </Row>
+      <Row label="tags">
+        <Tag variant="diet" icon={<Leaf />}>
+          Vegan
+        </Tag>
+        <Tag variant="deal" icon={<Gift />}>
+          2 for 1
+        </Tag>
+        <Tag variant="ask" icon={<MessageCircleQuestion />}>
+          {t('safety.askStaff')}
+        </Tag>
+        <Tag variant="neutral">Neutral</Tag>
+        <Tag variant="primary">Primary</Tag>
+        <Tag variant="danger">Sold out</Tag>
+      </Row>
+      <Row label="order status (icon and label)">
+        <Tag variant="primary" icon={<Inbox />}>
+          {t('order.status.received')}
+        </Tag>
+        <Tag variant="neutral" icon={<ChefHat />}>
+          {t('order.status.preparing')}
+        </Tag>
+        <Tag variant="success" icon={<CircleCheck />}>
+          {t('order.status.ready')}
+        </Tag>
+        <Tag variant="neutral" icon={<Clock />}>
+          {t('order.status.served')}
+        </Tag>
+      </Row>
+    </Section>
+  );
+}
+
+function CardsSection() {
+  return (
+    <Section id="cards" title="Cards">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card>
+          <p className="font-heading text-h3">Outline</p>
+          <p className="text-small text-muted">Default card.</p>
+        </Card>
+        <Card variant="raised">
+          <p className="font-heading text-h3">Raised</p>
+          <p className="text-small text-muted">Floating content.</p>
+        </Card>
+        <Card variant="sunken">
+          <p className="font-heading text-h3">Sunken</p>
+          <p className="text-small text-muted">Quiet grouping.</p>
+        </Card>
+        <Card asChild interactive className="sm:col-span-3">
+          <a href="#cards" className="flex items-center gap-3">
+            <span className="flex size-11 items-center justify-center rounded-input bg-primary-soft text-ink">
+              <Gift aria-hidden="true" className="size-5" />
+            </span>
+            <span className="flex flex-col">
+              <span className="font-semibold">Free appetizer</span>
+              <span className="text-small text-muted">
+                Interactive card: the whole card is the link.
+              </span>
+            </span>
+          </a>
+        </Card>
+      </div>
+    </Section>
+  );
+}
+
+function OverlaysSection() {
+  return (
+    <Section id="overlays" title="Sheet and modal">
+      <Row label="open one">
+        <Sheet
+          trigger={<Button variant="secondary">Open sheet</Button>}
+          title="Margherita"
+          description="Tomato, mozzarella, basil."
+          footer={
+            <SheetClose asChild>
+              <Button fullWidth size="lg">
+                Add to order
+              </Button>
+            </SheetClose>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <Tag variant="ask" icon={<MessageCircleQuestion />}>
+              {t('safety.askStaff')}
+            </Tag>
+            <p className="text-small text-muted">{t('safety.allergenDisclaimer')}</p>
+          </div>
+        </Sheet>
+        <Modal
+          trigger={<Button variant="secondary">Open modal</Button>}
+          title="Pause this offer?"
+          description="Guests won't see it until you turn it back on."
+          actions={
+            <>
+              <ModalClose asChild>
+                <Button variant="secondary">{t('common.cancel')}</Button>
+              </ModalClose>
+              <ModalClose asChild>
+                <Button variant="destructive">Pause offer</Button>
+              </ModalClose>
+            </>
+          }
+        />
+      </Row>
+    </Section>
+  );
+}
+
+function FeedbackSection() {
+  const { toast } = useToast();
+  const [showBanner, setShowBanner] = useState(true);
+  return (
+    <Section id="feedback" title="Toast, banner, skeleton and empty state">
+      <Row label="toasts">
+        <Button variant="secondary" onClick={() => toast({ title: 'Saved', tone: 'success' })}>
+          Success toast
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() =>
+            toast({
+              title: t('errors.generic'),
+              tone: 'danger',
+              description: 'We kept your changes.',
+            })
+          }
+        >
+          Error toast
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() =>
+            toast({
+              title: 'Item removed',
+              action: {
+                label: t('common.undo'),
+                altText: 'Undo removing the item',
+                onAction: () => undefined,
+              },
+            })
+          }
+        >
+          Undo toast
+        </Button>
+      </Row>
+      <div className="flex flex-col gap-3">
+        <Banner tone="info" title={t('errors.offline')} />
+        <Banner tone="success" title={t('connection.backOnline')} />
+        <Banner
+          tone="warning"
+          title="Your menu has 3 items to check"
+          action={<Button size="sm">Review</Button>}
+        >
+          We weren&apos;t sure about the allergens on these items.
+        </Banner>
+        {showBanner ? (
+          <Banner
+            tone="danger"
+            title={t('errors.generic')}
+            onDismiss={() => {
+              setShowBanner(false);
+            }}
+          />
+        ) : null}
+      </div>
+      <Row label="skeleton" className="block">
+        <SkeletonGroup className="flex items-center gap-3">
+          <Skeleton className="size-16 shrink-0 rounded-thumb" />
+          <SkeletonText className="flex-1" lines={3} />
+        </SkeletonGroup>
+      </Row>
+      <Card>
+        <EmptyState
+          icon={<Gift />}
+          title="No rewards yet"
+          body={t('empty.rewards')}
+          action={<Button variant="secondary">Find a restaurant</Button>}
+        />
+      </Card>
+    </Section>
+  );
+}
+
+function ProgressSection() {
+  return (
+    <Section id="progress" title="Progress and stepper">
+      <Progress label="Punch card" value={0} max={5} showValue />
+      <Progress label="Punch card" value={3} max={5} showValue />
+      <Progress label="Punch card" value={5} max={5} showValue />
+      <Progress label={t('a11y.stepOf', { current: 1, total: 2 })} value={1} max={2} size="thin" />
+      <Stepper steps={STEPS} current={0} />
+      <Stepper steps={STEPS} current={2} />
+    </Section>
+  );
+}
+
+function TypographySection() {
+  const samples = [
+    ['display', 'font-heading text-display'],
+    ['h1', 'font-heading text-h1'],
+    ['h2', 'font-heading text-h2'],
+    ['h3', 'font-heading text-h3'],
+    ['body', 'text-body'],
+    ['small', 'text-small'],
+    ['caption', 'text-caption'],
+    ['code', 'font-mono text-code'],
+    ['codeLarge', 'font-mono text-code-large'],
+  ] as const;
+  return (
+    <Section id="tokens" title="Type and color tokens">
+      <div className="flex flex-col gap-2">
+        {samples.map(([name, className]) => (
+          <p key={name} className={className}>
+            {name === 'code' || name === 'codeLarge' ? 'AB12CD' : `${name}: Welcome back`}
+          </p>
+        ))}
+      </div>
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {Object.keys(colors).map((name) => (
+          <li key={name} className="flex items-center gap-2 text-small">
+            <span
+              aria-hidden="true"
+              className="size-6 shrink-0 rounded-thumb ring-line"
+              style={{
+                backgroundColor: `var(--abar-${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)})`,
+              }}
+            />
+            {name}
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function AllThemesSection() {
+  return (
+    <Section id="all-themes" title="All six themes">
+      <div className="grid gap-4 sm:grid-cols-2">
+        {DEMO_THEME_IDS.map((id) => (
+          <ThemeScope
+            key={id}
+            themeId={id}
+            className="overflow-hidden rounded-card bg-surface ring-line"
+          >
+            <div className="flex h-14 items-center gap-2.5 bg-header-bg px-4 text-on-header">
+              <span
+                aria-hidden="true"
+                className="flex size-8 items-center justify-center rounded-logo bg-surface font-heading text-h3 text-ink"
+              >
+                {demoThemes[id].name.charAt(0)}
+              </span>
+              <span className="font-heading text-h3">{demoThemes[id].name}</span>
+            </div>
+            <div className="flex flex-col gap-3 p-4">
+              <Progress label="Punch card" value={3} max={5} showValue />
+              <div className="flex flex-wrap gap-2">
+                <Chip selected>Selected</Chip>
+                <Tag variant="primary">Primary soft</Tag>
+              </div>
+              <Button fullWidth>Get my reward</Button>
+            </div>
+          </ThemeScope>
+        ))}
+      </div>
+    </Section>
+  );
+}

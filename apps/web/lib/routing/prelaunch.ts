@@ -1,0 +1,47 @@
+import { areaForHost, normalizeHost, type RouteDecision, type RouteInput } from './areas';
+
+/**
+ * Before launch, the public site shows one opening-soon page while previews keep the real
+ * app. This module decides when that applies and where each request goes. It is pure so it
+ * can be unit tested; `proxy.ts` feeds it the environment.
+ */
+
+/** Route of the opening-soon page. */
+export const OPENING_SOON_PATH = '/opening-soon';
+
+/** Paths the opening-soon page itself needs: the page, its icons and error reporting. */
+const OPEN_PATHS = [OPENING_SOON_PATH, '/icon', '/apple-icon', '/sentry-tunnel'] as const;
+
+export interface PrelaunchInput {
+  vercelEnv: 'production' | 'preview' | 'development' | undefined;
+  /** ABAR_PRELAUNCH: `true` forces the page on, `false` turns it off, unset follows `vercelEnv`. */
+  flag: boolean | undefined;
+}
+
+/** Whether the opening-soon page replaces the site. On by default in Vercel production only. */
+export function isPrelaunch({ vercelEnv, flag }: PrelaunchInput): boolean {
+  return flag ?? vercelEnv === 'production';
+}
+
+function isOpenPath(pathname: string): boolean {
+  return OPEN_PATHS.some((open) => pathname === open || pathname.startsWith(`${open}/`));
+}
+
+/**
+ * Routing while the opening-soon page is up:
+ * - `/` shows the page (a rewrite, so the address stays `abar.food`);
+ * - the page's own assets load as usual;
+ * - every other address goes to `/` with a temporary redirect, so nothing is cached for
+ *   after launch. On production subdomains (`www`, `dashboard`, `orders`) that is the apex.
+ */
+export function resolvePrelaunchRoute({ host, pathname, rootDomain }: RouteInput): RouteDecision {
+  if (isOpenPath(pathname)) return { kind: 'next' };
+
+  const name = normalizeHost(host);
+  const root = normalizeHost(rootDomain);
+  const onSubdomain = areaForHost(name, root) !== undefined && name !== root;
+
+  if (onSubdomain) return { kind: 'redirect', host: root, pathname: '/', temporary: true };
+  if (pathname === '/') return { kind: 'rewrite', pathname: OPENING_SOON_PATH };
+  return { kind: 'redirect', pathname: '/', temporary: true };
+}

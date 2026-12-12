@@ -1,0 +1,112 @@
+/** @vitest-environment node */
+import { describe, expect, it } from 'vitest';
+
+import { parseEnv, publicEnvSchema, serverEnvSchema } from './schema';
+
+describe('publicEnvSchema', () => {
+  it('applies safe defaults when nothing is set', () => {
+    const env = parseEnv(publicEnvSchema, {}, 'public');
+    expect(env.NEXT_PUBLIC_ROOT_DOMAIN).toBe('abar.food');
+    expect(env.NEXT_PUBLIC_POSTHOG_HOST).toBe('https://us.i.posthog.com');
+    expect(env.NEXT_PUBLIC_SENTRY_DSN).toBeUndefined();
+    expect(env.NEXT_PUBLIC_POSTHOG_KEY).toBeUndefined();
+  });
+
+  it('treats empty strings as unset', () => {
+    const env = parseEnv(
+      publicEnvSchema,
+      { NEXT_PUBLIC_SENTRY_DSN: '', NEXT_PUBLIC_POSTHOG_KEY: '   ' },
+      'public',
+    );
+    expect(env.NEXT_PUBLIC_SENTRY_DSN).toBeUndefined();
+    expect(env.NEXT_PUBLIC_POSTHOG_KEY).toBeUndefined();
+  });
+
+  it('normalises the root domain', () => {
+    const env = parseEnv(publicEnvSchema, { NEXT_PUBLIC_ROOT_DOMAIN: ' Abar.Food ' }, 'public');
+    expect(env.NEXT_PUBLIC_ROOT_DOMAIN).toBe('abar.food');
+  });
+
+  it.each(['https://abar.food', 'abar.food:3000', 'localhost', 'abar', 'abar.food/path'])(
+    'rejects %s as a root domain',
+    (value) => {
+      expect(() => parseEnv(publicEnvSchema, { NEXT_PUBLIC_ROOT_DOMAIN: value }, 'public')).toThrow(
+        /NEXT_PUBLIC_ROOT_DOMAIN/,
+      );
+    },
+  );
+
+  it('lists every invalid variable in one error', () => {
+    expect(() =>
+      parseEnv(
+        publicEnvSchema,
+        { NEXT_PUBLIC_SENTRY_DSN: 'not a url', NEXT_PUBLIC_VERCEL_ENV: 'staging' },
+        'public',
+      ),
+    ).toThrow(
+      /Invalid public environment variables:[\s\S]*NEXT_PUBLIC_SENTRY_DSN[\s\S]*NEXT_PUBLIC_VERCEL_ENV|NEXT_PUBLIC_VERCEL_ENV[\s\S]*NEXT_PUBLIC_SENTRY_DSN/,
+    );
+  });
+});
+
+describe('serverEnvSchema', () => {
+  it('turns the dev pages flag into a boolean', () => {
+    expect(parseEnv(serverEnvSchema, {}, 'server').ABAR_ENABLE_DEV_PAGES).toBe(false);
+    expect(
+      parseEnv(serverEnvSchema, { ABAR_ENABLE_DEV_PAGES: '1' }, 'server').ABAR_ENABLE_DEV_PAGES,
+    ).toBe(true);
+    expect(
+      parseEnv(serverEnvSchema, { ABAR_ENABLE_DEV_PAGES: 'true' }, 'server').ABAR_ENABLE_DEV_PAGES,
+    ).toBe(true);
+    expect(
+      parseEnv(serverEnvSchema, { ABAR_ENABLE_DEV_PAGES: '0' }, 'server').ABAR_ENABLE_DEV_PAGES,
+    ).toBe(false);
+  });
+
+  it('keeps the prelaunch flag unset unless it is given, so the default can follow VERCEL_ENV', () => {
+    const prelaunch = (value?: string) =>
+      parseEnv(serverEnvSchema, value === undefined ? {} : { ABAR_PRELAUNCH: value }, 'server')
+        .ABAR_PRELAUNCH;
+    expect(prelaunch()).toBeUndefined();
+    expect(prelaunch('')).toBeUndefined();
+    expect(prelaunch('1')).toBe(true);
+    expect(prelaunch('true')).toBe(true);
+    expect(prelaunch('0')).toBe(false);
+    expect(prelaunch('false')).toBe(false);
+    expect(() => prelaunch('yes')).toThrow(/ABAR_PRELAUNCH/);
+  });
+
+  it('rejects unknown Vercel environments', () => {
+    expect(() => parseEnv(serverEnvSchema, { VERCEL_ENV: 'staging' }, 'server')).toThrow(
+      /VERCEL_ENV/,
+    );
+  });
+
+  it('reports a root-level problem when the source is not an object', () => {
+    expect(() =>
+      parseEnv(serverEnvSchema, null as unknown as Record<string, unknown>, 'server'),
+    ).toThrow(/\(root\)/);
+  });
+});
+
+describe('URL variables', () => {
+  it('falls back to the default PostHog host when the variable is blank', () => {
+    expect(
+      parseEnv(publicEnvSchema, { NEXT_PUBLIC_POSTHOG_HOST: '' }, 'public')
+        .NEXT_PUBLIC_POSTHOG_HOST,
+    ).toBe('https://us.i.posthog.com');
+  });
+
+  it('only accepts http and https URLs', () => {
+    expect(() =>
+      parseEnv(publicEnvSchema, { NEXT_PUBLIC_SUPABASE_URL: 'javascript:alert(1)' }, 'public'),
+    ).toThrow(/NEXT_PUBLIC_SUPABASE_URL/);
+    expect(
+      parseEnv(
+        publicEnvSchema,
+        { NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co' },
+        'public',
+      ).NEXT_PUBLIC_SUPABASE_URL,
+    ).toBe('https://example.supabase.co');
+  });
+});

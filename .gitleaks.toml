@@ -1,0 +1,15 @@
+# Secret scanning for this public repo. CI runs gitleaks on every pull request and on the full
+# history every week; any finding fails the build. If a real secret is ever committed, rotate it
+# first (removing the commit is not enough), then record it in RUNBOOK.md.
+
+title = "abar-web"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated files that hold hashes, not secrets"
+paths = [
+  '''(^|/)pnpm-lock\.yaml$''',
+  '''(^|/)deno\.lock$''',
+]

@@ -1,0 +1,216 @@
+import { describe, expect, it } from 'vitest';
+
+import { contrastRatio, isHexColor } from '../theme/contrast';
+import {
+  buildTokensCss,
+  colors,
+  cssVarName,
+  defaultTheme,
+  DEMO_THEME_IDS,
+  demoThemes,
+  elevation,
+  layout,
+  motion,
+  radius,
+  shadowToCss,
+  space,
+  spacing,
+  THEME_COLOR_KEYS,
+  themeToCssVariables,
+  toKebabCase,
+  tokens,
+  tokensToCssVariables,
+  typography,
+} from './index';
+
+describe('colors', () => {
+  it('are all valid hex values', () => {
+    for (const [name, value] of Object.entries(colors)) {
+      expect(isHexColor(value), name).toBe(true);
+    }
+  });
+
+  it.each([
+    ['ink', 'bg', 4.5],
+    ['ink', 'surface', 4.5],
+    ['ink', 'sunken', 4.5],
+    ['muted', 'bg', 4.5],
+    ['muted', 'surface', 4.5],
+    ['onBrand', 'brand', 4.5],
+    ['brand', 'bg', 4.5],
+    ['onSuccess', 'success', 4.5],
+    ['success', 'successSoft', 4.5],
+    ['onReward', 'reward', 4.5],
+    ['ink', 'rewardSoft', 4.5],
+    ['onDanger', 'danger', 4.5],
+    ['danger', 'dangerSoft', 4.5],
+    ['ink', 'brandSoft', 4.5],
+    ['focus', 'bg', 3],
+    ['focus', 'surface', 3],
+  ] as const)('%s on %s passes %s:1', (fg, bg, min) => {
+    expect(contrastRatio(colors[fg], colors[bg])).toBeGreaterThanOrEqual(min);
+  });
+});
+
+describe('restaurant themes', () => {
+  it('the default theme is Abar tomato', () => {
+    expect(defaultTheme.primary).toBe(colors.brand);
+    expect(demoThemes.abar.colors).toEqual(defaultTheme);
+  });
+
+  it('has the six canvas themes', () => {
+    expect(DEMO_THEME_IDS).toEqual(['abar', 'bella-casa', 'verde', 'harbour', 'noir', 'petal']);
+    for (const id of DEMO_THEME_IDS) {
+      expect(demoThemes[id].id).toBe(id);
+    }
+  });
+
+  describe.each(DEMO_THEME_IDS)('%s', (id) => {
+    const theme = demoThemes[id].colors;
+
+    it('has only valid hex colors', () => {
+      for (const key of THEME_COLOR_KEYS) {
+        expect(isHexColor(theme[key]), key).toBe(true);
+      }
+    });
+
+    it('onPrimary on primary passes 4.5:1', () => {
+      expect(contrastRatio(theme.onPrimary, theme.primary)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('onHeader on headerBg passes 4.5:1', () => {
+      expect(contrastRatio(theme.onHeader, theme.headerBg)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('ink on primarySoft passes 4.5:1', () => {
+      expect(contrastRatio(colors.ink, theme.primarySoft)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('onPrimary is white or ink', () => {
+      expect([colors.surface, colors.ink]).toContain(theme.onPrimary);
+    });
+  });
+});
+
+describe('typography', () => {
+  it('never goes below 12 px, and body text is at least 16 px', () => {
+    for (const style of Object.values(typography)) {
+      expect(style.fontSize).toBeGreaterThanOrEqual(12);
+      expect(style.lineHeight).toBeGreaterThan(style.fontSize);
+    }
+    expect(typography.body.fontSize).toBe(16);
+  });
+
+  it('matches the brief type scale', () => {
+    const scale = Object.fromEntries(
+      (['display', 'h1', 'h2', 'h3', 'body', 'small', 'caption'] as const).map((k) => [
+        k,
+        `${String(typography[k].fontSize)}/${String(typography[k].lineHeight)}`,
+      ]),
+    );
+    expect(scale).toEqual({
+      display: '32/38',
+      h1: '26/32',
+      h2: '20/26',
+      h3: '17/22',
+      body: '16/24',
+      small: '14/20',
+      caption: '12/16',
+    });
+  });
+
+  it('uses only weights the font families load', () => {
+    for (const style of Object.values(typography)) {
+      const family = tokens.fontFamilies[style.fontFamily];
+      expect(family.weights as readonly number[]).toContain(style.fontWeight);
+    }
+  });
+});
+
+describe('layout tokens', () => {
+  it('spacing is the 4 px grid from the brief', () => {
+    expect(spacing).toEqual([4, 8, 12, 16, 24, 32]);
+    expect(Object.values(space)).toEqual([...spacing]);
+    for (const value of spacing) expect(value % 4).toBe(0);
+  });
+
+  it('touch targets are at least 48 px', () => {
+    expect(layout.minTouchTarget).toBe(48);
+    expect(layout.buttonHeight).toBeGreaterThanOrEqual(layout.minTouchTarget);
+    expect(layout.inputHeight).toBeGreaterThanOrEqual(layout.minTouchTarget);
+  });
+
+  it('radii match the brief', () => {
+    expect(radius).toMatchObject({ card: 16, input: 14, sheet: 24, button: 9999, chip: 9999 });
+  });
+
+  it('motion durations match the brief', () => {
+    expect(motion.duration).toEqual({
+      fast: 120,
+      base: 220,
+      slow: 380,
+      celebrateMin: 1200,
+      celebrateMax: 1800,
+    });
+    for (const curve of Object.values(motion.easing)) {
+      expect(curve).toHaveLength(4);
+    }
+  });
+
+  it('shadows use valid colors and opacities', () => {
+    for (const layers of Object.values(elevation)) {
+      for (const layer of layers) {
+        expect(isHexColor(layer.color)).toBe(true);
+        expect(layer.opacity).toBeGreaterThan(0);
+        expect(layer.opacity).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+});
+
+describe('CSS output', () => {
+  it('converts names to kebab case', () => {
+    expect(toKebabCase('primarySoft')).toBe('primary-soft');
+    expect(toKebabCase('onHeader')).toBe('on-header');
+    expect(toKebabCase('h1')).toBe('h1');
+    expect(cssVarName('headerBg')).toBe('--abar-header-bg');
+  });
+
+  it('serialises shadows', () => {
+    expect(shadowToCss(elevation.flat)).toBe('none');
+    expect(shadowToCss(elevation.sheet)).toBe('0px -12px 32px 0px rgb(31 27 22 / 0.1)');
+    expect(shadowToCss(elevation.float).split(', ')).toHaveLength(2);
+  });
+
+  it('maps a theme to exactly the five theme variables', () => {
+    expect(themeToCssVariables(demoThemes.noir.colors)).toEqual({
+      '--abar-primary': '#D4AF5A',
+      '--abar-on-primary': '#1F1B16',
+      '--abar-primary-soft': '#F6EDD6',
+      '--abar-header-bg': '#141210',
+      '--abar-on-header': '#E9CF8E',
+    });
+  });
+
+  it('defines every fixed token as a variable', () => {
+    const vars = tokensToCssVariables();
+    expect(vars['--abar-bg']).toBe('#FAF6F0');
+    expect(vars['--abar-primary']).toBe(colors.brand);
+    expect(vars['--abar-radius-card']).toBe('16px');
+    expect(vars['--abar-duration-base']).toBe('220ms');
+    expect(vars['--abar-ease-enter']).toBe('cubic-bezier(0, 0, 0.2, 1)');
+    expect(vars['--abar-text-body-size']).toBe('16px');
+    expect(vars['--abar-min-touch-target']).toBe('48px');
+    for (const value of Object.values(vars)) {
+      expect(value).not.toMatch(/undefined|NaN/);
+    }
+  });
+
+  it('builds tokens.css with :root and one block per demo theme', () => {
+    const css = buildTokensCss();
+    expect(css).toContain(':root {');
+    for (const id of DEMO_THEME_IDS) {
+      expect(css).toContain(`[data-abar-theme='${id}'] {`);
+    }
+  });
+});
