@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 /**
  * What abar.food shows before launch (lib/routing/prelaunch.ts sends visitors here).
- * Static and script-free apart from the shared layout.
+ * Static and script-free apart from the shared layout. No Bengali text for now (Shajeed).
  */
 export default function OpeningSoonPage() {
   return (
@@ -49,19 +49,9 @@ export default function OpeningSoonPage() {
           <h1 className="font-heading text-display text-ink">{t('launch.title')}</h1>
           <p className="text-body text-ink">{t('launch.body')}</p>
           <p className="text-body text-muted">{t('launch.forRestaurants')}</p>
+          <p className="font-heading text-h3 text-brand">{t('launch.signoff')}</p>
         </div>
       </main>
-
-      <footer className="mx-auto w-full max-w-5xl px-screen pb-8">
-        <div className="flex items-center gap-4 rounded-card bg-surface p-5 shadow-float md:w-fit md:pr-8">
-          <span lang="bn" className="shrink-0 font-heading text-h1 text-brand">
-            {t('brand.nativeName')}
-          </span>
-          <p className="text-small text-muted">
-            {t('brand.meaning')} {t('launch.signoff')}
-          </p>
-        </div>
-      </footer>
     </div>
   );
 }

@@ -36,7 +36,7 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 
 ## Decided
 
-- **Opening-soon page on abar.food** (Shajeed's request, 2026-12-11): production shows a single on-brand page until launch; previews and development keep the full app. The gate is in `proxy.ts` and keyed on `VERCEL_ENV=production`, with `ABAR_PRELAUNCH` to override it. Other addresses get a temporary 307 to `/` (never 308), so nothing outlives the launch in browser caches. Launch: set `ABAR_PRELAUNCH=0` in Vercel production and redeploy (RUNBOOK, Deploys).
+- **Opening-soon page on abar.food** (Shajeed's request, 2026-12-11): production shows a single on-brand page until launch; previews and development keep the full app. The gate is in `proxy.ts` and keyed on `VERCEL_ENV=production`, with `ABAR_PRELAUNCH` to override it. Other addresses get a temporary 307 to `/` (never 308), so nothing outlives the launch in browser caches. Launch: set `ABAR_PRELAUNCH=0` in Vercel production and redeploy (RUNBOOK, Deploys). At Shajeed's request the page shows no Bengali text (no আবার, no name meaning) for now.
 - **Shared phone helpers:** `nanpDigits`, `formatNanp`, `isCompleteNanp` and `toE164` moved from the web app to `@tekmadev/abar-shared/phone` so the app formats and builds E.164 the same way (app thread's request).
 - **Counted phrases:** copy keys with a count are `{ one, other }` objects read with `tPlural()`. The plural rule is written out per locale instead of using `Intl.PluralRules`, which older React Native engines lack.
 

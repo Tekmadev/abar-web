@@ -13,8 +13,6 @@ export const en = {
     name: 'Abar',
     domain: 'abar.food',
     meaning: 'Abar means "again" in Bengali.',
-    /** The name in Bengali script. Mark it lang="bn" wherever it is shown. */
-    nativeName: 'আবার',
     tagline: 'Every first visit becomes a reason to come back.',
     poweredBy: 'Powered by Abar',
   },

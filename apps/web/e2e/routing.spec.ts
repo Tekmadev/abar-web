@@ -45,7 +45,8 @@ test.describe('areas', () => {
     await page.goto('/opening-soon');
     await expect(page.getByRole('heading', { level: 1, name: t('launch.title') })).toBeVisible();
     await expect(page).toHaveTitle(`${t('launch.metaTitle')} · ${t('brand.name')}`);
-    await expect(page.getByText(t('brand.nativeName'))).toHaveAttribute('lang', 'bn');
+    await expect(page.getByText(t('launch.signoff'))).toBeVisible();
+    await expect(page.locator('[lang="bn"]')).toHaveCount(0);
   });
 
   test('unknown pages return 404', async ({ page }) => {
