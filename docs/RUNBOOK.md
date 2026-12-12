@@ -27,9 +27,29 @@ How to set up, run, release and recover. Keep it short and correct.
 ## Supabase
 
 - `abar-dev` is the Supabase project named "Abar" (ref `iycyawpuhjfhrjacftup`, Canada Central). `abar-prod` does not exist yet.
-- Link the CLI once (needs a person signed in): `pnpm exec supabase login`, then `pnpm exec supabase link --project-ref iycyawpuhjfhrjacftup`.
-- New migration: `pnpm exec supabase migration new <name>`. Migrations are append-only once merged: fix mistakes with a new migration.
-- Never push migrations to a remote project by hand during a build session. CI applies them to `abar-dev` (from W1); `abar-prod` only through the manual, approved workflow.
+- The CLI on the build machine is signed in (Shajeed ran `pnpm exec supabase login` on 2026-12-12). Remote commands take `--remote=iycyawpuhjfhrjacftup`, so linking is optional. Run it from the repo with Node 26 (`nvm use 26`).
+- New migration: `pnpm exec supabase migration new <name>`. Migrations are append-only once merged: fix mistakes with a new migration. The "Migration rules" CI check refuses a pull request that edits, renames or deletes a merged migration, or adds one whose timestamp is not after the newest on `main` (`scripts/check-migrations.mjs`).
+- Never push migrations to a remote project by hand during a build session. `.github/workflows/db-deploy-dev.yml` applies them to `abar-dev` when they merge into `main`; `abar-prod` only through the manual, approved workflow. A dry run that only lists what would be applied is fine from the build machine: `pnpm exec supabase db push --dry-run --remote=iycyawpuhjfhrjacftup`.
+- `abar-dev` gets migrations only, not `seed.sql` (Q29).
+
+### Deploy job setup (once, before the job first reaches `main`)
+
+GitHub creates a missing environment with no rules the first time a job names it, so do these in order:
+
+1. GitHub, repo Settings, Environments, New environment, name `abar-dev`.
+2. Deployment branches and tags: choose "Selected branches and tags" and add one rule, branch `main`. Not "Protected branches only": `main` has no branch protection, and then every branch could use the secret.
+3. Required reviewers: add Shajeed. Each deploy then waits for one approval before the job can read the token. Anyone with write access can push to `main`, so this approval is what keeps the token from a changed workflow. Leave "Prevent self-review" off while Shajeed is the only reviewer.
+4. Create the token in Supabase (avatar menu, Account, Access Tokens). If it offers a token scoped to one project, choose `abar-dev` with only these permissions: `database_write`, `database_pooling_config_read`, `projects_read` (the ones `supabase db push --help` lists). Otherwise use a personal access token: it can act on every project in the account, so it must be replaced by a scoped token, or moved off this account, before `abar-prod` exists. Name it `github-actions abar-dev` and give it an expiry date.
+5. Add it to the environment (Environment secrets, Add secret): name `SUPABASE_ACCESS_TOKEN`.
+6. Check: `gh api repos/Tekmadev/abar-web/environments/abar-dev/deployment-branch-policies --jq '.branch_policies[].name'` prints only `main`.
+
+Run it by hand from the Actions tab (Database deploy, Run workflow) on `main` only; on any other branch the job skips.
+
+### When the deploy job fails
+
+- "SUPABASE_ACCESS_TOKEN is missing" or "cannot read project": the token is missing, expired or revoked. Replace it (below). An "IPv6 is not supported" error from the CLI means the same thing, not a network problem: never put a database URL or password in CI instead.
+- "Found local migration files to be inserted before the last migration on remote database": a migration with an older timestamp merged after a newer one was applied (the CI check should have stopped it). Run the workflow by hand on `main` with "include_all" ticked, once.
+- Replacing the token: create the new one (step 4), paste it over the environment secret, run the workflow by hand on `main` and wait for it to pass, then delete the old `github-actions abar-dev` token in Supabase. The same page lists the build machine's own CLI sign-in token: leave that one.
 
 ## Releasing the shared package
 

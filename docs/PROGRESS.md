@@ -22,11 +22,13 @@ Newest phase first. Each entry says what shipped, what changed from the plan, an
 ### Changed from the plan
 
 - Added `restaurants.hours` (Q22). Paused restaurants stay visible (Q23). Daily numbers restart at 1 (Q24).
+- The job that applies migrations to `abar-dev` (`.github/workflows/db-deploy-dev.yml`) and the "Migration rules" CI check landed just after W1 merged. The job applies migrations only, not the seed (Q10, Q29).
 - Creating restaurants, publishing menus, placing orders, redeeming, claiming and consent changes are server functions in their own phases; W1 only makes sure clients cannot do them directly (DATA_MODEL, Deferred).
 
 ### Known issues
 
 - Deleting a guest or a restaurant is blocked by the append-only tables until the privacy admin functions exist (Q25).
+- Migrations reach `abar-dev` only once the `abar-dev` GitHub environment and its `SUPABASE_ACCESS_TOKEN` secret are set up (RUNBOOK, Supabase). Until the first green deploy run, `abar-dev` has none of the W1 schema.
 
 ## W0. Foundations (branch `phase/W0-foundations`)
 
@@ -62,4 +64,4 @@ Newest phase first. Each entry says what shipped, what changed from the plan, an
 ### Known issues
 
 - A restaurant link with an impossible slug (for example `/r/Bad_Slug`) shows the not-found page with `noindex` but answers HTTP 200, because the page streams (Q15).
-- The Supabase CLI is not linked to `abar-dev` yet: it needs `supabase login` on the build machine (Q10).
+- Resolved 2026-12-12: the Supabase CLI on the build machine is signed in; linking is not needed (Q10).
