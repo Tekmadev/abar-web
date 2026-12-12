@@ -6,12 +6,15 @@
  * Voice (design brief section 8): friendly, short and plain. A warm host, not a marketer.
  * No jargon (loyalty, CRM, funnel), no pressure, no humor on allergy topics.
  * Placeholders use `{name}` and are type-checked by `t()`.
+ * Counted phrases are objects with `one` and `other` forms; read them with `tPlural()`.
  */
 export const en = {
   brand: {
     name: 'Abar',
     domain: 'abar.food',
     meaning: 'Abar means "again" in Bengali.',
+    /** The name in Bengali script. Mark it lang="bn" wherever it is shown. */
+    nativeName: 'আবার',
     tagline: 'Every first visit becomes a reason to come back.',
     poweredBy: 'Powered by Abar',
   },
@@ -108,6 +111,56 @@ export const en = {
       title: 'Turn first visits into regulars',
       body: 'Abar gives your guests a welcome gift, a menu they can ask questions, and a reason to come back.',
     },
+  },
+  quantity: {
+    add: 'Add',
+    addItem: 'Add {item}',
+    increase: 'Add one',
+    decrease: 'Remove one',
+    remove: 'Remove {item}',
+    count: '{count} in your order',
+  },
+  cart: {
+    viewOrder: 'View order',
+    itemCount: { one: '{count} item', other: '{count} items' },
+  },
+  rating: {
+    value: '{value} out of 5 stars',
+    rate: 'Rate {value} out of 5',
+  },
+  countdown: {
+    daysLeft: { one: '{count} day left', other: '{count} days left' },
+    hoursLeft: { one: '{count} hour left', other: '{count} hours left' },
+    expires: 'Expires {date}',
+    expired: 'Expired',
+  },
+  code: {
+    yours: 'Your code',
+    tellServer: 'Or tell your server',
+    copy: 'Copy code',
+    copied: 'Copied',
+  },
+  qr: {
+    label: 'QR code for {label}',
+  },
+  chat: {
+    thinking: 'Checking the menu...',
+    you: 'You',
+    assistant: 'Abar',
+  },
+  reward: {
+    ready: 'Ready',
+    stamps: '{count} of {total} stamps collected',
+  },
+  /** The page abar.food shows before launch. */
+  launch: {
+    metaTitle: 'Opening soon',
+    badge: 'Opening soon',
+    title: "We're setting the table",
+    body: "Abar helps restaurants welcome first-time guests and bring them back again. We're adding the finishing touches.",
+    forRestaurants:
+      'Run a restaurant? Abar will give your guests a welcome gift, a menu they can ask questions, and a reason to come back.',
+    signoff: 'See you again soon.',
   },
   empty: {
     rewards: 'No rewards yet. Scan a table QR to get your first one.',

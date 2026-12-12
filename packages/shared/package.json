@@ -1,6 +1,6 @@
 {
   "name": "@tekmadev/abar-shared",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Abar design tokens, copy, schemas and business rules shared by the web app and the React Native app.",
   "license": "UNLICENSED",
   "type": "module",
@@ -46,6 +46,11 @@
       "types": "./dist/features.d.ts",
       "import": "./dist/features.js",
       "default": "./dist/features.js"
+    },
+    "./phone": {
+      "types": "./dist/phone.d.ts",
+      "import": "./dist/phone.js",
+      "default": "./dist/phone.js"
     },
     "./tokens.css": "./dist/tokens.css",
     "./tokens.json": "./dist/tokens.json",

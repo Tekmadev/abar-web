@@ -7,6 +7,7 @@ export default defineConfig({
     'theme/index': 'src/theme/index.ts',
     'copy/index': 'src/copy/index.ts',
     features: 'src/features.ts',
+    phone: 'src/phone.ts',
   },
   format: ['esm'],
   // Plain ES2020 so Metro (React Native), Next.js and Deno can all read the output.

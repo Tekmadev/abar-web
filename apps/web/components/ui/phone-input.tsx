@@ -1,10 +1,10 @@
 'use client';
 
 import { t } from '@tekmadev/abar-shared/copy';
+import { formatNanp, nanpDigits, toE164 } from '@tekmadev/abar-shared/phone';
 import { type ComponentPropsWithRef, useId, useState } from 'react';
 
 import { cn } from '@/lib/cn';
-import { formatNanp, nanpDigits, toE164 } from '@/lib/phone';
 
 import { describedBy, Field } from './field';
 

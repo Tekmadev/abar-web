@@ -1,5 +1,6 @@
 /**
  * Canadian and US (NANP) phone numbers, as typed by a diner after the fixed +1 prefix.
+ * Shared so the web and the app format as you type and build E.164 the same way.
  * Display formatting only: the server validates and normalises numbers (W4, Twilio Verify).
  */
 

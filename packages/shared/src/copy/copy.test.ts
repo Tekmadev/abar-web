@@ -3,11 +3,14 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   type CopyKey,
   type CopyShape,
+  createPluralTranslator,
   createTranslator,
   en,
   formatCopy,
   LOCALES,
+  type PluralKey,
   t,
+  tPlural,
 } from './index';
 
 function leaves(node: unknown, path: string[] = []): [string, string][] {
@@ -77,6 +80,64 @@ describe('t()', () => {
   it('createTranslator defaults to English', () => {
     expect(createTranslator()('common.back')).toBe('Back');
     expect(createTranslator('en')('common.back')).toBe('Back');
+  });
+});
+
+function pluralNodes(node: unknown, path: string[] = []): [string, Record<string, string>][] {
+  if (typeof node !== 'object' || node === null) return [];
+  const record = node as Record<string, unknown>;
+  if ('other' in record) return [[path.join('.'), record as Record<string, string>]];
+  return Object.entries(record).flatMap(([k, v]) => pluralNodes(v, [...path, k]));
+}
+
+describe('counted phrases', () => {
+  const plurals = pluralNodes(en);
+
+  it('exist', () => {
+    expect(plurals.map(([key]) => key)).toContain('cart.itemCount');
+  });
+
+  it.each(plurals)('%s has exactly the English forms and shows the count', (_key, forms) => {
+    expect(Object.keys(forms).sort()).toEqual(['one', 'other']);
+    expect(forms.one).toContain('{count}');
+    expect(forms.other).toContain('{count}');
+  });
+});
+
+describe('tPlural()', () => {
+  it('picks the English form for the count and fills it in', () => {
+    expect(tPlural('cart.itemCount', 1)).toBe('1 item');
+    expect(tPlural('cart.itemCount', 0)).toBe('0 items');
+    expect(tPlural('cart.itemCount', 3)).toBe('3 items');
+    expect(tPlural('countdown.daysLeft', 1)).toBe('1 day left');
+    expect(tPlural('countdown.hoursLeft', 12)).toBe('12 hours left');
+  });
+
+  it('type-checks keys', () => {
+    expectTypeOf<'cart.itemCount'>().toExtend<PluralKey>();
+    expectTypeOf<'cart.viewOrder'>().not.toExtend<PluralKey>();
+    expect(() =>
+      // @ts-expect-error plain strings are read with t(), not tPlural()
+      tPlural('cart.viewOrder', 2),
+    ).toThrow();
+    // @ts-expect-error a phrase whose only placeholder is {count} takes no other values
+    tPlural('cart.itemCount', 2, { x: 1 });
+  });
+
+  it('throws on a key that is not a counted phrase', () => {
+    const loose = tPlural as (key: string, count: number) => string;
+    expect(() => loose('nope.nothing', 1)).toThrow(/Missing plural copy key: nope.nothing/);
+    expect(() => loose('cart.viewOrder', 1)).toThrow(/Missing plural copy key/);
+    expect(() => loose('cart', 1)).toThrow(/Missing plural copy key/);
+  });
+
+  it('createPluralTranslator defaults to English', () => {
+    expect(createPluralTranslator()('cart.itemCount', 2)).toBe('2 items');
+    expect(createPluralTranslator('en')('cart.itemCount', 1)).toBe('1 item');
+  });
+
+  it('leaves the singular forms readable with t() as well', () => {
+    expect(t('cart.itemCount.one', { count: 1 })).toBe('1 item');
   });
 });
 
