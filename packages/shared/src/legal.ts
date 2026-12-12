@@ -32,7 +32,7 @@ export const LEGAL_TEXT_SHA256: Readonly<Record<LegalDocument, Readonly<Record<s
       'terms-2026-12': '09bc00e295c071c977ee4620a84c9bce9ca470fc1e655d92778b65c0cbe456f0',
     },
     privacy: {
-      'privacy-2026-12': '92d17ee5d90c1b06bb7e38fbfff868f0c48f99d34d5bc0a0cd514026d8e3dcda',
+      'privacy-2026-12': '2da2e39a3bba9a2e61852ef40e946c3d28357afa3caa9d66b831c53abbf7ef4c',
     },
   };
 
@@ -41,4 +41,4 @@ export const LEGAL_TEXT_SHA256: Readonly<Record<LegalDocument, Readonly<Record<s
  * in the last pull request before the form is switched on (docs/RUNBOOK.md, "Turning it on, in
  * this order", step 6), and never set it back: CI refuses that too.
  */
-export const LEGAL_VERSIONS_IN_USE = false;
+export const LEGAL_VERSIONS_IN_USE = true;

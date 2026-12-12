@@ -187,8 +187,17 @@ Every copy of a lead counts: the row, its emails in the `ABAR_LEAD_NOTIFY_EMAIL`
 
 - **Withdrawal** (Q33), until the email step brings an unsubscribe link: `update public.restaurant_leads set withdrawn_at = now() where lower(email) = lower('<their email>');`. Never contact a lead with `withdrawn_at` set. The copies carry no such mark, so mark them too: move the lead's emails in the mailbox to a label named **Withdrawn**, and replace the CSV export with a fresh one (it then shows `withdrawn_at`). If the update changed no row, the lead may exist only in a "not saved" email: moving that email to **Withdrawn** is then the only record, and it keeps the lead from being re-added as contactable (Leads that arrived by email only).
 - **Deletion on request:** `delete from public.restaurant_leads where lower(email) = lower('<their email>');`, then delete the lead's emails from the mailbox (and its trash) and replace the CSV export with a fresh one. It cannot be undone: the free plan has no backups.
+- **Access or copy request** (the notice promises an answer within 30 days, at no cost): check the request comes from the lead's own email address (or ask them to write from it), then run `select * from public.restaurant_leads where lower(email) = lower('<their email>');` in the SQL Editor and send them the row as CSV or JSON, plus any of their emails held in the team mailbox. A correction is an `update` of the fields they name. Record the date of the request and of the answer in the mailbox.
 - **Retention** (Q32): once a month, until a scheduled job exists, delete leads of restaurants that did not join: `delete from public.restaurant_leads where created_at < now() - interval '24 months';`, and delete lead emails older than 24 months from the mailbox.
 - `lead_submission_attempts` holds only HMACs of IP addresses (IPv6 by /64). Each new submission removes rows older than two days, but nothing does while no one submits, so in the same monthly pass run `delete from public.lead_submission_attempts where created_at < now() - interval '2 days';`. The privacy notice promises they go "usually after two days, and always within a month": skipping the monthly pass breaks that promise.
+
+### If personal data leaks
+
+The privacy notice promises to tell people and the privacy authorities when a breach creates a real risk of serious harm. If leads (or the secret key, database password or team mailbox) may have reached someone who should not have them: rotate what leaked first (below), then record what happened, when, which leads and what was done, and keep that record for at least 24 months (PIPEDA requires a record of every breach). Where there is a real risk of significant harm, report it to the Office of the Privacy Commissioner of Canada and, for leads in Quebec, to the Commission d'accès à l'information, and email the people affected, as soon as possible. Ask a lawyer before deciding there is no such risk.
+
+### Changing the privacy notice or the terms
+
+Leads accepted `privacy-2026-12` and `terms-2026-12`, so a change to either page needs a new version and "Last updated" date (`legal.ts`; CI refuses otherwise). The notice promises that a change affecting how information already given is used is emailed to the people concerned before it applies: send that email to every lead without `withdrawn_at` before the new version goes live.
 
 ### Rotating and turning off
 

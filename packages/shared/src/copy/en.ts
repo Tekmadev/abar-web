@@ -392,28 +392,52 @@ export const en = {
     title: 'Privacy notice',
     updated: 'Last updated December 12, 2026.',
     intro:
-      'This notice explains how {legalName} handles personal information on abar.food before Abar opens, including the restaurant pre-sign-up form.',
+      'This notice explains how {legalName} handles personal information on abar.food before Abar opens, including the restaurant pre-sign-up form: what we collect, why, who handles it, how we protect it, how long we keep it and your rights.',
+    audience: 'This site is meant for restaurant owners and managers. It is not aimed at children.',
     termsLink: 'Our terms of use explain what sending the form means.',
     pendingTitle: 'Our privacy notice is being finalised',
     pendingBody: 'Please check back soon.',
     collectTitle: 'What we collect',
     collectBody:
       'When you fill in the restaurant pre-sign-up form, we collect your restaurant name, your name and your email address, and a phone number and city if you give them. We also record the wording you agreed to, the versions of our terms of use and this notice that you accepted, and when you sent the form. With it, we keep how you found us (the website that sent you and any campaign tags in the link you followed), whether you used a phone, tablet or computer, and the language set in your browser. We store these details in our database. We may also email a copy to the Abar team, for example so your request is not lost if the database is unavailable. To stop spam, we use your IP address to limit how often the form can be sent, and keep only a scrambled code made from it, never the address itself.',
+    collectEmailsBody:
+      'If you email us, we keep your message and our reply so we can answer you and keep track of what you asked.',
+    consentTitle: 'Your consent',
+    consentBody:
+      'We ask only for what we need for the purposes in this notice. By sending the form, you agree that we collect and use your details as this notice describes. Your phone number, your city and the box for news are optional: you can leave them out and still send the form. You can withdraw your consent at any time (see Your rights). We then stop using your details for that purpose, which may mean we can no longer invite you.',
     useTitle: 'How we use it',
     useBody:
       'Right after you send the form, we email you once to confirm we got it. We use your details to email you an invitation to set up Abar for your restaurant and to help you get started. If you ticked the box for news, we also email you news and offers about Abar. We use your phone number only to reach you if an email does not get through, and your city to see where restaurants are waiting for Abar. How you found us tells us which of our efforts reach restaurants.',
+    useLimitsBody:
+      "We don't sell or rent your information, we don't use it for advertising, and we don't make automated decisions about you. We use it for a new purpose only after telling you and, where the law requires it, asking for your consent again.",
     providersTitle: 'Who else handles it',
     providersBody:
-      'Service providers run parts of this site for us: Supabase stores the form, Vercel hosts the website and Resend sends our emails. They may store or process your information outside Canada, including in the United States, where local law may allow authorities to access it.',
+      'Service providers run parts of this site for us, and we share your information with them only so they can provide their service to us. Supabase stores the form in its database in Canada (Montreal), Vercel hosts the website, Resend sends our emails, PostHog counts visits and Sentry receives error reports. Some of them store or process information outside your province and outside Canada, including in the United States, where local law may allow authorities to access it.',
+    shareBody:
+      "We don't share your information with anyone else, except when the law requires it, such as a court order, or if {legalName} or Abar is sold or merged. In that case the buyer may receive it, and may use it only as this notice describes.",
     visitsTitle: 'When you visit',
     visitsBody:
       "We count page visits, and steps such as opening or sending the form, with PostHog, which keeps a random identifier in your browser's storage instead of a cookie, and we receive error reports through Sentry. Neither receives your name, email address, phone number or anything you type.",
+    visitsControlBody:
+      "We use no advertising cookies or trackers. If your browser sends a Do Not Track signal, PostHog counts nothing, and you can remove its identifier at any time by clearing this site's data in your browser. Vercel, which hosts the site, keeps short-lived technical logs, including IP addresses, to run and protect it.",
+    securityTitle: 'How we protect it',
+    securityBody:
+      'Your information travels to and from this site over encrypted connections. Only the people at {legalName} who need your details can see them. The website can add a request to our database but cannot read the details back. No system is perfectly secure, but we take reasonable steps to protect your information against loss, theft and access by anyone who should not have it.',
+    incidentBody:
+      'If a privacy breach involving your information creates a real risk of serious harm to you, we will tell you and report it to the privacy authorities, as the law requires.',
     keepTitle: 'How long we keep it',
     keepBody:
       "If your restaurant doesn't join Abar, we delete your details 24 months after you send the form, or sooner if you ask. We usually delete the scrambled code made from your IP address after two days, and always within a month.",
-    rightsTitle: 'Your choices',
+    keepWithdrawnBody:
+      'If you withdraw your consent, we stop contacting you and keep your details only until they are deleted as above, unless you ask us to delete them sooner.',
+    rightsTitle: 'Your rights',
     rightsBody:
-      'You can withdraw your consent at any time, and you can ask to see, correct or delete your information. Email {contactEmail} or write to {mailingAddress}.',
+      'You can ask to see the information we hold about you, to get a copy of it in a common format, to correct it or to delete it, and you can withdraw your consent at any time. Email {contactEmail} or write to {mailingAddress}. We may ask you to confirm who you are. We answer within 30 days, at no cost to you.',
+    rightsNewsBody:
+      'To stop only the news and offers, reply to any of our emails or write to {contactEmail}.',
+    changesTitle: 'Changes to this notice',
+    changesBody:
+      'If we change this notice, we post the new version here with a new date. If a change affects how we use information you already gave us, we tell you by email before it applies.',
     contactTitle: 'Who to contact',
     contactBody:
       'The person responsible for privacy at {legalName} is {privacyContact}. You can reach them at {contactEmail} or {mailingAddress}.',

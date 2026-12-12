@@ -13,12 +13,33 @@ export const metadata: Metadata = {
 
 function sections(details: Record<BusinessDetailField, string>) {
   return [
-    { title: t('privacy.collectTitle'), body: [t('privacy.collectBody')] },
-    { title: t('privacy.useTitle'), body: [t('privacy.useBody')] },
-    { title: t('privacy.providersTitle'), body: [t('privacy.providersBody')] },
-    { title: t('privacy.visitsTitle'), body: [t('privacy.visitsBody')] },
-    { title: t('privacy.keepTitle'), body: [t('privacy.keepBody')] },
-    { title: t('privacy.rightsTitle'), body: [t('privacy.rightsBody', details)] },
+    {
+      title: t('privacy.collectTitle'),
+      body: [t('privacy.collectBody'), t('privacy.collectEmailsBody')],
+    },
+    { title: t('privacy.consentTitle'), body: [t('privacy.consentBody')] },
+    { title: t('privacy.useTitle'), body: [t('privacy.useBody'), t('privacy.useLimitsBody')] },
+    {
+      title: t('privacy.providersTitle'),
+      body: [t('privacy.providersBody'), t('privacy.shareBody', details)],
+    },
+    {
+      title: t('privacy.visitsTitle'),
+      body: [t('privacy.visitsBody'), t('privacy.visitsControlBody')],
+    },
+    {
+      title: t('privacy.securityTitle'),
+      body: [t('privacy.securityBody', details), t('privacy.incidentBody')],
+    },
+    {
+      title: t('privacy.keepTitle'),
+      body: [t('privacy.keepBody'), t('privacy.keepWithdrawnBody')],
+    },
+    {
+      title: t('privacy.rightsTitle'),
+      body: [t('privacy.rightsBody', details), t('privacy.rightsNewsBody', details)],
+    },
+    { title: t('privacy.changesTitle'), body: [t('privacy.changesBody')] },
     {
       title: t('privacy.contactTitle'),
       body: [t('privacy.contactBody', details), t('privacy.complaintsBody')],
@@ -53,6 +74,7 @@ export default function PrivacyPage() {
               <h1 className="font-heading text-h1 text-ink">{t('privacy.title')}</h1>
               <p className="text-small text-muted">{t('privacy.updated')}</p>
               <p className="text-body text-ink">{t('privacy.intro', notice.details)}</p>
+              <p className="text-body text-ink">{t('privacy.audience')}</p>
               <p className="text-body text-ink">
                 <Link
                   href={TERMS_PATH}
