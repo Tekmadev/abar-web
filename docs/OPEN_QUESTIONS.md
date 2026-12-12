@@ -27,6 +27,16 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 16. **Camera.** `Permissions-Policy` currently denies the camera. The diner web flow does not scan QR codes in the browser; if a web feature ever needs the camera, allow it for that path only.
 17. **Shared package versions for the app.** The app pins exact versions. Copy keys the app asked for (`app.tabs.*`, `app.placeholder.body`, `app.permissions.camera`) ship in 0.0.1.
 
+### Raised in W1
+
+22. **Opening hours column.** The plan's `restaurants` table has no opening hours, but the public profile shows hours and ordering checks "restaurant open". W1 adds `restaurants.hours` (JSON, validated by `OpeningHours`). Safe to drop or reshape before launch.
+23. **Paused restaurants are public.** Plan 7.7 says the public profile covers `live` restaurants. W1 also shows `paused` ones (profile and menu), so a guest who scans a QR code sees "not taking orders right now" instead of a not-found page. Change `private.is_visible_restaurant` if paused should hide everything.
+24. **Daily order numbers start at 1.** The canvas shows "#2041". W1 restarts the number at 1 each local day per restaurant (a short number to call out). If a running number is wanted, only the `assign_daily_number` trigger changes.
+25. **Deleting accounts and restaurants.** Append-only tables (consents, points, redemption attempts, order events, audit log) refuse deletes, so deleting a guest or restaurant fails until the admin functions that anonymize and delete exist (privacy flows, W8 and W9). Nothing in W1 deletes either.
+26. **Reward item points at a menu version.** `offers.reward_item_id` references a menu item, and items belong to a menu version. When a menu is published again, the offer must be pointed at the new item (W3 publish function), or it falls back to the reward description.
+27. **Free modifier picks.** `free_quantity` makes the first N paid picks in a group free, in the order the guest picked them (Toast works the same way). Options that cost nothing or lower the price do not use a free pick.
+28. **Type generation and pgTAP locally.** The build machine has no Docker. W1 checked migrations, the seed and every pgTAP file on a local Postgres 17 with a stand-in for the Supabase roles and a minimal pgTAP shim (pgTAP itself is not installed there). CI is the authority: it runs the real Supabase stack and real pgTAP, and regenerates the types.
+
 ### Accounts and settings
 
 18. **Xcode license.** The Xcode license on the build machine is not accepted, so `/usr/bin/git` and `python3` fail unless `DEVELOPER_DIR=/Library/Developer/CommandLineTools` is set. Fix: Shajeed runs `sudo xcodebuild -license accept` once.
@@ -35,6 +45,9 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 21. **Canonical diner domain.** Resolved 2026-12-11: `abar.food` is the primary domain in Vercel and `www.abar.food` redirects to it, matching `proxy.ts`. Still to do before those areas go live: add `dashboard.abar.food` and `orders.abar.food` to the Vercel project.
 
 ## Decided
+
+- **Database security shape (W1):** default deny with explicit column grants; helpers in a `private` schema; staff, devices and every write that touches money, points, rewards, consent or orders go through server code with the service role. Composite foreign keys keep every row inside its restaurant. See `docs/DATA_MODEL.md`.
+- **Shared package entry points (W1):** zod lives only behind `@tekmadev/abar-shared/schemas`, so diner pages that import tokens, copy or rules from the root do not load it (JS budget).
 
 - **Opening-soon page on abar.food** (Shajeed's request, 2026-12-11): production shows a single on-brand page until launch; previews and development keep the full app. The gate is in `proxy.ts` and keyed on `VERCEL_ENV=production`, with `ABAR_PRELAUNCH` to override it. Other addresses get a temporary 307 to `/` (never 308), so nothing outlives the launch in browser caches. Launch: set `ABAR_PRELAUNCH=0` in Vercel production and redeploy (RUNBOOK, Deploys). At Shajeed's request the page shows no Bengali text (no আবার, no name meaning) for now.
 - **Shared phone helpers:** `nanpDigits`, `formatNanp`, `isCompleteNanp` and `toE164` moved from the web app to `@tekmadev/abar-shared/phone` so the app formats and builds E.164 the same way (app thread's request).
