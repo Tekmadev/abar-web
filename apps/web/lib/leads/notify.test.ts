@@ -3,31 +3,87 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   createResendNotifier,
+  leadBackupEmail,
+  type LeadDetails,
   type LeadNotice,
   leadNotificationEmail,
   LeadNotifyError,
   sendLeadNotification,
 } from './notify';
 
-const lead: LeadNotice = {
-  leadId: '6f1c2a54-3b1e-4c1f-9d2a-1b2c3d4e5f60',
+const details: LeadDetails = {
   restaurantName: 'Bella Casa',
   contactName: 'Mary Example',
+  email: 'mary@example.com',
+  phone: '+14165550182',
   city: 'Toronto',
+  locale: 'en',
+  sourcePath: '/opening-soon',
+  invite: { version: 'invite-v1', sha256: 'a'.repeat(64) },
+  news: { version: 'news-v1', sha256: 'b'.repeat(64) },
+  submittedAt: '2026-12-12T16:20:01.000Z',
 };
 
+const lead: LeadNotice = { ...details, leadId: '6f1c2a54-3b1e-4c1f-9d2a-1b2c3d4e5f60' };
+
+const minimal: LeadDetails = {
+  ...details,
+  phone: undefined,
+  city: undefined,
+  news: undefined,
+};
+
+/** Every line the person gave, with the consent proof, in the order both emails list them. */
+const allLines = [
+  'Restaurant: Bella Casa',
+  'Contact: Mary Example',
+  'Email: mary@example.com',
+  'Phone: +14165550182',
+  'City: Toronto',
+  'News and product updates: yes',
+  'Language: en',
+  'Sent: 2026-12-12T16:20:01.000Z',
+  'Page: /opening-soon',
+  `Invitation consent: invite-v1, SHA-256 ${'a'.repeat(64)}`,
+  `News consent: news-v1, SHA-256 ${'b'.repeat(64)}`,
+];
+
 describe('leadNotificationEmail', () => {
-  it('names the restaurant, the contact and the city, and nothing more personal', () => {
+  it('carries every detail the person gave and the consent proof: it is the backup copy', () => {
     const email = leadNotificationEmail(lead);
     expect(email.subject).toBe('New restaurant lead: Bella Casa');
-    expect(email.text).toContain('Contact: Mary Example');
-    expect(email.text).toContain('City: Toronto');
-    expect(email.text).toContain(`Lead: ${lead.leadId}`);
-    expect(email.text).not.toMatch(/@|\+1/);
+    expect(email.text.split('\n')).toEqual([
+      'Bella Casa asked for an invitation to Abar.',
+      '',
+      ...allLines,
+      `Lead: ${lead.leadId}`,
+      '',
+      expect.stringMatching(/restaurant_leads.*backup copy/),
+    ]);
   });
 
-  it('says when no city was given', () => {
-    expect(leadNotificationEmail({ ...lead, city: undefined }).text).toContain('City: not given');
+  it('says what was not given, and leaves out the news consent when the box was not ticked', () => {
+    const text = leadNotificationEmail({ ...minimal, leadId: lead.leadId }).text;
+    expect(text).toContain('Phone: not given');
+    expect(text).toContain('City: not given');
+    expect(text).toContain('News and product updates: no');
+    expect(text).not.toContain('News consent');
+    expect(text).toContain(`Invitation consent: invite-v1, SHA-256 ${'a'.repeat(64)}`);
+  });
+});
+
+describe('leadBackupEmail', () => {
+  it('says the lead may not be saved, with every detail needed to add it by hand', () => {
+    const email = leadBackupEmail(details);
+    expect(email.subject).toBe('New restaurant lead (not saved, database unavailable): Bella Casa');
+    expect(email.text.split('\n')).toEqual([
+      expect.stringMatching(/^Bella Casa asked .* database could not be reached/),
+      '',
+      ...allLines,
+      '',
+      expect.stringMatching(/check restaurant_leads for this email address.*RUNBOOK/),
+    ]);
+    expect(email.text).not.toContain('Lead:');
   });
 });
 
@@ -38,21 +94,49 @@ describe('createResendNotifier', () => {
     to: 'founder@example.com',
   };
 
-  it('sends one email per lead, using the lead id as the idempotency key', async () => {
-    const fetch = vi.fn<typeof globalThis.fetch>(() =>
+  function ok() {
+    return vi.fn<typeof globalThis.fetch>(() =>
       Promise.resolve(new Response(JSON.stringify({ id: 'email-id' }), { status: 200 })),
     );
-    await createResendNotifier({ ...options, fetch }).notify(lead);
+  }
+
+  function sent(fetch: ReturnType<typeof ok>) {
     const [url, init] = fetch.mock.calls[0] ?? [];
+    return {
+      url,
+      init,
+      headers: new Headers(init?.headers),
+      body: JSON.parse(typeof init?.body === 'string' ? init.body : 'null') as unknown,
+    };
+  }
+
+  it('sends one email per lead, using the lead id as the idempotency key', async () => {
+    const fetch = ok();
+    await createResendNotifier({ ...options, fetch }).notify(lead);
+    const { url, init, headers, body } = sent(fetch);
     expect(url).toBe('https://api.resend.com/emails');
     expect(init?.method).toBe('POST');
-    const headers = new Headers(init?.headers);
     expect(headers.get('Authorization')).toBe('Bearer re_example');
     expect(headers.get('Idempotency-Key')).toBe(`lead-${lead.leadId}`);
-    expect(JSON.parse(typeof init?.body === 'string' ? init.body : 'null')).toEqual({
+    expect(body).toEqual({
       from: 'Abar <hello@example.com>',
       to: ['founder@example.com'],
       ...leadNotificationEmail(lead),
+    });
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('sends the "not saved" email to the same address, without an idempotency key', async () => {
+    const fetch = ok();
+    await createResendNotifier({ ...options, fetch }).sendBackup(details);
+    const { url, headers, body } = sent(fetch);
+    expect(url).toBe('https://api.resend.com/emails');
+    expect(headers.get('Authorization')).toBe('Bearer re_example');
+    expect(headers.has('Idempotency-Key')).toBe(false);
+    expect(body).toEqual({
+      from: 'Abar <hello@example.com>',
+      to: ['founder@example.com'],
+      ...leadBackupEmail(details),
     });
   });
 
@@ -60,11 +144,12 @@ describe('createResendNotifier', () => {
     const fetch = vi.fn<typeof globalThis.fetch>(() =>
       Promise.resolve(new Response('{"message":"Bella Casa rejected"}', { status: 422 })),
     );
-    const error = await createResendNotifier({ ...options, fetch })
-      .notify(lead)
-      .catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(LeadNotifyError);
-    expect((error as Error).message).toBe('Resend answered 422');
+    const notifier = createResendNotifier({ ...options, fetch });
+    for (const attempt of [notifier.notify(lead), notifier.sendBackup(details)]) {
+      const error = await attempt.catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(LeadNotifyError);
+      expect((error as Error).message).toBe('Resend answered 422');
+    }
   });
 
   it('uses the global fetch by default', async () => {

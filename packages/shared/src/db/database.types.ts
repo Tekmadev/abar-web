@@ -2145,6 +2145,7 @@ export type Database = {
           welcome_offer: Json;
         }[];
       };
+      lead_keep_alive: { Args: Record<PropertyKey, never>; Returns: number };
       mark_restaurant_lead_notified: { Args: { p_lead_id: string }; Returns: undefined };
       submit_restaurant_lead: {
         Args: {

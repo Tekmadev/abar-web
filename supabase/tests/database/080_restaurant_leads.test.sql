@@ -1,13 +1,13 @@
 -- Restaurant leads from the opening-soon form: no client can touch them, server code only
--- through the two functions, and the rate limits, duplicate handling and checks of
--- submit_restaurant_lead().
+-- through the three functions, the rate limits, duplicate handling and checks of
+-- submit_restaurant_lead(), and the daily keep-alive count.
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(63);
+select plan(70);
 
 -- A stable fake IP hash (the form stores HMAC-SHA256 of the address, never the address).
 create function tests.ip(p_name text)
@@ -92,7 +92,7 @@ select is(
    join pg_namespace n on n.oid = p.pronamespace
    cross join unnest(array['anon', 'authenticated']) r
    where n.nspname = 'public'
-     and p.proname in ('submit_restaurant_lead', 'mark_restaurant_lead_notified')
+     and p.proname in ('submit_restaurant_lead', 'mark_restaurant_lead_notified', 'lead_keep_alive')
      and has_function_privilege(r, p.oid, 'execute')),
   null,
   'anon and signed-in clients cannot call the lead functions'
@@ -125,6 +125,10 @@ select throws_ok(
   $$select public.mark_restaurant_lead_notified(gen_random_uuid())$$,
   '42501', null, 'anon cannot call mark_restaurant_lead_notified'
 );
+select throws_ok(
+  $$select public.lead_keep_alive()$$,
+  '42501', null, 'anon cannot call lead_keep_alive'
+);
 
 select tests.authenticate_as('owner_a');
 select throws_ok(
@@ -153,9 +157,13 @@ select throws_ok(
   $$select public.mark_restaurant_lead_notified(gen_random_uuid())$$,
   '42501', null, 'a signed-in owner cannot call mark_restaurant_lead_notified'
 );
+select throws_ok(
+  $$select public.lead_keep_alive()$$,
+  '42501', null, 'a signed-in owner cannot call lead_keep_alive'
+);
 
 -- ---------------------------------------------------------------------------------------------
--- Server code: only what the two functions need
+-- Server code: only what the three functions need
 -- ---------------------------------------------------------------------------------------------
 
 select tests.as_postgres();
@@ -163,17 +171,23 @@ select ok(
   has_function_privilege('service_role',
     'public.submit_restaurant_lead(text, text, text, text, text, text, text, boolean, text, text, text, text, text)',
     'execute')
-  and has_function_privilege('service_role', 'public.mark_restaurant_lead_notified(uuid)', 'execute'),
-  'server code (service role) can call both lead functions'
+  and has_function_privilege('service_role', 'public.mark_restaurant_lead_notified(uuid)', 'execute')
+  and has_function_privilege('service_role', 'public.lead_keep_alive()', 'execute'),
+  'server code (service role) can call the three lead functions'
 );
 select is(
   (select array_agg(p.proname::text order by p.proname)
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public'
-     and p.proname in ('submit_restaurant_lead', 'mark_restaurant_lead_notified')
+     and p.proname in ('submit_restaurant_lead', 'mark_restaurant_lead_notified', 'lead_keep_alive')
      and (p.prosecdef or not coalesce('search_path=""' = any (p.proconfig), false))),
   null,
-  'both lead functions run with the caller''s rights and an empty search_path'
+  'the lead functions run with the caller''s rights and an empty search_path'
+);
+select is(
+  pg_get_function_result('public.lead_keep_alive()'::regprocedure),
+  'integer',
+  'lead_keep_alive returns only a number, never a lead'
 );
 select is(
   (select array_agg(a.attname::text order by a.attnum)
@@ -502,6 +516,34 @@ select is(
 select is(
   (select count(*)::int from public.restaurant_leads where notified_at is not null),
   1, 'no other lead is marked'
+);
+
+-- ---------------------------------------------------------------------------------------------
+-- lead_keep_alive
+-- ---------------------------------------------------------------------------------------------
+
+select tests.as_postgres();
+update public.restaurant_leads set created_at = now() - interval '2 days';
+
+select tests.as_service();
+select is(public.lead_keep_alive(), 0, 'the keep-alive counts no lead older than a day');
+
+select tests.as_postgres();
+update public.restaurant_leads set created_at = now() - interval '23 hours'
+where id = :'first_lead_id';
+
+select tests.as_service();
+select is(tests.submit_lead('keep-alive@example.com'), 'created', 'a new lead arrives');
+select is(
+  public.lead_keep_alive(), 2,
+  'the keep-alive counts the leads of the last 24 hours, as server code'
+);
+
+select tests.as_postgres();
+select is(
+  (select provolatile::text from pg_proc where oid = 'public.lead_keep_alive()'::regprocedure),
+  's',
+  'the keep-alive only reads (stable)'
 );
 
 select * from finish();

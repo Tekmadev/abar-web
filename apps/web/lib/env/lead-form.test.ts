@@ -10,6 +10,7 @@ const ready: LeadFormCheckInput = {
     ABAR_LEAD_FORM: true,
     SUPABASE_SECRET_KEY: 'sb_secret_example',
     ABAR_LEAD_IP_SECRET: 'x'.repeat(32),
+    CRON_SECRET: 'c'.repeat(32),
     RESEND_API_KEY: undefined,
     ABAR_LEAD_NOTIFY_EMAIL: undefined,
     ABAR_EMAIL_FROM: undefined,
@@ -30,6 +31,7 @@ describe('leadFormProblems', () => {
           ABAR_LEAD_FORM: false,
           SUPABASE_SECRET_KEY: undefined,
           ABAR_LEAD_IP_SECRET: undefined,
+          CRON_SECRET: undefined,
           RESEND_API_KEY: undefined,
           ABAR_LEAD_NOTIFY_EMAIL: undefined,
           ABAR_EMAIL_FROM: undefined,
@@ -74,6 +76,12 @@ describe('leadFormProblems', () => {
     ]);
   });
 
+  it('needs the cron secret, so the keep-alive job can run', () => {
+    expect(leadFormProblems(withServer({ CRON_SECRET: undefined }))).toEqual([
+      expect.stringMatching(/^CRON_SECRET is not set\..*keep-alive/),
+    ]);
+  });
+
   it('wants all three notification settings or none', () => {
     expect(leadFormProblems(withServer({ RESEND_API_KEY: 're_example' }))).toEqual([
       expect.stringMatching(/go together/),
@@ -100,7 +108,11 @@ describe('assertLeadFormReady', () => {
     let message = '';
     try {
       assertLeadFormReady({
-        ...withServer({ SUPABASE_SECRET_KEY: undefined, ABAR_LEAD_IP_SECRET: undefined }),
+        ...withServer({
+          SUPABASE_SECRET_KEY: undefined,
+          ABAR_LEAD_IP_SECRET: undefined,
+          CRON_SECRET: undefined,
+        }),
         missingDetails: ['contactEmail'],
       });
     } catch (error) {
@@ -110,6 +122,7 @@ describe('assertLeadFormReady', () => {
       'The restaurant lead form is switched on (ABAR_LEAD_FORM) but is not ready:',
       expect.stringMatching(/^ {2}- SUPABASE_SECRET_KEY is not set/),
       expect.stringMatching(/^ {2}- ABAR_LEAD_IP_SECRET is not set/),
+      expect.stringMatching(/^ {2}- CRON_SECRET is not set/),
       expect.stringMatching(/^ {2}- Business details are missing .*: contactEmail\.$/),
       expect.stringMatching(/ABAR_LEAD_FORM=0.*docs\/RUNBOOK\.md/),
     ]);

@@ -4,7 +4,9 @@ import { createHmac } from 'node:crypto';
 import type { ConsentWording } from '@tekmadev/abar-shared/consent';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { LeadOutcome, LeadRecord } from './store';
+import { type BackupEmailLimiter, createBackupEmailLimiter } from './backup-limit';
+import type { LeadDetails } from './notify';
+import { type LeadOutcome, type LeadRecord, LeadStoreError } from './store';
 import {
   MIN_FILL_MS,
   readLeadValues,
@@ -15,6 +17,7 @@ import {
 
 const LEAD_ID = '6f1c2a54-3b1e-4c1f-9d2a-1b2c3d4e5f60';
 const IP_SECRET = 'x'.repeat(32);
+const NOW = new Date('2026-12-12T16:20:01.000Z');
 
 const consent: { invite: ConsentWording; news: ConsentWording } = {
   invite: { kind: 'invite', version: 'invite-v1', text: 'Invite wording.', sha256: 'a'.repeat(64) },
@@ -35,9 +38,33 @@ const filled = {
   city: 'Toronto',
 };
 
-function setup(outcome: LeadOutcome | Error = { outcome: 'created', leadId: LEAD_ID }) {
+/** What the emails carry for `filled`: every field, the consent proof, the page and the time. */
+const filledDetails: LeadDetails = {
+  restaurantName: 'Bella Casa',
+  contactName: 'Mary Example',
+  email: 'mary@example.com',
+  phone: '+14165550182',
+  city: 'Toronto',
+  locale: 'en',
+  sourcePath: '/opening-soon',
+  invite: { version: 'invite-v1', sha256: 'a'.repeat(64) },
+  news: undefined,
+  submittedAt: '2026-12-12T16:20:01.000Z',
+};
+
+const IP_HMAC = createHmac('sha256', IP_SECRET).update('203.0.113.7').digest('hex');
+
+function setup(
+  outcome: LeadOutcome | Error = { outcome: 'created', leadId: LEAD_ID },
+  backup: 'sent' | 'fails' | 'off' = 'sent',
+  backupLimiter: BackupEmailLimiter = createBackupEmailLimiter(),
+) {
   const submit = vi.fn<(lead: LeadRecord) => Promise<LeadOutcome>>(() =>
     outcome instanceof Error ? Promise.reject(outcome) : Promise.resolve(outcome),
+  );
+  const backupFailure = new Error('Resend answered 500');
+  const sendBackup = vi.fn<(lead: LeadDetails) => Promise<void>>(() =>
+    backup === 'fails' ? Promise.reject(backupFailure) : Promise.resolve(),
   );
   const deps: SubmitLeadDeps = {
     store: { submit },
@@ -47,10 +74,16 @@ function setup(outcome: LeadOutcome | Error = { outcome: 'created', leadId: LEAD
     ip: '203.0.113.7',
     ipSecret: IP_SECRET,
     onCreated: vi.fn(),
+    sendBackup: backup === 'off' ? undefined : sendBackup,
+    backupLimiter,
+    now: () => NOW,
     reportError: vi.fn(),
   };
-  return { deps, submit };
+  return { deps, submit, sendBackup, backupFailure };
 }
+
+const unavailable = () =>
+  new LeadStoreError('submit_restaurant_lead answered 540', { unavailable: true });
 
 describe('submitLead', () => {
   it('stores a valid lead with the consent it was shown and a hashed IP', async () => {
@@ -66,13 +99,18 @@ describe('submitLead', () => {
       sourcePath: '/opening-soon',
       invite: { version: 'invite-v1', sha256: 'a'.repeat(64) },
       news: undefined,
-      ipHmac: createHmac('sha256', IP_SECRET).update('203.0.113.7').digest('hex'),
+      ipHmac: IP_HMAC,
     });
+    expect(deps.onCreated).toHaveBeenCalledWith({ ...filledDetails, leadId: LEAD_ID });
+  });
+
+  it('gives the new-lead email every detail, with the news consent when it was given', async () => {
+    const { deps } = setup();
+    await submitLead(form({ ...filled, newsOptIn: 'on' }), deps);
     expect(deps.onCreated).toHaveBeenCalledWith({
+      ...filledDetails,
+      news: { version: 'news-v1', sha256: 'b'.repeat(64) },
       leadId: LEAD_ID,
-      restaurantName: 'Bella Casa',
-      contactName: 'Mary Example',
-      city: 'Toronto',
     });
   });
 
@@ -103,11 +141,14 @@ describe('submitLead', () => {
   });
 
   it('says so when this IP sent too many forms, and keeps what was typed', async () => {
-    const { deps } = setup({ outcome: 'rate_limited' });
+    const { deps, sendBackup } = setup({ outcome: 'rate_limited' });
     await expect(submitLead(form({ ...filled, newsOptIn: 'on' }), deps)).resolves.toEqual({
       status: 'rate_limited',
       values: { ...filled, newsOptIn: true },
     });
+    // A limit is an answer from the database, not an outage: nothing is emailed.
+    expect(sendBackup).not.toHaveBeenCalled();
+    expect(deps.onCreated).not.toHaveBeenCalled();
   });
 
   it('reports a storage failure and keeps what was typed', async () => {
@@ -118,6 +159,142 @@ describe('submitLead', () => {
       values: { ...filled, newsOptIn: false },
     });
     expect(deps.reportError).toHaveBeenCalledWith(failure);
+  });
+
+  describe('when the database cannot be reached', () => {
+    it('emails the whole lead before answering, then thanks the person', async () => {
+      const failure = unavailable();
+      const { deps, sendBackup } = setup(failure);
+      await expect(submitLead(form({ ...filled, newsOptIn: 'on' }), deps)).resolves.toEqual({
+        status: 'success',
+      });
+      expect(sendBackup).toHaveBeenCalledExactlyOnceWith({
+        ...filledDetails,
+        news: { version: 'news-v1', sha256: 'b'.repeat(64) },
+      });
+      // The outage is still reported, without the lead.
+      expect(deps.reportError).toHaveBeenCalledExactlyOnceWith(failure);
+      expect(deps.onCreated).not.toHaveBeenCalled();
+    });
+
+    it('never puts the IP hash in the email', async () => {
+      const { deps, sendBackup } = setup(unavailable());
+      await submitLead(form(filled), deps);
+      expect(sendBackup.mock.calls[0]?.[0]).not.toHaveProperty('ipHmac');
+    });
+
+    it('shows the error, with what was typed, when the email fails too', async () => {
+      const failure = unavailable();
+      const { deps, sendBackup, backupFailure } = setup(failure, 'fails');
+      await expect(submitLead(form(filled), deps)).resolves.toEqual({
+        status: 'error',
+        values: { ...filled, newsOptIn: false },
+      });
+      expect(sendBackup).toHaveBeenCalledOnce();
+      expect(deps.reportError).toHaveBeenNthCalledWith(1, failure);
+      expect(deps.reportError).toHaveBeenNthCalledWith(2, backupFailure);
+    });
+
+    it('shows the error when no notification email is set up', async () => {
+      const failure = unavailable();
+      const { deps } = setup(failure, 'off');
+      await expect(submitLead(form(filled), deps)).resolves.toEqual({
+        status: 'error',
+        values: { ...filled, newsOptIn: false },
+      });
+      expect(deps.reportError).toHaveBeenCalledExactlyOnceWith(failure);
+    });
+
+    it('counts each email against this IP and the time, before sending it', async () => {
+      const take = vi.fn<BackupEmailLimiter['take']>(() => true);
+      const { deps, sendBackup } = setup(unavailable(), 'sent', { take });
+      await submitLead(form(filled), deps);
+      expect(take).toHaveBeenCalledExactlyOnceWith(IP_HMAC, NOW.getTime());
+      expect(take.mock.invocationCallOrder[0]).toBeLessThan(
+        sendBackup.mock.invocationCallOrder[0] ?? 0,
+      );
+
+      // An unknown IP counts only towards the limits for everyone.
+      take.mockClear();
+      await submitLead(form(filled), { ...deps, ip: undefined });
+      expect(take).toHaveBeenCalledExactlyOnceWith(undefined, NOW.getTime());
+    });
+
+    it('sends nothing past the limit, and shows the rate-limit message with what was typed', async () => {
+      const failure = unavailable();
+      const take = vi.fn<BackupEmailLimiter['take']>(() => false);
+      const { deps, sendBackup } = setup(failure, 'sent', { take });
+      await expect(submitLead(form({ ...filled, newsOptIn: 'on' }), deps)).resolves.toEqual({
+        status: 'rate_limited',
+        values: { ...filled, newsOptIn: true },
+      });
+      expect(sendBackup).not.toHaveBeenCalled();
+      // The outage is still reported.
+      expect(deps.reportError).toHaveBeenCalledExactlyOnceWith(failure);
+    });
+
+    it('emails at most five leads from one IP in ten minutes, as the database allows', async () => {
+      const { deps, sendBackup } = setup(unavailable());
+      for (let i = 0; i < 5; i += 1) {
+        await expect(
+          submitLead(form({ ...filled, email: `mary${String(i)}@example.com` }), deps),
+        ).resolves.toEqual({ status: 'success' });
+      }
+      await expect(submitLead(form(filled), deps)).resolves.toMatchObject({
+        status: 'rate_limited',
+      });
+      // Another address still gets through.
+      await expect(submitLead(form(filled), { ...deps, ip: '198.51.100.20' })).resolves.toEqual({
+        status: 'success',
+      });
+      expect(sendBackup).toHaveBeenCalledTimes(6);
+    });
+
+    it('stops emailing once the instance has sent twenty in an hour, whatever the IP', async () => {
+      const { deps, sendBackup } = setup(unavailable());
+      for (let i = 0; i < 20; i += 1) {
+        await submitLead(form(filled), { ...deps, ip: `198.51.100.${String(i)}` });
+      }
+      expect(sendBackup).toHaveBeenCalledTimes(20);
+      await expect(
+        submitLead(form(filled), { ...deps, ip: '198.51.100.200' }),
+      ).resolves.toMatchObject({ status: 'rate_limited' });
+      expect(sendBackup).toHaveBeenCalledTimes(20);
+    });
+
+    it('counts a failed email too, so a script cannot retry without end', async () => {
+      const { deps, sendBackup } = setup(unavailable(), 'fails');
+      for (let i = 0; i < 5; i += 1) {
+        await expect(submitLead(form(filled), deps)).resolves.toMatchObject({ status: 'error' });
+      }
+      await expect(submitLead(form(filled), deps)).resolves.toMatchObject({
+        status: 'rate_limited',
+      });
+      expect(sendBackup).toHaveBeenCalledTimes(5);
+    });
+  });
+
+  it('never touches the email limits while the database answers', async () => {
+    for (const outcome of [
+      { outcome: 'created', leadId: LEAD_ID },
+      { outcome: 'duplicate' },
+      { outcome: 'rate_limited' },
+    ] as const) {
+      const take = vi.fn<BackupEmailLimiter['take']>(() => true);
+      const { deps } = setup(outcome, 'sent', { take });
+      await submitLead(form(filled), deps);
+      expect(take).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each([
+    ['a refusal', new LeadStoreError('submit_restaurant_lead answered 400 (23514)')],
+    ['an answer it does not understand', new LeadStoreError('unexpected result')],
+    ['any other error', new Error('boom')],
+  ])('never emails a lead after %s from the database', async (_name, failure) => {
+    const { deps, sendBackup } = setup(failure);
+    await expect(submitLead(form(filled), deps)).resolves.toMatchObject({ status: 'error' });
+    expect(sendBackup).not.toHaveBeenCalled();
   });
 
   it('points at each field that needs another look, with copy keys', async () => {
@@ -153,6 +330,14 @@ describe('submitLead', () => {
     expect(submit).not.toHaveBeenCalled();
   });
 
+  it('never emails a form that failed validation, even while the database is down', async () => {
+    const { deps, submit, sendBackup } = setup(unavailable());
+    const state = await submitLead(form({ ...filled, email: 'mary@example' }), deps);
+    expect(state.status).toBe('invalid');
+    expect(submit).not.toHaveBeenCalled();
+    expect(sendBackup).not.toHaveBeenCalled();
+  });
+
   it('treats missing fields as empty', async () => {
     const { deps } = setup();
     const state = await submitLead(new FormData(), deps);
@@ -167,13 +352,14 @@ describe('submitLead', () => {
   });
 
   it('never stores a form whose honeypot is filled in, and still says thank you', async () => {
-    const { deps, submit } = setup();
+    const { deps, submit, sendBackup } = setup(unavailable());
     await expect(
       submitLead(form({ ...filled, website: 'https://spam.example' }), deps),
     ).resolves.toEqual({ status: 'success' });
     expect(submit).not.toHaveBeenCalled();
     // Even an invalid form: a bot learns nothing from the answer.
     await expect(submitLead(form({ website: 'x' }), deps)).resolves.toEqual({ status: 'success' });
+    expect(sendBackup).not.toHaveBeenCalled();
   });
 
   it('never stores a form sent faster than a person can fill it in', async () => {

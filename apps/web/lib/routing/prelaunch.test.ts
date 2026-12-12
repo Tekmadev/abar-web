@@ -3,7 +3,13 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { type RouteDecision } from './areas';
-import { isPrelaunch, OPENING_SOON_PATH, PRIVACY_PATH, resolvePrelaunchRoute } from './prelaunch';
+import {
+  isPrelaunch,
+  KEEP_ALIVE_PATH,
+  OPENING_SOON_PATH,
+  PRIVACY_PATH,
+  resolvePrelaunchRoute,
+} from './prelaunch';
 
 const root = 'abar.food';
 const route = (host: string, pathname: string): RouteDecision =>
@@ -37,6 +43,18 @@ describe('resolvePrelaunchRoute', () => {
     for (const path of [OPENING_SOON_PATH, PRIVACY_PATH, '/sentry-tunnel']) {
       expect(route('abar.food', path)).toEqual({ kind: 'next' });
     }
+  });
+
+  it('lets the keep-alive cron job through, which never follows a redirect', () => {
+    expect(KEEP_ALIVE_PATH).toBe('/api/cron/keep-alive');
+    for (const host of ['abar.food', 'abar-web.vercel.app']) {
+      expect(route(host, KEEP_ALIVE_PATH)).toEqual({ kind: 'next' });
+    }
+    expect(route('abar.food', '/api/cron/other')).toEqual({
+      kind: 'redirect',
+      pathname: '/',
+      temporary: true,
+    });
   });
 
   it('sends every other address on the site to the root, temporarily', () => {

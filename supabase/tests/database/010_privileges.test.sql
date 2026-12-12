@@ -105,7 +105,7 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('service_role', p.oid, 'execute')
      and not has_function_privilege('authenticated', p.oid, 'execute')),
-  array['mark_restaurant_lead_notified', 'submit_restaurant_lead'],
+  array['lead_keep_alive', 'mark_restaurant_lead_notified', 'submit_restaurant_lead'],
   'only the restaurant lead functions are reserved for server code'
 );
 

@@ -62,6 +62,18 @@ describe('proxy before launch', () => {
     expect(response.headers.get('x-middleware-next')).toBe('1');
   });
 
+  it('lets the keep-alive cron job through on the production site', () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    for (const url of [
+      'https://abar.food/api/cron/keep-alive',
+      'https://abar-web.vercel.app/api/cron/keep-alive',
+    ]) {
+      const response = proxy(request(url));
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+      expect(response.headers.has('location')).toBe(false);
+    }
+  });
+
   it('stays off on previews', () => {
     vi.stubEnv('VERCEL_ENV', 'preview');
     const response = proxy(request('https://abar-web-git-x.vercel.app/r/bella-casa'));
@@ -83,6 +95,12 @@ describe('proxy matcher', () => {
       '/brand/abar-loader-on-cream.svg',
       '/brand/og-image.png',
     ]) {
+      expect(matches(path)).toBe(false);
+    }
+  });
+
+  it('never sees API routes, so the keep-alive cron job and the health check are not redirected', () => {
+    for (const path of ['/api/cron/keep-alive', '/api/health']) {
       expect(matches(path)).toBe(false);
     }
   });

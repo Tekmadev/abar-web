@@ -286,15 +286,37 @@ export const en = {
       title: "You're offline",
       body: "Your details are still here. Send the form again when you're back online.",
     },
-    /** The plain-text email the founder gets for each new lead. No email or phone number. */
+    /**
+     * The plain-text emails the Abar team gets about leads (ABAR_LEAD_NOTIFY_EMAIL). Each holds
+     * every detail the person gave and the consent proof: with no database backups on the free
+     * plan, the email is the backup copy. The "backup" email is sent when the database could not
+     * be reached, so the lead may not be saved.
+     */
     notification: {
       subject: 'New restaurant lead: {restaurantName}',
       intro: '{restaurantName} asked for an invitation to Abar.',
+      backupSubject: 'New restaurant lead (not saved, database unavailable): {restaurantName}',
+      backupIntro:
+        '{restaurantName} asked for an invitation to Abar, but the database could not be reached, so this lead may not be saved.',
+      restaurant: 'Restaurant: {restaurantName}',
       contact: 'Contact: {contactName}',
+      email: 'Email: {email}',
+      phone: 'Phone: {phone}',
+      noPhone: 'Phone: not given',
       city: 'City: {city}',
       noCity: 'City: not given',
+      newsYes: 'News and product updates: yes',
+      newsNo: 'News and product updates: no',
+      language: 'Language: {locale}',
+      sent: 'Sent: {time}',
+      page: 'Page: {path}',
+      inviteConsent: 'Invitation consent: {version}, SHA-256 {sha256}',
+      newsConsent: 'News consent: {version}, SHA-256 {sha256}',
       lead: 'Lead: {leadId}',
-      where: 'The full details are in the restaurant_leads table in Supabase.',
+      where:
+        'The lead is also in the restaurant_leads table in Supabase. Keep this email: it is the backup copy of the lead.',
+      backupWhat:
+        'When the database is back, check restaurant_leads for this email address, and if it is not there, add the lead with the details above (docs/RUNBOOK.md, "Leads that arrived by email only").',
     },
   },
   /** The privacy notice at /privacy. A lawyer reviews it before the lead form goes live. */
@@ -309,13 +331,13 @@ export const en = {
     missing: '[missing: {field}]',
     collectTitle: 'What we collect',
     collectBody:
-      'When you fill in the restaurant pre-sign-up form, we collect your restaurant name, your name and your email address, and a phone number and city if you give them. We also record the wording you agreed to and when you sent the form. To stop spam, we use your IP address to limit how often the form can be sent, and keep only a scrambled code made from it, never the address itself.',
+      'When you fill in the restaurant pre-sign-up form, we collect your restaurant name, your name and your email address, and a phone number and city if you give them. We also record the wording you agreed to and when you sent the form. We store these details in our database and also send them by email to the Abar team, so your request is not lost if the database is unavailable. To stop spam, we use your IP address to limit how often the form can be sent, and keep only a scrambled code made from it, never the address itself.',
     useTitle: 'How we use it',
     useBody:
       'We use your details to email you an invitation to set up Abar for your restaurant and to help you get started. If you ticked the box for news, we also email you news and product updates. We use your phone number only to reach you if an email does not get through, and your city to see where restaurants are waiting for Abar.',
     providersTitle: 'Who else handles it',
     providersBody:
-      'Service providers run parts of this site for us: Supabase stores the form, Vercel hosts the website and Resend sends our emails. They may store or process your information outside Canada, including in the United States, where local law may allow authorities to access it.',
+      'Service providers run parts of this site for us: Supabase stores the form, Vercel hosts the website and Resend sends our emails, including the copy of each form that goes to the Abar team. They may store or process your information outside Canada, including in the United States, where local law may allow authorities to access it.',
     visitsTitle: 'When you visit',
     visitsBody:
       "We count page visits with PostHog, which keeps a random identifier in your browser's storage instead of a cookie, and we receive error reports through Sentry. Neither receives your name, email address or phone number.",

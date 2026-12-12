@@ -2,7 +2,7 @@
 import { leadConsentWording } from '@tekmadev/abar-shared/consent';
 import { describe, expect, it } from 'vitest';
 
-import { leadFormSetup, leadFormSetupFor, leadServerConfig } from './config';
+import { keepAliveConfig, leadFormSetup, leadFormSetupFor, leadServerConfig } from './config';
 
 const business = {
   legalName: 'Example Company Inc.',
@@ -90,5 +90,37 @@ describe('leadServerConfig', () => {
 
   it('reads the real environment by default', () => {
     expect(leadServerConfig()).toBeUndefined();
+  });
+});
+
+describe('keepAliveConfig', () => {
+  const server = {
+    ABAR_LEAD_FORM: true,
+    CRON_SECRET: 'c'.repeat(40),
+    SUPABASE_SECRET_KEY: 'sb_secret_example',
+  };
+  const publicVars = { NEXT_PUBLIC_SUPABASE_URL: 'https://exampleprodref.supabase.co' };
+
+  it('follows the form switch and carries the cron secret and the store settings', () => {
+    expect(keepAliveConfig(server, publicVars)).toEqual({
+      enabled: true,
+      cronSecret: 'c'.repeat(40),
+      store: { supabaseUrl: 'https://exampleprodref.supabase.co', secretKey: 'sb_secret_example' },
+    });
+    expect(keepAliveConfig({ ...server, ABAR_LEAD_FORM: false }, publicVars).enabled).toBe(false);
+    expect(keepAliveConfig({ ...server, CRON_SECRET: undefined }, publicVars).cronSecret).toBe(
+      undefined,
+    );
+  });
+
+  it('has no store unless both the URL and the secret key are set', () => {
+    expect(keepAliveConfig(server, { NEXT_PUBLIC_SUPABASE_URL: undefined }).store).toBeUndefined();
+    expect(
+      keepAliveConfig({ ...server, SUPABASE_SECRET_KEY: undefined }, publicVars).store,
+    ).toBeUndefined();
+  });
+
+  it('reads the real environment by default, where the form is off', () => {
+    expect(keepAliveConfig()).toMatchObject({ enabled: false, store: undefined });
   });
 });

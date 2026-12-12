@@ -8,10 +8,10 @@
 -- * No client access at all: row level security is on with no policies, and anon and
 --   authenticated have no privileges on either table or function.
 -- * Server code (the service role) writes only through submit_restaurant_lead() and
---   mark_restaurant_lead_notified(). Both run with the caller's rights, and the service role
---   holds only the column privileges they need. It cannot read names, emails or phone numbers
---   back, change a lead or delete one. Reading, correcting and deleting leads is an admin task
---   (docs/RUNBOOK.md).
+--   mark_restaurant_lead_notified(), and keeps a free-plan project awake with lead_keep_alive().
+--   All three run with the caller's rights, and the service role holds only the column
+--   privileges they need. It cannot read names, emails or phone numbers back, change a lead or
+--   delete one. Reading, correcting and deleting leads is an admin task (docs/RUNBOOK.md).
 -- * Express consent proof (CASL): the version and SHA-256 of the exact invitation wording the
 --   form showed, the page, and the time. The optional product news consent is a separate
 --   purpose with its own wording, recorded only when the person ticked it.
@@ -205,6 +205,30 @@ comment on function public.mark_restaurant_lead_notified(uuid) is
   'Sets notified_at on a lead once (later calls change nothing). Service role only.';
 
 -- ---------------------------------------------------------------------------------------------
+-- lead_keep_alive
+-- ---------------------------------------------------------------------------------------------
+-- A free Supabase project pauses after about a week without activity, and then refuses every
+-- call until someone resumes it in the dashboard. A daily Vercel cron job
+-- (apps/web/app/api/cron/keep-alive) calls this through PostgREST so the project sees a real
+-- query each day. Supabase does not promise that this prevents pausing; the lead form also
+-- emails each lead (docs/RUNBOOK.md). Returns only a count, never a lead.
+
+create function public.lead_keep_alive()
+returns integer
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select count(*)::integer
+  from public.restaurant_leads
+  where created_at > now() - interval '24 hours';
+$$;
+
+comment on function public.lead_keep_alive() is
+  'Daily keep-alive for the lead form: the number of leads created in the last 24 hours. Service role only.';
+
+-- ---------------------------------------------------------------------------------------------
 -- Privileges and row level security
 -- ---------------------------------------------------------------------------------------------
 
@@ -236,8 +260,10 @@ revoke all on function public.submit_restaurant_lead(
   text, text, text, text, text, text, text, boolean, text, text, text, text, text
 ) from public, anon, authenticated;
 revoke all on function public.mark_restaurant_lead_notified(uuid) from public, anon, authenticated;
+revoke all on function public.lead_keep_alive() from public, anon, authenticated;
 
 grant execute on function public.submit_restaurant_lead(
   text, text, text, text, text, text, text, boolean, text, text, text, text, text
 ) to service_role;
 grant execute on function public.mark_restaurant_lead_notified(uuid) to service_role;
+grant execute on function public.lead_keep_alive() to service_role;

@@ -1,7 +1,13 @@
 /** @vitest-environment node */
 import { describe, expect, it, vi } from 'vitest';
 
-import { createSupabaseLeadStore, type LeadRecord, LeadStoreError, rpcArguments } from './store';
+import {
+  createSupabaseLeadStore,
+  isDatabaseUnavailable,
+  type LeadRecord,
+  LeadStoreError,
+  rpcArguments,
+} from './store';
 
 const LEAD_ID = '6f1c2a54-3b1e-4c1f-9d2a-1b2c3d4e5f60';
 
@@ -138,9 +144,73 @@ describe('createSupabaseLeadStore', () => {
     await expect(noCode.store.submit(minimal)).rejects.toThrow(/answered 401$/);
   });
 
-  it('lets a network failure through for the caller to handle', async () => {
-    const { store } = storeWith(new TypeError('fetch failed'));
-    await expect(store.submit(minimal)).rejects.toThrow('fetch failed');
+  it('lets a network failure through for the caller to handle, marked unavailable', async () => {
+    const failure = new TypeError('fetch failed');
+    const { store } = storeWith(failure);
+    const error = await store.submit(minimal).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(LeadStoreError);
+    expect((error as Error).message).toBe(
+      'submit_restaurant_lead could not be reached (TypeError: fetch failed)',
+    );
+    expect((error as Error).cause).toBe(failure);
+    expect(isDatabaseUnavailable(error)).toBe(true);
+  });
+
+  it('marks a timeout as unavailable', async () => {
+    const { store } = storeWith(new DOMException('The operation timed out.', 'TimeoutError'));
+    const error = await store.submit(minimal).catch((caught: unknown) => caught);
+    expect((error as Error).message).toBe(
+      'submit_restaurant_lead could not be reached (TimeoutError: The operation timed out.)',
+    );
+    expect(isDatabaseUnavailable(error)).toBe(true);
+  });
+
+  it('gives up after its timeout when the database never answers', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(init.signal?.reason as Error);
+          });
+        }),
+    );
+    const store = createSupabaseLeadStore({
+      url: 'https://exampleprodref.supabase.co',
+      secretKey: 'sb_secret_example',
+      fetch,
+      timeoutMs: 5,
+    });
+    const error = await store.submit(minimal).catch((caught: unknown) => caught);
+    expect(isDatabaseUnavailable(error)).toBe(true);
+    expect((error as Error).message).toMatch(/could not be reached \(TimeoutError/);
+  });
+
+  it.each([500, 502, 503, 504, 540, 544])(
+    'marks an HTTP %i (a paused or failing project) as unavailable',
+    async (status) => {
+      const { store } = storeWith(new Response('', { status }));
+      const error = await store.submit(minimal).catch((caught: unknown) => caught);
+      expect((error as Error).message).toBe(`submit_restaurant_lead answered ${String(status)}`);
+      expect(isDatabaseUnavailable(error)).toBe(true);
+    },
+  );
+
+  it.each([400, 401, 403, 404, 409, 429])(
+    'does not mark a refusal (HTTP %i) as unavailable',
+    async (status) => {
+      const { store } = storeWith(json({ code: '23514' }, status));
+      const error = await store.submit(minimal).catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(LeadStoreError);
+      expect(isDatabaseUnavailable(error)).toBe(false);
+    },
+  );
+
+  it('does not mark an answer it does not understand, or another error, as unavailable', async () => {
+    const { store } = storeWith(json({ outcome: 'something else' }));
+    const error = await store.submit(minimal).catch((caught: unknown) => caught);
+    expect(isDatabaseUnavailable(error)).toBe(false);
+    expect(isDatabaseUnavailable(new Error('fetch failed'))).toBe(false);
+    expect(isDatabaseUnavailable('unavailable')).toBe(false);
   });
 
   it('marks a lead as notified', async () => {
@@ -161,6 +231,38 @@ describe('createSupabaseLeadStore', () => {
     await expect(store.markNotified(LEAD_ID)).rejects.toThrow(
       'mark_restaurant_lead_notified answered 403 (42501)',
     );
+  });
+
+  it('runs the daily keep-alive query and reads its count', async () => {
+    const { store, fetch } = storeWith(json(3));
+    await expect(store.keepAlive()).resolves.toBe(3);
+    const [url, init] = fetch.mock.calls[0] ?? [];
+    expect(url).toBe('https://exampleprodref.supabase.co/rest/v1/rpc/lead_keep_alive');
+    expect(init?.method).toBe('POST');
+    expect(JSON.parse(typeof init?.body === 'string' ? init.body : 'null')).toEqual({});
+    const headers = new Headers(init?.headers);
+    expect(headers.get('apikey')).toBe('sb_secret_example');
+    expect(headers.has('Authorization')).toBe(false);
+    await expect(storeWith(json(0)).store.keepAlive()).resolves.toBe(0);
+  });
+
+  it.each([null, -1, 1.5, '3', { count: 3 }])(
+    'refuses a keep-alive answer it does not understand: %j',
+    async (body) => {
+      const { store } = storeWith(json(body));
+      const error = await store.keepAlive().catch((caught: unknown) => caught);
+      expect(error).toEqual(
+        new LeadStoreError('lead_keep_alive answered with an unexpected result'),
+      );
+      expect(isDatabaseUnavailable(error)).toBe(false);
+    },
+  );
+
+  it('marks a paused project on the keep-alive as unavailable', async () => {
+    const { store } = storeWith(new Response('', { status: 540 }));
+    const error = await store.keepAlive().catch((caught: unknown) => caught);
+    expect((error as Error).message).toBe('lead_keep_alive answered 540');
+    expect(isDatabaseUnavailable(error)).toBe(true);
   });
 
   it('uses the global fetch by default', async () => {

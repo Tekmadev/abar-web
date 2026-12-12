@@ -119,6 +119,7 @@ describe('lead form variables', () => {
     expect(env.ABAR_LEAD_FORM).toBe(false);
     expect(env.SUPABASE_SECRET_KEY).toBeUndefined();
     expect(env.ABAR_LEAD_IP_SECRET).toBeUndefined();
+    expect(env.CRON_SECRET).toBeUndefined();
     expect(env.RESEND_API_KEY).toBeUndefined();
     expect(env.ABAR_LEAD_NOTIFY_EMAIL).toBeUndefined();
     expect(env.ABAR_EMAIL_FROM).toBeUndefined();
@@ -161,6 +162,27 @@ describe('lead form variables', () => {
     expect(() => server({ ABAR_LEAD_IP_SECRET: 'x'.repeat(31) })).toThrow(
       /ABAR_LEAD_IP_SECRET: Must be at least 32 characters/,
     );
+  });
+
+  it('wants a cron secret Vercel can send in a header, and never repeats it in the error', () => {
+    const hex = 'a1'.repeat(20);
+    expect(server({ CRON_SECRET: hex }).CRON_SECRET).toBe(hex);
+    const base64 = `${'Ab9+/'.repeat(8)}==`;
+    expect(server({ CRON_SECRET: base64 }).CRON_SECRET).toBe(base64);
+    expect(() => server({ CRON_SECRET: 'a'.repeat(31) })).toThrow(
+      /CRON_SECRET: Must be at least 32 characters/,
+    );
+    // A pasted value with a space or line break would make every cron call fail with a 401.
+    for (const value of [` ${hex}`, `${hex}\n`, `${hex.slice(0, 20)} ${hex.slice(20)}`]) {
+      let message = '';
+      try {
+        server({ CRON_SECRET: value });
+      } catch (error) {
+        message = String(error);
+      }
+      expect(message).toMatch(/CRON_SECRET: Use only letters, digits/);
+      expect(message).not.toContain(hex.slice(0, 20));
+    }
   });
 
   it('checks the notification settings', () => {

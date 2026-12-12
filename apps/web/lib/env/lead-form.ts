@@ -14,6 +14,7 @@ export interface LeadFormCheckInput {
     | 'ABAR_LEAD_FORM'
     | 'SUPABASE_SECRET_KEY'
     | 'ABAR_LEAD_IP_SECRET'
+    | 'CRON_SECRET'
     | 'RESEND_API_KEY'
     | 'ABAR_LEAD_NOTIFY_EMAIL'
     | 'ABAR_EMAIL_FROM'
@@ -54,6 +55,11 @@ export function leadFormProblems({
   }
   if (server.ABAR_LEAD_IP_SECRET === undefined) {
     problems.push('ABAR_LEAD_IP_SECRET is not set. Use at least 32 random characters.');
+  }
+  if (server.CRON_SECRET === undefined) {
+    problems.push(
+      'CRON_SECRET is not set. Use at least 32 random letters and digits (openssl rand -hex 32): Vercel sends it to the daily keep-alive job that stops a free Supabase project from pausing.',
+    );
   }
 
   const notify = [server.RESEND_API_KEY, server.ABAR_LEAD_NOTIFY_EMAIL, server.ABAR_EMAIL_FROM];

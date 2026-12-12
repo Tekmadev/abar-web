@@ -4,8 +4,9 @@ import type { ConsentWording } from '@tekmadev/abar-shared/consent';
 import { LEAD_LIMITS, type LeadLocale } from '@tekmadev/abar-shared/constants';
 import { RestaurantLeadInput } from '@tekmadev/abar-shared/schemas';
 
+import type { BackupEmailLimiter } from './backup-limit';
 import { hashIpKey, ipRateKey } from './ip';
-import type { LeadNotice } from './notify';
+import type { LeadDetails, LeadNotice } from './notify';
 import {
   LEAD_FIELDS,
   LEAD_FORM_NAMES,
@@ -14,7 +15,7 @@ import {
   type LeadFormState,
   type LeadFormValues,
 } from './state';
-import type { LeadRecord, LeadStore } from './store';
+import { isDatabaseUnavailable, type LeadRecord, type LeadStore } from './store';
 
 /**
  * What the lead form's server action does, with every outside dependency passed in so it
@@ -26,6 +27,13 @@ import type { LeadRecord, LeadStore } from './store';
  * 2. Validation with `RestaurantLeadInput` (the database checks the same limits).
  * 3. The visitor's IP, as an HMAC of its rate-limit key, for the per-IP limit.
  * 4. `submit_restaurant_lead`; created and duplicate both answer with the same thank-you.
+ * 5. When the database cannot be reached (no answer, a timeout, an HTTP 5xx such as the 540
+ *    of a paused free project), the lead goes to the Abar team by email right away instead
+ *    (`sendBackup`). Sent: the person gets the thank-you. Not sent, or no email set up: the
+ *    error message, with what they typed. A refusal (validation, rate limit, any 4xx) never
+ *    takes this path. The database's limits cannot run then, so this email has its own
+ *    (`backupLimiter`, backup-limit.ts); past them the person gets the rate-limit message and
+ *    nothing is sent.
  */
 
 /** Faster than this from the form appearing to sending it is not a person. */
@@ -42,6 +50,15 @@ export interface SubmitLeadDeps {
   ipSecret: string;
   /** Called once for each newly stored lead (the server action schedules the email). */
   onCreated: (lead: LeadNotice) => void;
+  /**
+   * Emails a lead the database could not take, before the form answers. Throws when the email
+   * was not sent. `undefined` when the notification email is not set up.
+   */
+  sendBackup: ((lead: LeadDetails) => Promise<void>) | undefined;
+  /** Limits `sendBackup`, which goes exactly when the database's limits cannot run. */
+  backupLimiter: BackupEmailLimiter;
+  /** The server's clock, for the time in the emails and the backup email's limits. */
+  now: () => Date;
   /** Reports an unexpected failure; never given personal data. */
   reportError: (error: unknown) => void;
 }
@@ -124,8 +141,9 @@ export async function submitLead(formData: FormData, deps: SubmitLeadDeps): Prom
   }
 
   const lead = parsed.data;
+  const now = deps.now();
   const ipKey = ipRateKey(deps.ip);
-  const record: LeadRecord = {
+  const details: LeadDetails = {
     restaurantName: lead.restaurantName,
     contactName: lead.contactName,
     email: lead.email,
@@ -137,6 +155,11 @@ export async function submitLead(formData: FormData, deps: SubmitLeadDeps): Prom
     news: lead.newsOptIn
       ? { version: deps.consent.news.version, sha256: deps.consent.news.sha256 }
       : undefined,
+    submittedAt: now.toISOString(),
+  };
+  const { submittedAt: _submittedAt, ...fields } = details;
+  const record: LeadRecord = {
+    ...fields,
     ipHmac: ipKey === undefined ? undefined : hashIpKey(ipKey, deps.ipSecret),
   };
 
@@ -145,6 +168,17 @@ export async function submitLead(formData: FormData, deps: SubmitLeadDeps): Prom
     result = await deps.store.submit(record);
   } catch (error) {
     deps.reportError(error);
+    if (isDatabaseUnavailable(error) && deps.sendBackup !== undefined) {
+      if (!deps.backupLimiter.take(record.ipHmac, now.getTime())) {
+        return { status: 'rate_limited', values };
+      }
+      try {
+        await deps.sendBackup(details);
+        return { status: 'success' };
+      } catch (backupError) {
+        deps.reportError(backupError);
+      }
+    }
     return { status: 'error', values };
   }
 
@@ -152,12 +186,7 @@ export async function submitLead(formData: FormData, deps: SubmitLeadDeps): Prom
     case 'rate_limited':
       return { status: 'rate_limited', values };
     case 'created':
-      deps.onCreated({
-        leadId: result.leadId,
-        restaurantName: lead.restaurantName,
-        contactName: lead.contactName,
-        city: lead.city,
-      });
+      deps.onCreated({ ...details, leadId: result.leadId });
       return { status: 'success' };
     case 'duplicate':
       return { status: 'success' };

@@ -21,7 +21,9 @@ const leadFormSetup = vi.fn();
 const leadServerConfig = vi.fn<() => LeadServerConfig | undefined>();
 vi.mock('./config', () => ({ leadFormSetup, leadServerConfig }));
 
-const reportServerError = vi.fn(() => Promise.resolve());
+const reportServerError = vi.fn<(error: unknown, area: string) => Promise<void>>(() =>
+  Promise.resolve(),
+);
 vi.mock('@/lib/report-server-error', () => ({ reportServerError }));
 
 const { submitLeadAction } = await import('./action');
@@ -60,6 +62,7 @@ async function runScheduled() {
 
 let fetchSpy: MockInstance<typeof fetch>;
 let submitResponse: () => Response;
+let emailResponse: () => Response;
 
 function bodyOf(index: number): Record<string, unknown> {
   const body = fetchSpy.mock.calls[index]?.[1]?.body;
@@ -77,13 +80,14 @@ beforeEach(() => {
   requestHeaders.set('x-real-ip', '203.0.113.7');
   submitResponse = () =>
     new Response(JSON.stringify({ outcome: 'created', lead_id: LEAD_ID }), { status: 200 });
+  emailResponse = () => new Response('{"id":"email"}', { status: 200 });
   fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     const url = urlOf(input);
     if (url.endsWith('/rpc/submit_restaurant_lead')) return Promise.resolve(submitResponse());
     if (url.endsWith('/rpc/mark_restaurant_lead_notified')) {
       return Promise.resolve(new Response(null, { status: 204 }));
     }
-    return Promise.resolve(new Response('{"id":"email"}', { status: 200 }));
+    return Promise.resolve(emailResponse());
   });
 });
 
@@ -130,6 +134,17 @@ describe('submitLeadAction', () => {
     ]);
     expect(bodyOf(2)).toEqual({ p_lead_id: LEAD_ID });
     expect(reportServerError).not.toHaveBeenCalled();
+
+    // The email is the backup copy: every detail the person gave.
+    const email = bodyOf(1);
+    expect(email).toMatchObject({
+      to: ['founder@example.com'],
+      subject: 'New restaurant lead: Bella Casa',
+    });
+    expect(email.text).toEqual(expect.stringContaining('Email: mary@example.com'));
+    expect(email.text).toEqual(expect.stringContaining('Contact: Mary Example'));
+    expect(email.text).toEqual(expect.stringContaining('Page: /opening-soon'));
+    expect(email.text).toEqual(expect.stringMatching(/^Sent: \d{4}-\d{2}-\d{2}T/m));
   });
 
   it('reports a failed email without bothering the person', async () => {
@@ -160,6 +175,7 @@ describe('submitLeadAction', () => {
   });
 
   it('reports a storage failure and keeps what was typed', async () => {
+    leadServerConfig.mockReturnValue({ ...config, notify: undefined });
     submitResponse = () => new Response('{"code":"57014"}', { status: 500 });
     const state = await submitLeadAction(initialLeadFormState, filledForm());
     expect(state).toMatchObject({ status: 'error', values: { email: 'mary@example.com' } });
@@ -168,5 +184,100 @@ describe('submitLeadAction', () => {
       expect.objectContaining({ message: 'submit_restaurant_lead answered 500 (57014)' }),
       'lead-form',
     );
+  });
+
+  describe('when the database cannot be reached', () => {
+    it('emails the lead before answering, and thanks the person once it is sent', async () => {
+      submitResponse = () => new Response('', { status: 540 });
+      const state = await submitLeadAction(initialLeadFormState, filledForm());
+      expect(state).toEqual({ status: 'success' });
+      // Sent before the action answered, not scheduled with after().
+      expect(fetchSpy.mock.calls.map(([input]) => urlOf(input))).toEqual([
+        'https://exampleprodref.supabase.co/rest/v1/rpc/submit_restaurant_lead',
+        'https://api.resend.com/emails',
+      ]);
+      const email = bodyOf(1);
+      expect(email.subject).toBe(
+        'New restaurant lead (not saved, database unavailable): Bella Casa',
+      );
+      expect(email.to).toEqual(['founder@example.com']);
+      expect(email.text).toEqual(expect.stringContaining('Email: mary@example.com'));
+      expect(email.text).toEqual(
+        expect.stringContaining(
+          `Invitation consent: invite-v1, SHA-256 ${leadConsentWording('invite', business).sha256}`,
+        ),
+      );
+
+      // The outage is reported after the response, with no personal data.
+      expect(reportServerError).not.toHaveBeenCalled();
+      await runScheduled();
+      expect(reportServerError).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ message: 'submit_restaurant_lead answered 540' }),
+        'lead-form',
+      );
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('also covers no answer at all', async () => {
+      fetchSpy.mockImplementation((input) =>
+        urlOf(input).includes('supabase')
+          ? Promise.reject(new TypeError('fetch failed'))
+          : Promise.resolve(emailResponse()),
+      );
+      await expect(submitLeadAction(initialLeadFormState, filledForm())).resolves.toEqual({
+        status: 'success',
+      });
+      expect(bodyOf(1).subject).toMatch(/not saved, database unavailable/);
+    });
+
+    it('shows the error when the email fails too, and reports both', async () => {
+      submitResponse = () => new Response('', { status: 503 });
+      emailResponse = () => new Response('{}', { status: 500 });
+      const state = await submitLeadAction(initialLeadFormState, filledForm());
+      expect(state).toMatchObject({ status: 'error', values: { email: 'mary@example.com' } });
+      await runScheduled();
+      expect(reportServerError.mock.calls.map(([error]) => (error as Error).message)).toEqual([
+        'submit_restaurant_lead answered 503',
+        'Resend answered 500',
+      ]);
+    });
+
+    it('shows the error when no notification email is set up', async () => {
+      leadServerConfig.mockReturnValue({ ...config, notify: undefined });
+      submitResponse = () => new Response('', { status: 540 });
+      const state = await submitLeadAction(initialLeadFormState, filledForm());
+      expect(state.status).toBe('error');
+      expect(fetchSpy).toHaveBeenCalledOnce();
+    });
+
+    it('keeps its limits from one request to the next: one IP gets five emails, then none', async () => {
+      // An address no other test uses: the limits last as long as the module.
+      requestHeaders.set('x-real-ip', '198.51.100.9');
+      submitResponse = () => new Response('', { status: 540 });
+      for (let i = 0; i < 5; i += 1) {
+        await expect(submitLeadAction(initialLeadFormState, filledForm())).resolves.toEqual({
+          status: 'success',
+        });
+      }
+      fetchSpy.mockClear();
+      const state = await submitLeadAction(initialLeadFormState, filledForm());
+      expect(state).toMatchObject({
+        status: 'rate_limited',
+        values: { email: 'mary@example.com' },
+      });
+      // The database was tried; no email was sent.
+      expect(fetchSpy.mock.calls.map(([input]) => urlOf(input))).toEqual([
+        'https://exampleprodref.supabase.co/rest/v1/rpc/submit_restaurant_lead',
+      ]);
+    });
+  });
+
+  it('never emails a lead the database refused', async () => {
+    submitResponse = () => new Response('{"code":"23514"}', { status: 400 });
+    const state = await submitLeadAction(initialLeadFormState, filledForm());
+    expect(state.status).toBe('error');
+    expect(fetchSpy).toHaveBeenCalledOnce();
+    await runScheduled();
+    expect(fetchSpy).toHaveBeenCalledOnce();
   });
 });

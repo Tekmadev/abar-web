@@ -87,3 +87,27 @@ export function leadServerConfig(
         : undefined,
   };
 }
+
+/** What the daily keep-alive job needs (app/api/cron/keep-alive). Secrets: server only. */
+export interface KeepAliveConfig {
+  /** ABAR_LEAD_FORM: while the form is off, the job does nothing. */
+  enabled: boolean;
+  /** CRON_SECRET, which Vercel sends as `Authorization: Bearer <CRON_SECRET>`. */
+  cronSecret: string | undefined;
+  /** The project that stores leads, when its URL and secret key are both set. */
+  store: { supabaseUrl: string; secretKey: string } | undefined;
+}
+
+export function keepAliveConfig(
+  server: Pick<ServerEnv, 'ABAR_LEAD_FORM' | 'CRON_SECRET' | 'SUPABASE_SECRET_KEY'> = serverEnv,
+  publicVars: Pick<PublicEnv, 'NEXT_PUBLIC_SUPABASE_URL'> = publicEnv,
+): KeepAliveConfig {
+  const supabaseUrl = publicVars.NEXT_PUBLIC_SUPABASE_URL;
+  const secretKey = server.SUPABASE_SECRET_KEY;
+  return {
+    enabled: server.ABAR_LEAD_FORM,
+    cronSecret: server.CRON_SECRET,
+    store:
+      supabaseUrl === undefined || secretKey === undefined ? undefined : { supabaseUrl, secretKey },
+  };
+}

@@ -6,6 +6,7 @@ import { after } from 'next/server';
 import { reportServerError } from '@/lib/report-server-error';
 import { OPENING_SOON_PATH } from '@/lib/routing/prelaunch';
 
+import { createBackupEmailLimiter } from './backup-limit';
 import { leadFormSetup, leadServerConfig } from './config';
 import { createResendNotifier, sendLeadNotification } from './notify';
 import type { LeadFormState } from './state';
@@ -13,6 +14,12 @@ import { createSupabaseLeadStore } from './store';
 import { readLeadValues, submitLead } from './submit';
 
 const AREA = 'lead-form';
+
+/**
+ * The "not saved" email's limits, kept for as long as this server instance lives (Vercel reuses
+ * an instance for many requests). See backup-limit.ts.
+ */
+const backupLimiter = createBackupEmailLimiter();
 
 function report(error: unknown) {
   after(() => reportServerError(error, AREA));
@@ -39,7 +46,7 @@ export async function submitLeadAction(
 
   const store = createSupabaseLeadStore({ url: config.supabaseUrl, secretKey: config.secretKey });
   const ip = config.trustRealIp ? ((await headers()).get('x-real-ip') ?? undefined) : undefined;
-  const { notify } = config;
+  const notifier = config.notify === undefined ? undefined : createResendNotifier(config.notify);
 
   return submitLead(formData, {
     store,
@@ -49,8 +56,7 @@ export async function submitLeadAction(
     ip,
     ipSecret: config.ipSecret,
     onCreated: (lead) => {
-      if (notify === undefined) return;
-      const notifier = createResendNotifier(notify);
+      if (notifier === undefined) return;
       after(() =>
         sendLeadNotification(lead, {
           notifier,
@@ -59,6 +65,10 @@ export async function submitLeadAction(
         }),
       );
     },
+    // Not in after(): the person sees the thank-you only once this email is sent.
+    sendBackup: notifier === undefined ? undefined : (lead) => notifier.sendBackup(lead),
+    backupLimiter,
+    now: () => new Date(),
     reportError: report,
   });
 }

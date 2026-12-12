@@ -3,15 +3,19 @@ import 'server-only';
 import type { LeadLocale } from '@tekmadev/abar-shared/constants';
 
 /**
- * Where leads are stored: the production Supabase project, through the two database
- * functions `submit_restaurant_lead` and `mark_restaurant_lead_notified` (PostgREST RPC with
- * `fetch`, no client library). The secret key travels in the `apikey` header only: Supabase
+ * Where leads are stored: the production Supabase project, through the database functions
+ * `submit_restaurant_lead`, `mark_restaurant_lead_notified` and `lead_keep_alive` (PostgREST
+ * RPC with `fetch`, no client library). The secret key travels in the `apikey` header only: Supabase
  * rejects a secret key in `Authorization: Bearer`, because it is not a JWT
  * (supabase.com/docs/guides/getting-started/migrating-to-new-api-keys).
  *
  * The service role cannot read leads back (see the migration), so nothing here returns
  * personal data, and error messages carry only an HTTP status and a Postgres error code:
  * a PostgREST error body can quote the row it refused.
+ *
+ * A failure that means the database could not be reached (no answer, a timeout, or an HTTP 5xx
+ * such as the 540 of a paused free project) is marked `unavailable`, so the form can still keep
+ * the lead by email (submit.ts).
  */
 
 /** A validated lead, ready to store. */
@@ -37,10 +41,24 @@ export type LeadOutcome =
 export interface LeadStore {
   submit(lead: LeadRecord): Promise<LeadOutcome>;
   markNotified(leadId: string): Promise<void>;
+  /** One real query a day, so a free project sees activity. The number of leads of the last 24 hours. */
+  keepAlive(): Promise<number>;
 }
 
 export class LeadStoreError extends Error {
   override name = 'LeadStoreError';
+  /** True when the database could not be reached, as opposed to refusing the call. */
+  readonly unavailable: boolean;
+
+  constructor(message: string, options: { unavailable?: boolean; cause?: unknown } = {}) {
+    super(message, options.cause === undefined ? undefined : { cause: options.cause });
+    this.unavailable = options.unavailable ?? false;
+  }
+}
+
+/** True for a store failure that means the database could not be reached at all. */
+export function isDatabaseUnavailable(error: unknown): boolean {
+  return error instanceof LeadStoreError && error.unavailable;
 }
 
 export interface SupabaseLeadStoreOptions {
@@ -100,21 +118,32 @@ export function createSupabaseLeadStore({
   const base = url.replace(/\/+$/, '');
 
   async function rpc(name: string, args: Record<string, unknown>, accept: string) {
-    const response = await fetchImpl(`${base}/rest/v1/rpc/${name}`, {
-      method: 'POST',
-      headers: {
-        apikey: secretKey,
-        'Content-Type': 'application/json',
-        Accept: accept,
-      },
-      body: JSON.stringify(args),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    let response: Response;
+    try {
+      response = await fetchImpl(`${base}/rest/v1/rpc/${name}`, {
+        method: 'POST',
+        headers: {
+          apikey: secretKey,
+          'Content-Type': 'application/json',
+          Accept: accept,
+        },
+        body: JSON.stringify(args),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (error) {
+      // No answer at all: a network failure or the timeout. Neither message holds request data.
+      const reason = error instanceof Error ? `${error.name}: ${error.message}` : 'no answer';
+      throw new LeadStoreError(`${name} could not be reached (${reason})`, {
+        unavailable: true,
+        cause: error,
+      });
+    }
     if (!response.ok) {
       const code = await errorCode(response);
       throw new LeadStoreError(
         `${name} answered ${String(response.status)}${code ? ` (${code})` : ''}`,
+        { unavailable: response.status >= 500 },
       );
     }
     return response;
@@ -144,6 +173,13 @@ export function createSupabaseLeadStore({
 
     async markNotified(leadId) {
       await rpc('mark_restaurant_lead_notified', { p_lead_id: leadId }, 'application/json');
+    },
+
+    async keepAlive() {
+      const response = await rpc('lead_keep_alive', {}, 'application/json');
+      const body: unknown = await response.json();
+      if (typeof body === 'number' && Number.isInteger(body) && body >= 0) return body;
+      throw new LeadStoreError('lead_keep_alive answered with an unexpected result');
     },
   };
 }
