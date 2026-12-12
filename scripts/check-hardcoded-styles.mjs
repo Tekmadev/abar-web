@@ -25,6 +25,12 @@ export const RULES = [
   { name: 'color function', pattern: /\b(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch)\(/g },
   { name: 'pixel value', pattern: /(?<![\w-])-?\d*\.?\d+px\b/g },
   { name: 'arbitrary rem or em value', pattern: /\[\s*-?\d*\.?\d+(?:rem|em)\s*\]/g },
+  {
+    // globals.css clears Tailwind's own radii (`--radius-*: initial`), so these classes make no
+    // CSS at all: the corner silently stays square. Use a token radius such as rounded-card.
+    name: 'radius that is not a token',
+    pattern: /(?<![\w-])rounded(?:-[a-z]{1,2})?-(?:xs|sm|md|lg|xl|[2-4]xl)(?![\w-])/g,
+  },
 ];
 
 /** Replaces comments with spaces, keeping line numbers, and returns which lines allow raw values. */

@@ -10,6 +10,7 @@ const valid = {
   email: 'mary@example.com',
   phone: '(416) 555-0182',
   city: 'Toronto',
+  acceptTerms: true,
   newsOptIn: false,
   locale: 'en',
 } as const;
@@ -34,9 +35,18 @@ describe('RestaurantLeadInput', () => {
       email: 'Mary@Example.com',
       phone: '+14165550182',
       city: 'Toronto',
+      acceptTerms: true,
       newsOptIn: false,
       locale: 'en',
     });
+  });
+
+  it('requires the box that accepts the terms and the privacy notice to be ticked', () => {
+    expect(issuesFor({ ...valid, acceptTerms: false })).toEqual(['acceptTerms:invalid_value']);
+    const { acceptTerms: _acceptTerms, ...unticked } = valid;
+    expect(issuesFor(unticked)).toEqual(['acceptTerms:invalid_value']);
+    // Only a real tick counts, not a string that looks like one.
+    expect(issuesFor({ ...valid, acceptTerms: 'on' })).toEqual(['acceptTerms:invalid_value']);
   });
 
   it('treats a blank or missing phone and city as not given', () => {

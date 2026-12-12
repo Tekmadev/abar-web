@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { OpeningSoonView } from '@/components/launch/opening-soon-view';
 import { leadFormSetup, leadFormSetupFor } from '@/lib/leads/config';
+import { legalPagesPublished } from '@/lib/legal/page-view';
 
 import { EXAMPLE_BUSINESS } from '../example-business';
 
@@ -17,5 +18,10 @@ export const metadata: Metadata = {
  * the real form, so the consent recorded always matches the consent shown.
  */
 export default function OpeningSoonPreviewPage() {
-  return <OpeningSoonView leadForm={leadFormSetup() ?? leadFormSetupFor(EXAMPLE_BUSINESS)} />;
+  return (
+    <OpeningSoonView
+      leadForm={leadFormSetup() ?? leadFormSetupFor(EXAMPLE_BUSINESS)}
+      legalLinks={legalPagesPublished()}
+    />
+  );
 }

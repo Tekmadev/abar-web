@@ -6,8 +6,19 @@ import type { CopyKey } from '@tekmadev/abar-shared/copy';
  * opening-soon page almost nothing.
  */
 
-/** Lead fields, in the order the form shows them. */
-export const LEAD_FIELDS = ['restaurantName', 'contactName', 'email', 'phone', 'city'] as const;
+/**
+ * The fields that can have an error, in the order the form shows them: the lead's details, then
+ * the required box that accepts the terms of use and the privacy notice. The first one with an
+ * error gets focus.
+ */
+export const LEAD_FIELDS = [
+  'restaurantName',
+  'contactName',
+  'email',
+  'phone',
+  'city',
+  'acceptTerms',
+] as const;
 export type LeadField = (typeof LEAD_FIELDS)[number];
 
 /** Form field names that are not lead data. */
@@ -36,6 +47,9 @@ export interface LeadFormValues {
   email: string;
   phone: string;
   city: string;
+  /** The required box: the terms of use and the privacy notice. */
+  acceptTerms: boolean;
+  /** The optional news and offers box. */
   newsOptIn: boolean;
 }
 

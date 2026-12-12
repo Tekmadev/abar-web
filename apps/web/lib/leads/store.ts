@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { LeadLocale } from '@tekmadev/abar-shared/constants';
+import type { Database } from '@tekmadev/abar-shared/db';
 
 /**
  * Where leads are stored: the production Supabase project, through the database functions
@@ -31,6 +32,11 @@ export interface LeadRecord {
   invite: { version: string; sha256: string };
   /** Present exactly when the person ticked the news box. */
   news?: { version: string; sha256: string };
+  /**
+   * The versions of the terms of use and the privacy notice the person accepted with the
+   * required box: the server's `LEGAL_VERSIONS`, never anything the browser sent.
+   */
+  accepted: { terms: string; privacy: string };
   /** HMAC of the visitor's IP; absent when the IP is unknown. */
   ipHmac?: string;
 }
@@ -73,9 +79,16 @@ export interface SupabaseLeadStoreOptions {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ERROR_CODE = /^(?:[0-9A-Z]{5}|PGRST\d{3})$/;
 
+/**
+ * The arguments of `submit_restaurant_lead`, as the types generated from the database say
+ * (`pnpm db:types`). A renamed or new required argument then fails the typecheck instead of
+ * every real submission.
+ */
+export type SubmitLeadArgs = Database['public']['Functions']['submit_restaurant_lead']['Args'];
+
 /** The database function's arguments: optional values are left out, never sent as ''. */
-export function rpcArguments(lead: LeadRecord): Record<string, string | boolean> {
-  const args: Record<string, string | boolean> = {
+export function rpcArguments(lead: LeadRecord): SubmitLeadArgs {
+  const args: SubmitLeadArgs = {
     p_restaurant_name: lead.restaurantName,
     p_contact_name: lead.contactName,
     p_email: lead.email,
@@ -83,6 +96,8 @@ export function rpcArguments(lead: LeadRecord): Record<string, string | boolean>
     p_source_path: lead.sourcePath,
     p_invite_wording_version: lead.invite.version,
     p_invite_wording_hash: lead.invite.sha256,
+    p_terms_version: lead.accepted.terms,
+    p_privacy_version: lead.accepted.privacy,
     p_news_opt_in: lead.news !== undefined,
   };
   if (lead.news) {

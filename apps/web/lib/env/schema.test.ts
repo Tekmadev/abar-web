@@ -138,6 +138,19 @@ describe('lead form variables', () => {
 
   it('refuses a switch value it does not know', () => {
     expect(() => server({ ABAR_LEAD_FORM: 'yes' })).toThrow(/ABAR_LEAD_FORM/);
+    expect(() => server({ ABAR_LEGAL_PAGES: 'yes' })).toThrow(/ABAR_LEGAL_PAGES/);
+  });
+
+  it.each([
+    ['1', true],
+    ['true', true],
+    ['0', false],
+    ['', false],
+    [undefined, false],
+  ])('ABAR_LEGAL_PAGES=%s is %s, apart from the form switch', (value, expected) => {
+    const env = server({ ABAR_LEGAL_PAGES: value });
+    expect(env.ABAR_LEGAL_PAGES).toBe(expected);
+    expect(env.ABAR_LEAD_FORM).toBe(false);
   });
 
   it('only takes a Supabase secret key, and never repeats the value in the error', () => {

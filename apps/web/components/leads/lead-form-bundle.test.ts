@@ -76,8 +76,12 @@ describe('the lead form code the opening-soon page loads', () => {
         'components/leads/lead-form-view.tsx',
         'components/ui/field-base.tsx',
         'lib/leads/action.ts',
+        'lib/leads/state.ts',
       ]),
     );
+    // The strings, and the links in them, come from the page: the copy-reading module is not
+    // part of the form's code.
+    expect([...files.keys()]).not.toContain('lib/leads/text.ts');
     expect([...packages.keys()]).toContain('react');
   });
 

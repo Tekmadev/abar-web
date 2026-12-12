@@ -1,13 +1,14 @@
 -- Restaurant leads from the opening-soon form: no client can touch them, server code only
 -- through the three functions, the rate limits, duplicate handling and checks of
--- submit_restaurant_lead(), and the daily keep-alive count.
+-- submit_restaurant_lead() (including the versions of the terms and privacy notice a lead
+-- accepted), and the daily keep-alive count.
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(70);
+select plan(86);
 
 -- A stable fake IP hash (the form stores HMAC-SHA256 of the address, never the address).
 create function tests.ip(p_name text)
@@ -27,7 +28,9 @@ create function tests.submit_lead(
   p_invite_wording_hash text default repeat('a', 64),
   p_news_opt_in boolean default false,
   p_news_wording_version text default null,
-  p_news_wording_hash text default null
+  p_news_wording_hash text default null,
+  p_terms_version text default 'terms-2026-12',
+  p_privacy_version text default 'privacy-2026-12'
 )
 returns text
 language sql
@@ -38,8 +41,10 @@ as $$
     p_email => p_email,
     p_locale => p_locale,
     p_source_path => p_source_path,
-    p_invite_wording_version => 'invite-v1',
+    p_invite_wording_version => 'invite-v2',
     p_invite_wording_hash => p_invite_wording_hash,
+    p_terms_version => p_terms_version,
+    p_privacy_version => p_privacy_version,
     p_news_opt_in => p_news_opt_in,
     p_news_wording_version => p_news_wording_version,
     p_news_wording_hash => p_news_wording_hash,
@@ -105,8 +110,9 @@ select throws_ok(
 );
 select throws_ok(
   $$insert into public.restaurant_leads (restaurant_name, contact_name, email, source_path,
-    invite_wording_version, invite_wording_hash)
-    values ('Test Bistro', 'Asha Test', 'anon@example.com', '/opening-soon', 'invite-v1', repeat('a', 64))$$,
+    invite_wording_version, invite_wording_hash, terms_version, privacy_version)
+    values ('Test Bistro', 'Asha Test', 'anon@example.com', '/opening-soon', 'invite-v2',
+      repeat('a', 64), 'terms-2026-12', 'privacy-2026-12')$$,
   '42501', null, 'anon cannot insert a lead directly'
 );
 select throws_ok(
@@ -137,8 +143,9 @@ select throws_ok(
 );
 select throws_ok(
   $$insert into public.restaurant_leads (restaurant_name, contact_name, email, source_path,
-    invite_wording_version, invite_wording_hash)
-    values ('Test Bistro', 'Asha Test', 'owner@example.com', '/opening-soon', 'invite-v1', repeat('a', 64))$$,
+    invite_wording_version, invite_wording_hash, terms_version, privacy_version)
+    values ('Test Bistro', 'Asha Test', 'owner@example.com', '/opening-soon', 'invite-v2',
+      repeat('a', 64), 'terms-2026-12', 'privacy-2026-12')$$,
   '42501', null, 'a signed-in owner cannot insert a lead directly'
 );
 select throws_ok(
@@ -169,7 +176,7 @@ select throws_ok(
 select tests.as_postgres();
 select ok(
   has_function_privilege('service_role',
-    'public.submit_restaurant_lead(text, text, text, text, text, text, text, boolean, text, text, text, text, text)',
+    'public.submit_restaurant_lead(text, text, text, text, text, text, text, text, text, boolean, text, text, text, text, text)',
     'execute')
   and has_function_privilege('service_role', 'public.mark_restaurant_lead_notified(uuid)', 'execute')
   and has_function_privilege('service_role', 'public.lead_keep_alive()', 'execute'),
@@ -205,6 +212,21 @@ select is(
   array['notified_at'],
   'server code can change only notified_at'
 );
+select is(
+  (select array_agg(a.attname::text order by a.attnum)
+   from pg_attribute a
+   where a.attrelid = 'public.restaurant_leads'::regclass and a.attnum > 0 and not a.attisdropped
+     and has_column_privilege('service_role', a.attrelid, a.attnum, 'insert')),
+  array['restaurant_name', 'contact_name', 'email', 'phone', 'city', 'locale', 'source_path',
+    'invite_wording_version', 'invite_wording_hash', 'news_opt_in', 'news_wording_version',
+    'news_wording_hash', 'terms_version', 'privacy_version'],
+  'server code can add a lead with its consent proof and accepted versions, and set nothing else'
+);
+select is(
+  to_regprocedure('public.submit_restaurant_lead(text, text, text, text, text, text, text, boolean, text, text, text, text, text)'),
+  null,
+  'there is no older form of submit_restaurant_lead without the accepted versions'
+);
 select ok(
   not has_table_privilege('service_role', 'public.restaurant_leads', 'delete')
   and not has_table_privilege('service_role', 'public.restaurant_leads', 'truncate')
@@ -238,10 +260,12 @@ from public.submit_restaurant_lead(
   p_email => ' Asha@Example.com ',
   p_locale => 'fr',
   p_source_path => '/opening-soon',
-  p_invite_wording_version => 'invite-v1',
+  p_invite_wording_version => 'invite-v2',
   p_invite_wording_hash => repeat('a', 64),
+  p_terms_version => 'terms-2026-12',
+  p_privacy_version => 'privacy-2026-12',
   p_news_opt_in => true,
-  p_news_wording_version => 'news-v1',
+  p_news_wording_version => 'news-v4',
   p_news_wording_hash => repeat('b', 64),
   p_phone => '+14165550123',
   p_city => ' Toronto ',
@@ -257,16 +281,18 @@ select is(
      'phone', phone, 'city', city, 'locale', locale, 'source_path', source_path,
      'invite_wording_version', invite_wording_version, 'invite_wording_hash', invite_wording_hash,
      'news_opt_in', news_opt_in, 'news_wording_version', news_wording_version,
-     'news_wording_hash', news_wording_hash, 'notified_at', notified_at,
+     'news_wording_hash', news_wording_hash, 'terms_version', terms_version,
+     'privacy_version', privacy_version, 'notified_at', notified_at,
      'withdrawn_at', withdrawn_at)
    from public.restaurant_leads where id = :'first_lead_id'),
   jsonb_build_object(
     'restaurant_name', 'Test Bistro', 'contact_name', 'Asha Test', 'email', 'Asha@Example.com',
     'phone', '+14165550123', 'city', 'Toronto', 'locale', 'fr', 'source_path', '/opening-soon',
-    'invite_wording_version', 'invite-v1', 'invite_wording_hash', repeat('a', 64),
-    'news_opt_in', true, 'news_wording_version', 'news-v1', 'news_wording_hash', repeat('b', 64),
+    'invite_wording_version', 'invite-v2', 'invite_wording_hash', repeat('a', 64),
+    'news_opt_in', true, 'news_wording_version', 'news-v4', 'news_wording_hash', repeat('b', 64),
+    'terms_version', 'terms-2026-12', 'privacy_version', 'privacy-2026-12',
     'notified_at', null, 'withdrawn_at', null),
-  'the returned id is the stored lead, trimmed, with its consent proof'
+  'the returned id is the stored lead, trimmed, with its consent proof and the versions it accepted'
 );
 select is(
   (select count(*)::int from public.lead_submission_attempts where ip_hmac = tests.ip('a')),
@@ -296,8 +322,10 @@ select is(
      p_email => 'ASHA@example.COM',
      p_locale => 'en',
      p_source_path => '/',
-     p_invite_wording_version => 'invite-v1',
+     p_invite_wording_version => 'invite-v2',
      p_invite_wording_hash => repeat('c', 64),
+     p_terms_version => 'terms-2027-01',
+     p_privacy_version => 'privacy-2027-01',
      p_ip_hmac => tests.ip('b')
    )),
   '(duplicate,)', 'the same email in another case is a duplicate, with no id'
@@ -305,9 +333,11 @@ select is(
 
 select tests.as_postgres();
 select is(
-  (select array_agg(restaurant_name || ' / ' || contact_name || ' / ' || locale)
+  (select array_agg(restaurant_name || ' / ' || contact_name || ' / ' || locale || ' / '
+     || terms_version || ' / ' || privacy_version)
    from public.restaurant_leads where lower(email) = 'asha@example.com'),
-  array['Test Bistro / Asha Test / fr'], 'the first record stays exactly as it was'
+  array['Test Bistro / Asha Test / fr / terms-2026-12 / privacy-2026-12'],
+  'the first record stays exactly as it was, with the versions it accepted'
 );
 select is(
   (select count(*)::int from public.lead_submission_attempts where ip_hmac = tests.ip('b')),
@@ -315,9 +345,17 @@ select is(
 );
 select throws_ok(
   $$insert into public.restaurant_leads (restaurant_name, contact_name, email, source_path,
-    invite_wording_version, invite_wording_hash)
-    values ('Test Bistro', 'Asha Test', 'asha@EXAMPLE.com', '/opening-soon', 'invite-v1', repeat('a', 64))$$,
+    invite_wording_version, invite_wording_hash, terms_version, privacy_version)
+    values ('Test Bistro', 'Asha Test', 'asha@EXAMPLE.com', '/opening-soon', 'invite-v2',
+      repeat('a', 64), 'terms-2026-12', 'privacy-2026-12')$$,
   '23505', null, 'the table itself keeps one lead per email, whatever the case'
+);
+select throws_ok(
+  $$insert into public.restaurant_leads (restaurant_name, contact_name, email, source_path,
+    invite_wording_version, invite_wording_hash)
+    values ('Test Bistro', 'Asha Test', 'no-versions@example.com', '/opening-soon', 'invite-v2',
+      repeat('a', 64))$$,
+  '23502', null, 'the table itself refuses a lead that does not say which terms and notice it accepted'
 );
 
 -- ---------------------------------------------------------------------------------------------
@@ -346,7 +384,7 @@ select throws_ok(
   '23514', null, 'opting in to news without recording its wording is refused'
 );
 select throws_ok(
-  $$select tests.submit_lead('news-2@example.com', p_news_wording_version => 'news-v1',
+  $$select tests.submit_lead('news-2@example.com', p_news_wording_version => 'news-v4',
     p_news_wording_hash => repeat('b', 64))$$,
   '23514', null, 'news wording without the opt-in is refused'
 );
@@ -365,6 +403,69 @@ select throws_ok(
 select throws_ok(
   $$select tests.submit_lead('ip@example.com', '203.0.113.7')$$,
   '23514', null, 'an IP address is never stored, only its hash'
+);
+
+-- The versions of the terms and the privacy notice: required on every call and every row.
+select throws_ok(
+  $$select public.submit_restaurant_lead(
+    p_restaurant_name => 'Test Bistro', p_contact_name => 'Asha Test',
+    p_email => 'no-terms@example.com', p_locale => 'en', p_source_path => '/opening-soon',
+    p_invite_wording_version => 'invite-v2', p_invite_wording_hash => repeat('a', 64),
+    p_privacy_version => 'privacy-2026-12')$$,
+  '42883', null, 'a call without the terms version is refused'
+);
+select throws_ok(
+  $$select public.submit_restaurant_lead(
+    p_restaurant_name => 'Test Bistro', p_contact_name => 'Asha Test',
+    p_email => 'no-privacy@example.com', p_locale => 'en', p_source_path => '/opening-soon',
+    p_invite_wording_version => 'invite-v2', p_invite_wording_hash => repeat('a', 64),
+    p_terms_version => 'terms-2026-12')$$,
+  '42883', null, 'a call without the privacy notice version is refused'
+);
+select throws_ok(
+  $$select tests.submit_lead('null-terms@example.com', p_terms_version => null)$$,
+  '23502', null, 'a null terms version is refused'
+);
+select throws_ok(
+  $$select tests.submit_lead('null-privacy@example.com', p_privacy_version => null)$$,
+  '23502', null, 'a null privacy notice version is refused'
+);
+select throws_ok(
+  $$select tests.submit_lead('blank-terms@example.com', p_terms_version => '')$$,
+  '23514', null, 'an empty terms version is refused'
+);
+select throws_ok(
+  $$select tests.submit_lead('long-privacy@example.com', p_privacy_version => repeat('p', 41))$$,
+  '23514', null, 'a privacy notice version over 40 characters is refused'
+);
+select throws_ok(
+  $$select tests.submit_lead('blank-privacy@example.com', p_privacy_version => '')$$,
+  '23514', null, 'an empty privacy notice version is refused'
+);
+select throws_ok(
+  $$select tests.submit_lead('long-terms@example.com', p_terms_version => repeat('t', 41))$$,
+  '23514', null, 'a terms version over 40 characters is refused'
+);
+-- Only the form LEGAL_VERSIONS uses: the page, a year and a month.
+select throws_ok(
+  $$select tests.submit_lead('swapped-terms@example.com', p_terms_version => 'privacy-2026-12')$$,
+  '23514', null, 'a privacy notice version given as the terms version is refused'
+);
+select throws_ok(
+  $$select tests.submit_lead('swapped-privacy@example.com', p_privacy_version => 'terms-2026-12')$$,
+  '23514', null, 'a terms version given as the privacy notice version is refused'
+);
+select throws_ok(
+  $$select tests.submit_lead('undated-terms@example.com', p_terms_version => 'terms')$$,
+  '23514', null, 'a terms version with no date is refused'
+);
+select throws_ok(
+  $$select tests.submit_lead('undated-privacy@example.com', p_privacy_version => 'privacy-latest')$$,
+  '23514', null, 'a privacy notice version with no date is refused'
+);
+select throws_ok(
+  $$select tests.submit_lead('month-13@example.com', p_terms_version => 'terms-2026-13')$$,
+  '23514', null, 'a terms version with a month that does not exist is refused'
 );
 
 -- ---------------------------------------------------------------------------------------------
@@ -461,9 +562,9 @@ select is(
 select tests.as_postgres();
 delete from public.lead_submission_attempts;
 insert into public.restaurant_leads (restaurant_name, contact_name, email, source_path,
-  invite_wording_version, invite_wording_hash)
+  invite_wording_version, invite_wording_hash, terms_version, privacy_version)
 select 'Bulk Bistro ' || i, 'Bulk Contact', 'bulk' || i || '@example.com', '/opening-soon',
-  'invite-v1', repeat('a', 64)
+  'invite-v2', repeat('a', 64), 'terms-2026-12', 'privacy-2026-12'
 from generate_series(1, 200 - (select count(*)::int from public.restaurant_leads)) i;
 
 select tests.as_service();

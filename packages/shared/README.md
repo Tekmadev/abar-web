@@ -27,6 +27,9 @@ pnpm add @tekmadev/abar-shared@0.1.0 --save-exact
 | `@tekmadev/abar-shared/theme`       | Contrast helpers (`contrastRatio`, `meetsContrast`) and `ThemeColors`                                      |
 | `@tekmadev/abar-shared/copy`        | `t(key, vars)`, `en`, `createTranslator(locale)`                                                           |
 | `@tekmadev/abar-shared/features`    | `hasFeature(restaurant, feature)`                                                                          |
+| `@tekmadev/abar-shared/business`    | The business details Abar shows where it asks for consent (`BUSINESS_DETAILS`)                             |
+| `@tekmadev/abar-shared/consent`     | Versioned consent statements with the SHA-256 of the exact text shown (`leadConsentWording`)               |
+| `@tekmadev/abar-shared/legal`       | Versions of the terms of use and the privacy notice (`LEGAL_VERSIONS`) and their text hashes               |
 | `@tekmadev/abar-shared/phone`       | Phone formatting while typing and E.164 (`formatNanp`, `toE164`)                                           |
 | `@tekmadev/abar-shared/constants`   | Tag codes, badges, the code alphabet and limits                                                            |
 | `@tekmadev/abar-shared/db`          | Generated database types (`Database`, `Tables<'orders'>`, enum types) and `Constants`                      |

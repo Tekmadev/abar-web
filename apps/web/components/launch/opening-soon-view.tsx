@@ -6,13 +6,24 @@ import { LeadFormLoader } from '@/components/leads/lead-form-loader';
 import type { LeadFormSetup } from '@/lib/leads/config';
 import { LEAD_FORM_ANCHOR } from '@/lib/leads/state';
 import { leadFormText } from '@/lib/leads/text';
+import { PRIVACY_PATH, TERMS_PATH } from '@/lib/routing/prelaunch';
 
 /**
  * The opening-soon page (app/opening-soon), and its preview with the lead form on
  * (app/dev/opening-soon). A server component: the copy is read here, so the lead form's own
  * code carries none. No Bengali text for now (Shajeed).
+ *
+ * `legalLinks`: this build publishes /privacy and /terms (lib/legal/page-view.ts), so the
+ * page links to both at its foot, where every visitor can find them, whether or not they
+ * open the form. Plain links: they add no JavaScript.
  */
-export function OpeningSoonView({ leadForm }: { leadForm?: LeadFormSetup }) {
+export function OpeningSoonView({
+  leadForm,
+  legalLinks = false,
+}: {
+  leadForm?: LeadFormSetup;
+  legalLinks?: boolean;
+}) {
   return (
     <div className="relative isolate flex min-h-dvh flex-col overflow-hidden">
       <div
@@ -63,6 +74,26 @@ export function OpeningSoonView({ leadForm }: { leadForm?: LeadFormSetup }) {
           </section>
         ) : null}
       </main>
+
+      {legalLinks ? (
+        <footer className="mx-auto w-full max-w-5xl px-screen pb-8">
+          <ul className="flex flex-wrap gap-x-6">
+            {[
+              { href: PRIVACY_PATH, label: t('legal.privacyLink') },
+              { href: TERMS_PATH, label: t('legal.termsLink') },
+            ].map(({ href, label }) => (
+              <li key={href}>
+                <a
+                  href={href}
+                  className="inline-flex min-h-touch items-center rounded-checkbox text-small text-muted underline underline-offset-2 hover:text-ink focus-visible:focus-ring"
+                >
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </footer>
+      ) : null}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { OpeningSoonView } from '@/components/launch/opening-soon-view';
 import { brandOgImage } from '@/lib/brand/metadata';
 import { leadFormSetup } from '@/lib/leads/config';
+import { legalPagesPublished } from '@/lib/legal/page-view';
 
 const title = `${t('brand.name')} · ${t('launch.metaTitle')}`;
 
@@ -22,8 +23,9 @@ export const metadata: Metadata = {
 /**
  * What abar.food shows before launch (lib/routing/prelaunch.ts sends visitors here).
  * Static. Script-free apart from the shared layout, unless the restaurant pre-sign-up form
- * is switched on (ABAR_LEAD_FORM, read at build time). No Bengali text for now (Shajeed).
+ * is switched on (ABAR_LEAD_FORM, read at build time). It links to /privacy and /terms
+ * wherever this build publishes them. No Bengali text for now (Shajeed).
  */
 export default function OpeningSoonPage() {
-  return <OpeningSoonView leadForm={leadFormSetup()} />;
+  return <OpeningSoonView leadForm={leadFormSetup()} legalLinks={legalPagesPublished()} />;
 }

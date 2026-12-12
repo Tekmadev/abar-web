@@ -16,6 +16,32 @@ describe('leadFormText', () => {
     });
   });
 
+  it('shows the form behind its button, and says which links open a new tab', () => {
+    expect(text.reveal).toBe("I'm interested");
+    expect(text.newTab).toBe(t('a11y.newTab'));
+  });
+
+  it('turns the terms sentence into text and two links, from the copy', () => {
+    expect(text.acceptTerms).toEqual([
+      { text: 'I agree to the ' },
+      { text: 'Terms', href: '/terms' },
+      { text: ' and ' },
+      { text: 'Privacy Notice', href: '/privacy' },
+      { text: '.' },
+    ]);
+    // Read together, it is the copy's sentence, word for word.
+    expect(text.acceptTerms.map((part) => part.text).join('')).toBe(
+      t('leads.acceptTerms.label', {
+        terms: t('leads.acceptTerms.terms'),
+        privacy: t('leads.acceptTerms.privacy'),
+      }),
+    );
+  });
+
+  it('has no separate privacy link any more: the box links to both pages', () => {
+    expect(text).not.toHaveProperty('privacyLink');
+  });
+
   it('has a message for every field error the server can send', () => {
     for (const key of Object.keys(en.leads.errors)) {
       const errorKey = `leads.errors.${key}` as keyof typeof text.errors;

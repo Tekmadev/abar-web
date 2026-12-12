@@ -12,18 +12,24 @@ export { sha256Hex, utf8Bytes } from './sha256';
  *
  * To change a statement's wording: change it in `copy/en.ts`, give it a new `version` here
  * and update `templateSha256` (a test fails until both are done). Old versions stay valid
- * for the leads that already agreed to them.
+ * for the leads that already agreed to them. CI refuses new wording under a version that is
+ * already on the base branch (`scripts/check-versioned-text.mjs`).
  */
 export const LEAD_CONSENT = {
-  /** Express consent to the invitation email; the purpose of the form. */
+  /**
+   * Express consent to the invitation and getting-started emails, the purpose of the form. It
+   * sits above the send button and is given by sending the form, apart from the box that
+   * accepts the terms of use and the privacy notice: consent to emails is never bundled into
+   * the terms (CASL).
+   */
   invite: {
-    version: 'invite-v1',
-    templateSha256: '32403e5b369207d41d693d1261341abdffc5cf4840b255c4636287cf630385ed',
+    version: 'invite-v2',
+    templateSha256: '3513764703ca0c853b5ad8b1cfd857460cca0b3515f72455a85b0fe183ca01c9',
   },
-  /** Optional, separate consent to product news (an unchecked box). */
+  /** Optional, separate consent to news and offers about Abar (an unticked box). */
   news: {
-    version: 'news-v2',
-    templateSha256: '0c77ee62211d372492ea9f16b994474021595348934faeea2836bdc247fb06d0',
+    version: 'news-v4',
+    templateSha256: 'c6f7826570ce21c9012dffa52274ab816b8bc9b4b21af001befe45bcb5cf2df7',
   },
 } as const;
 
@@ -31,7 +37,7 @@ export type LeadConsentKind = keyof typeof LEAD_CONSENT;
 
 export interface ConsentWording {
   kind: LeadConsentKind;
-  /** Stored with the lead, for example `invite-v1`. */
+  /** Stored with the lead, for example `invite-v2`. */
   version: string;
   /** The exact text shown, with the business details filled in. */
   text: string;

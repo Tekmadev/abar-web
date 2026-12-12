@@ -52,6 +52,11 @@
       "import": "./dist/consent.js",
       "default": "./dist/consent.js"
     },
+    "./legal": {
+      "types": "./dist/legal.d.ts",
+      "import": "./dist/legal.js",
+      "default": "./dist/legal.js"
+    },
     "./features": {
       "types": "./dist/features.d.ts",
       "import": "./dist/features.js",

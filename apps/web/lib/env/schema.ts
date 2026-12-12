@@ -83,6 +83,12 @@ export const serverEnvSchema = z.object({
    * Turning it on needs the variables below and the business details (lib/env/lead-form.ts).
    */
   ABAR_LEAD_FORM: flag,
+  /**
+   * Publishes /privacy and /terms on the public site whether or not the lead form is on. Off
+   * unless `1` or `true`. Set at go-live and never removed: once leads exist, the privacy notice
+   * and the terms they accepted stay published, even while the form is off (lib/legal/page-view.ts).
+   */
+  ABAR_LEGAL_PAGES: flag,
   /** Supabase secret key (`sb_secret_...`) of the project that stores leads. Server only. */
   SUPABASE_SECRET_KEY: z.preprocess(
     blankToUndefined,

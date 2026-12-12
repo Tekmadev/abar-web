@@ -77,6 +77,8 @@ export const en = {
     stepUpcoming: 'not started',
     notifications: 'Notifications',
     skipToContent: 'Skip to main content',
+    /** The description of a link that opens in a new tab. */
+    newTab: 'Opens in a new tab',
   },
   order: {
     status: {
@@ -242,6 +244,8 @@ export const en = {
     heading: 'Get an early invitation for your restaurant',
     intro:
       "Leave your details and we'll email you an invitation to set up Abar when we open for restaurants.",
+    /** The button that shows the form. */
+    reveal: "I'm interested",
     restaurantName: 'Restaurant name',
     contactName: 'Your name',
     email: 'Email',
@@ -250,14 +254,27 @@ export const en = {
     city: 'City',
     cityHint: 'So we know where restaurants are waiting for Abar.',
     honeypot: 'Leave this field empty',
+    /**
+     * The required box. `{terms}` and `{privacy}` are links to the terms of use and the privacy
+     * notice, with the link texts below.
+     */
+    acceptTerms: {
+      label: 'I agree to the {terms} and {privacy}.',
+      terms: 'Terms',
+      privacy: 'Privacy Notice',
+    },
     submit: 'Request an invitation',
     submitting: 'Sending your details...',
+    /**
+     * Consent statements (CASL), versioned in consent.ts: change one only with a new version.
+     * `invite` sits above the send button and is given by sending the form; `news` is the
+     * optional, unticked box.
+     */
     consent: {
       invite:
-        'By sending this form, you agree that {legalName} may email you an invitation to set up Abar for your restaurant, and follow-up messages about getting started. You can withdraw your consent at any time. Contact us at {contactEmail} or by mail at {mailingAddress}.',
-      news: '{legalName} may also email me news and product updates. I can unsubscribe at any time.',
+        'By sending this form, you agree to get your Abar invitation and getting-started emails from {legalName} ({mailingAddress}, {contactEmail}). You can unsubscribe at any time.',
+      news: '{legalName} may also email me news and offers about Abar. I can unsubscribe at any time.',
     },
-    privacyLink: 'How we handle your information',
     success: {
       title: "Thank you, you're on the list",
       body: "We'll email you an invitation when Abar opens for restaurants. There's nothing else to do for now.",
@@ -272,6 +289,7 @@ export const en = {
       email: 'Please enter an email address, like name@example.com.',
       phone: 'Please enter a 10-digit phone number, or leave this empty.',
       invalid: 'Please check this and try again.',
+      acceptTerms: 'Please agree to the Terms and Privacy Notice to send the form.',
     },
     /** Shown for every limit, per visitor or overall, so it never blames the person. */
     rateLimited: {
@@ -305,13 +323,15 @@ export const en = {
       noPhone: 'Phone: not given',
       city: 'City: {city}',
       noCity: 'City: not given',
-      newsYes: 'News and product updates: yes',
-      newsNo: 'News and product updates: no',
+      newsYes: 'News and offers: yes',
+      newsNo: 'News and offers: no',
       language: 'Language: {locale}',
       sent: 'Sent: {time}',
       page: 'Page: {path}',
       inviteConsent: 'Invitation consent: {version}, SHA-256 {sha256}',
       newsConsent: 'News consent: {version}, SHA-256 {sha256}',
+      terms: 'Terms accepted: {version}',
+      privacy: 'Privacy notice accepted: {version}',
       lead: 'Lead: {leadId}',
       where:
         'The lead is also in the restaurant_leads table in Supabase. Keep this email: it is the backup copy of the lead.',
@@ -319,22 +339,34 @@ export const en = {
         'When the database is back, check restaurant_leads for this email address, and if it is not there, add the lead with the details above (docs/RUNBOOK.md, "Leads that arrived by email only").',
     },
   },
-  /** The privacy notice at /privacy. A lawyer reviews it before the lead form goes live. */
+  /** Shared by the legal pages, /privacy and /terms. */
+  legal: {
+    /** Stands in for a missing business detail, in the drafts that only previews show. */
+    missing: '[missing: {field}]',
+    /** The links to both pages at the foot of the opening-soon page. */
+    privacyLink: 'Privacy notice',
+    termsLink: 'Terms of use',
+  },
+  /**
+   * The privacy notice at /privacy. A lawyer reviews it before the lead form goes live. Its
+   * version is `LEGAL_VERSIONS.privacy` (`legal.ts`): change the text only with a new version
+   * and a new `updated` date.
+   */
   privacy: {
     metaTitle: 'Privacy',
     title: 'Privacy notice',
     updated: 'Last updated December 12, 2026.',
     intro:
       'This notice explains how {legalName} handles personal information on abar.food before Abar opens, including the restaurant pre-sign-up form.',
+    termsLink: 'Our terms of use explain what sending the form means.',
     pendingTitle: 'Our privacy notice is being finalised',
     pendingBody: 'Please check back soon.',
-    missing: '[missing: {field}]',
     collectTitle: 'What we collect',
     collectBody:
-      'When you fill in the restaurant pre-sign-up form, we collect your restaurant name, your name and your email address, and a phone number and city if you give them. We also record the wording you agreed to and when you sent the form. We store these details in our database and also send them by email to the Abar team, so your request is not lost if the database is unavailable. To stop spam, we use your IP address to limit how often the form can be sent, and keep only a scrambled code made from it, never the address itself.',
+      'When you fill in the restaurant pre-sign-up form, we collect your restaurant name, your name and your email address, and a phone number and city if you give them. We also record the wording you agreed to, the versions of our terms of use and this notice that you accepted, and when you sent the form. We store these details in our database and also send them by email to the Abar team, so your request is not lost if the database is unavailable. To stop spam, we use your IP address to limit how often the form can be sent, and keep only a scrambled code made from it, never the address itself.',
     useTitle: 'How we use it',
     useBody:
-      'We use your details to email you an invitation to set up Abar for your restaurant and to help you get started. If you ticked the box for news, we also email you news and product updates. We use your phone number only to reach you if an email does not get through, and your city to see where restaurants are waiting for Abar.',
+      'We use your details to email you an invitation to set up Abar for your restaurant and to help you get started. If you ticked the box for news, we also email you news and offers about Abar. We use your phone number only to reach you if an email does not get through, and your city to see where restaurants are waiting for Abar.',
     providersTitle: 'Who else handles it',
     providersBody:
       'Service providers run parts of this site for us: Supabase stores the form, Vercel hosts the website and Resend sends our emails, including the copy of each form that goes to the Abar team. They may store or process your information outside Canada, including in the United States, where local law may allow authorities to access it.',
@@ -352,6 +384,52 @@ export const en = {
       'The person responsible for privacy at {legalName} is {privacyContact}. You can reach them at {contactEmail} or {mailingAddress}.',
     complaintsBody:
       "If you're not satisfied with our answer, you can contact the Office of the Privacy Commissioner of Canada or, in Quebec, the Commission d'accès à l'information.",
+  },
+  /**
+   * The terms of use at /terms, for abar.food before launch and the restaurant pre-sign-up form.
+   * A lawyer reviews them before the lead form goes live. Their version is
+   * `LEGAL_VERSIONS.terms` (`legal.ts`): change the text only with a new version and a new
+   * `updated` date. The legal name ends with a period, so it never ends a sentence here.
+   */
+  terms: {
+    metaTitle: 'Terms',
+    title: 'Terms of use',
+    updated: 'Last updated December 12, 2026.',
+    intro:
+      'These terms cover abar.food before Abar opens, including the restaurant pre-sign-up form. By using the site or sending the form, you agree to them.',
+    privacyLink: 'Our privacy notice explains how we handle the details you send.',
+    pendingTitle: 'Our terms of use are being finalised',
+    pendingBody: 'Please check back soon.',
+    aboutTitle: 'Who we are',
+    aboutBody:
+      '{legalName} makes Abar. In these terms, "we", "us" and "our" mean {legalName}, and "you" means the person who uses this site or sends the form.',
+    formTitle: 'What sending the form means',
+    formBody:
+      'Sending the form asks us for an invitation to set up Abar for your restaurant. It does not create an account or buy anything, and it does not commit you or us to working together. There is no fee and no obligation for either of us. Our plans may change: Abar may open later than planned, or not at all.',
+    emailsTitle: 'The emails we send',
+    emailsBody:
+      'When Abar opens for restaurants, we email you your invitation, then messages to help you get started. The form asks for your consent to these emails. We may also send you service messages about your request, such as telling you about changes to these terms or our privacy notice. We send you news and offers about Abar only if you tick that box on the form, and you can unsubscribe from them at any time.',
+    detailsTitle: 'Your details',
+    detailsBody:
+      'Please give accurate details, and send the form only for a restaurant you own or have permission to speak for.',
+    fairUseTitle: 'Using the site fairly',
+    fairUseBody:
+      'Please use the site and the form only for what they are for. Do not send the form with a bot, a script or another automated tool, send false or abusive requests, or try to overload, break into or disrupt the site. We may ignore or delete requests that break these terms.',
+    contentTitle: 'Our content',
+    contentBody:
+      "{legalName} or its licensors own this site and its content, including the Abar name and logo and the site's text and design. Please do not copy or reuse them without our permission.",
+    liabilityTitle: 'No guarantees',
+    liabilityBody:
+      'We provide the site as it is, without any promise that it will always be available, free of errors or right for your needs. To the extent the law allows, we are not responsible for any loss or damage that comes from using the site, sending the form, or Abar opening late or not at all. Nothing in these terms limits a right that the law does not allow us to limit.',
+    changesTitle: 'Changes to these terms',
+    changesBody:
+      'We may change these terms. When we do, we post the new terms on this page with a new date. If you sent the form, we may also tell you about the change by email.',
+    lawTitle: 'Which law applies',
+    lawBody:
+      'The laws of Ontario, and the federal laws of Canada that apply there, govern these terms.',
+    contactTitle: 'Contact us',
+    contactBody:
+      'If you have questions about these terms, email us at {contactEmail} or write to us at {mailingAddress}.',
   },
   empty: {
     rewards: 'No rewards yet. Scan a table QR to get your first one.',

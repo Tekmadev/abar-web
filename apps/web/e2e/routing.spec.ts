@@ -53,17 +53,30 @@ test.describe('areas', () => {
   });
 
   test('privacy notice', async ({ page }) => {
-    // Business details are not filled in yet, so this build shows either the draft (dev pages
-    // on, with [missing: ...] markers) or the short "being finalised" notice.
+    // The public site publishes the notice only with the lead form or ABAR_LEGAL_PAGES on
+    // (lib/legal/page-view.ts, unit tested). E2E builds always have dev pages (they need
+    // /dev/opening-soon), and with dev pages the notice shows in full: never the short "being
+    // finalised" view here.
     const response = await page.goto('/privacy');
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle(`${t('privacy.metaTitle')} · ${t('brand.name')}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('privacy.title'));
+    await expect(page.getByText(t('privacy.updated'))).toBeVisible();
     await expect(
-      page.getByRole('heading', {
-        level: 1,
-        name: new RegExp(`^(${t('privacy.title')}|${t('privacy.pendingTitle')})$`),
-      }),
+      page.getByRole('heading', { level: 2, name: t('privacy.contactTitle') }),
     ).toBeVisible();
+    await expect(page.getByText(t('privacy.pendingTitle'))).toHaveCount(0);
+  });
+
+  test('terms of use', async ({ page }) => {
+    // Published on the same rule as the privacy notice, so in full here too.
+    const response = await page.goto('/terms');
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveTitle(`${t('terms.metaTitle')} · ${t('brand.name')}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('terms.title'));
+    await expect(page.getByText(t('terms.updated'))).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: t('terms.lawTitle') })).toBeVisible();
+    await expect(page.getByText(t('terms.pendingTitle'))).toHaveCount(0);
   });
 
   test('unknown pages return 404', async ({ page }) => {

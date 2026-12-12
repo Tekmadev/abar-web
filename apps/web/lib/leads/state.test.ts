@@ -9,12 +9,20 @@ describe('lead form state', () => {
     email: 'mary@example.com',
     phone: '',
     city: '',
+    acceptTerms: true,
     newsOptIn: false,
   };
 
-  it('starts idle, with the fields in the order the form shows them', () => {
+  it('starts idle, with the fields in the order the form shows them, the required box last', () => {
     expect(initialLeadFormState).toEqual({ status: 'idle' });
-    expect(LEAD_FIELDS).toEqual(['restaurantName', 'contactName', 'email', 'phone', 'city']);
+    expect(LEAD_FIELDS).toEqual([
+      'restaurantName',
+      'contactName',
+      'email',
+      'phone',
+      'city',
+      'acceptTerms',
+    ]);
   });
 
   it('gives back what was typed only for states that carry it', () => {

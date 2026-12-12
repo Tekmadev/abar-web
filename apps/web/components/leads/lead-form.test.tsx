@@ -14,6 +14,7 @@ const { LeadForm } = await import('./lead-form');
 
 const consent = { invite: 'Invite wording.', news: 'News wording.' };
 const text = leadFormText({ contactEmail: 'hello@example.com' });
+const TERMS_NAME = 'I agree to the Terms and Privacy Notice.';
 
 async function fillRequired() {
   await userEvent.type(screen.getByLabelText(t('leads.restaurantName')), 'Bella Casa');
@@ -27,6 +28,11 @@ function sentForm(index = 0): FormData {
   return call[1];
 }
 
+/** What the browser says about the person's clicks and keys (`navigator.userActivation`). */
+function stubActivation(activation: { isActive: boolean; hasBeenActive: boolean }) {
+  Object.defineProperty(navigator, 'userActivation', { value: activation, configurable: true });
+}
+
 let online = true;
 beforeEach(() => {
   online = true;
@@ -35,9 +41,67 @@ beforeEach(() => {
 
 afterEach(() => {
   submitLeadAction.mockReset();
+  Reflect.deleteProperty(navigator, 'userActivation');
 });
 
 describe('LeadForm', () => {
+  it('opens on "I\'m interested" and takes the person to the first field', async () => {
+    const { container } = render(<LeadForm text={text} consent={consent} labelledBy="heading" />);
+    const reveal = screen.getByText(t('leads.reveal'));
+    reveal.focus();
+    await userEvent.click(reveal);
+    expect(container.querySelector('details')?.open).toBe(true);
+    await waitFor(() => {
+      expect(screen.getByLabelText(t('leads.restaurantName'))).toHaveFocus();
+    });
+    expect(screen.getByRole('form')).toHaveAttribute('aria-labelledby', 'heading');
+  });
+
+  it('takes the person to the first field when the browser says they just clicked', async () => {
+    stubActivation({ isActive: true, hasBeenActive: true });
+    render(<LeadForm text={text} consent={consent} />);
+    await userEvent.click(screen.getByText(t('leads.reveal')));
+    await waitFor(() => {
+      expect(screen.getByLabelText(t('leads.restaurantName'))).toHaveFocus();
+    });
+  });
+
+  it('leaves focus alone when the browser opened the form by itself', async () => {
+    // Find-in-page, or a link to a piece of text (#:~:text=...), opens a <details> with no
+    // click or key from the person.
+    stubActivation({ isActive: false, hasBeenActive: false });
+    const { container } = render(<LeadForm text={text} consent={consent} />);
+    const details = container.querySelector('details');
+    if (!details) throw new Error('No details element');
+    details.open = true;
+    await waitFor(() => {
+      expect(details).toHaveAttribute('open');
+    });
+    // Give the toggle event time to arrive.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.body).toHaveFocus();
+  });
+
+  it('never takes focus from somewhere the person already went', async () => {
+    const { container } = render(
+      <>
+        <input aria-label="Elsewhere" />
+        <LeadForm text={text} consent={consent} />
+      </>,
+    );
+    const elsewhere = screen.getByLabelText('Elsewhere');
+    elsewhere.focus();
+    const details = container.querySelector('details');
+    if (!details) throw new Error('No details element');
+    details.open = true;
+    await waitFor(() => {
+      expect(details).toHaveAttribute('open');
+    });
+    // Give the toggle event time to arrive.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(elsewhere).toHaveFocus();
+  });
+
   it('records when the page started, so the server can tell people from bots', () => {
     const { container } = render(<LeadForm text={text} consent={consent} />);
     const startedAt = container.querySelector<HTMLInputElement>('input[name="startedAt"]');
@@ -48,6 +112,7 @@ describe('LeadForm', () => {
     submitLeadAction.mockResolvedValue({ status: 'success' });
     render(<LeadForm text={text} consent={consent} labelledBy="heading" />);
     await fillRequired();
+    await userEvent.click(screen.getByRole('checkbox', { name: TERMS_NAME }));
     await userEvent.click(screen.getByRole('checkbox', { name: consent.news }));
     await userEvent.click(screen.getByRole('button', { name: t('leads.submit') }));
 
@@ -57,7 +122,10 @@ describe('LeadForm', () => {
     const data = sentForm();
     expect(data.get('restaurantName')).toBe('Bella Casa');
     expect(data.get('email')).toBe('mary@example.com');
+    expect(data.get('acceptTerms')).toBe('on');
     expect(data.get('newsOptIn')).toBe('on');
+    // Only the person's choices: which terms and notice they accepted is the server's to say.
+    expect([...data.keys()].filter((key) => /version/i.test(key))).toEqual([]);
     expect(data.get('website')).toBe('');
     expect(Number(data.get('submittedAt'))).toBeGreaterThanOrEqual(Number(data.get('startedAt')));
   });
@@ -72,6 +140,7 @@ describe('LeadForm', () => {
           email: 'mary@example.com',
           phone: '',
           city: '',
+          acceptTerms: false,
           newsOptIn: false,
         },
         fieldErrors: { contactName: 'leads.errors.required' },
@@ -112,6 +181,7 @@ describe('LeadForm', () => {
         email: 'mary@example',
         phone: '',
         city: '',
+        acceptTerms: false,
         newsOptIn: false,
       },
       fieldErrors: { contactName: 'leads.errors.required', email: 'leads.errors.email' },
@@ -126,6 +196,35 @@ describe('LeadForm', () => {
     });
     expect(contact).toHaveAccessibleDescription(t('leads.errors.required'));
     expect(screen.getByLabelText(t('leads.restaurantName'))).toHaveValue('Bella Casa');
+  });
+
+  it('moves focus to the terms box when the server says it was not ticked', async () => {
+    submitLeadAction.mockResolvedValue({
+      status: 'invalid',
+      values: {
+        restaurantName: 'Bella Casa',
+        contactName: 'Mary Example',
+        email: 'mary@example.com',
+        phone: '',
+        city: '',
+        acceptTerms: false,
+        newsOptIn: true,
+      },
+      fieldErrors: { acceptTerms: 'leads.errors.acceptTerms' },
+    });
+    render(<LeadForm text={text} consent={consent} />);
+    await fillRequired();
+    await userEvent.click(screen.getByRole('checkbox', { name: consent.news }));
+    await userEvent.click(screen.getByRole('button', { name: t('leads.submit') }));
+
+    const box = screen.getByRole('checkbox', { name: TERMS_NAME });
+    await waitFor(() => {
+      expect(box).toHaveFocus();
+    });
+    expect(sentForm().has('acceptTerms')).toBe(false);
+    expect(box).toHaveAccessibleDescription(t('leads.errors.acceptTerms'));
+    expect(screen.getByRole('checkbox', { name: consent.news })).toBeChecked();
+    expect(screen.getByLabelText(t('leads.email'))).toHaveValue('mary@example.com');
   });
 
   it('does not lose the request when the browser is offline', async () => {
@@ -176,6 +275,7 @@ describe('LeadForm', () => {
         email: '',
         phone: '',
         city: '',
+        acceptTerms: false,
         newsOptIn: false,
       },
     });

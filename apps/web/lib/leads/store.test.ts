@@ -17,14 +17,15 @@ const minimal: LeadRecord = {
   email: 'mary@example.com',
   locale: 'en',
   sourcePath: '/opening-soon',
-  invite: { version: 'invite-v1', sha256: 'a'.repeat(64) },
+  invite: { version: 'invite-v2', sha256: 'a'.repeat(64) },
+  accepted: { terms: 'terms-2026-12', privacy: 'privacy-2026-12' },
 };
 
 const full: LeadRecord = {
   ...minimal,
   phone: '+14165550182',
   city: 'Toronto',
-  news: { version: 'news-v1', sha256: 'b'.repeat(64) },
+  news: { version: 'news-v4', sha256: 'b'.repeat(64) },
   ipHmac: 'c'.repeat(64),
 };
 
@@ -55,8 +56,10 @@ describe('rpcArguments', () => {
       p_email: 'mary@example.com',
       p_locale: 'en',
       p_source_path: '/opening-soon',
-      p_invite_wording_version: 'invite-v1',
+      p_invite_wording_version: 'invite-v2',
       p_invite_wording_hash: 'a'.repeat(64),
+      p_terms_version: 'terms-2026-12',
+      p_privacy_version: 'privacy-2026-12',
       p_news_opt_in: false,
     });
   });
@@ -64,7 +67,7 @@ describe('rpcArguments', () => {
   it('sends the news consent, phone, city and IP hash when there are some', () => {
     expect(rpcArguments(full)).toMatchObject({
       p_news_opt_in: true,
-      p_news_wording_version: 'news-v1',
+      p_news_wording_version: 'news-v4',
       p_news_wording_hash: 'b'.repeat(64),
       p_phone: '+14165550182',
       p_city: 'Toronto',

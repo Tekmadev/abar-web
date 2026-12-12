@@ -4,8 +4,9 @@
 // Runs against a local production build (`next build && next start`), not a Vercel preview,
 // so results do not depend on preview protection or network noise.
 // Build with ABAR_ENABLE_DEV_PAGES=1 (CI does): /dev/opening-soon is the opening-soon page with
-// the restaurant lead form on, whose code loads while the page starts, so the budget also
-// holds for the page as it will be once the form is switched on.
+// the restaurant lead form on, closed behind its "I'm interested" button, whose code loads
+// while the page starts, so the budget also holds for the page as it will be once the form is
+// switched on.
 
 const port = process.env.LHCI_PORT ?? '3200';
 const base = `http://localhost:${port}`;

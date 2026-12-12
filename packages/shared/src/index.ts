@@ -4,6 +4,7 @@ export * from './constants';
 export * from './copy';
 export * from './db';
 export * from './features';
+export * from './legal';
 export * from './phone';
 export * from './rules';
 export * from './theme/contrast';

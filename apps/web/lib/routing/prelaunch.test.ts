@@ -9,6 +9,7 @@ import {
   OPENING_SOON_PATH,
   PRIVACY_PATH,
   resolvePrelaunchRoute,
+  TERMS_PATH,
 } from './prelaunch';
 
 const root = 'abar.food';
@@ -39,9 +40,11 @@ describe('resolvePrelaunchRoute', () => {
     });
   });
 
-  it('serves the page itself, the privacy notice and error reporting as they are', () => {
-    for (const path of [OPENING_SOON_PATH, PRIVACY_PATH, '/sentry-tunnel']) {
+  it('serves the page itself, the privacy notice, the terms and error reporting as they are', () => {
+    expect([PRIVACY_PATH, TERMS_PATH]).toEqual(['/privacy', '/terms']);
+    for (const path of [OPENING_SOON_PATH, PRIVACY_PATH, TERMS_PATH, '/sentry-tunnel']) {
       expect(route('abar.food', path)).toEqual({ kind: 'next' });
+      expect(route('abar-web.vercel.app', path)).toEqual({ kind: 'next' });
     }
   });
 
@@ -73,12 +76,15 @@ describe('resolvePrelaunchRoute', () => {
       pathname: '/',
       temporary: true,
     });
-    // Only the privacy notice itself is open, not every address that starts like it.
-    expect(route('abar.food', '/privacy-old')).toEqual({
-      kind: 'redirect',
-      pathname: '/',
-      temporary: true,
-    });
+    // Only the privacy notice and the terms themselves are open, not every address that
+    // starts like them.
+    for (const path of ['/privacy-old', '/terms-of-sale', '/termsx']) {
+      expect(route('abar.food', path)).toEqual({
+        kind: 'redirect',
+        pathname: '/',
+        temporary: true,
+      });
+    }
   });
 
   it('sends production subdomains to the apex', () => {

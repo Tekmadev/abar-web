@@ -2,6 +2,7 @@
 import { createHmac } from 'node:crypto';
 
 import { leadConsentWording } from '@tekmadev/abar-shared/consent';
+import { LEGAL_VERSIONS } from '@tekmadev/abar-shared/legal';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
 import type { LeadServerConfig } from './config';
@@ -48,6 +49,7 @@ function filledForm() {
   data.set('restaurantName', 'Bella Casa');
   data.set('contactName', 'Mary Example');
   data.set('email', 'mary@example.com');
+  data.set('acceptTerms', 'on');
   return data;
 }
 
@@ -97,10 +99,56 @@ afterEach(() => {
 });
 
 describe('submitLeadAction', () => {
-  it('does nothing while the form is switched off', async () => {
+  it('stores and sends nothing while the form is switched off', async () => {
     leadFormSetup.mockReturnValue(undefined);
     const state = await submitLeadAction(initialLeadFormState, filledForm());
-    expect(state).toMatchObject({ status: 'error', values: { restaurantName: 'Bella Casa' } });
+    expect(state).toEqual({
+      status: 'error',
+      values: {
+        restaurantName: 'Bella Casa',
+        contactName: 'Mary Example',
+        email: 'mary@example.com',
+        phone: '',
+        city: '',
+        acceptTerms: true,
+        newsOptIn: false,
+      },
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    await runScheduled();
+    expect(reportServerError).not.toHaveBeenCalled();
+  });
+
+  it('still points at the fields to fix while switched off, so every preview behaves the same', async () => {
+    leadFormSetup.mockReturnValue(undefined);
+    const data = filledForm();
+    data.delete('acceptTerms');
+    data.set('email', 'mary@example');
+    const state = await submitLeadAction(initialLeadFormState, data);
+    expect(state).toEqual({
+      status: 'invalid',
+      values: {
+        restaurantName: 'Bella Casa',
+        contactName: 'Mary Example',
+        email: 'mary@example',
+        phone: '',
+        city: '',
+        acceptTerms: false,
+        newsOptIn: false,
+      },
+      fieldErrors: { email: 'leads.errors.email', acceptTerms: 'leads.errors.acceptTerms' },
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('refuses a form without the box that accepts the terms, and stores nothing', async () => {
+    const data = filledForm();
+    data.delete('acceptTerms');
+    const state = await submitLeadAction(initialLeadFormState, data);
+    expect(state).toMatchObject({
+      status: 'invalid',
+      fieldErrors: { acceptTerms: 'leads.errors.acceptTerms' },
+    });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -121,8 +169,11 @@ describe('submitLeadAction', () => {
       p_restaurant_name: 'Bella Casa',
       p_source_path: '/opening-soon',
       p_locale: 'en',
-      p_invite_wording_version: 'invite-v1',
+      p_invite_wording_version: 'invite-v2',
       p_invite_wording_hash: leadConsentWording('invite', business).sha256,
+      p_terms_version: LEGAL_VERSIONS.terms,
+      p_privacy_version: LEGAL_VERSIONS.privacy,
+      p_news_opt_in: false,
       p_ip_hmac: createHmac('sha256', config.ipSecret).update('203.0.113.7').digest('hex'),
     });
 
@@ -145,6 +196,22 @@ describe('submitLeadAction', () => {
     expect(email.text).toEqual(expect.stringContaining('Contact: Mary Example'));
     expect(email.text).toEqual(expect.stringContaining('Page: /opening-soon'));
     expect(email.text).toEqual(expect.stringMatching(/^Sent: \d{4}-\d{2}-\d{2}T/m));
+    expect(email.text).toEqual(expect.stringContaining(`Terms accepted: ${LEGAL_VERSIONS.terms}`));
+    expect(email.text).toEqual(
+      expect.stringContaining(`Privacy notice accepted: ${LEGAL_VERSIONS.privacy}`),
+    );
+  });
+
+  it('records the versions in force, whatever the form claims', async () => {
+    const data = filledForm();
+    data.set('termsVersion', 'terms-1999-01');
+    data.set('p_terms_version', 'terms-1999-01');
+    data.set('p_privacy_version', 'privacy-1999-01');
+    await submitLeadAction(initialLeadFormState, data);
+    expect(bodyOf(0)).toMatchObject({
+      p_terms_version: 'terms-2026-12',
+      p_privacy_version: 'privacy-2026-12',
+    });
   });
 
   it('reports a failed email without bothering the person', async () => {
@@ -204,8 +271,11 @@ describe('submitLeadAction', () => {
       expect(email.text).toEqual(expect.stringContaining('Email: mary@example.com'));
       expect(email.text).toEqual(
         expect.stringContaining(
-          `Invitation consent: invite-v1, SHA-256 ${leadConsentWording('invite', business).sha256}`,
+          `Invitation consent: invite-v2, SHA-256 ${leadConsentWording('invite', business).sha256}`,
         ),
+      );
+      expect(email.text).toEqual(
+        expect.stringContaining(`Terms accepted: ${LEGAL_VERSIONS.terms}`),
       );
 
       // The outage is reported after the response, with no personal data.

@@ -8,6 +8,7 @@ export default defineConfig({
     'copy/index': 'src/copy/index.ts',
     business: 'src/business.ts',
     consent: 'src/consent.ts',
+    legal: 'src/legal.ts',
     features: 'src/features.ts',
     phone: 'src/phone.ts',
     constants: 'src/constants.ts',

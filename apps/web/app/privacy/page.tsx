@@ -1,12 +1,11 @@
-import { BUSINESS_DETAILS, type BusinessDetailField } from '@tekmadev/abar-shared/business';
+import { type BusinessDetailField } from '@tekmadev/abar-shared/business';
 import { t } from '@tekmadev/abar-shared/copy';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { AbarLogo } from '@/components/brand/abar-logo';
-import { isDevPagesEnabled } from '@/lib/dev-pages';
-import { serverEnv } from '@/lib/env/server';
-import { privacyNotice } from '@/lib/privacy/notice';
+import { legalPageView } from '@/lib/legal/page-view';
+import { TERMS_PATH } from '@/lib/routing/prelaunch';
 
 export const metadata: Metadata = {
   title: t('privacy.metaTitle'),
@@ -29,16 +28,11 @@ function sections(details: Record<BusinessDetailField, string>) {
 
 /**
  * The privacy notice, open before launch (lib/routing/prelaunch.ts) because the restaurant
- * pre-sign-up form links to it. Static: business details come from the shared package.
+ * pre-sign-up form links to it. The public site publishes it only while the form is switched
+ * on (lib/legal/page-view.ts). Static: business details come from the shared package.
  */
 export default function PrivacyPage() {
-  const notice = privacyNotice(BUSINESS_DETAILS, {
-    showDraft: isDevPagesEnabled({
-      vercelEnv: serverEnv.VERCEL_ENV,
-      nodeEnv: serverEnv.NODE_ENV,
-      flag: serverEnv.ABAR_ENABLE_DEV_PAGES,
-    }),
-  });
+  const notice = legalPageView();
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -59,6 +53,14 @@ export default function PrivacyPage() {
               <h1 className="font-heading text-h1 text-ink">{t('privacy.title')}</h1>
               <p className="text-small text-muted">{t('privacy.updated')}</p>
               <p className="text-body text-ink">{t('privacy.intro', notice.details)}</p>
+              <p className="text-body text-ink">
+                <Link
+                  href={TERMS_PATH}
+                  className="font-semibold text-ink underline underline-offset-2"
+                >
+                  {t('privacy.termsLink')}
+                </Link>
+              </p>
             </div>
             {sections(notice.details).map(({ title, body }) => (
               <section key={title} className="flex flex-col gap-2">

@@ -52,6 +52,23 @@ export interface FieldBaseProps {
   children: ReactNode;
 }
 
+/**
+ * A field's error: text with an icon, never color alone. Point the control's
+ * `aria-describedby` at its id.
+ */
+export function FieldError({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <p id={id} className="flex items-start gap-1.5 text-small font-medium text-danger">
+      <CircleExclamationPoint
+        aria-hidden="true"
+        className="mt-0.5 size-4 shrink-0"
+        strokeWidth={2.5}
+      />
+      <span>{children}</span>
+    </p>
+  );
+}
+
 /** Label, control, hint and error laid out the way every Abar form field is. */
 export function FieldBase({
   label,
@@ -74,16 +91,7 @@ export function FieldBase({
         {optionalText ? <span className="font-normal text-muted"> ({optionalText})</span> : null}
       </label>
       {children}
-      {error ? (
-        <p id={ids.error} className="flex items-start gap-1.5 text-small font-medium text-danger">
-          <CircleExclamationPoint
-            aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0"
-            strokeWidth={2.5}
-          />
-          <span>{error}</span>
-        </p>
-      ) : null}
+      {error ? <FieldError id={ids.error}>{error}</FieldError> : null}
       {hint ? (
         <p id={ids.hint} className="text-small text-muted">
           {hint}

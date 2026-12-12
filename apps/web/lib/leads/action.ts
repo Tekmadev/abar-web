@@ -1,5 +1,6 @@
 'use server';
 
+import { LEGAL_VERSIONS } from '@tekmadev/abar-shared/legal';
 import { headers } from 'next/headers';
 import { after } from 'next/server';
 
@@ -11,7 +12,7 @@ import { leadFormSetup, leadServerConfig } from './config';
 import { createResendNotifier, sendLeadNotification } from './notify';
 import type { LeadFormState } from './state';
 import { createSupabaseLeadStore } from './store';
-import { readLeadValues, submitLead } from './submit';
+import { checkLeadForm, readLeadValues, submitLead } from './submit';
 
 const AREA = 'lead-form';
 
@@ -35,7 +36,13 @@ export async function submitLeadAction(
   formData: FormData,
 ): Promise<LeadFormState> {
   const setup = leadFormSetup();
-  if (setup === undefined) return { status: 'error', values: readLeadValues(formData) };
+  if (setup === undefined) {
+    // Switched off: nothing is stored and nothing is sent. The answers to the fields still come
+    // first, so the form behaves the same wherever it is shown (the preview of the
+    // opening-soon page and its tests included).
+    const checked = checkLeadForm(formData);
+    return checked.status === 'invalid' ? checked : { status: 'error', values: checked.values };
+  }
 
   const config = leadServerConfig();
   if (config === undefined) {
@@ -51,6 +58,7 @@ export async function submitLeadAction(
   return submitLead(formData, {
     store,
     consent: setup.consent,
+    legal: LEGAL_VERSIONS,
     locale: 'en',
     sourcePath: OPENING_SOON_PATH,
     ip,

@@ -19,8 +19,9 @@ const details: LeadDetails = {
   city: 'Toronto',
   locale: 'en',
   sourcePath: '/opening-soon',
-  invite: { version: 'invite-v1', sha256: 'a'.repeat(64) },
-  news: { version: 'news-v1', sha256: 'b'.repeat(64) },
+  invite: { version: 'invite-v2', sha256: 'a'.repeat(64) },
+  news: { version: 'news-v4', sha256: 'b'.repeat(64) },
+  accepted: { terms: 'terms-2026-12', privacy: 'privacy-2026-12' },
   submittedAt: '2026-12-12T16:20:01.000Z',
 };
 
@@ -33,19 +34,24 @@ const minimal: LeadDetails = {
   news: undefined,
 };
 
-/** Every line the person gave, with the consent proof, in the order both emails list them. */
+/**
+ * Every line the person gave, with the consent proof and the versions of the terms and the
+ * privacy notice they accepted, in the order both emails list them.
+ */
 const allLines = [
   'Restaurant: Bella Casa',
   'Contact: Mary Example',
   'Email: mary@example.com',
   'Phone: +14165550182',
   'City: Toronto',
-  'News and product updates: yes',
+  'News and offers: yes',
   'Language: en',
   'Sent: 2026-12-12T16:20:01.000Z',
   'Page: /opening-soon',
-  `Invitation consent: invite-v1, SHA-256 ${'a'.repeat(64)}`,
-  `News consent: news-v1, SHA-256 ${'b'.repeat(64)}`,
+  `Invitation consent: invite-v2, SHA-256 ${'a'.repeat(64)}`,
+  `News consent: news-v4, SHA-256 ${'b'.repeat(64)}`,
+  'Terms accepted: terms-2026-12',
+  'Privacy notice accepted: privacy-2026-12',
 ];
 
 describe('leadNotificationEmail', () => {
@@ -66,9 +72,11 @@ describe('leadNotificationEmail', () => {
     const text = leadNotificationEmail({ ...minimal, leadId: lead.leadId }).text;
     expect(text).toContain('Phone: not given');
     expect(text).toContain('City: not given');
-    expect(text).toContain('News and product updates: no');
+    expect(text).toContain('News and offers: no');
     expect(text).not.toContain('News consent');
-    expect(text).toContain(`Invitation consent: invite-v1, SHA-256 ${'a'.repeat(64)}`);
+    expect(text).toContain(`Invitation consent: invite-v2, SHA-256 ${'a'.repeat(64)}`);
+    expect(text).toContain('Terms accepted: terms-2026-12');
+    expect(text).toContain('Privacy notice accepted: privacy-2026-12');
   });
 });
 

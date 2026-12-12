@@ -1779,8 +1779,10 @@ export type Database = {
           news_wording_version: string | null;
           notified_at: string | null;
           phone: string | null;
+          privacy_version: string;
           restaurant_name: string;
           source_path: string;
+          terms_version: string;
           withdrawn_at: string | null;
         };
         ComputedFields: never;
@@ -1798,8 +1800,10 @@ export type Database = {
           news_wording_version?: string | null;
           notified_at?: string | null;
           phone?: string | null;
+          privacy_version: string;
           restaurant_name: string;
           source_path: string;
+          terms_version: string;
           withdrawn_at?: string | null;
         };
         Update: {
@@ -1816,8 +1820,10 @@ export type Database = {
           news_wording_version?: string | null;
           notified_at?: string | null;
           phone?: string | null;
+          privacy_version?: string;
           restaurant_name?: string;
           source_path?: string;
+          terms_version?: string;
           withdrawn_at?: string | null;
         };
         Relationships: [];
@@ -2160,8 +2166,10 @@ export type Database = {
           p_news_wording_hash?: string;
           p_news_wording_version?: string;
           p_phone?: string;
+          p_privacy_version: string;
           p_restaurant_name: string;
           p_source_path: string;
+          p_terms_version: string;
         };
         Returns: {
           lead_id: string;

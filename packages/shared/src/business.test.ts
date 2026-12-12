@@ -15,16 +15,25 @@ const fictional = {
 };
 
 describe('business details', () => {
-  it('stay empty in the repository until the real values are provided', () => {
-    // A real value here is a decision, not a test fixture: see docs/RUNBOOK.md.
-    expect(BUSINESS_DETAILS).toEqual({
-      legalName: null,
-      mailingAddress: null,
-      contactEmail: null,
-      privacyContact: null,
-    });
-    expect(missingBusinessDetails()).toEqual([...BUSINESS_DETAIL_FIELDS]);
-    expect(completeBusinessDetails()).toBeUndefined();
+  it('hold the real details, every one present, trimmed and plausible', () => {
+    // These are the details the business publishes (docs/OPEN_QUESTIONS.md, Q31). Tests and
+    // fixtures keep using fictional ones.
+    expect(missingBusinessDetails()).toEqual([]);
+    const details = completeBusinessDetails();
+    expect(details).toBeDefined();
+    for (const field of BUSINESS_DETAIL_FIELDS) {
+      const value = BUSINESS_DETAILS[field];
+      expect(value, field).toBe(details?.[field]);
+      expect(value, field).not.toMatch(/\s{2}|example|\[missing|todo|tbd/i);
+    }
+    expect(BUSINESS_DETAILS.legalName).toMatch(/ (Inc|Ltd|Corp)\.$|(Limited|Corporation)$/);
+    expect(BUSINESS_DETAILS.contactEmail).toMatch(
+      /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/,
+    );
+    // A province or territory and a Canadian postal code (no D, F, I, O, Q or U; no W or Z first).
+    expect(BUSINESS_DETAILS.mailingAddress).toMatch(
+      /\b(AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT) [ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] \d[ABCEGHJ-NPRSTV-Z]\d, Canada$/,
+    );
   });
 
   it('lists only what is missing, blank counting as missing', () => {

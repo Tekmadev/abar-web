@@ -446,6 +446,7 @@ const EXAMPLE_LEAD = {
   email: 'mary@example',
   phone: '416555',
   city: '',
+  acceptTerms: true,
   newsOptIn: true,
 };
 
@@ -453,20 +454,23 @@ const LEAD_FORM_STATES: {
   id: string;
   label: string;
   state: LeadFormViewState;
+  open?: boolean;
   pending?: boolean;
 }[] = [
-  { id: 'idle', label: 'Empty', state: { status: 'idle' } },
-  { id: 'pending', label: 'Sending', state: { status: 'idle' }, pending: true },
+  { id: 'closed', label: 'Closed (as the page starts)', state: { status: 'idle' } },
+  { id: 'idle', label: 'Open, empty', state: { status: 'idle' }, open: true },
+  { id: 'pending', label: 'Sending', state: { status: 'idle' }, open: true, pending: true },
   {
     id: 'invalid',
     label: 'Field errors',
     state: {
       status: 'invalid',
-      values: { ...EXAMPLE_LEAD, contactName: '' },
+      values: { ...EXAMPLE_LEAD, contactName: '', acceptTerms: false },
       fieldErrors: {
         contactName: 'leads.errors.required',
         email: 'leads.errors.email',
         phone: 'leads.errors.phone',
+        acceptTerms: 'leads.errors.acceptTerms',
       },
     },
   },
@@ -484,10 +488,11 @@ function LeadFormSection() {
   return (
     <Section id="lead-form" title="Restaurant lead form">
       <p className="text-body text-muted">
-        The opening-soon page shows this form when ABAR_LEAD_FORM is on; /dev/opening-soon shows it
-        on that page. Business details here are fictional.
+        The opening-soon page shows this form when ABAR_LEAD_FORM is on, closed behind its button
+        until someone opens it; /dev/opening-soon shows it on that page. A result from the server
+        shows it open. Business details here are fictional.
       </p>
-      {LEAD_FORM_STATES.map(({ id, label, state, pending }) => (
+      {LEAD_FORM_STATES.map(({ id, label, state, open, pending }) => (
         <div key={id} data-testid={`lead-form-${id}`} className="flex flex-col gap-2">
           <p className="text-caption text-muted">{label}</p>
           <div className="rounded-card bg-surface p-6 ring-line">
@@ -496,6 +501,7 @@ function LeadFormSection() {
               text={EXAMPLE_LEAD_TEXT}
               consent={EXAMPLE_CONSENT}
               state={state}
+              defaultOpen={open}
               pending={pending}
               onSubmit={(event) => {
                 event.preventDefault();

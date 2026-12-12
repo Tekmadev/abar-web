@@ -24,7 +24,9 @@ import { isDatabaseUnavailable, type LeadRecord, type LeadStore } from './store'
  *
  * 1. Bots: a filled honeypot, or a form sent faster than a person can fill it, gets the
  *    normal thank-you and nothing is stored.
- * 2. Validation with `RestaurantLeadInput` (the database checks the same limits).
+ * 2. Validation with `RestaurantLeadInput` (the database checks the same limits), including
+ *    the required box that accepts the terms of use and the privacy notice. The versions the
+ *    lead accepted come from the server (`legal`), never from the form.
  * 3. The visitor's IP, as an HMAC of its rate-limit key, for the per-IP limit.
  * 4. `submit_restaurant_lead`; created and duplicate both answer with the same thank-you.
  * 5. When the database cannot be reached (no answer, a timeout, an HTTP 5xx such as the 540
@@ -43,6 +45,11 @@ export interface SubmitLeadDeps {
   store: Pick<LeadStore, 'submit'>;
   /** The two consent statements the form showed (from `leadFormSetup()`). */
   consent: { invite: ConsentWording; news: ConsentWording };
+  /**
+   * The versions of the terms of use and the privacy notice in force (`LEGAL_VERSIONS`), which
+   * a lead accepts with the required box. Never taken from the form.
+   */
+  legal: { terms: string; privacy: string };
   locale: LeadLocale;
   sourcePath: string;
   /** The visitor's IP address when the platform provides a trustworthy one. */
@@ -68,7 +75,12 @@ function text(formData: FormData, name: string): string {
   return typeof value === 'string' ? value : '';
 }
 
-const ECHO_LIMITS: Record<Exclude<keyof LeadFormValues, 'newsOptIn'>, number> = {
+/** A ticked native checkbox sends "on"; the form's own code may send "true". */
+function ticked(formData: FormData, name: string): boolean {
+  return ['on', 'true'].includes(text(formData, name));
+}
+
+const ECHO_LIMITS: Record<Exclude<keyof LeadFormValues, 'acceptTerms' | 'newsOptIn'>, number> = {
   ...LEAD_LIMITS,
   // Room for "+1 (416) 555-0182" and similar.
   phone: 32,
@@ -84,7 +96,8 @@ export function readLeadValues(formData: FormData): LeadFormValues {
     email: echo('email'),
     phone: echo('phone'),
     city: echo('city'),
-    newsOptIn: ['on', 'true'].includes(text(formData, LEAD_FORM_NAMES.newsOptIn)),
+    acceptTerms: ticked(formData, 'acceptTerms'),
+    newsOptIn: ticked(formData, LEAD_FORM_NAMES.newsOptIn),
   };
 }
 
@@ -106,6 +119,7 @@ function isBot(formData: FormData): boolean {
 }
 
 function errorKey(field: LeadField, code: string): LeadFieldErrorKey {
+  if (field === 'acceptTerms') return 'leads.errors.acceptTerms';
   if (code === 'too_small') return 'leads.errors.required';
   if (code === 'too_big') return 'leads.errors.tooLong';
   if (field === 'email') return 'leads.errors.email';
@@ -115,32 +129,46 @@ function errorKey(field: LeadField, code: string): LeadFieldErrorKey {
 
 const FIELD_NAMES: ReadonlySet<string> = new Set<string>(LEAD_FIELDS);
 
-export async function submitLead(formData: FormData, deps: SubmitLeadDeps): Promise<LeadFormState> {
-  const values = readLeadValues(formData);
-  if (isBot(formData)) return { status: 'success' };
+export type LeadFormCheck =
+  | Extract<LeadFormState, { status: 'invalid' }>
+  | { status: 'valid'; values: LeadFormValues; lead: RestaurantLeadInput };
 
+/**
+ * Validates the form with `RestaurantLeadInput`: either the lead, or an error for each field
+ * that needs one (the required box included). What the person typed comes back either way.
+ */
+export function checkLeadForm(formData: FormData, locale: LeadLocale = 'en'): LeadFormCheck {
+  const values = readLeadValues(formData);
   const parsed = RestaurantLeadInput.safeParse({
     restaurantName: text(formData, 'restaurantName'),
     contactName: text(formData, 'contactName'),
     email: text(formData, 'email'),
     phone: text(formData, 'phone'),
     city: text(formData, 'city'),
+    acceptTerms: values.acceptTerms,
     newsOptIn: values.newsOptIn,
-    locale: deps.locale,
+    locale,
   });
-  if (!parsed.success) {
-    const fieldErrors: Partial<Record<LeadField, LeadFieldErrorKey>> = {};
-    for (const issue of parsed.error.issues) {
-      const [field] = issue.path;
-      if (typeof field === 'string' && FIELD_NAMES.has(field)) {
-        const name = field as LeadField;
-        fieldErrors[name] ??= errorKey(name, issue.code);
-      }
-    }
-    return { status: 'invalid', values, fieldErrors };
-  }
+  if (parsed.success) return { status: 'valid', values, lead: parsed.data };
 
-  const lead = parsed.data;
+  const fieldErrors: Partial<Record<LeadField, LeadFieldErrorKey>> = {};
+  for (const issue of parsed.error.issues) {
+    const [field] = issue.path;
+    if (typeof field === 'string' && FIELD_NAMES.has(field)) {
+      const name = field as LeadField;
+      fieldErrors[name] ??= errorKey(name, issue.code);
+    }
+  }
+  return { status: 'invalid', values, fieldErrors };
+}
+
+export async function submitLead(formData: FormData, deps: SubmitLeadDeps): Promise<LeadFormState> {
+  if (isBot(formData)) return { status: 'success' };
+
+  const checked = checkLeadForm(formData, deps.locale);
+  if (checked.status === 'invalid') return checked;
+
+  const { values, lead } = checked;
   const now = deps.now();
   const ipKey = ipRateKey(deps.ip);
   const details: LeadDetails = {
@@ -155,6 +183,7 @@ export async function submitLead(formData: FormData, deps: SubmitLeadDeps): Prom
     news: lead.newsOptIn
       ? { version: deps.consent.news.version, sha256: deps.consent.news.sha256 }
       : undefined,
+    accepted: { terms: deps.legal.terms, privacy: deps.legal.privacy },
     submittedAt: now.toISOString(),
   };
   const { submittedAt: _submittedAt, ...fields } = details;

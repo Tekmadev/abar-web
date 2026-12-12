@@ -12,6 +12,9 @@ export const OPENING_SOON_PATH = '/opening-soon';
 /** Route of the privacy notice, which the opening-soon page's lead form links to. */
 export const PRIVACY_PATH = '/privacy';
 
+/** Route of the terms of use, which the lead form and the privacy notice link to. */
+export const TERMS_PATH = '/terms';
+
 /**
  * Route of the lead form's daily keep-alive job (app/api/cron/keep-alive), called by the Vercel
  * cron job in apps/web/vercel.json. Vercel's cron does not follow redirects, so a redirect to `/`
@@ -20,12 +23,18 @@ export const PRIVACY_PATH = '/privacy';
 export const KEEP_ALIVE_PATH = '/api/cron/keep-alive';
 
 /**
- * Paths the opening-soon page itself needs: the page, the privacy notice and error reporting,
- * plus the keep-alive job. proxy.ts never sees `/api/` (its matcher), nor the page's logo, icons
- * and images (files with an extension); the job is listed anyway, so a change to the matcher
- * cannot silently redirect it.
+ * Paths the opening-soon page itself needs: the page, the privacy notice, the terms of use and
+ * error reporting, plus the keep-alive job. proxy.ts never sees `/api/` (its matcher), nor the
+ * page's logo, icons and images (files with an extension); the job is listed anyway, so a
+ * change to the matcher cannot silently redirect it.
  */
-const OPEN_PATHS = [OPENING_SOON_PATH, PRIVACY_PATH, '/sentry-tunnel', KEEP_ALIVE_PATH] as const;
+const OPEN_PATHS = [
+  OPENING_SOON_PATH,
+  PRIVACY_PATH,
+  TERMS_PATH,
+  '/sentry-tunnel',
+  KEEP_ALIVE_PATH,
+] as const;
 
 export interface PrelaunchInput {
   vercelEnv: 'production' | 'preview' | 'development' | undefined;

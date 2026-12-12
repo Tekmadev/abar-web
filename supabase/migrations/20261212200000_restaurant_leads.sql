@@ -13,8 +13,11 @@
 --   privileges they need. It cannot read names, emails or phone numbers back, change a lead or
 --   delete one. Reading, correcting and deleting leads is an admin task (docs/RUNBOOK.md).
 -- * Express consent proof (CASL): the version and SHA-256 of the exact invitation wording the
---   form showed, the page, and the time. The optional product news consent is a separate
+--   form showed, the page, and the time. The optional news and offers consent is a separate
 --   purpose with its own wording, recorded only when the person ticked it.
+-- * The versions of the terms of use and the privacy notice the person accepted with the
+--   form's required box. The server sets them from LEGAL_VERSIONS (packages/shared/src/legal.ts),
+--   never from what the browser sends.
 
 -- ---------------------------------------------------------------------------------------------
 -- restaurant_leads
@@ -37,14 +40,19 @@ create table public.restaurant_leads (
   source_path text not null
     check (length(source_path) between 1 and 200 and source_path ~ '^/[^?#\s]*$'),
   -- Proof of express consent to the invitation email: the wording version and the SHA-256 (hex)
-  -- of the exact text shown next to the submit button.
+  -- of the exact text shown above the send button.
   invite_wording_version text not null check (length(invite_wording_version) between 1 and 40),
   invite_wording_hash text not null check (invite_wording_hash ~ '^[0-9a-f]{64}$'),
-  -- Product news is a separate, optional purpose (an unchecked box). Its wording is recorded
+  -- News and offers are a separate, optional purpose (an unticked box). Its wording is recorded
   -- exactly when the box was ticked.
   news_opt_in boolean not null default false,
   news_wording_version text check (length(news_wording_version) between 1 and 40),
   news_wording_hash text check (news_wording_hash ~ '^[0-9a-f]{64}$'),
+  -- The versions of the terms of use and the privacy notice accepted with the required box, in
+  -- the form LEGAL_VERSIONS uses (packages/shared/src/legal.ts): the page, a year and a month,
+  -- such as terms-2026-12 and privacy-2026-12. Swapped or made-up values are refused.
+  terms_version text not null check (terms_version ~ '^terms-[0-9]{4}-(0[1-9]|1[0-2])$'),
+  privacy_version text not null check (privacy_version ~ '^privacy-[0-9]{4}-(0[1-9]|1[0-2])$'),
   created_at timestamptz not null default clock_timestamp(),
   -- When the founder notification for this lead was sent.
   notified_at timestamptz,
@@ -85,7 +93,9 @@ create index lead_submission_attempts_ip_idx
 -- submit_restaurant_lead
 -- ---------------------------------------------------------------------------------------------
 -- Called by the lead form's server action after it has validated the input with
--- RestaurantLeadInput. Returns one row:
+-- RestaurantLeadInput (which requires the box accepting the terms and the privacy notice).
+-- p_terms_version and p_privacy_version are the versions the server holds, so every lead says
+-- which terms and notice it accepted. Returns one row:
 --   created       the lead was stored; lead_id is its id.
 --   duplicate     a lead with this email (in any case) already exists. Nothing changes and
 --                 lead_id is null.
@@ -101,6 +111,8 @@ create function public.submit_restaurant_lead(
   p_source_path text,
   p_invite_wording_version text,
   p_invite_wording_hash text,
+  p_terms_version text,
+  p_privacy_version text,
   p_news_opt_in boolean default false,
   p_news_wording_version text default null,
   p_news_wording_hash text default null,
@@ -159,12 +171,12 @@ begin
     insert into public.restaurant_leads (
       restaurant_name, contact_name, email, phone, city, locale, source_path,
       invite_wording_version, invite_wording_hash, news_opt_in, news_wording_version,
-      news_wording_hash
+      news_wording_hash, terms_version, privacy_version
     ) values (
       btrim(p_restaurant_name), btrim(p_contact_name), btrim(p_email),
       nullif(btrim(p_phone), ''), nullif(btrim(p_city), ''), p_locale, p_source_path,
       p_invite_wording_version, p_invite_wording_hash, coalesce(p_news_opt_in, false),
-      p_news_wording_version, p_news_wording_hash
+      p_news_wording_version, p_news_wording_hash, p_terms_version, p_privacy_version
     )
     returning id into v_lead_id;
   exception when unique_violation then
@@ -181,9 +193,9 @@ end;
 $$;
 
 comment on function public.submit_restaurant_lead(
-  text, text, text, text, text, text, text, boolean, text, text, text, text, text
+  text, text, text, text, text, text, text, text, text, boolean, text, text, text, text, text
 ) is
-  'Stores a restaurant lead from the opening-soon form, with rate limits. Service role only. Outcome: created, duplicate or rate_limited.';
+  'Stores a restaurant lead from the opening-soon form, with its consent proof and the versions of the terms and privacy notice it accepted, with rate limits. Service role only. Outcome: created, duplicate or rate_limited.';
 
 -- ---------------------------------------------------------------------------------------------
 -- mark_restaurant_lead_notified
@@ -245,7 +257,8 @@ revoke all on sequence public.lead_submission_attempts_id_seq
 grant select (id, created_at, notified_at) on public.restaurant_leads to service_role;
 grant insert (
   restaurant_name, contact_name, email, phone, city, locale, source_path, invite_wording_version,
-  invite_wording_hash, news_opt_in, news_wording_version, news_wording_hash
+  invite_wording_hash, news_opt_in, news_wording_version, news_wording_hash, terms_version,
+  privacy_version
 ) on public.restaurant_leads to service_role;
 grant update (notified_at) on public.restaurant_leads to service_role;
 
@@ -257,13 +270,13 @@ grant select (ip_hmac, created_at), insert (ip_hmac), delete
 -- ---------------------------------------------------------------------------------------------
 
 revoke all on function public.submit_restaurant_lead(
-  text, text, text, text, text, text, text, boolean, text, text, text, text, text
+  text, text, text, text, text, text, text, text, text, boolean, text, text, text, text, text
 ) from public, anon, authenticated;
 revoke all on function public.mark_restaurant_lead_notified(uuid) from public, anon, authenticated;
 revoke all on function public.lead_keep_alive() from public, anon, authenticated;
 
 grant execute on function public.submit_restaurant_lead(
-  text, text, text, text, text, text, text, boolean, text, text, text, text, text
+  text, text, text, text, text, text, text, text, text, boolean, text, text, text, text, text
 ) to service_role;
 grant execute on function public.mark_restaurant_lead_notified(uuid) to service_role;
 grant execute on function public.lead_keep_alive() to service_role;

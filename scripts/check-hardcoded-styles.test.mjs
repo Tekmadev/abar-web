@@ -27,6 +27,24 @@ describe('findHardcodedStyles', () => {
     ]);
   });
 
+  it('flags radius classes that are not tokens, which make no CSS here', () => {
+    assert.deepEqual(
+      rules(`<a className="rounded-sm md:rounded-t-lg rounded-tl-2xl focus-visible:rounded-xl" />`),
+      [
+        'radius that is not a token:rounded-sm',
+        'radius that is not a token:rounded-t-lg',
+        'radius that is not a token:rounded-tl-2xl',
+        'radius that is not a token:rounded-xl',
+      ],
+    );
+    assert.deepEqual(
+      rules(
+        `<a className="rounded-checkbox rounded-card rounded-pill rounded-full rounded-none" />`,
+      ),
+      [],
+    );
+  });
+
   it('allows tokens, Tailwind scale classes, anchors and URLs', () => {
     assert.deepEqual(
       rules(

@@ -20,6 +20,7 @@ import {
 } from '../constants';
 import { en } from '../copy';
 import { FEATURES } from '../features';
+import { LEGAL_TEXT_SHA256, LEGAL_VERSIONS } from '../legal';
 import { ORDER_TRANSITIONS } from '../rules/orders';
 import type { CartIssueCode } from '../rules/pricing';
 import {
@@ -157,6 +158,25 @@ it('every cart issue code has copy', () => {
     subtotal_too_large: true,
   };
   expect(Object.keys(en.cartIssue).sort()).toEqual(Object.keys(codes).sort());
+});
+
+it('the legal versions a lead records match the checks on restaurant_leads', () => {
+  const table = between('create table public.restaurant_leads', ');\n');
+  const pattern = (column: string) => {
+    const match = new RegExp(`${column} text not null check \\(${column} ~ '([^']+)'\\)`).exec(
+      table,
+    );
+    expect(match, `restaurant_leads checks the form of ${column}`).not.toBeNull();
+    return new RegExp(match?.[1] ?? '$^');
+  };
+  const columns = { terms: pattern('terms_version'), privacy: pattern('privacy_version') };
+  for (const page of ['terms', 'privacy'] as const) {
+    const other = page === 'terms' ? 'privacy' : 'terms';
+    for (const version of [LEGAL_VERSIONS[page], ...Object.keys(LEGAL_TEXT_SHA256[page])]) {
+      expect(version).toMatch(columns[page]);
+      expect(version).not.toMatch(columns[other]);
+    }
+  }
 });
 
 it('restaurant lead locales and limits match the checks on restaurant_leads', () => {

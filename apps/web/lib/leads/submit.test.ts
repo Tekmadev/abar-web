@@ -8,6 +8,7 @@ import { type BackupEmailLimiter, createBackupEmailLimiter } from './backup-limi
 import type { LeadDetails } from './notify';
 import { type LeadOutcome, type LeadRecord, LeadStoreError } from './store';
 import {
+  checkLeadForm,
   MIN_FILL_MS,
   readLeadValues,
   sentTooFast,
@@ -20,9 +21,12 @@ const IP_SECRET = 'x'.repeat(32);
 const NOW = new Date('2026-12-12T16:20:01.000Z');
 
 const consent: { invite: ConsentWording; news: ConsentWording } = {
-  invite: { kind: 'invite', version: 'invite-v1', text: 'Invite wording.', sha256: 'a'.repeat(64) },
-  news: { kind: 'news', version: 'news-v1', text: 'News wording.', sha256: 'b'.repeat(64) },
+  invite: { kind: 'invite', version: 'invite-v2', text: 'Invite wording.', sha256: 'a'.repeat(64) },
+  news: { kind: 'news', version: 'news-v4', text: 'News wording.', sha256: 'b'.repeat(64) },
 };
+
+/** The versions of the terms and the privacy notice the server holds (`LEGAL_VERSIONS`). */
+const legal = { terms: 'terms-test', privacy: 'privacy-test' };
 
 function form(fields: Record<string, string>) {
   const data = new FormData();
@@ -38,7 +42,13 @@ const filled = {
   city: 'Toronto',
 };
 
-/** What the emails carry for `filled`: every field, the consent proof, the page and the time. */
+/** `filled`, with the required box ticked: a form that can be stored. */
+const ticked = { ...filled, acceptTerms: 'on' };
+
+/**
+ * What the emails carry for `ticked`: every field, the consent proof, the accepted versions, the
+ * page and the time.
+ */
 const filledDetails: LeadDetails = {
   restaurantName: 'Bella Casa',
   contactName: 'Mary Example',
@@ -47,8 +57,9 @@ const filledDetails: LeadDetails = {
   city: 'Toronto',
   locale: 'en',
   sourcePath: '/opening-soon',
-  invite: { version: 'invite-v1', sha256: 'a'.repeat(64) },
+  invite: { version: 'invite-v2', sha256: 'a'.repeat(64) },
   news: undefined,
+  accepted: legal,
   submittedAt: '2026-12-12T16:20:01.000Z',
 };
 
@@ -69,6 +80,7 @@ function setup(
   const deps: SubmitLeadDeps = {
     store: { submit },
     consent,
+    legal,
     locale: 'en',
     sourcePath: '/opening-soon',
     ip: '203.0.113.7',
@@ -88,7 +100,7 @@ const unavailable = () =>
 describe('submitLead', () => {
   it('stores a valid lead with the consent it was shown and a hashed IP', async () => {
     const { deps, submit } = setup();
-    await expect(submitLead(form(filled), deps)).resolves.toEqual({ status: 'success' });
+    await expect(submitLead(form(ticked), deps)).resolves.toEqual({ status: 'success' });
     expect(submit).toHaveBeenCalledWith({
       restaurantName: 'Bella Casa',
       contactName: 'Mary Example',
@@ -97,8 +109,9 @@ describe('submitLead', () => {
       city: 'Toronto',
       locale: 'en',
       sourcePath: '/opening-soon',
-      invite: { version: 'invite-v1', sha256: 'a'.repeat(64) },
+      invite: { version: 'invite-v2', sha256: 'a'.repeat(64) },
       news: undefined,
+      accepted: legal,
       ipHmac: IP_HMAC,
     });
     expect(deps.onCreated).toHaveBeenCalledWith({ ...filledDetails, leadId: LEAD_ID });
@@ -106,10 +119,10 @@ describe('submitLead', () => {
 
   it('gives the new-lead email every detail, with the news consent when it was given', async () => {
     const { deps } = setup();
-    await submitLead(form({ ...filled, newsOptIn: 'on' }), deps);
+    await submitLead(form({ ...ticked, newsOptIn: 'on' }), deps);
     expect(deps.onCreated).toHaveBeenCalledWith({
       ...filledDetails,
-      news: { version: 'news-v1', sha256: 'b'.repeat(64) },
+      news: { version: 'news-v4', sha256: 'b'.repeat(64) },
       leadId: LEAD_ID,
     });
   });
@@ -117,34 +130,34 @@ describe('submitLead', () => {
   it('records the news consent only when the box was ticked', async () => {
     for (const value of ['on', 'true']) {
       const { deps, submit } = setup();
-      await submitLead(form({ ...filled, newsOptIn: value }), deps);
+      await submitLead(form({ ...ticked, newsOptIn: value }), deps);
       expect(submit.mock.calls[0]?.[0].news).toEqual({
-        version: 'news-v1',
+        version: 'news-v4',
         sha256: 'b'.repeat(64),
       });
     }
     const { deps, submit } = setup();
-    await submitLead(form({ ...filled, newsOptIn: 'yes please' }), deps);
+    await submitLead(form({ ...ticked, newsOptIn: 'yes please' }), deps);
     expect(submit.mock.calls[0]?.[0].news).toBeUndefined();
   });
 
   it('stores no IP hash when the IP is unknown', async () => {
     const { deps, submit } = setup();
-    await submitLead(form(filled), { ...deps, ip: undefined });
+    await submitLead(form(ticked), { ...deps, ip: undefined });
     expect(submit.mock.calls[0]?.[0].ipHmac).toBeUndefined();
   });
 
   it('answers a known email exactly like a new one, without a second notification', async () => {
     const { deps } = setup({ outcome: 'duplicate' });
-    await expect(submitLead(form(filled), deps)).resolves.toEqual({ status: 'success' });
+    await expect(submitLead(form(ticked), deps)).resolves.toEqual({ status: 'success' });
     expect(deps.onCreated).not.toHaveBeenCalled();
   });
 
   it('says so when this IP sent too many forms, and keeps what was typed', async () => {
     const { deps, sendBackup } = setup({ outcome: 'rate_limited' });
-    await expect(submitLead(form({ ...filled, newsOptIn: 'on' }), deps)).resolves.toEqual({
+    await expect(submitLead(form({ ...ticked, newsOptIn: 'on' }), deps)).resolves.toEqual({
       status: 'rate_limited',
-      values: { ...filled, newsOptIn: true },
+      values: { ...filled, acceptTerms: true, newsOptIn: true },
     });
     // A limit is an answer from the database, not an outage: nothing is emailed.
     expect(sendBackup).not.toHaveBeenCalled();
@@ -154,9 +167,9 @@ describe('submitLead', () => {
   it('reports a storage failure and keeps what was typed', async () => {
     const failure = new Error('submit_restaurant_lead answered 500');
     const { deps } = setup(failure);
-    await expect(submitLead(form(filled), deps)).resolves.toEqual({
+    await expect(submitLead(form(ticked), deps)).resolves.toEqual({
       status: 'error',
-      values: { ...filled, newsOptIn: false },
+      values: { ...filled, acceptTerms: true, newsOptIn: false },
     });
     expect(deps.reportError).toHaveBeenCalledWith(failure);
   });
@@ -165,12 +178,12 @@ describe('submitLead', () => {
     it('emails the whole lead before answering, then thanks the person', async () => {
       const failure = unavailable();
       const { deps, sendBackup } = setup(failure);
-      await expect(submitLead(form({ ...filled, newsOptIn: 'on' }), deps)).resolves.toEqual({
+      await expect(submitLead(form({ ...ticked, newsOptIn: 'on' }), deps)).resolves.toEqual({
         status: 'success',
       });
       expect(sendBackup).toHaveBeenCalledExactlyOnceWith({
         ...filledDetails,
-        news: { version: 'news-v1', sha256: 'b'.repeat(64) },
+        news: { version: 'news-v4', sha256: 'b'.repeat(64) },
       });
       // The outage is still reported, without the lead.
       expect(deps.reportError).toHaveBeenCalledExactlyOnceWith(failure);
@@ -179,16 +192,16 @@ describe('submitLead', () => {
 
     it('never puts the IP hash in the email', async () => {
       const { deps, sendBackup } = setup(unavailable());
-      await submitLead(form(filled), deps);
+      await submitLead(form(ticked), deps);
       expect(sendBackup.mock.calls[0]?.[0]).not.toHaveProperty('ipHmac');
     });
 
     it('shows the error, with what was typed, when the email fails too', async () => {
       const failure = unavailable();
       const { deps, sendBackup, backupFailure } = setup(failure, 'fails');
-      await expect(submitLead(form(filled), deps)).resolves.toEqual({
+      await expect(submitLead(form(ticked), deps)).resolves.toEqual({
         status: 'error',
-        values: { ...filled, newsOptIn: false },
+        values: { ...filled, acceptTerms: true, newsOptIn: false },
       });
       expect(sendBackup).toHaveBeenCalledOnce();
       expect(deps.reportError).toHaveBeenNthCalledWith(1, failure);
@@ -198,9 +211,9 @@ describe('submitLead', () => {
     it('shows the error when no notification email is set up', async () => {
       const failure = unavailable();
       const { deps } = setup(failure, 'off');
-      await expect(submitLead(form(filled), deps)).resolves.toEqual({
+      await expect(submitLead(form(ticked), deps)).resolves.toEqual({
         status: 'error',
-        values: { ...filled, newsOptIn: false },
+        values: { ...filled, acceptTerms: true, newsOptIn: false },
       });
       expect(deps.reportError).toHaveBeenCalledExactlyOnceWith(failure);
     });
@@ -208,7 +221,7 @@ describe('submitLead', () => {
     it('counts each email against this IP and the time, before sending it', async () => {
       const take = vi.fn<BackupEmailLimiter['take']>(() => true);
       const { deps, sendBackup } = setup(unavailable(), 'sent', { take });
-      await submitLead(form(filled), deps);
+      await submitLead(form(ticked), deps);
       expect(take).toHaveBeenCalledExactlyOnceWith(IP_HMAC, NOW.getTime());
       expect(take.mock.invocationCallOrder[0]).toBeLessThan(
         sendBackup.mock.invocationCallOrder[0] ?? 0,
@@ -216,7 +229,7 @@ describe('submitLead', () => {
 
       // An unknown IP counts only towards the limits for everyone.
       take.mockClear();
-      await submitLead(form(filled), { ...deps, ip: undefined });
+      await submitLead(form(ticked), { ...deps, ip: undefined });
       expect(take).toHaveBeenCalledExactlyOnceWith(undefined, NOW.getTime());
     });
 
@@ -224,9 +237,9 @@ describe('submitLead', () => {
       const failure = unavailable();
       const take = vi.fn<BackupEmailLimiter['take']>(() => false);
       const { deps, sendBackup } = setup(failure, 'sent', { take });
-      await expect(submitLead(form({ ...filled, newsOptIn: 'on' }), deps)).resolves.toEqual({
+      await expect(submitLead(form({ ...ticked, newsOptIn: 'on' }), deps)).resolves.toEqual({
         status: 'rate_limited',
-        values: { ...filled, newsOptIn: true },
+        values: { ...filled, acceptTerms: true, newsOptIn: true },
       });
       expect(sendBackup).not.toHaveBeenCalled();
       // The outage is still reported.
@@ -237,14 +250,14 @@ describe('submitLead', () => {
       const { deps, sendBackup } = setup(unavailable());
       for (let i = 0; i < 5; i += 1) {
         await expect(
-          submitLead(form({ ...filled, email: `mary${String(i)}@example.com` }), deps),
+          submitLead(form({ ...ticked, email: `mary${String(i)}@example.com` }), deps),
         ).resolves.toEqual({ status: 'success' });
       }
-      await expect(submitLead(form(filled), deps)).resolves.toMatchObject({
+      await expect(submitLead(form(ticked), deps)).resolves.toMatchObject({
         status: 'rate_limited',
       });
       // Another address still gets through.
-      await expect(submitLead(form(filled), { ...deps, ip: '198.51.100.20' })).resolves.toEqual({
+      await expect(submitLead(form(ticked), { ...deps, ip: '198.51.100.20' })).resolves.toEqual({
         status: 'success',
       });
       expect(sendBackup).toHaveBeenCalledTimes(6);
@@ -253,11 +266,11 @@ describe('submitLead', () => {
     it('stops emailing once the instance has sent twenty in an hour, whatever the IP', async () => {
       const { deps, sendBackup } = setup(unavailable());
       for (let i = 0; i < 20; i += 1) {
-        await submitLead(form(filled), { ...deps, ip: `198.51.100.${String(i)}` });
+        await submitLead(form(ticked), { ...deps, ip: `198.51.100.${String(i)}` });
       }
       expect(sendBackup).toHaveBeenCalledTimes(20);
       await expect(
-        submitLead(form(filled), { ...deps, ip: '198.51.100.200' }),
+        submitLead(form(ticked), { ...deps, ip: '198.51.100.200' }),
       ).resolves.toMatchObject({ status: 'rate_limited' });
       expect(sendBackup).toHaveBeenCalledTimes(20);
     });
@@ -265,9 +278,9 @@ describe('submitLead', () => {
     it('counts a failed email too, so a script cannot retry without end', async () => {
       const { deps, sendBackup } = setup(unavailable(), 'fails');
       for (let i = 0; i < 5; i += 1) {
-        await expect(submitLead(form(filled), deps)).resolves.toMatchObject({ status: 'error' });
+        await expect(submitLead(form(ticked), deps)).resolves.toMatchObject({ status: 'error' });
       }
-      await expect(submitLead(form(filled), deps)).resolves.toMatchObject({
+      await expect(submitLead(form(ticked), deps)).resolves.toMatchObject({
         status: 'rate_limited',
       });
       expect(sendBackup).toHaveBeenCalledTimes(5);
@@ -282,7 +295,7 @@ describe('submitLead', () => {
     ] as const) {
       const take = vi.fn<BackupEmailLimiter['take']>(() => true);
       const { deps } = setup(outcome, 'sent', { take });
-      await submitLead(form(filled), deps);
+      await submitLead(form(ticked), deps);
       expect(take).not.toHaveBeenCalled();
     }
   });
@@ -293,7 +306,7 @@ describe('submitLead', () => {
     ['any other error', new Error('boom')],
   ])('never emails a lead after %s from the database', async (_name, failure) => {
     const { deps, sendBackup } = setup(failure);
-    await expect(submitLead(form(filled), deps)).resolves.toMatchObject({ status: 'error' });
+    await expect(submitLead(form(ticked), deps)).resolves.toMatchObject({ status: 'error' });
     expect(sendBackup).not.toHaveBeenCalled();
   });
 
@@ -317,6 +330,7 @@ describe('submitLead', () => {
         email: 'mary@example',
         phone: '555',
         city: 'Tor\nonto',
+        acceptTerms: false,
         newsOptIn: false,
       },
       fieldErrors: {
@@ -325,14 +339,68 @@ describe('submitLead', () => {
         email: 'leads.errors.email',
         phone: 'leads.errors.phone',
         city: 'leads.errors.invalid',
+        acceptTerms: 'leads.errors.acceptTerms',
       },
     });
     expect(submit).not.toHaveBeenCalled();
   });
 
+  it('stores nothing until the terms and the privacy notice are accepted', async () => {
+    const { deps, submit } = setup();
+    for (const acceptTerms of [undefined, '', 'yes', 'false']) {
+      const sent = acceptTerms === undefined ? form(filled) : form({ ...filled, acceptTerms });
+      await expect(submitLead(sent, deps)).resolves.toEqual({
+        status: 'invalid',
+        values: { ...filled, acceptTerms: false, newsOptIn: false },
+        fieldErrors: { acceptTerms: 'leads.errors.acceptTerms' },
+      });
+    }
+    // Ticking news is no stand-in for the required box.
+    await expect(submitLead(form({ ...filled, newsOptIn: 'on' }), deps)).resolves.toMatchObject({
+      status: 'invalid',
+      fieldErrors: { acceptTerms: 'leads.errors.acceptTerms' },
+    });
+    expect(submit).not.toHaveBeenCalled();
+    expect(deps.onCreated).not.toHaveBeenCalled();
+  });
+
+  it('takes a ticked box from a browser with or without JavaScript', async () => {
+    for (const acceptTerms of ['on', 'true']) {
+      const { deps, submit } = setup();
+      await expect(submitLead(form({ ...filled, acceptTerms }), deps)).resolves.toEqual({
+        status: 'success',
+      });
+      expect(submit).toHaveBeenCalledOnce();
+    }
+  });
+
+  it('records the versions the server holds, never ones the form sends', async () => {
+    const { deps, submit } = setup();
+    await submitLead(
+      form({
+        ...ticked,
+        termsVersion: 'terms-1999-01',
+        privacyVersion: 'privacy-1999-01',
+        accepted: 'terms-1999-01',
+        p_terms_version: 'terms-1999-01',
+      }),
+      deps,
+    );
+    expect(submit.mock.calls[0]?.[0].accepted).toEqual(legal);
+    expect(deps.onCreated).toHaveBeenCalledWith(expect.objectContaining({ accepted: legal }));
+  });
+
+  it('never emails a lead without the box ticked, even while the database is down', async () => {
+    const { deps, submit, sendBackup } = setup(unavailable());
+    const state = await submitLead(form(filled), deps);
+    expect(state.status).toBe('invalid');
+    expect(submit).not.toHaveBeenCalled();
+    expect(sendBackup).not.toHaveBeenCalled();
+  });
+
   it('never emails a form that failed validation, even while the database is down', async () => {
     const { deps, submit, sendBackup } = setup(unavailable());
-    const state = await submitLead(form({ ...filled, email: 'mary@example' }), deps);
+    const state = await submitLead(form({ ...ticked, email: 'mary@example' }), deps);
     expect(state.status).toBe('invalid');
     expect(submit).not.toHaveBeenCalled();
     expect(sendBackup).not.toHaveBeenCalled();
@@ -347,6 +415,7 @@ describe('submitLead', () => {
         restaurantName: 'leads.errors.required',
         contactName: 'leads.errors.required',
         email: 'leads.errors.required',
+        acceptTerms: 'leads.errors.acceptTerms',
       },
     });
   });
@@ -354,7 +423,7 @@ describe('submitLead', () => {
   it('never stores a form whose honeypot is filled in, and still says thank you', async () => {
     const { deps, submit, sendBackup } = setup(unavailable());
     await expect(
-      submitLead(form({ ...filled, website: 'https://spam.example' }), deps),
+      submitLead(form({ ...ticked, website: 'https://spam.example' }), deps),
     ).resolves.toEqual({ status: 'success' });
     expect(submit).not.toHaveBeenCalled();
     // Even an invalid form: a bot learns nothing from the answer.
@@ -365,7 +434,7 @@ describe('submitLead', () => {
   it('never stores a form sent faster than a person can fill it in', async () => {
     const { deps, submit } = setup();
     const fast = form({
-      ...filled,
+      ...ticked,
       startedAt: '1000000',
       submittedAt: String(1000000 + MIN_FILL_MS - 1),
     });
@@ -373,7 +442,7 @@ describe('submitLead', () => {
     expect(submit).not.toHaveBeenCalled();
 
     const human = form({
-      ...filled,
+      ...ticked,
       startedAt: '1000000',
       submittedAt: String(1000000 + MIN_FILL_MS),
     });
@@ -383,7 +452,7 @@ describe('submitLead', () => {
 
   it('treats a file where text belongs as an empty value', async () => {
     const { deps, submit } = setup();
-    const data = form(filled);
+    const data = form(ticked);
     data.set('city', new File(['x'], 'city.txt'));
     await expect(submitLead(data, deps)).resolves.toEqual({ status: 'success' });
     expect(submit.mock.calls[0]?.[0].city).toBeUndefined();
@@ -429,5 +498,42 @@ describe('readLeadValues', () => {
     expect(values.phone).toHaveLength(32);
     expect(values.city).toHaveLength(80);
     expect(Object.keys(values)).not.toContain('website');
+  });
+
+  it('gives back both boxes as ticked or not', () => {
+    expect(readLeadValues(form({}))).toMatchObject({ acceptTerms: false, newsOptIn: false });
+    expect(readLeadValues(form({ acceptTerms: 'on', newsOptIn: 'true' }))).toMatchObject({
+      acceptTerms: true,
+      newsOptIn: true,
+    });
+  });
+});
+
+describe('checkLeadForm', () => {
+  it('gives the validated lead, in English unless told otherwise', () => {
+    const checked = checkLeadForm(form(ticked));
+    expect(checked).toEqual({
+      status: 'valid',
+      values: { ...filled, acceptTerms: true, newsOptIn: false },
+      lead: {
+        restaurantName: 'Bella Casa',
+        contactName: 'Mary Example',
+        email: 'mary@example.com',
+        phone: '+14165550182',
+        city: 'Toronto',
+        acceptTerms: true,
+        newsOptIn: false,
+        locale: 'en',
+      },
+    });
+    expect(checkLeadForm(form(ticked), 'fr')).toMatchObject({ lead: { locale: 'fr' } });
+  });
+
+  it('gives an error for each field that needs one, with what was typed', () => {
+    expect(checkLeadForm(form({ ...filled, email: 'mary@' }))).toEqual({
+      status: 'invalid',
+      values: { ...filled, email: 'mary@', acceptTerms: false, newsOptIn: false },
+      fieldErrors: { email: 'leads.errors.email', acceptTerms: 'leads.errors.acceptTerms' },
+    });
   });
 });

@@ -54,7 +54,12 @@ export const RestaurantLeadInput = z.strictObject({
   email: z.string().trim().min(1).max(LEAD_LIMITS.email).pipe(z.email()),
   phone: LeadPhone,
   city: z.preprocess(blankToUndefined, singleLine(LEAD_LIMITS.city).optional()),
-  /** The optional, separate consent to product news. Unticked unless the person ticked it. */
+  /**
+   * The required box: the person accepts the terms of use and the privacy notice. The server
+   * records which versions (`LEGAL_VERSIONS`), never the browser.
+   */
+  acceptTerms: z.literal(true),
+  /** The optional, separate consent to news and offers. Unticked unless the person ticked it. */
   newsOptIn: z.boolean(),
   locale: z.enum(LEAD_LOCALES),
 });

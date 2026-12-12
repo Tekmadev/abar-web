@@ -26,24 +26,34 @@ describe('lead consent wording', () => {
     for (const version of versions) expect(version).toMatch(/^[a-z0-9-]{1,40}$/);
   });
 
-  it('the invitation statement names who asks, how to reach them, and how to withdraw', () => {
+  it('the invitation statement says what it is for, who sends it, how to reach them, and how to withdraw', () => {
+    // CASL: the purpose, the sender's legal name, mailing address and an email, and that
+    // consent can be withdrawn, all where the consent is asked.
     const wording = leadConsentWording('invite', business);
-    expect(wording).toMatchObject({ kind: 'invite', version: 'invite-v1' });
-    expect(wording.text).toContain('Example Company Inc.');
-    expect(wording.text).toContain('100 Example Street, Toronto, ON');
-    expect(wording.text).toContain('hello@example.com');
-    expect(wording.text).toMatch(/withdraw your consent at any time/);
+    expect(wording).toMatchObject({ kind: 'invite', version: 'invite-v2' });
+    expect(wording.text).toBe(
+      'By sending this form, you agree to get your Abar invitation and getting-started emails from Example Company Inc. (100 Example Street, Toronto, ON, hello@example.com). You can unsubscribe at any time.',
+    );
     expect(wording.text).not.toMatch(/\{\w+\}/);
     expect(wording.sha256).toBe(sha256Hex(wording.text));
   });
 
+  it('the invitation statement stays apart from the terms (CRTC 2012-548)', () => {
+    // Consent to emails cannot be bundled into accepting the terms of use or the privacy
+    // notice: those have their own box.
+    expect(leadConsentWording('invite', business).text).not.toMatch(/terms|privacy|policy/i);
+  });
+
   it('the news statement is its own purpose, with its own version', () => {
     const wording = leadConsentWording('news', business, 'en');
-    expect(wording).toMatchObject({ kind: 'news', version: 'news-v2' });
-    expect(wording.text).toContain('Example Company Inc.');
-    expect(wording.text).toMatch(/unsubscribe at any time/);
+    expect(wording).toMatchObject({ kind: 'news', version: 'news-v4' });
+    // CASL: the purpose is stated clearly. The sender is the company, not Abar, so the
+    // statement names what the news and offers are about.
+    expect(wording.text).toBe(
+      'Example Company Inc. may also email me news and offers about Abar. I can unsubscribe at any time.',
+    );
     expect(wording.text).not.toMatch(/\{\w+\}/);
-    expect(wording.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(wording.sha256).toBe(sha256Hex(wording.text));
   });
 
   it.each(Object.keys(LEAD_CONSENT) as (keyof typeof LEAD_CONSENT)[])(

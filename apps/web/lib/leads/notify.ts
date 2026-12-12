@@ -19,7 +19,7 @@ import type { LeadRecord, LeadStore } from './store';
  * analytics. Errors carry an HTTP status only.
  */
 
-/** Everything the person gave, with the consent proof, the page and the time. */
+/** Everything the person gave, with the consent proof, the accepted versions, the page and the time. */
 export type LeadDetails = Omit<LeadRecord, 'ipHmac'> & {
   /** When the server received the form, ISO 8601 in UTC. */
   submittedAt: string;
@@ -46,7 +46,7 @@ export interface LeadEmail {
   text: string;
 }
 
-/** The lines both emails share: every field, then the consent proof. */
+/** The lines both emails share: every field, then the consent proof and the accepted versions. */
 function detailLines(lead: LeadDetails): string[] {
   return [
     t('leads.notification.restaurant', { restaurantName: lead.restaurantName }),
@@ -74,6 +74,8 @@ function detailLines(lead: LeadDetails): string[] {
             sha256: lead.news.sha256,
           }),
         ]),
+    t('leads.notification.terms', { version: lead.accepted.terms }),
+    t('leads.notification.privacy', { version: lead.accepted.privacy }),
   ];
 }
 

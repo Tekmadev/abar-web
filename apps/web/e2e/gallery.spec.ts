@@ -112,14 +112,47 @@ test('the restaurant lead form shows each of its states', async ({ page }) => {
   await expect(sent.getByRole('heading', { name: t('leads.success.title') })).toBeVisible();
   await expect(sent.locator('form')).toHaveCount(0);
 
-  // The consent statement sits by the button, links to the privacy notice and describes it.
+  // The consent statement sits right above the button and describes it.
   const idle = page.getByTestId('lead-form-idle');
   const submit = idle.getByRole('button', { name: t('leads.submit') });
   await expect(submit).toHaveAccessibleDescription(/Example Company Inc\./);
-  await expect(idle.getByRole('link', { name: t('leads.privacyLink') })).toHaveAttribute(
-    'href',
-    '/privacy',
-  );
   const box = await submit.boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(48);
+
+  // The required box links to the terms and the privacy notice, each in a new tab.
+  const terms = idle.getByRole('checkbox', { name: 'I agree to the Terms and Privacy Notice.' });
+  await expect(terms).not.toBeChecked();
+  await expect(terms).toHaveAttribute('aria-invalid', 'false');
+  await expect(terms).toHaveAttribute('required', '');
+  await expect(idle.getByRole('link')).toHaveCount(2);
+  for (const [name, href] of [
+    [t('leads.acceptTerms.terms'), '/terms'],
+    [t('leads.acceptTerms.privacy'), '/privacy'],
+  ] as const) {
+    const link = idle.getByRole('link', { name, exact: true });
+    await expect(link).toHaveAttribute('href', href);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAccessibleDescription(t('a11y.newTab'));
+  }
+  // Both boxes are full-size targets.
+  for (const checkbox of await idle.locator('label:has(input[type="checkbox"])').all()) {
+    expect((await checkbox.boundingBox())?.height).toBeGreaterThanOrEqual(48);
+  }
+
+  // Its error is tied to the box.
+  const invalidTerms = invalid.getByRole('checkbox', {
+    name: 'I agree to the Terms and Privacy Notice.',
+  });
+  await expect(invalidTerms).toHaveAttribute('aria-invalid', 'true');
+  await expect(invalidTerms).toHaveAccessibleDescription(t('leads.errors.acceptTerms'));
+
+  // Closed, as the page starts: only the button shows, and it opens the form.
+  const closed = page.getByTestId('lead-form-closed');
+  const reveal = closed.locator('summary');
+  await expect(reveal).toHaveText(t('leads.reveal'));
+  await expect(closed.locator('form')).toBeHidden();
+  expect((await reveal.boundingBox())?.height).toBeGreaterThanOrEqual(48);
+  await reveal.click();
+  await expect(closed.locator('details')).toHaveJSProperty('open', true);
+  await expect(closed.locator('form')).toBeVisible();
 });
