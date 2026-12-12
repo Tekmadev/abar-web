@@ -41,4 +41,4 @@ export const LEGAL_TEXT_SHA256: Readonly<Record<LegalDocument, Readonly<Record<s
  * in the last pull request before the form is switched on (docs/RUNBOOK.md, "Turning it on, in
  * this order", step 6), and never set it back: CI refuses that too.
  */
-export const LEGAL_VERSIONS_IN_USE = false;
+export const LEGAL_VERSIONS_IN_USE = true;
