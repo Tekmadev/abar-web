@@ -4,7 +4,7 @@ Newest phase first. Each entry says what shipped, what changed from the plan, an
 
 ## Restaurant pre-sign-up form, between W1 and W2 (branch `feat/restaurant-pre-signup`)
 
-A form on the opening-soon page where restaurants ask for an invitation. It ships switched off (`ABAR_LEAD_FORM`), and nothing is collected until the steps in RUNBOOK, "Restaurant lead form", are done. `abar-prod` will be on Supabase's free plan and Vercel stays on Hobby until paying restaurants exist (Q29, Q33), so the branch also adds free-plan safeguards (below).
+A form on the opening-soon page where restaurants ask for an invitation. It ships switched off (`ABAR_LEAD_FORM`), and nothing is collected until the steps in RUNBOOK, "Restaurant lead form", are done. `abar-prod` will be on Supabase's free plan and Vercel stays on Hobby until paying restaurants exist (Q30, Q34), so the branch also adds free-plan safeguards (below).
 
 ### Shipped
 
@@ -34,11 +34,11 @@ A form on the opening-soon page where restaurants ask for an invitation. It ship
 - With the form on, `/opening-soon` is 8.6 KB under the 170 KB script budget. RUNBOOK step 7 runs `pnpm lhci` on the real build before the switch goes on; CI checks `/dev/opening-soon` on every pull request.
 - The form's code must not import the copy catalogue: Turbopack would put a second copy in its chunk (about 4.5 KB gzipped). `lead-form-bundle.test.ts` fails if it does.
 - Without JavaScript there is no offline message and no fill-time check.
-- The IP codes in `lead_submission_attempts` are deleted only when someone sends the form, or by the monthly admin pass (Q31); a scheduled job would make it automatic.
-- No automatic deletion after 24 months yet (Q31), no confirmation email or unsubscribe link (Q32), English only until the French step (Q35).
-- Supabase does not promise that the keep-alive prevents pausing, and Vercel does not retry a failed cron run; a paused `abar-prod` is resumed by hand (RUNBOOK). Vercel calls Cron Jobs legacy (to be migrated to Schedules, Q29).
+- The IP codes in `lead_submission_attempts` are deleted only when someone sends the form, or by the monthly admin pass (Q32); a scheduled job would make it automatic.
+- No automatic deletion after 24 months yet (Q32), no confirmation email or unsubscribe link (Q33), English only until the French step (Q36).
+- Supabase does not promise that the keep-alive prevents pausing, and Vercel does not retry a failed cron run; a paused `abar-prod` is resumed by hand (RUNBOOK). Vercel calls Cron Jobs legacy (to be migrated to Schedules, Q30).
 - The email copies of leads live in the `ABAR_LEAD_NOTIFY_EMAIL` mailbox; withdrawal, deletion and retention are by hand there too (RUNBOOK).
-- The "not saved" email's limits live in each server instance's memory, so a new instance starts from zero. While the database is unreachable, the WAF rule and Resend's sending quota are the other bounds (Q36).
+- The "not saved" email's limits live in each server instance's memory, so a new instance starts from zero. While the database is unreachable, the WAF rule and Resend's sending quota are the other bounds (Q37).
 - E2E and Lighthouse ran locally (above), not against a Vercel preview.
 
 ## W1. Database, security and shared package (branch `phase/W1-database`)
@@ -61,11 +61,13 @@ A form on the opening-soon page where restaurants ask for an invitation. It ship
 ### Changed from the plan
 
 - Added `restaurants.hours` (Q22). Paused restaurants stay visible (Q23). Daily numbers restart at 1 (Q24).
+- The job that applies migrations to `abar-dev` (`.github/workflows/db-deploy-dev.yml`) and the "Migration rules" CI check landed just after W1 merged. The job applies migrations only, not the seed (Q10, Q29).
 - Creating restaurants, publishing menus, placing orders, redeeming, claiming and consent changes are server functions in their own phases; W1 only makes sure clients cannot do them directly (DATA_MODEL, Deferred).
 
 ### Known issues
 
 - Deleting a guest or a restaurant is blocked by the append-only tables until the privacy admin functions exist (Q25).
+- Resolved 2026-12-12: the `abar-dev` GitHub environment and its secret were set up, and the first deploy run (approved by Shajeed) applied the W1 migrations to `abar-dev`. Checked afterwards: 37 tables in `public`, all with RLS on, 91 policies, `anon` may read only `tags`, no seed. The Supabase advisor still flags `public.rls_auto_enable()` (made by the dashboard's automatic RLS setting) as callable by `anon` and signed-in users; the next database step revokes that.
 
 ## W0. Foundations (branch `phase/W0-foundations`)
 
@@ -101,4 +103,4 @@ A form on the opening-soon page where restaurants ask for an invitation. It ship
 ### Known issues
 
 - A restaurant link with an impossible slug (for example `/r/Bad_Slug`) shows the not-found page with `noindex` but answers HTTP 200, because the page streams (Q15).
-- The Supabase CLI is not linked to `abar-dev` yet: it needs `supabase login` on the build machine (Q10).
+- Resolved 2026-12-12: the Supabase CLI on the build machine is signed in; linking is not needed (Q10).

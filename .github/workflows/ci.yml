@@ -70,6 +70,28 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
 
+  migrations:
+    name: Migration rules
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      # Merged migrations are append-only and new ones sort last, so the deploy job can apply
+      # them (scripts/check-migrations.mjs explains why).
+      - name: Check merged migrations are unchanged and new ones come last
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-migrations.mjs "$BASE_SHA" "$HEAD_SHA"
+
   checks:
     name: Typecheck, lint and unit tests
     if: github.event_name != 'schedule'

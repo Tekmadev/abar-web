@@ -1,4 +1,4 @@
--- Demo data for local development, CI and previews.
+-- Demo data for local development and CI. Not loaded on abar-dev (docs/OPEN_QUESTIONS.md, Q29).
 --
 -- Everything here is fictional: no real people, businesses, phone numbers or emails. Phone
 -- numbers use the 555-0100 to 555-0199 range set aside for fiction; emails use example.com.
