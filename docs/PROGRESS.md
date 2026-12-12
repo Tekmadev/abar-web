@@ -2,6 +2,32 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W1. Database, security and shared package (branch `phase/W1-database`)
+
+### Shipped
+
+- **Migrations** (`supabase/migrations/20261212040000` to `040600`): all 38 tables of plan section 7 plus the `current_consents` view, 30 enums, indexes for every foreign key and hot query, and triggers for `updated_at`, the points balance, the daily order number, order status rules and history, the live-menu guard, tag confirmation, one default variant per item, at least one owner per restaurant, the offer audit log and append-only tables.
+- **Security:** RLS on every table with default deny and explicit column grants; `private.is_member()` and `private.has_feature()`; secrets (PIN, device and printer hashes) never granted to clients; staff and devices have no table access; composite foreign keys keep rows inside their restaurant.
+- **Public functions:** `get_restaurant_profile(slug)` and `get_published_menu(slug)`, the only things `anon` can call. Confirmed tags only, with `allergens_unconfirmed` per item so diners see "Ask staff".
+- **pgTAP:** 8 files and 371 checks: privileges, a visibility matrix over 36 tables for owners, a manager, another restaurant's owner, a guest and a stranger, and allowed and denied writes for every area.
+- **Seed:** five fictional demo restaurants in the canvas themes. Bella Casa has a full menu (26 items, 8 sections, variants, 6 modifier groups including a free topping, confirmed and unconfirmed tags, a weekday lunch window), plus tables, QR codes, offers, automations, an owner, a manager, staff, three guests with rewards, points and consent history, and two orders.
+- **Shared package 0.1.0:** generated database types (`/db`), Zod schemas for every JSON column and payload (`/schemas`), and business rules with tests (`/rules`: cart pricing, modifier validation, reward validity, reward codes, order status, opening hours), constants, and copy for tags, badges, cart issues and redemption results. `pnpm db:types` regenerates the types; CI checks them.
+- **Docs:** `docs/DATA_MODEL.md` with the security model, an ER diagram and a generated reference of every table, column, index, trigger and policy.
+
+### Measured
+
+- Shared package: 397 tests, statements 99.8%, branches 97.3%. Web app: 146 tests, unchanged.
+- pgTAP: 371 checks pass on a local Postgres 17 with a Supabase stand-in (Q28); CI runs them on the real stack.
+
+### Changed from the plan
+
+- Added `restaurants.hours` (Q22). Paused restaurants stay visible (Q23). Daily numbers restart at 1 (Q24).
+- Creating restaurants, publishing menus, placing orders, redeeming, claiming and consent changes are server functions in their own phases; W1 only makes sure clients cannot do them directly (DATA_MODEL, Deferred).
+
+### Known issues
+
+- Deleting a guest or a restaurant is blocked by the append-only tables until the privacy admin functions exist (Q25).
+
 ## W0. Foundations (branch `phase/W0-foundations`)
 
 ### Shipped

@@ -27,5 +27,8 @@
 - Copy: `t('key', vars)` for plain strings; counted phrases are `{ one, other }` objects read with `tPlural('key', count)`. Bengali text gets `lang="bn"`.
 - Analytics: add an event to `apps/web/lib/analytics/events.ts` and `docs/ANALYTICS.md` in the same PR. Never put names, phone numbers, emails or typed text in event properties.
 - Errors go to Sentry through `reportError()`. Sentry and PostHog load only when their env vars are set.
+- Database: migrations in `supabase/migrations`, documented in `docs/DATA_MODEL.md` (regenerate its reference part with `supabase/scripts/data-model-reference.sql`). New tables get RLS, explicit grants (default privileges are revoked) and pgTAP tests for allowed and denied cases, including a row in `020_rls_visibility.test.sql`. Child rows carry `restaurant_id` with composite foreign keys.
+- pgTAP files start with `\ir helpers.psql` for the shared fictional world and `tests.authenticate_as(...)`. After a migration change run `pnpm db:types` (needs the local stack or `ABAR_TYPES_DB_URL`) and commit the generated types; CI fails if they differ.
+- Shared constants that the database also holds (tag codes, badges, code alphabet, features, order transitions) are checked by `packages/shared/src/db/schema-sync.test.ts`. Change both together.
 - Edge Functions: Deno 2 in `supabase/functions`, formatted by `deno fmt` (Prettier skips them). Keep handlers in `handler.ts` and test them with `deno test`.
 - E2E locally: `ABAR_ENABLE_DEV_PAGES=1 pnpm --filter @abar/web build`, then `pnpm --filter @abar/web e2e`. A Safari keyboard user moves to links with Option+Tab, so tests use `Alt+Tab` on WebKit.

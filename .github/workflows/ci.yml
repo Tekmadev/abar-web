@@ -99,10 +99,14 @@ jobs:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
+      - uses: ./.github/actions/setup
       - name: Start a local database with every migration and the seed
         run: supabase db start
       - name: Run pgTAP tests
         run: supabase test db
+      - name: Check the generated database types match the migrations
+        if: ${{ !cancelled() }}
+        run: pnpm run db:types --check
       - name: Stop the database
         if: always()
         run: supabase stop --no-backup
