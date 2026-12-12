@@ -22,7 +22,9 @@
 - Host routing lives in `apps/web/proxy.ts` and `apps/web/lib/routing/`. Areas: diner (`abar.food`), dashboard (`dashboard.`), orders (`orders.`). In development and on previews the same areas are reachable by path (`/r/...`, `/dashboard`, `/orders`).
 - Styling: Tailwind 4 theme built from `@tekmadev/abar-shared/tokens.css`. `pnpm lint:styles` fails on hard-coded colors and sizes; a genuine exception needs an `allow-hardcoded-style: <reason>` comment.
 - UI kit: `apps/web/components/ui`. Every component has all its states in the gallery at `/dev/components`. The gallery only exists in development and on preview deploys; a production build serves it only with `ABAR_ENABLE_DEV_PAGES=1` at build time (the e2e build sets it).
+- Before launch, production (abar.food) shows only `app/opening-soon` (`lib/routing/prelaunch.ts`); previews and development show the real app. `ABAR_PRELAUNCH=0` in Vercel production is the launch switch.
 - Diner pages have a 170 KB gzipped JS budget (Lighthouse CI enforces it). Keep zod and heavy UI out of the client: public env is read without zod and validated at build time in `next.config.ts`; the toast viewport and error views load on demand.
+- Copy: `t('key', vars)` for plain strings; counted phrases are `{ one, other }` objects read with `tPlural('key', count)`. Bengali text gets `lang="bn"`.
 - Analytics: add an event to `apps/web/lib/analytics/events.ts` and `docs/ANALYTICS.md` in the same PR. Never put names, phone numbers, emails or typed text in event properties.
 - Errors go to Sentry through `reportError()`. Sentry and PostHog load only when their env vars are set.
 - Edge Functions: Deno 2 in `supabase/functions`, formatted by `deno fmt` (Prettier skips them). Keep handlers in `handler.ts` and test them with `deno test`.

@@ -32,9 +32,13 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 18. **Xcode license.** The Xcode license on the build machine is not accepted, so `/usr/bin/git` and `python3` fail unless `DEVELOPER_DIR=/Library/Developer/CommandLineTools` is set. Fix: Shajeed runs `sudo xcodebuild -license accept` once.
 19. **GitHub settings.** Turn on secret scanning and push protection for `Tekmadev/abar-web` (repo Settings, then Code security). Plan section 12 assigns this to Shajeed in W0.
 20. **Vercel project.** Resolved 2026-12-11: Shajeed created the `abar-web` project in the Tekmadev team and connected `abar.food`. `apps/web/vercel.json` holds the install and build settings.
-21. **Canonical diner domain.** The plan and `proxy.ts` treat `abar.food` as the diner home, with `www.abar.food` redirecting to it. In Vercel the redirect currently goes the other way (`abar.food` to `www.abar.food`), which would loop once this code reaches production. Safe option: make `abar.food` the primary domain in Vercel and redirect `www` to it. `dashboard.abar.food` and `orders.abar.food` also need adding before those areas go live.
+21. **Canonical diner domain.** Resolved 2026-12-11: `abar.food` is the primary domain in Vercel and `www.abar.food` redirects to it, matching `proxy.ts`. Still to do before those areas go live: add `dashboard.abar.food` and `orders.abar.food` to the Vercel project.
 
 ## Decided
+
+- **Opening-soon page on abar.food** (Shajeed's request, 2026-12-11): production shows a single on-brand page until launch; previews and development keep the full app. The gate is in `proxy.ts` and keyed on `VERCEL_ENV=production`, with `ABAR_PRELAUNCH` to override it. Other addresses get a temporary 307 to `/` (never 308), so nothing outlives the launch in browser caches. Launch: set `ABAR_PRELAUNCH=0` in Vercel production and redeploy (RUNBOOK, Deploys).
+- **Shared phone helpers:** `nanpDigits`, `formatNanp`, `isCompleteNanp` and `toE164` moved from the web app to `@tekmadev/abar-shared/phone` so the app formats and builds E.164 the same way (app thread's request).
+- **Counted phrases:** copy keys with a count are `{ one, other }` objects read with `tPlural()`. The plural rule is written out per locale instead of using `Intl.PluralRules`, which older React Native engines lack.
 
 - **TypeScript 6.0** (not 7): typescript-eslint supports TypeScript below 6.1 only, so the repo stays on 6.0 until it supports 7.
 - **gitleaks** runs as the official binary with a pinned checksum, not the GitHub Action, because the Action needs a paid license for organization repositories.

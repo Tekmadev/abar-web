@@ -120,6 +120,7 @@
   --animate-pop-in: abar-pop-in var(--abar-duration-base) var(--abar-ease-enter);
   --animate-pop-out: abar-pop-out var(--abar-duration-fast) var(--abar-ease-exit);
   --animate-toast-in: abar-toast-in var(--abar-duration-base) var(--abar-ease-enter);
+  --animate-steam: abar-steam 3.6s var(--abar-ease-move) infinite;
 
   @keyframes abar-fade-in {
     from {
@@ -176,6 +177,21 @@
     }
     100% {
       opacity: 1;
+    }
+  }
+
+  /* Rising steam on the opening-soon illustration. Pair with transform-box: fill-box. */
+  @keyframes abar-steam {
+    0% {
+      opacity: 0;
+      translate: 0 20%;
+    }
+    35% {
+      opacity: 0.8;
+    }
+    100% {
+      opacity: 0;
+      translate: 0 -25%;
     }
   }
 

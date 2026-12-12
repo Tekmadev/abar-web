@@ -1,0 +1,91 @@
+/** @vitest-environment node */
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+import { type RouteDecision } from './areas';
+import { isPrelaunch, OPENING_SOON_PATH, resolvePrelaunchRoute } from './prelaunch';
+
+const root = 'abar.food';
+const route = (host: string, pathname: string): RouteDecision =>
+  resolvePrelaunchRoute({ host, pathname, rootDomain: root });
+
+describe('isPrelaunch', () => {
+  it('is on in Vercel production and off everywhere else by default', () => {
+    expect(isPrelaunch({ vercelEnv: 'production', flag: undefined })).toBe(true);
+    expect(isPrelaunch({ vercelEnv: 'preview', flag: undefined })).toBe(false);
+    expect(isPrelaunch({ vercelEnv: 'development', flag: undefined })).toBe(false);
+    expect(isPrelaunch({ vercelEnv: undefined, flag: undefined })).toBe(false);
+  });
+
+  it('follows the flag when it is set', () => {
+    expect(isPrelaunch({ vercelEnv: 'production', flag: false })).toBe(false);
+    expect(isPrelaunch({ vercelEnv: undefined, flag: true })).toBe(true);
+    expect(isPrelaunch({ vercelEnv: 'preview', flag: true })).toBe(true);
+  });
+});
+
+describe('resolvePrelaunchRoute', () => {
+  it('shows the opening-soon page at the root of the site', () => {
+    expect(route('abar.food', '/')).toEqual({ kind: 'rewrite', pathname: OPENING_SOON_PATH });
+    expect(route('abar-web.vercel.app', '/')).toEqual({
+      kind: 'rewrite',
+      pathname: OPENING_SOON_PATH,
+    });
+  });
+
+  it('serves the page itself and its icons as they are', () => {
+    for (const path of [OPENING_SOON_PATH, '/icon', '/apple-icon', '/sentry-tunnel']) {
+      expect(route('abar.food', path)).toEqual({ kind: 'next' });
+    }
+  });
+
+  it('sends every other address on the site to the root, temporarily', () => {
+    expect(route('abar.food', '/r/bella-casa')).toEqual({
+      kind: 'redirect',
+      pathname: '/',
+      temporary: true,
+    });
+    expect(route('abar.food', '/dashboard')).toEqual({
+      kind: 'redirect',
+      pathname: '/',
+      temporary: true,
+    });
+    expect(route('abar.food', '/iconic')).toEqual({
+      kind: 'redirect',
+      pathname: '/',
+      temporary: true,
+    });
+  });
+
+  it('sends production subdomains to the apex', () => {
+    for (const host of ['www.abar.food', 'dashboard.abar.food', 'ORDERS.abar.food:443']) {
+      expect(route(host, '/')).toEqual({
+        kind: 'redirect',
+        host: root,
+        pathname: '/',
+        temporary: true,
+      });
+    }
+  });
+
+  it('never redirects twice and never redirects permanently', () => {
+    const segment = fc.stringMatching(/^[a-z0-9-]{1,12}$/);
+    const pathArb = fc.array(segment, { maxLength: 4 }).map((parts) => `/${parts.join('/')}`);
+    const hostArb = fc.constantFrom(
+      'abar.food',
+      'www.abar.food',
+      'dashboard.abar.food',
+      'orders.abar.food',
+      'abar-web.vercel.app',
+    );
+    fc.assert(
+      fc.property(hostArb, pathArb, (host, pathname) => {
+        const first = route(host, pathname);
+        if (first.kind === 'redirect') {
+          expect(first.temporary).toBe(true);
+          expect(route(first.host ?? host, first.pathname).kind).not.toBe('redirect');
+        }
+      }),
+    );
+  });
+});

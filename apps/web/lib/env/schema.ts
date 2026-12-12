@@ -55,6 +55,17 @@ export const serverEnvSchema = z.object({
       .optional()
       .transform((value) => value === '1' || value === 'true'),
   ),
+  /**
+   * The opening-soon page on the public site. Unset: on in Vercel production only.
+   * `0` turns it off at launch; `1` turns it on anywhere (useful to preview it locally).
+   */
+  ABAR_PRELAUNCH: z.preprocess(
+    blankToUndefined,
+    z
+      .enum(['0', '1', 'true', 'false'])
+      .optional()
+      .transform((value) => (value === undefined ? undefined : value === '1' || value === 'true')),
+  ),
   SENTRY_DSN: optionalUrl,
 });
 

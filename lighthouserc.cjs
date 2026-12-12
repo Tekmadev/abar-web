@@ -1,4 +1,5 @@
-// Lighthouse CI on diner pages (build plan section 13, Performance row):
+// Lighthouse CI on diner pages and the opening-soon page abar.food shows before launch
+// (build plan section 13, Performance row):
 // LCP under 2.5 s on a simulated mid-range phone, and under 170 KB of gzipped JavaScript.
 // Runs against a local production build (`next build && next start`), not a Vercel preview,
 // so results do not depend on preview protection or network noise.
@@ -13,7 +14,7 @@ module.exports = {
       startServerCommand: `pnpm --filter @abar/web exec next start --port ${port}`,
       startServerReadyPattern: 'Ready',
       startServerReadyTimeout: 60000,
-      url: [`${base}/r/bella-casa`, `${base}/`],
+      url: [`${base}/r/bella-casa`, `${base}/`, `${base}/opening-soon`],
       numberOfRuns: 3,
       settings: {
         // Lighthouse's default mobile profile: Moto G Power class phone on slow 4G.

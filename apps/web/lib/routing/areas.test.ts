@@ -164,7 +164,10 @@ describe('resolveRoute properties', () => {
       fc.property(hostArb, pathArb, (host, pathname) => {
         const decision = route(host, pathname);
         if (decision.kind === 'redirect') {
-          expect(decision.host === root || decision.host.endsWith(`.${root}`)).toBe(true);
+          // Host routing always names the destination host and is always permanent.
+          expect(decision.temporary).toBeUndefined();
+          const target = decision.host ?? '';
+          expect(target === root || target.endsWith(`.${root}`)).toBe(true);
           expect(decision.pathname.startsWith('/')).toBe(true);
         }
         if (decision.kind === 'rewrite') {
@@ -181,7 +184,7 @@ describe('resolveRoute properties', () => {
       fc.property(hostArb, pathArb, (host, pathname) => {
         const first = route(host, pathname);
         if (first.kind === 'redirect') {
-          expect(route(first.host, first.pathname).kind).not.toBe('redirect');
+          expect(route(first.host ?? host, first.pathname).kind).not.toBe('redirect');
         }
       }),
     );

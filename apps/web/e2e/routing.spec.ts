@@ -39,6 +39,15 @@ test.describe('areas', () => {
     await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
   });
 
+  test('opening-soon page', async ({ page }) => {
+    // The page abar.food shows before launch. The redirect rules around it are unit tested
+    // (lib/routing/prelaunch.test.ts, proxy.test.ts); this build runs with them off.
+    await page.goto('/opening-soon');
+    await expect(page.getByRole('heading', { level: 1, name: t('launch.title') })).toBeVisible();
+    await expect(page).toHaveTitle(`${t('launch.metaTitle')} · ${t('brand.name')}`);
+    await expect(page.getByText(t('brand.nativeName'))).toHaveAttribute('lang', 'bn');
+  });
+
   test('unknown pages return 404', async ({ page }) => {
     const response = await page.goto('/this-page-does-not-exist');
     expect(response?.status()).toBe(404);

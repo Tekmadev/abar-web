@@ -24,6 +24,7 @@ for (const path of [
   '/orders',
   '/r/bella-casa',
   '/r/verde',
+  '/opening-soon',
   '/this-page-does-not-exist',
 ]) {
   test(`no accessibility violations on ${path}`, async ({ page }) => {

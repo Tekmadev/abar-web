@@ -23,7 +23,11 @@ type SubdomainArea = keyof typeof SUBDOMAIN_AREAS;
 export type RouteDecision =
   | { kind: 'next' }
   | { kind: 'rewrite'; pathname: string }
-  | { kind: 'redirect'; host: string; pathname: string };
+  /**
+   * Without `host` the redirect stays on the request's own host. `temporary` redirects (307)
+   * are for states that will change, such as the opening-soon page; the rest are 308.
+   */
+  | { kind: 'redirect'; host?: string; pathname: string; temporary?: boolean };
 
 export interface RouteInput {
   /** The request's Host header, possibly with a port. */

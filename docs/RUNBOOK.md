@@ -44,9 +44,10 @@ Consumers install with an `.npmrc` that maps the scope: `@tekmadev:registry=http
 ## Deploys
 
 - Vercel builds a preview for every pull request and production from `main`.
-- Project setup (once): in Vercel, Add New, Project, import `Tekmadev/abar-web`, set Root Directory to `apps/web`, keep "Include files outside the root directory" on, and deploy. `apps/web/vercel.json` sets the install command (pnpm 12) and the build command (the shared package, then the app); Node 26 comes from `engines` in `package.json`.
+- Project setup (once): in Vercel, Add New, Project, import `Tekmadev/abar-web`, set Root Directory to `apps/web`, keep "Include files outside the root directory" on, and deploy. Vercel reads the pnpm version from `packageManager` and Node 26 from `engines` in `package.json`; `apps/web/vercel.json` sets the install command and the build command (the shared package, then the app). Production domain: `abar.food`, with `www.abar.food` redirecting to it (the app also sends `www` to the apex, so the redirect must never point the other way).
 - Environment variables go in the Vercel project settings, never in the repo. See `.env.example`.
 - Dev pages (`/dev/components`) are on for previews and off in production.
+- **Before launch, abar.food shows only the opening-soon page**; previews show the real app. To preview the page locally: `ABAR_PRELAUNCH=1 pnpm --filter @abar/web exec next start` after a build. To launch: add `ABAR_PRELAUNCH=0` to the Vercel production environment and redeploy production. Then delete `app/opening-soon` and `lib/routing/prelaunch.ts` in a follow-up PR.
 
 ## If a secret is committed
 

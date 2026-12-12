@@ -63,6 +63,19 @@ describe('serverEnvSchema', () => {
     ).toBe(false);
   });
 
+  it('keeps the prelaunch flag unset unless it is given, so the default can follow VERCEL_ENV', () => {
+    const prelaunch = (value?: string) =>
+      parseEnv(serverEnvSchema, value === undefined ? {} : { ABAR_PRELAUNCH: value }, 'server')
+        .ABAR_PRELAUNCH;
+    expect(prelaunch()).toBeUndefined();
+    expect(prelaunch('')).toBeUndefined();
+    expect(prelaunch('1')).toBe(true);
+    expect(prelaunch('true')).toBe(true);
+    expect(prelaunch('0')).toBe(false);
+    expect(prelaunch('false')).toBe(false);
+    expect(() => prelaunch('yes')).toThrow(/ABAR_PRELAUNCH/);
+  });
+
   it('rejects unknown Vercel environments', () => {
     expect(() => parseEnv(serverEnvSchema, { VERCEL_ENV: 'staging' }, 'server')).toThrow(
       /VERCEL_ENV/,
