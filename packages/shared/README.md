@@ -65,3 +65,5 @@ The root entry (`@tekmadev/abar-shared`) re-exports everything except the schema
 1. Bump `version` in `package.json` and add a `CHANGELOG.md` entry that tells the app what to change.
 2. Merge to `main`, then push a tag `shared-v<version>` (for example `shared-v0.0.1`).
 3. The `Publish shared package` workflow builds, tests and publishes it.
+
+When the app needs a change before its pull request can merge, publish a prerelease instead: set `version` to, for example, `0.2.0-next.0`, add a `CHANGELOG.md` entry, and tag that commit on the pull request's branch once its CI is green. The workflow publishes it under the `next` tag, so it never becomes `latest`. Set the version back to the final number before merging.

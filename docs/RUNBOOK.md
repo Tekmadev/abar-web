@@ -84,6 +84,8 @@ The lines it prints are where `abar-dev` differs from the copy. The phone provid
 4. `.github/workflows/publish-shared.yml` checks the tag matches the version, builds, tests and publishes to GitHub Packages.
 5. Tell the app thread the new version.
 
+A prerelease (for example `shared-v0.2.0-next.0`) may be tagged on a pull request's branch once its CI is green, so the app can start before the merge. It is published under the `next` tag. Set the version back to the final number before the pull request merges.
+
 Consumers install with an `.npmrc` that maps the scope: `@tekmadev:registry=https://npm.pkg.github.com`, plus a token with `read:packages`. pnpm 12 does not expand `${...}` placeholders in a project `.npmrc`, so pass the token through pnpm's environment config or a user-level `.npmrc` instead (the app repo shows the working setup); the publish workflow here uses the user-level file that `actions/setup-node` writes. In the app repo's GitHub Actions, give that repo read access in the package settings ("Manage Actions access") and use `GITHUB_TOKEN`.
 
 ## Deploys

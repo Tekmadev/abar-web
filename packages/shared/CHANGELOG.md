@@ -3,6 +3,10 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.0-next.0 (prerelease for the app's M2 screens)
+
+An early build of 0.2.0 so the app can build its M2 screens before the database step is reviewed and merged. It has everything listed under 0.2.0 below. Use the copy, constants, consent wording and input schemas now. The new database functions are in the types, but they are not on `abar-dev` until 0.2.0 itself ships, so calls to them fail until then. Install it by its exact version; it is published under the `next` tag, so it never becomes `latest`. Names may still change in review; 0.2.0 will list any change.
+
 ## 0.2.0 (app sign-in support)
 
 Everything the app needs for M2: phone sign-in, anonymous browsing before claiming, the first-name step, the push primer and Profile. New database functions, the push consent statement, copy, constants and schemas. One breaking change, to a schema nothing used yet (`UpdateConsentInput`).
