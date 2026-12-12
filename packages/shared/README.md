@@ -16,7 +16,7 @@ The package is published to GitHub Packages. Add an `.npmrc`:
 `NODE_AUTH_TOKEN` is a GitHub token with `read:packages`. Pin an exact version:
 
 ```
-pnpm add @tekmadev/abar-shared@0.0.1 --save-exact
+pnpm add @tekmadev/abar-shared@0.1.0 --save-exact
 ```
 
 ## Entry points
@@ -27,6 +27,11 @@ pnpm add @tekmadev/abar-shared@0.0.1 --save-exact
 | `@tekmadev/abar-shared/theme`       | Contrast helpers (`contrastRatio`, `meetsContrast`) and `ThemeColors`                                      |
 | `@tekmadev/abar-shared/copy`        | `t(key, vars)`, `en`, `createTranslator(locale)`                                                           |
 | `@tekmadev/abar-shared/features`    | `hasFeature(restaurant, feature)`                                                                          |
+| `@tekmadev/abar-shared/phone`       | Phone formatting while typing and E.164 (`formatNanp`, `toE164`)                                           |
+| `@tekmadev/abar-shared/constants`   | Tag codes, badges, the code alphabet and limits                                                            |
+| `@tekmadev/abar-shared/db`          | Generated database types (`Database`, `Tables<'orders'>`, enum types) and `Constants`                      |
+| `@tekmadev/abar-shared/schemas`     | Zod schemas for every JSON column and API payload (needs `zod`, a dependency)                              |
+| `@tekmadev/abar-shared/rules`       | Cart pricing, modifier validation, reward validity, reward codes, order status, opening hours              |
 | `@tekmadev/abar-shared/tokens.json` | All tokens as JSON                                                                                         |
 | `@tekmadev/abar-shared/tokens.css`  | Tokens as CSS variables (web only)                                                                         |
 
@@ -38,6 +43,21 @@ tokens.colors.ink; // '#1F1B16'
 tokens.typography.h1; // { fontFamily: 'heading', fontWeight: 800, fontSize: 26, lineHeight: 32, letterSpacing: -0.13 }
 t('a11y.stepOf', { current: 2, total: 4 }); // 'Step 2 of 4'
 ```
+
+```ts
+import { PublishedMenu, PlaceOrderInput } from '@tekmadev/abar-shared/schemas';
+import { priceCart, formatRewardCode } from '@tekmadev/abar-shared/rules';
+
+const menu = PublishedMenu.parse(await rpc('get_published_menu', { p_slug: 'bella-casa' }));
+const cart = priceCart(menu, lines, new Date()); // the server runs the same check
+formatRewardCode('K7M3QP'); // 'K7M-3QP'
+```
+
+The root entry (`@tekmadev/abar-shared`) re-exports everything except the schemas, so screens that only need tokens, copy or rules do not load zod.
+
+## Database types
+
+`src/db/database.types.ts` is generated from the migrations by `pnpm db:types` at the repo root (it reads the local Supabase stack, or the database in `ABAR_TYPES_DB_URL`). CI regenerates it and fails when the committed file is out of date. Never edit it by hand.
 
 ## Releasing
 

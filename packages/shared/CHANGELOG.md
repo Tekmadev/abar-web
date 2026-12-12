@@ -3,6 +3,21 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.1.0 (W1)
+
+The database is in, so the app can start phase M2. New entry points for the data model; nothing existing was removed or renamed.
+
+- `@tekmadev/abar-shared/db`: generated types for every table, view, function and enum (`Database`, `Tables<'rewards'>`, `TablesInsert`, `TablesUpdate`, `Enums<'order_status'>`), named enum types (`OrderStatus`, `RewardStatus`, `OfferKind`, ...) and `Constants` (enum values at runtime). Use `Database` with `createClient<Database>()`.
+- `@tekmadev/abar-shared/schemas` (zod 4.6.7, now a dependency): schemas for every JSON column and API payload.
+  - Public data: `RestaurantProfile` and `PublishedMenu` (the output of `get_restaurant_profile(slug)` and `get_published_menu(slug)`, which anyone can call), `RestaurantTheme`, `OpeningHours`, `MenuItemExtras`.
+  - Payloads the app sends: `PlaceOrderInput` and `CartLineInput`, `ClaimWelcomeInput`, `UpdateConsentInput`, `UpdateGuestProfileInput` and `Birthday`, `RegisterPushTokenInput`, `SubmitRatingInput`, `MenuChatInput`, `RedeemRewardInput`.
+  - Stored documents: `RewardRules`, `VariantSnapshot`, `ModifierSnapshot`, `OrderLineRecord`, `AutomationConfigs`, `RestaurantSettings`, `MenuImportResult`, `OfferInput`.
+- `@tekmadev/abar-shared/rules` (also in the root entry): `priceCart`, `priceLine`, `resolveModifiers`, `defaultSelection`, `checkRedeemable`, `effectiveRewardStatus`, `rewardExpiresAt`, `normalizeRewardCode`, `formatRewardCode`, `rewardQrPayload` and `parseRewardQrPayload` (`abar://redeem/<code>`), `canTransition`, `dinerOrderStep`, `isOpenAt`, `localMoment`. Pure functions; the server is the authority and runs the same rules.
+- `@tekmadev/abar-shared/constants` (also in the root entry): `TAG_CODES`, `ALLERGEN_CODES`, `DIET_CODES`, `TAG_STATUSES`, `ITEM_BADGES`, `CODE_ALPHABET`, `REWARD_CODE_LENGTH` and limits.
+- New copy keys: `tags.*` (19 tag labels), `tagStatus.*` (`Contains {tag}`, `May contain {tag}`, `No {tag}`, `Ask staff about {tag}`), `badges.*`, `cartIssue.*` (one per pricing issue code; `too_few_options` and `too_many_options` are counted), `redeemResult.*`.
+
+**App action (M2):** bump to `@tekmadev/abar-shared@0.1.0` (exact version). Type the Supabase client with `Database` from `/db`. Read the menu and profile with the two public functions and parse them with `PublishedMenu` and `RestaurantProfile` from `/schemas`. Show only the tags in the menu (they are owner-confirmed) and "Ask staff" (`safety.askStaff`) when `allergens_unconfirmed` is true. Show running cart totals with `priceCart` and issue messages from `cartIssue.*`; the server prices the order again. Show reward codes with `formatRewardCode` and encode QR codes with `rewardQrPayload`.
+
 ## 0.0.2 (W0)
 
 Copy for the app's design system (M1), plural support, the shared phone helpers (for M2 sign-in), and the opening-soon page on the web.
