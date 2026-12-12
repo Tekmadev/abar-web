@@ -171,7 +171,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Production build
+      - name: Production build (dev pages on, for /dev/opening-soon with the lead form)
+        env:
+          ABAR_ENABLE_DEV_PAGES: '1'
         run: pnpm turbo run build --filter=@abar/web
       - name: Lighthouse CI (performance, accessibility, JS budget)
         run: pnpm run lhci

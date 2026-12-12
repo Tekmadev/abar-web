@@ -47,6 +47,23 @@ test.describe('areas', () => {
     await expect(page).toHaveTitle(`${t('launch.metaTitle')} · ${t('brand.name')}`);
     await expect(page.getByText(t('launch.signoff'))).toBeVisible();
     await expect(page.locator('[lang="bn"]')).toHaveCount(0);
+    // The restaurant lead form is off unless ABAR_LEAD_FORM is set, and this build leaves it off.
+    await expect(page.getByRole('heading', { name: t('leads.heading') })).toHaveCount(0);
+    await expect(page.locator('form')).toHaveCount(0);
+  });
+
+  test('privacy notice', async ({ page }) => {
+    // Business details are not filled in yet, so this build shows either the draft (dev pages
+    // on, with [missing: ...] markers) or the short "being finalised" notice.
+    const response = await page.goto('/privacy');
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveTitle(`${t('privacy.metaTitle')} · ${t('brand.name')}`);
+    await expect(
+      page.getByRole('heading', {
+        level: 1,
+        name: new RegExp(`^(${t('privacy.title')}|${t('privacy.pendingTitle')})$`),
+      }),
+    ).toBeVisible();
   });
 
   test('unknown pages return 404', async ({ page }) => {

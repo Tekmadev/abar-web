@@ -1,0 +1,86 @@
+import { type BusinessDetailField } from '@tekmadev/abar-shared/business';
+
+import type { PublicEnv, ServerEnv } from './schema';
+
+/**
+ * Supabase projects that hold development data. Leads are real personal data and must never
+ * be stored there (docs/OPEN_QUESTIONS.md), so the build refuses a lead form pointed at one.
+ */
+const DEV_SUPABASE_PROJECT_REFS: readonly string[] = ['iycyawpuhjfhrjacftup'];
+
+export interface LeadFormCheckInput {
+  server: Pick<
+    ServerEnv,
+    | 'ABAR_LEAD_FORM'
+    | 'SUPABASE_SECRET_KEY'
+    | 'ABAR_LEAD_IP_SECRET'
+    | 'RESEND_API_KEY'
+    | 'ABAR_LEAD_NOTIFY_EMAIL'
+    | 'ABAR_EMAIL_FROM'
+  >;
+  public: Pick<PublicEnv, 'NEXT_PUBLIC_SUPABASE_URL'>;
+  /** From `missingBusinessDetails()` in the shared package. */
+  missingDetails: readonly BusinessDetailField[];
+}
+
+function projectRef(url: string): string {
+  return new URL(url).hostname.split('.')[0] ?? '';
+}
+
+/**
+ * What stops the lead form from running, when it is switched on. Empty when it is off, so a
+ * build without the form never needs any of these values.
+ */
+export function leadFormProblems({
+  server,
+  public: publicVars,
+  missingDetails,
+}: LeadFormCheckInput): string[] {
+  if (!server.ABAR_LEAD_FORM) return [];
+  const problems: string[] = [];
+
+  const url = publicVars.NEXT_PUBLIC_SUPABASE_URL;
+  if (url === undefined) {
+    problems.push('NEXT_PUBLIC_SUPABASE_URL is not set. Use the production Supabase project.');
+  } else if (DEV_SUPABASE_PROJECT_REFS.includes(projectRef(url))) {
+    problems.push(
+      'NEXT_PUBLIC_SUPABASE_URL points at abar-dev. Leads are real personal data: use the production project.',
+    );
+  }
+  if (server.SUPABASE_SECRET_KEY === undefined) {
+    problems.push(
+      'SUPABASE_SECRET_KEY is not set. Use a secret key (sb_secret_...) of that project.',
+    );
+  }
+  if (server.ABAR_LEAD_IP_SECRET === undefined) {
+    problems.push('ABAR_LEAD_IP_SECRET is not set. Use at least 32 random characters.');
+  }
+
+  const notify = [server.RESEND_API_KEY, server.ABAR_LEAD_NOTIFY_EMAIL, server.ABAR_EMAIL_FROM];
+  const notifySet = notify.filter((value) => value !== undefined).length;
+  if (notifySet > 0 && notifySet < notify.length) {
+    problems.push(
+      'RESEND_API_KEY, ABAR_LEAD_NOTIFY_EMAIL and ABAR_EMAIL_FROM go together. Set all three to get an email for each new lead, or none.',
+    );
+  }
+
+  if (missingDetails.length > 0) {
+    problems.push(
+      `Business details are missing in packages/shared/src/business.ts: ${missingDetails.join(', ')}.`,
+    );
+  }
+  return problems;
+}
+
+/** Stops the build (next.config.ts) with one readable message listing every problem. */
+export function assertLeadFormReady(input: LeadFormCheckInput): void {
+  const problems = leadFormProblems(input);
+  if (problems.length === 0) return;
+  throw new Error(
+    [
+      'The restaurant lead form is switched on (ABAR_LEAD_FORM) but is not ready:',
+      ...problems.map((problem) => `  - ${problem}`),
+      'Fix these, or switch the form off with ABAR_LEAD_FORM=0. See docs/RUNBOOK.md, "Restaurant lead form".',
+    ].join('\n'),
+  );
+}

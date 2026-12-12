@@ -4,6 +4,7 @@
 // product copy, so they live here instead of in packages/shared/src/copy. The components
 // themselves take all user-facing text from the copy module or from props.
 
+import { leadConsentWording } from '@tekmadev/abar-shared/consent';
 import { t } from '@tekmadev/abar-shared/copy';
 import { DEMO_THEME_IDS, type DemoThemeId, demoThemes } from '@tekmadev/abar-shared/theme';
 import { colors } from '@tekmadev/abar-shared/tokens';
@@ -23,6 +24,7 @@ import { type ReactNode, useState } from 'react';
 
 import { AbarLogo } from '@/components/brand/abar-logo';
 import { BrandLoader } from '@/components/brand/brand-loader';
+import { LeadFormView, type LeadFormViewState } from '@/components/leads/lead-form-view';
 import { ThemeScope } from '@/components/theme/theme-scope';
 import { Banner } from '@/components/ui/banner';
 import { Button, IconButton } from '@/components/ui/button';
@@ -44,6 +46,9 @@ import { useToast } from '@/components/ui/toast';
 import { Toggle } from '@/components/ui/toggle';
 import { track } from '@/lib/analytics/client';
 import { cn } from '@/lib/cn';
+import { leadFormText } from '@/lib/leads/text';
+
+import { EXAMPLE_BUSINESS } from '../example-business';
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -117,6 +122,7 @@ export function Gallery() {
         <CardsSection />
         <OverlaysSection />
         <FeedbackSection />
+        <LeadFormSection />
         <ProgressSection />
         <TypographySection />
         <AllThemesSection />
@@ -423,6 +429,81 @@ function FeedbackSection() {
           action={<Button variant="secondary">Find a restaurant</Button>}
         />
       </Card>
+    </Section>
+  );
+}
+
+const EXAMPLE_LEAD_TEXT = leadFormText({ contactEmail: EXAMPLE_BUSINESS.contactEmail });
+
+const EXAMPLE_CONSENT = {
+  invite: leadConsentWording('invite', EXAMPLE_BUSINESS).text,
+  news: leadConsentWording('news', EXAMPLE_BUSINESS).text,
+};
+
+const EXAMPLE_LEAD = {
+  restaurantName: 'Bella Casa',
+  contactName: 'Mary Example',
+  email: 'mary@example',
+  phone: '416555',
+  city: '',
+  newsOptIn: true,
+};
+
+const LEAD_FORM_STATES: {
+  id: string;
+  label: string;
+  state: LeadFormViewState;
+  pending?: boolean;
+}[] = [
+  { id: 'idle', label: 'Empty', state: { status: 'idle' } },
+  { id: 'pending', label: 'Sending', state: { status: 'idle' }, pending: true },
+  {
+    id: 'invalid',
+    label: 'Field errors',
+    state: {
+      status: 'invalid',
+      values: { ...EXAMPLE_LEAD, contactName: '' },
+      fieldErrors: {
+        contactName: 'leads.errors.required',
+        email: 'leads.errors.email',
+        phone: 'leads.errors.phone',
+      },
+    },
+  },
+  {
+    id: 'rate-limited',
+    label: 'Rate limited',
+    state: { status: 'rate_limited', values: EXAMPLE_LEAD },
+  },
+  { id: 'error', label: 'Server error', state: { status: 'error', values: EXAMPLE_LEAD } },
+  { id: 'offline', label: 'Offline', state: { status: 'offline' } },
+  { id: 'success', label: 'Sent', state: { status: 'success' } },
+];
+
+function LeadFormSection() {
+  return (
+    <Section id="lead-form" title="Restaurant lead form">
+      <p className="text-body text-muted">
+        The opening-soon page shows this form when ABAR_LEAD_FORM is on; /dev/opening-soon shows it
+        on that page. Business details here are fictional.
+      </p>
+      {LEAD_FORM_STATES.map(({ id, label, state, pending }) => (
+        <div key={id} data-testid={`lead-form-${id}`} className="flex flex-col gap-2">
+          <p className="text-caption text-muted">{label}</p>
+          <div className="rounded-card bg-surface p-6 ring-line">
+            <LeadFormView
+              idPrefix={`lead-${id}`}
+              text={EXAMPLE_LEAD_TEXT}
+              consent={EXAMPLE_CONSENT}
+              state={state}
+              pending={pending}
+              onSubmit={(event) => {
+                event.preventDefault();
+              }}
+            />
+          </div>
+        </div>
+      ))}
     </Section>
   );
 }

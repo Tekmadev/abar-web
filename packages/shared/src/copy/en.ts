@@ -234,6 +234,103 @@ export const en = {
       'Run a restaurant? Abar will give your guests a welcome gift, a menu they can ask questions, and a reason to come back.',
     signoff: 'See you again soon.',
   },
+  /**
+   * The restaurant pre-sign-up form on the opening-soon page. The two consent statements are
+   * versioned (see `consent.ts`): change their wording only together with a new version.
+   */
+  leads: {
+    heading: 'Get an early invitation for your restaurant',
+    intro:
+      "Leave your details and we'll email you an invitation to set up Abar when we open for restaurants.",
+    restaurantName: 'Restaurant name',
+    contactName: 'Your name',
+    email: 'Email',
+    phone: 'Phone',
+    phoneHint: "So we can call you if an email doesn't reach you.",
+    city: 'City',
+    cityHint: 'So we know where restaurants are waiting for Abar.',
+    honeypot: 'Leave this field empty',
+    submit: 'Request an invitation',
+    submitting: 'Sending your details...',
+    consent: {
+      invite:
+        'By sending this form, you agree that {legalName} may email you an invitation to set up Abar for your restaurant, and follow-up messages about getting started. You can withdraw your consent at any time. Contact us at {contactEmail} or by mail at {mailingAddress}.',
+      news: 'Also email me news and product updates from {legalName}. I can unsubscribe at any time.',
+    },
+    privacyLink: 'How we handle your information',
+    success: {
+      title: "Thank you, you're on the list",
+      body: "We'll email you an invitation when Abar opens for restaurants. There's nothing else to do for now.",
+    },
+    invalid: {
+      title: 'Some details need another look',
+      body: 'Please check the fields marked below, then send the form again.',
+    },
+    errors: {
+      required: 'Please fill this in.',
+      tooLong: "That's longer than we can take. Please shorten it.",
+      email: 'Please enter an email address, like name@example.com.',
+      phone: 'Please enter a 10-digit phone number, or leave this empty.',
+      invalid: 'Please check this and try again.',
+    },
+    /** Shown for every limit, per visitor or overall, so it never blames the person. */
+    rateLimited: {
+      title: "We can't take your details right now",
+      body: "We've had a lot of requests. Please try again later today, or email us at {contactEmail}.",
+    },
+    error: {
+      title: "We couldn't send your details",
+      body: 'Something went wrong on our side. Your details are still here, so please try again.',
+    },
+    offline: {
+      title: "You're offline",
+      body: "Your details are still here. Send the form again when you're back online.",
+    },
+    /** The plain-text email the founder gets for each new lead. No email or phone number. */
+    notification: {
+      subject: 'New restaurant lead: {restaurantName}',
+      intro: '{restaurantName} asked for an invitation to Abar.',
+      contact: 'Contact: {contactName}',
+      city: 'City: {city}',
+      noCity: 'City: not given',
+      lead: 'Lead: {leadId}',
+      where: 'The full details are in the restaurant_leads table in Supabase.',
+    },
+  },
+  /** The privacy notice at /privacy. A lawyer reviews it before the lead form goes live. */
+  privacy: {
+    metaTitle: 'Privacy',
+    title: 'Privacy notice',
+    updated: 'Last updated December 12, 2026.',
+    intro:
+      'This notice explains how {legalName} handles personal information on abar.food before Abar opens, including the restaurant pre-sign-up form.',
+    pendingTitle: 'Our privacy notice is being finalised',
+    pendingBody: 'Please check back soon.',
+    missing: '[missing: {field}]',
+    collectTitle: 'What we collect',
+    collectBody:
+      'When you fill in the restaurant pre-sign-up form, we collect your restaurant name, your name and your email address, and a phone number and city if you give them. We also record the wording you agreed to and when you sent the form. To stop spam, we use your IP address to limit how often the form can be sent, and keep only a scrambled code made from it, never the address itself.',
+    useTitle: 'How we use it',
+    useBody:
+      'We use your details to email you an invitation to set up Abar for your restaurant and to help you get started. If you ticked the box for news, we also email you news and product updates. We use your phone number only to reach you if an email does not get through, and your city to see where restaurants are waiting for Abar.',
+    providersTitle: 'Who else handles it',
+    providersBody:
+      'Service providers run parts of this site for us: Supabase stores the form, Vercel hosts the website and Resend sends our emails. They may store or process your information outside Canada, including in the United States, where local law may allow authorities to access it.',
+    visitsTitle: 'When you visit',
+    visitsBody:
+      "We count page visits with PostHog, which keeps a random identifier in your browser's storage instead of a cookie, and we receive error reports through Sentry. Neither receives your name, email address or phone number.",
+    keepTitle: 'How long we keep it',
+    keepBody:
+      "If your restaurant doesn't join Abar, we delete your details 24 months after you send the form, or sooner if you ask. We usually delete the scrambled code made from your IP address after two days, and always within a month.",
+    rightsTitle: 'Your choices',
+    rightsBody:
+      'You can withdraw your consent at any time, and you can ask to see, correct or delete your information. Email {contactEmail} or write to {mailingAddress}.',
+    contactTitle: 'Who to contact',
+    contactBody:
+      'The person responsible for privacy at {legalName} is {privacyContact}. You can reach them at {contactEmail} or {mailingAddress}.',
+    complaintsBody:
+      "If you're not satisfied with our answer, you can contact the Office of the Privacy Commissioner of Canada or, in Quebec, the Commission d'accès à l'information.",
+  },
   empty: {
     rewards: 'No rewards yet. Scan a table QR to get your first one.',
   },

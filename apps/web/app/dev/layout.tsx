@@ -5,12 +5,11 @@ import { isDevPagesEnabled } from '@/lib/dev-pages';
 import { serverEnv } from '@/lib/env/server';
 
 export const metadata: Metadata = {
-  title: 'Components',
   robots: { index: false, follow: false },
 };
 
-/** Dev-only pages: never on the production site. */
-export default function DevLayout({ children }: LayoutProps<'/dev/components'>) {
+/** Dev-only pages (/dev/...): never on the production site. */
+export default function DevLayout({ children }: LayoutProps<'/dev'>) {
   if (
     !isDevPagesEnabled({
       vercelEnv: serverEnv.VERCEL_ENV,

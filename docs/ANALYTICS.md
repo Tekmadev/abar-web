@@ -36,3 +36,5 @@ Without `NEXT_PUBLIC_POSTHOG_KEY`, PostHog never loads and nothing is sent.
 | Event                       | Properties        | When                                                                                                           | Phase |
 | --------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------- | ----- |
 | `dev_gallery_theme_changed` | `theme`: theme id | A theme chip is chosen in the dev component gallery. A smoke test for the pipeline; never fires in production. | W0    |
+
+The restaurant pre-sign-up form (opening-soon page) sends no events. Page views of the opening-soon page and `/privacy` are counted as for any page, and nothing anyone types in the form reaches PostHog.

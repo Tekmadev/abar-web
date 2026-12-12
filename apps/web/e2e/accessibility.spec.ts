@@ -25,6 +25,9 @@ for (const path of [
   '/r/bella-casa',
   '/r/verde',
   '/opening-soon',
+  // The opening-soon page with the restaurant lead form on (the real switch is off here).
+  '/dev/opening-soon',
+  '/privacy',
   '/this-page-does-not-exist',
 ]) {
   test(`no accessibility violations on ${path}`, async ({ page }) => {

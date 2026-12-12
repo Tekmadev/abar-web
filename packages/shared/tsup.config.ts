@@ -6,6 +6,8 @@ export default defineConfig({
     'tokens/index': 'src/tokens/index.ts',
     'theme/index': 'src/theme/index.ts',
     'copy/index': 'src/copy/index.ts',
+    business: 'src/business.ts',
+    consent: 'src/consent.ts',
     features: 'src/features.ts',
     phone: 'src/phone.ts',
     constants: 'src/constants.ts',

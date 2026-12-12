@@ -624,6 +624,25 @@ export type Database = {
           },
         ];
       };
+      lead_submission_attempts: {
+        Row: {
+          created_at: string;
+          id: number;
+          ip_hmac: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          ip_hmac: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          ip_hmac?: string;
+        };
+        Relationships: [];
+      };
       menu_imports: {
         Row: {
           cost_cents: number | null;
@@ -1745,6 +1764,64 @@ export type Database = {
           },
         ];
       };
+      restaurant_leads: {
+        Row: {
+          city: string | null;
+          contact_name: string;
+          created_at: string;
+          email: string;
+          id: string;
+          invite_wording_hash: string;
+          invite_wording_version: string;
+          locale: string;
+          news_opt_in: boolean;
+          news_wording_hash: string | null;
+          news_wording_version: string | null;
+          notified_at: string | null;
+          phone: string | null;
+          restaurant_name: string;
+          source_path: string;
+          withdrawn_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          city?: string | null;
+          contact_name: string;
+          created_at?: string;
+          email: string;
+          id?: string;
+          invite_wording_hash: string;
+          invite_wording_version: string;
+          locale?: string;
+          news_opt_in?: boolean;
+          news_wording_hash?: string | null;
+          news_wording_version?: string | null;
+          notified_at?: string | null;
+          phone?: string | null;
+          restaurant_name: string;
+          source_path: string;
+          withdrawn_at?: string | null;
+        };
+        Update: {
+          city?: string | null;
+          contact_name?: string;
+          created_at?: string;
+          email?: string;
+          id?: string;
+          invite_wording_hash?: string;
+          invite_wording_version?: string;
+          locale?: string;
+          news_opt_in?: boolean;
+          news_wording_hash?: string | null;
+          news_wording_version?: string | null;
+          notified_at?: string | null;
+          phone?: string | null;
+          restaurant_name?: string;
+          source_path?: string;
+          withdrawn_at?: string | null;
+        };
+        Relationships: [];
+      };
       restaurant_members: {
         Row: {
           created_at: string;
@@ -2066,6 +2143,28 @@ export type Database = {
           theme: Json;
           timezone: string;
           welcome_offer: Json;
+        }[];
+      };
+      mark_restaurant_lead_notified: { Args: { p_lead_id: string }; Returns: undefined };
+      submit_restaurant_lead: {
+        Args: {
+          p_city?: string;
+          p_contact_name: string;
+          p_email: string;
+          p_invite_wording_hash: string;
+          p_invite_wording_version: string;
+          p_ip_hmac?: string;
+          p_locale: string;
+          p_news_opt_in?: boolean;
+          p_news_wording_hash?: string;
+          p_news_wording_version?: string;
+          p_phone?: string;
+          p_restaurant_name: string;
+          p_source_path: string;
+        };
+        Returns: {
+          lead_id: string;
+          outcome: string;
         }[];
       };
     };

@@ -1,6 +1,7 @@
 -- Who can read what: every table, as five different signed-in people.
 -- Owner A and manager A see restaurant A's rows; owner B sees B's; guest G sees only their own
--- rows; a signed-in stranger sees nothing but the public tag list.
+-- rows; a signed-in stranger sees nothing but the public tag list. Tables with no client access
+-- at all (closed below) refuse every one of them.
 -- Anonymous access is covered in 010_privileges (anon has no table privileges at all).
 begin;
 
@@ -8,7 +9,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(180);
+select plan(201);
 
 create temporary table expected (
   table_name text primary key,
@@ -58,30 +59,64 @@ insert into expected values
   ('ratings',               1, 1, 1, 1, 0),
   ('audit_log',             1, 1, 1, 0, 0);
 
+-- No client access at all: no grant, so reading fails for everyone (server code only).
+create temporary table closed (table_name text primary key);
+grant select on closed to authenticated;
+
+insert into closed values
+  ('chat_messages'),
+  ('chat_sessions'),
+  ('lead_submission_attempts'),
+  ('restaurant_leads');
+
+select is(
+  (select array_agg(c.relname::text order by c.relname)
+   from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'v')
+     and c.relname not in (select table_name from expected union all select table_name from closed)),
+  null,
+  'every table and view in public is listed in this file'
+);
+
 -- Owner A
 select tests.authenticate_as('owner_a');
 select is(tests.visible(table_name), owner_a, 'owner A sees ' || owner_a || ' rows of ' || table_name)
 from expected order by table_name;
+select throws_ok(format('select count(*) from public.%I', table_name), '42501', null,
+  'owner A cannot read ' || table_name)
+from closed order by table_name;
 
 -- Manager A
 select tests.authenticate_as('manager_a');
 select is(tests.visible(table_name), manager_a, 'manager A sees ' || manager_a || ' rows of ' || table_name)
 from expected order by table_name;
+select throws_ok(format('select count(*) from public.%I', table_name), '42501', null,
+  'manager A cannot read ' || table_name)
+from closed order by table_name;
 
 -- Owner B
 select tests.authenticate_as('owner_b');
 select is(tests.visible(table_name), owner_b, 'owner B sees ' || owner_b || ' rows of ' || table_name)
 from expected order by table_name;
+select throws_ok(format('select count(*) from public.%I', table_name), '42501', null,
+  'owner B cannot read ' || table_name)
+from closed order by table_name;
 
 -- Guest G
 select tests.authenticate_as('guest_g');
 select is(tests.visible(table_name), guest_g, 'guest G sees ' || guest_g || ' rows of ' || table_name)
 from expected order by table_name;
+select throws_ok(format('select count(*) from public.%I', table_name), '42501', null,
+  'guest G cannot read ' || table_name)
+from closed order by table_name;
 
 -- A signed-in stranger
 select tests.authenticate_as('stranger');
 select is(tests.visible(table_name), stranger, 'a stranger sees ' || stranger || ' rows of ' || table_name)
 from expected order by table_name;
+select throws_ok(format('select count(*) from public.%I', table_name), '42501', null,
+  'a stranger cannot read ' || table_name)
+from closed order by table_name;
 
 select tests.as_postgres();
 

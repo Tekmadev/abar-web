@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { type RouteDecision } from './areas';
-import { isPrelaunch, OPENING_SOON_PATH, resolvePrelaunchRoute } from './prelaunch';
+import { isPrelaunch, OPENING_SOON_PATH, PRIVACY_PATH, resolvePrelaunchRoute } from './prelaunch';
 
 const root = 'abar.food';
 const route = (host: string, pathname: string): RouteDecision =>
@@ -33,8 +33,8 @@ describe('resolvePrelaunchRoute', () => {
     });
   });
 
-  it('serves the page itself and error reporting as they are', () => {
-    for (const path of [OPENING_SOON_PATH, '/sentry-tunnel']) {
+  it('serves the page itself, the privacy notice and error reporting as they are', () => {
+    for (const path of [OPENING_SOON_PATH, PRIVACY_PATH, '/sentry-tunnel']) {
       expect(route('abar.food', path)).toEqual({ kind: 'next' });
     }
   });
@@ -51,6 +51,12 @@ describe('resolvePrelaunchRoute', () => {
       temporary: true,
     });
     expect(route('abar.food', '/iconic')).toEqual({
+      kind: 'redirect',
+      pathname: '/',
+      temporary: true,
+    });
+    // Only the privacy notice itself is open, not every address that starts like it.
+    expect(route('abar.food', '/privacy-old')).toEqual({
       kind: 'redirect',
       pathname: '/',
       temporary: true,

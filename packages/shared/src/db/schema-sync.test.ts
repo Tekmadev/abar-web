@@ -12,6 +12,8 @@ import {
   CODE_ALPHABET,
   DIET_CODES,
   ITEM_BADGES,
+  LEAD_LIMITS,
+  LEAD_LOCALES,
   TAG_CODES,
   TAG_STATUSES,
   tagKind,
@@ -155,4 +157,13 @@ it('every cart issue code has copy', () => {
     subtotal_too_large: true,
   };
   expect(Object.keys(en.cartIssue).sort()).toEqual(Object.keys(codes).sort());
+});
+
+it('restaurant lead locales and limits match the checks on restaurant_leads', () => {
+  const table = between('create table public.restaurant_leads', ');\n');
+  expect(quoted(between('check (locale in (', ')'))).toEqual([...LEAD_LOCALES]);
+  expect(table).toContain(`length(restaurant_name) between 1 and ${LEAD_LIMITS.restaurantName}`);
+  expect(table).toContain(`length(contact_name) between 1 and ${LEAD_LIMITS.contactName}`);
+  expect(table).toContain(`length(email) <= ${LEAD_LIMITS.email}`);
+  expect(table).toContain(`length(city) between 1 and ${LEAD_LIMITS.city}`);
 });

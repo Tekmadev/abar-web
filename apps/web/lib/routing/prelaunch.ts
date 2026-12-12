@@ -9,11 +9,14 @@ import { areaForHost, normalizeHost, type RouteDecision, type RouteInput } from 
 /** Route of the opening-soon page. */
 export const OPENING_SOON_PATH = '/opening-soon';
 
+/** Route of the privacy notice, which the opening-soon page's lead form links to. */
+export const PRIVACY_PATH = '/privacy';
+
 /**
- * Paths the opening-soon page itself needs: the page and error reporting. Its logo, icons and
- * images are files with an extension, which proxy.ts never sees.
+ * Paths the opening-soon page itself needs: the page, the privacy notice and error reporting.
+ * Its logo, icons and images are files with an extension, which proxy.ts never sees.
  */
-const OPEN_PATHS = [OPENING_SOON_PATH, '/sentry-tunnel'] as const;
+const OPEN_PATHS = [OPENING_SOON_PATH, PRIVACY_PATH, '/sentry-tunnel'] as const;
 
 export interface PrelaunchInput {
   vercelEnv: 'production' | 'preview' | 'development' | undefined;

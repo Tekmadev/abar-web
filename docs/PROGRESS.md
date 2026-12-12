@@ -2,6 +2,41 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Restaurant pre-sign-up form, between W1 and W2 (branch `feat/restaurant-pre-signup`)
+
+A form on the opening-soon page where restaurants ask for an invitation. It ships switched off (`ABAR_LEAD_FORM`), and nothing is collected until the steps in RUNBOOK, "Restaurant lead form", are done.
+
+### Shipped
+
+- **Database** (`20261212200000_restaurant_leads.sql`): `restaurant_leads` with proof of consent (wording version, SHA-256 of the exact text shown, time, page) and `lead_submission_attempts` (HMACs of IP addresses only). Clients have no access, and the service role gets only what `submit_restaurant_lead()` and `mark_restaurant_lead_notified()` need: it cannot read leads. Limits per IP (5 in 10 minutes, 20 a day) and overall (500 attempts or 200 leads a day). pgTAP: `080_restaurant_leads.test.sql`.
+- **Shared package 0.1.1:** `LEAD_LOCALES` and `LEAD_LIMITS` (checked against the migration), `RestaurantLeadInput` (`/schemas`), the consent wording with its hash (`/consent`, pure-JS SHA-256 so web and app hash alike), `BUSINESS_DETAILS` (`/business`, all `null` until Shajeed provides them), and copy for the form, the notification email and the privacy notice.
+- **Web:** the form (`components/leads`) with a server action that validates everything again, drops bots quietly (hidden field, fill time under 2.5 s), rate-limits by an HMAC of the IP (IPv6 by /64, read from `x-real-ip` on Vercel only) and stores the lead through PostgREST with the secret key in the `apikey` header. A notification email goes through Resend after the response (`after()`, idempotency key per lead). The form works without JavaScript: it posts to its own section (`#restaurants`), so the page comes back scrolled to the result, which sits at the top of the form, and the news box is a native checkbox that can be ticked before any script loads. With JavaScript it moves focus to the first field to fix or to the message. The form's code loads no copy catalogue, `tailwind-merge` or Radix: the page passes its strings in (`lib/leads/text.ts`), and the kit's inputs, button and banner have base versions without them (`components/ui/*-base.tsx`), which the kit components wrap; a test follows the form's imports to keep it that way.
+- **Result states:** idle; success (the same reply for a new lead, a repeat email address and a suspected bot); invalid (field errors, typed values kept); rate limited; error (store unreachable or refused, values kept); and, in the browser only, offline and network error.
+- **Privacy notice** at `/privacy`, open before launch. It says the form uses the IP address against spam and keeps only a scrambled code made from it, usually deleted after two days and always within a month (the monthly admin pass in RUNBOOK backs the second promise). It says "being prepared" until the business details exist; previews and development show the draft with gaps marked.
+- **Build guard:** with the switch on, the build stops and lists what is missing: the production Supabase URL (the `abar-dev` URL is refused), the secret key, the IP secret, all-or-none of the email settings, and each business detail.
+- **Gallery:** "Restaurant lead form" with every state. `/dev/opening-soon` (dev pages only) is the opening-soon page with the form on and fictional business details, so E2E, axe and Lighthouse CI check the page as it will be; the CI Lighthouse build turns dev pages on for it. E2E specs cover the states, the form sent without JavaScript, the opening-soon page without the form, and `/privacy` (axe included).
+
+### Measured
+
+- Shared package: 492 tests, statements 99.8%, branches 97.4%. Web app: 308 tests, statements 98.3%, branches 96.7%. pgTAP: all 9 files pass on the local stand-in (Q28), 63 checks in the new file. E2E: 156 tests pass in the 4 browsers and sizes against a local production build.
+- Lighthouse script transfer size (the figure CI checks against 170 KB), `pnpm lhci` on local production builds: `/` and `/r/bella-casa` 152.7 KB; `/opening-soon` 154.1 KB with the form off and 161.4 KB with it on (`ABAR_LEAD_FORM=1` with fictional business details and placeholder keys, in a scratch copy); `/dev/opening-soon` 161.4 KB. The form's own code is a 7.3 KB chunk plus a 1.4 KB loader. Before the form's code dropped Radix, `tailwind-merge` and its copy of the catalogue, a review measured `/opening-soon` with the form on at 184.4 KB, over the budget. Performance and accessibility 100 on every page.
+- A local production build with the form on and an unreachable store, posted to with `curl` and no JavaScript: invalid input comes back with messages and the typed values, a store failure with the error message and the values, and a filled hidden field with the thank-you and nothing sent.
+
+### Changed from the plan
+
+- Not in the build plan; agreed as a step before W2 (see `docs/BUILD_PLAN.md`).
+- Server code reports errors with `reportServerError()` (Sentry's server SDK, flushed before the function ends) instead of the browser's `reportError()`.
+- No analytics events: the form sends none (ANALYTICS).
+
+### Known issues
+
+- With the form on, `/opening-soon` is 8.6 KB under the 170 KB script budget. RUNBOOK step 7 runs `pnpm lhci` on the real build before the switch goes on; CI checks `/dev/opening-soon` on every pull request.
+- The form's code must not import the copy catalogue: Turbopack would put a second copy in its chunk (about 4.5 KB gzipped). `lead-form-bundle.test.ts` fails if it does.
+- Without JavaScript there is no offline message and no fill-time check.
+- The IP codes in `lead_submission_attempts` are deleted only when someone sends the form, or by the monthly admin pass (Q31); a scheduled job would make it automatic.
+- No automatic deletion after 24 months yet (Q31), no confirmation email or unsubscribe link (Q32), English only (Q35).
+- E2E and Lighthouse ran locally (above), not against a Vercel preview.
+
 ## W1. Database, security and shared package (branch `phase/W1-database`)
 
 ### Shipped

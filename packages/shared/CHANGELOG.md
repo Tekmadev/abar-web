@@ -3,6 +3,19 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.1.1 (restaurant pre-sign-up)
+
+The web's opening-soon page can collect restaurant leads (switched off until the business details are in). Nothing existing was removed or renamed; the app needs nothing from this release yet.
+
+- `@tekmadev/abar-shared/schemas`: `RestaurantLeadInput` (restaurant name, contact name, email, optional phone as E.164 and city, news opt-in, locale) with the same limits as the `restaurant_leads` table, and `normalizeLeadPhone`.
+- `@tekmadev/abar-shared/constants`: `LEAD_LOCALES` (`en`, `fr`) and `LEAD_LIMITS`.
+- New subpath `@tekmadev/abar-shared/business`: `BUSINESS_DETAILS` (legal name, mailing address, contact email, privacy contact; all `null` until provided), `missingBusinessDetails()` and `completeBusinessDetails()`.
+- New subpath `@tekmadev/abar-shared/consent`: `LEAD_CONSENT` (the versioned consent statements `invite-v1` and `news-v1`), `leadConsentWording(kind, business)`, which gives the exact text shown and its SHA-256, and `sha256Hex()`, a dependency-free SHA-256 that gives the same hash in Node, browsers, React Native and Deno.
+- `@tekmadev/abar-shared/db`: types for `restaurant_leads` and its two functions.
+- New copy keys: `leads.*` (the form, its states and the founder's notification email) and `privacy.*` (the privacy notice).
+
+**App action:** none. If the app ever shows a consent statement, render it with `leadConsentWording()` so the stored hash matches.
+
 ## 0.1.0 (W1)
 
 The database is in, so the app can start phase M2. New entry points for the data model; nothing existing was removed or renamed.

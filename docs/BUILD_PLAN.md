@@ -22,6 +22,8 @@ The web app uses version `0.<phase>.x` until launch; the MVP launch is `1.0.0`. 
 | W9 | Dashboard home, QR codes, settings and "You're live" |
 | W10 | Hardening and MVP launch (web 1.0.0) |
 
+Between W1 and W2, outside the plan's phases: the restaurant pre-sign-up form on the opening-soon page, switched off until launch steps are done (`docs/PROGRESS.md`; `docs/RUNBOOK.md`, "Restaurant lead form").
+
 ## Definition of Done (every phase)
 
 1. Every screen matches the canvas design at the target widths, using tokens only.

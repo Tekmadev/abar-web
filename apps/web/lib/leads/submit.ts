@@ -1,0 +1,165 @@
+import 'server-only';
+
+import type { ConsentWording } from '@tekmadev/abar-shared/consent';
+import { LEAD_LIMITS, type LeadLocale } from '@tekmadev/abar-shared/constants';
+import { RestaurantLeadInput } from '@tekmadev/abar-shared/schemas';
+
+import { hashIpKey, ipRateKey } from './ip';
+import type { LeadNotice } from './notify';
+import {
+  LEAD_FIELDS,
+  LEAD_FORM_NAMES,
+  type LeadField,
+  type LeadFieldErrorKey,
+  type LeadFormState,
+  type LeadFormValues,
+} from './state';
+import type { LeadRecord, LeadStore } from './store';
+
+/**
+ * What the lead form's server action does, with every outside dependency passed in so it
+ * can be tested without a network. A server action is a public POST endpoint: every check
+ * happens here, whatever the form in the browser did.
+ *
+ * 1. Bots: a filled honeypot, or a form sent faster than a person can fill it, gets the
+ *    normal thank-you and nothing is stored.
+ * 2. Validation with `RestaurantLeadInput` (the database checks the same limits).
+ * 3. The visitor's IP, as an HMAC of its rate-limit key, for the per-IP limit.
+ * 4. `submit_restaurant_lead`; created and duplicate both answer with the same thank-you.
+ */
+
+/** Faster than this from the form appearing to sending it is not a person. */
+export const MIN_FILL_MS = 2500;
+
+export interface SubmitLeadDeps {
+  store: Pick<LeadStore, 'submit'>;
+  /** The two consent statements the form showed (from `leadFormSetup()`). */
+  consent: { invite: ConsentWording; news: ConsentWording };
+  locale: LeadLocale;
+  sourcePath: string;
+  /** The visitor's IP address when the platform provides a trustworthy one. */
+  ip: string | undefined;
+  ipSecret: string;
+  /** Called once for each newly stored lead (the server action schedules the email). */
+  onCreated: (lead: LeadNotice) => void;
+  /** Reports an unexpected failure; never given personal data. */
+  reportError: (error: unknown) => void;
+}
+
+function text(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === 'string' ? value : '';
+}
+
+const ECHO_LIMITS: Record<Exclude<keyof LeadFormValues, 'newsOptIn'>, number> = {
+  ...LEAD_LIMITS,
+  // Room for "+1 (416) 555-0182" and similar.
+  phone: 32,
+};
+
+/** What the person typed, cut to the field sizes, to send back with the form. */
+export function readLeadValues(formData: FormData): LeadFormValues {
+  const echo = (field: keyof typeof ECHO_LIMITS) =>
+    text(formData, field).slice(0, ECHO_LIMITS[field]);
+  return {
+    restaurantName: echo('restaurantName'),
+    contactName: echo('contactName'),
+    email: echo('email'),
+    phone: echo('phone'),
+    city: echo('city'),
+    newsOptIn: ['on', 'true'].includes(text(formData, LEAD_FORM_NAMES.newsOptIn)),
+  };
+}
+
+/**
+ * True when the browser's timestamps say the form was sent too fast, or were tampered
+ * with. Both come from the same browser clock, so a wrong clock does not matter. Without
+ * JavaScript neither exists and the check is skipped.
+ */
+export function sentTooFast(formData: FormData): boolean {
+  const started = text(formData, LEAD_FORM_NAMES.startedAt);
+  const submitted = text(formData, LEAD_FORM_NAMES.submittedAt);
+  if (started === '' || submitted === '') return false;
+  if (!/^\d{1,15}$/.test(started) || !/^\d{1,15}$/.test(submitted)) return true;
+  return Number(submitted) - Number(started) < MIN_FILL_MS;
+}
+
+function isBot(formData: FormData): boolean {
+  return text(formData, LEAD_FORM_NAMES.honeypot) !== '' || sentTooFast(formData);
+}
+
+function errorKey(field: LeadField, code: string): LeadFieldErrorKey {
+  if (code === 'too_small') return 'leads.errors.required';
+  if (code === 'too_big') return 'leads.errors.tooLong';
+  if (field === 'email') return 'leads.errors.email';
+  if (field === 'phone') return 'leads.errors.phone';
+  return 'leads.errors.invalid';
+}
+
+const FIELD_NAMES: ReadonlySet<string> = new Set<string>(LEAD_FIELDS);
+
+export async function submitLead(formData: FormData, deps: SubmitLeadDeps): Promise<LeadFormState> {
+  const values = readLeadValues(formData);
+  if (isBot(formData)) return { status: 'success' };
+
+  const parsed = RestaurantLeadInput.safeParse({
+    restaurantName: text(formData, 'restaurantName'),
+    contactName: text(formData, 'contactName'),
+    email: text(formData, 'email'),
+    phone: text(formData, 'phone'),
+    city: text(formData, 'city'),
+    newsOptIn: values.newsOptIn,
+    locale: deps.locale,
+  });
+  if (!parsed.success) {
+    const fieldErrors: Partial<Record<LeadField, LeadFieldErrorKey>> = {};
+    for (const issue of parsed.error.issues) {
+      const [field] = issue.path;
+      if (typeof field === 'string' && FIELD_NAMES.has(field)) {
+        const name = field as LeadField;
+        fieldErrors[name] ??= errorKey(name, issue.code);
+      }
+    }
+    return { status: 'invalid', values, fieldErrors };
+  }
+
+  const lead = parsed.data;
+  const ipKey = ipRateKey(deps.ip);
+  const record: LeadRecord = {
+    restaurantName: lead.restaurantName,
+    contactName: lead.contactName,
+    email: lead.email,
+    phone: lead.phone,
+    city: lead.city,
+    locale: lead.locale,
+    sourcePath: deps.sourcePath,
+    invite: { version: deps.consent.invite.version, sha256: deps.consent.invite.sha256 },
+    news: lead.newsOptIn
+      ? { version: deps.consent.news.version, sha256: deps.consent.news.sha256 }
+      : undefined,
+    ipHmac: ipKey === undefined ? undefined : hashIpKey(ipKey, deps.ipSecret),
+  };
+
+  let result;
+  try {
+    result = await deps.store.submit(record);
+  } catch (error) {
+    deps.reportError(error);
+    return { status: 'error', values };
+  }
+
+  switch (result.outcome) {
+    case 'rate_limited':
+      return { status: 'rate_limited', values };
+    case 'created':
+      deps.onCreated({
+        leadId: result.leadId,
+        restaurantName: lead.restaurantName,
+        contactName: lead.contactName,
+        city: lead.city,
+      });
+      return { status: 'success' };
+    case 'duplicate':
+      return { status: 'success' };
+  }
+}

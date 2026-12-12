@@ -1,0 +1,94 @@
+/** @vitest-environment node */
+import { leadConsentWording } from '@tekmadev/abar-shared/consent';
+import { describe, expect, it } from 'vitest';
+
+import { leadFormSetup, leadFormSetupFor, leadServerConfig } from './config';
+
+const business = {
+  legalName: 'Example Company Inc.',
+  mailingAddress: '100 Example Street, Toronto, ON',
+  contactEmail: 'hello@example.com',
+  privacyContact: 'Privacy Officer',
+};
+
+describe('leadFormSetup', () => {
+  it('is off unless the switch is on', () => {
+    expect(leadFormSetup({ ABAR_LEAD_FORM: false }, business)).toBeUndefined();
+  });
+
+  it('stays off when business details are missing, even with the switch on', () => {
+    expect(
+      leadFormSetup({ ABAR_LEAD_FORM: true }, { ...business, legalName: null }),
+    ).toBeUndefined();
+  });
+
+  it('gives both consent statements, with their versions and hashes, and the contact email', () => {
+    const setup = {
+      consent: {
+        invite: leadConsentWording('invite', business),
+        news: leadConsentWording('news', business),
+      },
+      contactEmail: 'hello@example.com',
+    };
+    expect(leadFormSetup({ ABAR_LEAD_FORM: true }, business)).toEqual(setup);
+    expect(leadFormSetupFor(business)).toEqual(setup);
+  });
+
+  it('reads the real environment and business details by default', () => {
+    // Tests run with the switch off and the business details empty.
+    expect(leadFormSetup()).toBeUndefined();
+  });
+});
+
+describe('leadServerConfig', () => {
+  const server = {
+    SUPABASE_SECRET_KEY: 'sb_secret_example',
+    ABAR_LEAD_IP_SECRET: 'x'.repeat(32),
+    VERCEL: true,
+    RESEND_API_KEY: undefined,
+    ABAR_EMAIL_FROM: undefined,
+    ABAR_LEAD_NOTIFY_EMAIL: undefined,
+  };
+  const publicVars = { NEXT_PUBLIC_SUPABASE_URL: 'https://exampleprodref.supabase.co' };
+
+  it('needs the URL, the secret key and the IP secret', () => {
+    expect(leadServerConfig(server, publicVars)).toEqual({
+      supabaseUrl: 'https://exampleprodref.supabase.co',
+      secretKey: 'sb_secret_example',
+      ipSecret: 'x'.repeat(32),
+      trustRealIp: true,
+      notify: undefined,
+    });
+    expect(leadServerConfig(server, { NEXT_PUBLIC_SUPABASE_URL: undefined })).toBeUndefined();
+    expect(
+      leadServerConfig({ ...server, SUPABASE_SECRET_KEY: undefined }, publicVars),
+    ).toBeUndefined();
+    expect(
+      leadServerConfig({ ...server, ABAR_LEAD_IP_SECRET: undefined }, publicVars),
+    ).toBeUndefined();
+  });
+
+  it('only trusts x-real-ip on Vercel', () => {
+    expect(leadServerConfig({ ...server, VERCEL: false }, publicVars)?.trustRealIp).toBe(false);
+  });
+
+  it('sets up the notification only when all three settings are there', () => {
+    const notify = {
+      RESEND_API_KEY: 're_example',
+      ABAR_EMAIL_FROM: 'Abar <hello@example.com>',
+      ABAR_LEAD_NOTIFY_EMAIL: 'founder@example.com',
+    };
+    expect(leadServerConfig({ ...server, ...notify }, publicVars)?.notify).toEqual({
+      apiKey: 're_example',
+      from: 'Abar <hello@example.com>',
+      to: 'founder@example.com',
+    });
+    expect(
+      leadServerConfig({ ...server, ...notify, ABAR_EMAIL_FROM: undefined }, publicVars)?.notify,
+    ).toBeUndefined();
+  });
+
+  it('reads the real environment by default', () => {
+    expect(leadServerConfig()).toBeUndefined();
+  });
+});

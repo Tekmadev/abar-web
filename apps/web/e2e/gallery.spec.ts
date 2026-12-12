@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { t } from '@tekmadev/abar-shared/copy';
 import { DEMO_THEME_IDS, demoThemes } from '@tekmadev/abar-shared/theme';
 
 test.beforeEach(async ({ page }) => {
@@ -71,4 +72,54 @@ test('keyboard focus is always visible', async ({ page, browserName }) => {
     return style.outlineStyle !== 'none' || style.boxShadow !== 'none' ? 'visible' : 'none';
   });
   expect(outline).toBe('visible');
+});
+
+test('the restaurant lead form shows each of its states', async ({ page }) => {
+  const invalid = page.getByTestId('lead-form-invalid');
+  await expect(invalid.getByText(t('leads.invalid.title'))).toBeVisible();
+  const contact = invalid.getByLabel(t('leads.contactName'));
+  await expect(contact).toHaveAttribute('aria-invalid', 'true');
+  await expect(contact).toHaveAccessibleDescription(t('leads.errors.required'));
+  // What the person typed is still there.
+  await expect(invalid.getByLabel(t('leads.restaurantName'))).toHaveValue('Bella Casa');
+
+  // The honeypot is for bots: out of the tab order and hidden from assistive technology.
+  const honeypot = invalid.locator('input[name="website"]');
+  await expect(honeypot).toHaveAttribute('tabindex', '-1');
+  await expect(honeypot).toHaveAttribute('autocomplete', 'off');
+  await expect(invalid.getByRole('textbox', { name: t('leads.honeypot') })).toHaveCount(0);
+
+  // Sending: one request at a time, and screen readers hear that it is on its way.
+  const sending = page.getByTestId('lead-form-pending');
+  const busy = sending.locator('button[type="submit"]');
+  await expect(busy).toBeDisabled();
+  await expect(busy).toHaveAttribute('aria-busy', 'true');
+  await expect(
+    sending.getByRole('status').filter({ hasText: t('leads.submitting') }),
+  ).toBeAttached();
+
+  for (const [id, role, title] of [
+    ['rate-limited', 'status', t('leads.rateLimited.title')],
+    ['error', 'alert', t('leads.error.title')],
+    ['offline', 'status', t('leads.offline.title')],
+  ] as const) {
+    await expect(
+      page.getByTestId(`lead-form-${id}`).getByRole(role).filter({ hasText: title }),
+    ).toBeVisible();
+  }
+
+  const sent = page.getByTestId('lead-form-success');
+  await expect(sent.getByRole('heading', { name: t('leads.success.title') })).toBeVisible();
+  await expect(sent.locator('form')).toHaveCount(0);
+
+  // The consent statement sits by the button, links to the privacy notice and describes it.
+  const idle = page.getByTestId('lead-form-idle');
+  const submit = idle.getByRole('button', { name: t('leads.submit') });
+  await expect(submit).toHaveAccessibleDescription(/Example Company Inc\./);
+  await expect(idle.getByRole('link', { name: t('leads.privacyLink') })).toHaveAttribute(
+    'href',
+    '/privacy',
+  );
+  const box = await submit.boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(48);
 });
