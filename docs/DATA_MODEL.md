@@ -1,5 +1,1114 @@
 # Data model
 
-Written in W1 with the first real migrations, and kept in sync after that: every table, column, enum, index, trigger and RLS policy, plus an ER diagram (Mermaid).
+The database behind Abar: every table, column, enum, index, trigger and row level security policy. The agreed starting point was section 7 of the build plan; this file describes what the migrations in `supabase/migrations` actually build, and is kept in sync with them. The reference part at the end is generated from the migrations.
 
-The agreed starting point is section 7 of the build plan. Until W1 the database has no tables of its own.
+## Conventions
+
+- Names are snake_case. Every table has `id uuid primary key default gen_random_uuid()`, and `created_at` and `updated_at` where rows change (an `updated_at` trigger keeps it current). Append-only tables have `created_at` only, plus a `seq` identity column to order rows written in the same instant.
+- Money is integer cents (`*_cents`), never floats. The currency is on the restaurant (`CAD`).
+- Times of day are Postgres `time`; days of the week are `0` (Sunday) to `6`. A window whose end is earlier than its start runs past midnight and belongs to the day it opened.
+- Every restaurant-scoped child row carries `restaurant_id`, and foreign keys are composite (`(x_id, restaurant_id)`), so a row can never point at another restaurant's data, whatever a client sends.
+- Codes (reward codes, table QR codes, referral codes) use a 30-character alphabet: Crockford base32 without `0 1 I L O U`. Reward codes are 6 characters, unique among active rewards of a restaurant, made by `private.random_code()` from a cryptographic random source. They are shown as `ABC-123` and encoded in QR codes as `abar://redeem/<code>`.
+- JSON columns have a Zod schema in `@tekmadev/abar-shared/schemas` that server code validates before writing, and a database check that the value is the right JSON type. JSON that mirrors rows (RPC output, order snapshots) uses snake_case keys like the columns; configuration documents (theme, settings, automation config, reward rules, item extras, import results) use camelCase keys.
+
+| Column                                               | Shared schema                                               |
+| ---------------------------------------------------- | ----------------------------------------------------------- |
+| `restaurants.theme`                                  | `RestaurantTheme` (5 colors, each text pair at least 4.5:1) |
+| `restaurants.hours`                                  | `OpeningHours`                                              |
+| `restaurants.settings`                               | `RestaurantSettings`                                        |
+| `menu_items.extras`                                  | `MenuItemExtras`                                            |
+| `menu_imports.result`                                | `MenuImportResult`                                          |
+| `rewards.rules_snapshot`                             | `RewardRules`                                               |
+| `automations.config`                                 | `AutomationConfigs[kind]`                                   |
+| `order_items.variant_snapshot`, `modifiers_snapshot` | `VariantSnapshot`, `ModifiersSnapshot`                      |
+| `get_restaurant_profile()`, `get_published_menu()`   | `RestaurantProfile`, `PublishedMenu`                        |
+
+## Security model
+
+- **Default deny.** Default privileges in `public` are revoked from `anon` and `authenticated`. Every table has row level security on, and clients get only the table or column privileges listed in the migration for that table. Columns that hold secrets (`staff.pin_hash`, `devices.device_token_hash`, `printers.poll_secret_hash`) are never granted to clients.
+- **Members.** `private.is_member(restaurant_id, roles default {owner,manager})` is a security definer helper used by every owner and manager policy. Owners manage the member list; a restaurant always keeps at least one owner (`keep_one_owner` trigger).
+- **Guests** read and update their own `guests` row (not the phone number, which comes from the verified sign-in) and read their own restaurant relationships, rewards, points, consents, referrals, orders and ratings. Owners never read the `guests` table directly; guest lists for the dashboard come through server functions in W7.
+- **Public.** `anon` can select only `tags`, and execute only `get_restaurant_profile(slug)` and `get_published_menu(slug)`. Those two security definer functions return safe columns of live and paused restaurants (members also see their drafts), published menus only, and owner-confirmed tags only.
+- **Staff and devices** have no table access. Redemption, order status changes from the Orders screen, PIN checks and device sign-in run in Edge Functions with the service role (W4, W6).
+- **Server-only writes.** `consents`, `points_ledger`, `redemption_attempts`, `order_events` and `audit_log` are append-only: a trigger refuses every update and delete, and clients cannot insert. An admin function can lift the guard for one transaction by setting `abar.allow_append_only_change`. Rewards, orders, order items, messages, print jobs and chat logs are also written only by server code.
+- **Helpers** live in the `private` schema, which clients can use but not change. Security definer functions pin `search_path = ''`.
+- **Client or server.** Triggers treat a write as a client write when it runs as `authenticated` or `anon`. Server code (service role) can do what clients cannot, such as stamp an AI tag source.
+
+### Menu rules the database enforces
+
+- Diners only ever see the published version of a menu. One published and one draft menu per name per restaurant.
+- Published menus are read-only for owners (`guard_live_menu` trigger on sections, items, variants, modifier links and tags), except an item's `is_available` and `sold_out_until`, so "sold out today" works on a live menu. Editing happens on the draft, and publishing swaps the draft in (W3).
+- An item with variants has exactly one default variant (checked at commit).
+- `item_tags`: anything an owner writes is stamped `source = owner` with who confirmed it and when. Only confirmed tags reach diners or the AI; an item with unconfirmed allergen tags is flagged `allergens_unconfirmed`, and diners see "Ask staff".
+
+### Order rules the database enforces
+
+- `daily_number` restarts at 1 every local day per restaurant (in the restaurant's time zone), assigned by a trigger from `private.order_counters`.
+- Status moves only `new -> accepted -> preparing -> ready -> served` (accepted may skip to ready), and any active order can be cancelled. Prices, items and the restaurant of an order never change after it is placed. Every insert and status change writes an `order_events` row with the actor.
+- `line_total_cents = unit_price_cents * quantity` on every order item.
+
+### Rewards and points
+
+- `points_ledger` is the source of truth; `guest_restaurants.points_balance` is kept in step by a trigger and can never go below zero.
+- `rewards.rules_snapshot` copies the offer's rules at issue time, so editing an offer never changes a reward a guest already holds.
+- Every redemption attempt, successful or not, is recorded in `redemption_attempts` for rate limiting and abuse checks.
+- `current_consents` (a security invoker view) gives the latest consent per guest, restaurant and channel.
+
+## Entity relationships
+
+Every table except `tags`, `guests`, `push_tokens` and `chat_messages` also belongs to a restaurant; those links are left out to keep the diagram readable.
+
+```mermaid
+erDiagram
+  restaurants ||--o{ restaurant_members : "has"
+  restaurants ||--o{ staff : "employs"
+  restaurants ||--o{ devices : "signs in"
+  restaurants ||--o{ dining_tables : "has"
+  dining_tables ||--o{ qr_codes : "printed on"
+  restaurants ||--o{ menus : "publishes"
+  menus ||--o{ menu_sections : "contains"
+  availability_windows |o--o{ menu_sections : "limits"
+  menu_sections ||--o{ menu_items : "lists"
+  menu_items ||--o{ item_variants : "comes in"
+  menu_items ||--o{ item_modifier_groups : "offers"
+  modifier_groups ||--o{ item_modifier_groups : "used by"
+  modifier_groups ||--o{ modifier_options : "has"
+  tags ||--o{ item_tags : "applied as"
+  menu_items ||--o{ item_tags : "tagged"
+  menu_imports |o--o{ menus : "source of"
+  guests ||--o{ guest_restaurants : "visits"
+  restaurants ||--o{ guest_restaurants : "knows"
+  qr_codes |o--o{ guest_restaurants : "first scan"
+  guests ||--o{ consents : "gives"
+  restaurants ||--o{ offers : "runs"
+  offers ||--o{ rewards : "issued as"
+  guests ||--o{ rewards : "holds"
+  staff |o--o{ rewards : "redeemed by"
+  devices |o--o{ rewards : "redeemed on"
+  rewards |o--o{ redemption_attempts : "tried"
+  guests ||--o{ points_ledger : "earns"
+  orders |o--o{ points_ledger : "earned by"
+  guests ||--o{ referrals : "refers"
+  guests |o--o{ orders : "places"
+  dining_tables |o--o{ orders : "at"
+  orders ||--o{ order_items : "contains"
+  menu_items |o--o{ order_items : "snapshot of"
+  orders ||--o{ order_events : "history"
+  printers ||--o{ print_jobs : "prints"
+  orders ||--o{ print_jobs : "printed as"
+  automations |o--o{ messages : "sends"
+  guests ||--o{ messages : "receives"
+  guests ||--o{ ratings : "leaves"
+  orders |o--o| ratings : "rated by"
+  guests |o--o{ chat_sessions : "asks"
+  chat_sessions ||--o{ chat_messages : "contains"
+  restaurants ||--o{ audit_log : "records"
+```
+
+## Public functions
+
+| Function                       | Who    | Returns                                                                                                                                                                                                                   |
+| ------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_restaurant_profile(slug)` | anyone | The safe profile of a live or paused restaurant: name, slug, status, cuisine, logo, theme, hours, time zone, city, ordering mode, order and review links, currency, and the active welcome offer. Empty when not visible. |
+| `get_published_menu(slug)`     | anyone | Every published menu with sections, availability windows, items, variants, modifier groups and options, and confirmed tags only, plus `allergens_unconfirmed` per item. `null` when not visible.                          |
+
+## Deferred to later phases
+
+These are designed but not built in W1, because they belong to the feature that uses them. Until then the tables allow no client writes for them.
+
+- Creating a restaurant and its first owner: the onboarding function (W2).
+- Publishing a draft menu, menu import and the AI tag suggestions (W3).
+- Placing an order, device sign-in and staff PINs, redemption (W4, W6).
+- Claiming a welcome reward, consent changes and push token registration (A2, W7, app).
+- Guest lists and stats for owners (W7). Messaging and the jobs worker (W8). Chat log purge after 90 days (W5).
+- Deleting a guest account or a restaurant: append-only tables block cascades on purpose; the admin functions that anonymize and delete come with the privacy flows (W8, W9).
+
+## Testing
+
+- `supabase/tests/database/*.test.sql` are pgTAP tests, run by `supabase test db` (CI starts a local stack with every migration and `seed.sql` first). `helpers.psql` builds a small fictional world (two live restaurants, a draft one, owners, a manager, two guests and a stranger) and helpers to act as each of them.
+- `010_privileges` checks RLS is on everywhere and what `anon` and `authenticated` can touch at all. `020_rls_visibility` counts what each person can read in every table. `030` to `060` try allowed and denied writes per area. `070_public_api` covers the public functions.
+- `pnpm db:types` regenerates `packages/shared/src/db/database.types.ts`; CI fails when it is out of date.
+- `packages/shared/src/db/schema-sync.test.ts` fails when the shared constants (tag codes, badges, code alphabet, features, order transitions, enum lists) drift from the migrations.
+
+## Demo data
+
+`supabase/seed.sql` is fictional: five restaurants matching the canvas themes (Bella Casa with a full menu, Verde Kitchen, Harbour, Noir and Petal), a demo owner (`owner@example.com`) and manager, staff with PIN 1234, tables and QR codes, offers and automations, three guests with rewards, points and consent history, and two of today's orders at Bella Casa. Phone numbers are in the 555-01xx fiction range.
+
+## Reference
+
+Generated from the migrations by `supabase/scripts/data-model-reference.sql`.
+
+### Enums
+
+| Enum                 | Values                                                                                                         |
+| -------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `automation_kind`    | `welcome`, `expiry_reminder`, `birthday`, `winback`, `referral`, `rating_request`                              |
+| `chat_role`          | `user`, `assistant`                                                                                            |
+| `chat_topic`         | `general`, `dietary`, `recommendation`, `off_topic`                                                            |
+| `consent_channel`    | `sms`, `push`, `email`                                                                                         |
+| `consent_source`     | `web_claim`, `app_claim`, `web_settings`, `app_settings`, `sms_stop`, `sms_start`, `admin`                     |
+| `import_status`      | `queued`, `processing`, `needs_review`, `done`, `failed`                                                       |
+| `member_role`        | `owner`, `manager`                                                                                             |
+| `menu_status`        | `draft`, `published`, `archived`                                                                               |
+| `message_channel`    | `push`, `sms`                                                                                                  |
+| `message_route`      | `push_then_sms`, `push_only`, `sms_only`                                                                       |
+| `message_status`     | `scheduled`, `sending`, `sent`, `delivered`, `failed`, `suppressed`                                            |
+| `offer_kind`         | `welcome`, `birthday`, `winback`, `referral`, `custom`                                                         |
+| `order_channel`      | `web`, `app`                                                                                                   |
+| `order_status`       | `new`, `accepted`, `preparing`, `ready`, `served`, `cancelled`                                                 |
+| `ordering_mode`      | `abar_screen`, `abar_screen_printer`, `loyalty_only`                                                           |
+| `points_reason`      | `visit`, `order`, `redeem`, `adjustment`, `referral`                                                           |
+| `pos_provider`       | `square`, `toast`, `clover`, `lightspeed`, `touchbistro`, `moneris`, `other`, `none`                           |
+| `print_job_status`   | `queued`, `printing`, `done`, `failed`                                                                         |
+| `printer_provider`   | `star_cloudprnt`, `epson_sdp`                                                                                  |
+| `printer_status`     | `pending`, `online`, `offline`, `error`                                                                        |
+| `push_platform`      | `ios`, `android`                                                                                               |
+| `qr_kind`            | `table`, `counter`, `flyer`                                                                                    |
+| `redemption_result`  | `redeemed`, `not_found`, `expired`, `already_redeemed`, `void`, `not_valid_now`, `invalid_pin`, `rate_limited` |
+| `referral_status`    | `pending`, `qualified`, `rewarded`, `void`                                                                     |
+| `restaurant_status`  | `draft`, `live`, `paused`                                                                                      |
+| `reward_status`      | `active`, `redeemed`, `expired`, `void`                                                                        |
+| `suppression_reason` | `no_consent`, `quiet_hours`, `frequency_cap`, `stopped`                                                        |
+| `tag_kind`           | `allergen`, `diet`, `other`                                                                                    |
+| `tag_source`         | `ai`, `owner`                                                                                                  |
+| `tag_status`         | `contains`, `may_contain`, `free_of`, `ask_staff`                                                              |
+
+### `audit_log`
+
+| Column            | Type                     | Null | Default             |
+| ----------------- | ------------------------ | ---- | ------------------- |
+| `id`              | uuid                     | no   | `gen_random_uuid()` |
+| `seq`             | bigint                   | no   |                     |
+| `restaurant_id`   | uuid                     | no   |                     |
+| `actor_user_id`   | uuid                     | yes  |                     |
+| `actor_staff_id`  | uuid                     | yes  |                     |
+| `actor_device_id` | uuid                     | yes  |                     |
+| `action`          | text                     | no   |                     |
+| `target_table`    | text                     | yes  |                     |
+| `target_id`       | uuid                     | yes  |                     |
+| `details`         | jsonb                    | no   | `'{}'::jsonb`       |
+| `created_at`      | timestamp with time zone | no   | `clock_timestamp()` |
+
+Indexes: `audit_log_pkey`, `audit_log_restaurant_idx`, `audit_log_seq_key`
+
+Triggers: `audit_log_append_only`
+
+Policies:
+
+- members read their restaurant's audit log (SELECT, authenticated)
+
+### `automations`
+
+| Column          | Type                     | Null | Default             |
+| --------------- | ------------------------ | ---- | ------------------- |
+| `id`            | uuid                     | no   | `gen_random_uuid()` |
+| `restaurant_id` | uuid                     | no   |                     |
+| `kind`          | automation_kind          | no   |                     |
+| `enabled`       | boolean                  | no   | `false`             |
+| `config`        | jsonb                    | no   | `'{}'::jsonb`       |
+| `created_at`    | timestamp with time zone | no   | `now()`             |
+| `updated_at`    | timestamp with time zone | no   | `now()`             |
+
+Indexes: `automations_id_restaurant_id_key`, `automations_pkey`, `automations_restaurant_id_kind_key`
+
+Triggers: `automations_set_updated_at`
+
+Policies:
+
+- members add automations (INSERT, authenticated)
+- members read automations (SELECT, authenticated)
+- members update automations (UPDATE, authenticated)
+
+### `availability_windows`
+
+| Column          | Type                     | Null | Default             |
+| --------------- | ------------------------ | ---- | ------------------- |
+| `id`            | uuid                     | no   | `gen_random_uuid()` |
+| `restaurant_id` | uuid                     | no   |                     |
+| `name`          | text                     | no   |                     |
+| `days`          | smallint[]               | no   |                     |
+| `start_time`    | time without time zone   | no   |                     |
+| `end_time`      | time without time zone   | no   |                     |
+| `created_at`    | timestamp with time zone | no   | `now()`             |
+| `updated_at`    | timestamp with time zone | no   | `now()`             |
+
+Indexes: `availability_windows_id_restaurant_id_key`, `availability_windows_pkey`, `availability_windows_restaurant_idx`
+
+Triggers: `availability_windows_set_updated_at`
+
+Policies:
+
+- members add availability windows (INSERT, authenticated)
+- members delete availability windows (DELETE, authenticated)
+- members read availability windows (SELECT, authenticated)
+- members update availability windows (UPDATE, authenticated)
+
+### `chat_messages`
+
+| Column          | Type                     | Null | Default             |
+| --------------- | ------------------------ | ---- | ------------------- |
+| `id`            | uuid                     | no   | `gen_random_uuid()` |
+| `session_id`    | uuid                     | no   |                     |
+| `role`          | chat_role                | no   |                     |
+| `content`       | text                     | no   |                     |
+| `item_ids`      | uuid[]                   | no   | `'{}'::uuid[]`      |
+| `topic`         | chat_topic               | yes  |                     |
+| `model`         | text                     | yes  |                     |
+| `input_tokens`  | integer                  | yes  |                     |
+| `output_tokens` | integer                  | yes  |                     |
+| `created_at`    | timestamp with time zone | no   | `clock_timestamp()` |
+
+Indexes: `chat_messages_created_idx`, `chat_messages_pkey`, `chat_messages_session_idx`
+
+Policies: none (no client access).
+
+### `chat_sessions`
+
+| Column            | Type                     | Null | Default             |
+| ----------------- | ------------------------ | ---- | ------------------- |
+| `id`              | uuid                     | no   | `gen_random_uuid()` |
+| `restaurant_id`   | uuid                     | no   |                     |
+| `guest_id`        | uuid                     | yes  |                     |
+| `user_id`         | uuid                     | yes  |                     |
+| `message_count`   | integer                  | no   | `0`                 |
+| `last_message_at` | timestamp with time zone | yes  |                     |
+| `created_at`      | timestamp with time zone | no   | `now()`             |
+| `updated_at`      | timestamp with time zone | no   | `now()`             |
+
+Indexes: `chat_sessions_created_idx`, `chat_sessions_guest_idx`, `chat_sessions_pkey`, `chat_sessions_restaurant_idx`, `chat_sessions_user_idx`
+
+Triggers: `chat_sessions_set_updated_at`
+
+Policies: none (no client access).
+
+### `consents`
+
+Append-only consent history. The current state is the latest row per guest, restaurant and channel (current_consents).
+
+| Column              | Type                     | Null | Default             |
+| ------------------- | ------------------------ | ---- | ------------------- |
+| `id`                | uuid                     | no   | `gen_random_uuid()` |
+| `seq`               | bigint                   | no   |                     |
+| `guest_id`          | uuid                     | no   |                     |
+| `restaurant_id`     | uuid                     | yes  |                     |
+| `channel`           | consent_channel          | no   |                     |
+| `granted`           | boolean                  | no   |                     |
+| `wording_version`   | text                     | no   |                     |
+| `wording_text_hash` | text                     | no   |                     |
+| `source`            | consent_source           | no   |                     |
+| `ip`                | inet                     | yes  |                     |
+| `user_agent`        | text                     | yes  |                     |
+| `created_at`        | timestamp with time zone | no   | `clock_timestamp()` |
+
+Indexes: `consents_lookup_idx`, `consents_pkey`, `consents_restaurant_idx`, `consents_seq_key`
+
+Triggers: `consents_append_only`
+
+Policies:
+
+- guests read their own consents (SELECT, authenticated)
+
+### `current_consents` (view)
+
+Latest consent per guest, restaurant and channel. Row level security of consents applies.
+
+| Column            | Type                     | Null | Default |
+| ----------------- | ------------------------ | ---- | ------- |
+| `guest_id`        | uuid                     | yes  |         |
+| `restaurant_id`   | uuid                     | yes  |         |
+| `channel`         | consent_channel          | yes  |         |
+| `granted`         | boolean                  | yes  |         |
+| `wording_version` | text                     | yes  |         |
+| `source`          | consent_source           | yes  |         |
+| `created_at`      | timestamp with time zone | yes  |         |
+
+### `devices`
+
+| Column              | Type                     | Null | Default             |
+| ------------------- | ------------------------ | ---- | ------------------- |
+| `id`                | uuid                     | no   | `gen_random_uuid()` |
+| `restaurant_id`     | uuid                     | no   |                     |
+| `label`             | text                     | no   |                     |
+| `device_token_hash` | text                     | no   |                     |
+| `created_by`        | uuid                     | yes  |                     |
+| `last_seen_at`      | timestamp with time zone | yes  |                     |
+| `revoked_at`        | timestamp with time zone | yes  |                     |
+| `created_at`        | timestamp with time zone | no   | `now()`             |
+| `updated_at`        | timestamp with time zone | no   | `now()`             |
+
+Indexes: `devices_device_token_hash_key`, `devices_id_restaurant_id_key`, `devices_pkey`, `devices_restaurant_idx`
+
+Triggers: `devices_set_updated_at`
+
+Policies:
+
+- members read devices (SELECT, authenticated)
+- members update devices (UPDATE, authenticated)
+
+### `dining_tables`
+
+| Column          | Type                     | Null | Default             |
+| --------------- | ------------------------ | ---- | ------------------- |
+| `id`            | uuid                     | no   | `gen_random_uuid()` |
+| `restaurant_id` | uuid                     | no   |                     |
+| `label`         | text                     | no   |                     |
+| `position`      | integer                  | no   | `0`                 |
+| `active`        | boolean                  | no   | `true`              |
+| `created_at`    | timestamp with time zone | no   | `now()`             |
+| `updated_at`    | timestamp with time zone | no   | `now()`             |
+
+Indexes: `dining_tables_id_restaurant_id_key`, `dining_tables_pkey`, `dining_tables_restaurant_id_label_key`
+
+Triggers: `dining_tables_set_updated_at`
+
+Policies:
+
+- members add tables (INSERT, authenticated)
+- members delete tables (DELETE, authenticated)
+- members read tables (SELECT, authenticated)
+- members update tables (UPDATE, authenticated)
+
+### `guest_restaurants`
+
+| Column           | Type                     | Null | Default             |
+| ---------------- | ------------------------ | ---- | ------------------- |
+| `id`             | uuid                     | no   | `gen_random_uuid()` |
+| `guest_id`       | uuid                     | no   |                     |
+| `restaurant_id`  | uuid                     | no   |                     |
+| `first_seen_at`  | timestamp with time zone | no   | `now()`             |
+| `last_visit_at`  | timestamp with time zone | yes  |                     |
+| `visit_count`    | integer                  | no   | `0`                 |
+| `points_balance` | integer                  | no   | `0`                 |
+| `source_qr_code` | text                     | yes  |                     |
+| `created_at`     | timestamp with time zone | no   | `now()`             |
+| `updated_at`     | timestamp with time zone | no   | `now()`             |
+
+Indexes: `guest_restaurants_guest_id_restaurant_id_key`, `guest_restaurants_pkey`, `guest_restaurants_restaurant_idx`
+
+Triggers: `guest_restaurants_set_updated_at`
+
+Policies:
+
+- guests read their own restaurants (SELECT, authenticated)
+- members read their guests' visits (SELECT, authenticated)
+
+### `guests`
+
+| Column           | Type                     | Null | Default             |
+| ---------------- | ------------------------ | ---- | ------------------- |
+| `id`             | uuid                     | no   | `gen_random_uuid()` |
+| `user_id`        | uuid                     | no   |                     |
+| `first_name`     | text                     | no   |                     |
+| `phone_e164`     | text                     | no   |                     |
+| `birthday_month` | smallint                 | yes  |                     |
+| `birthday_day`   | smallint                 | yes  |                     |
+| `birthday_year`  | smallint                 | yes  |                     |
+| `email`          | text                     | yes  |                     |
+| `dietary_prefs`  | text[]                   | no   | `'{}'::text[]`      |
+| `locale`         | text                     | no   | `'en'::text`        |
+| `created_at`     | timestamp with time zone | no   | `now()`             |
+| `updated_at`     | timestamp with time zone | no   | `now()`             |
+
+Indexes: `guests_phone_idx`, `guests_pkey`, `guests_user_id_key`
+
+Triggers: `guests_set_updated_at`
+
+Policies:
+
+- guests read their own profile (SELECT, authenticated)
+- guests update their own profile (UPDATE, authenticated)
+
+### `item_modifier_groups`
+
+| Column          | Type                     | Null | Default |
+| --------------- | ------------------------ | ---- | ------- |
+| `item_id`       | uuid                     | no   |         |
+| `group_id`      | uuid                     | no   |         |
+| `restaurant_id` | uuid                     | no   |         |
+| `position`      | integer                  | no   | `0`     |
+| `created_at`    | timestamp with time zone | no   | `now()` |
+
+Indexes: `item_modifier_groups_group_idx`, `item_modifier_groups_pkey`, `item_modifier_groups_restaurant_idx`
+
+Triggers: `item_modifier_groups_guard_live_menu`
+
+Policies:
+
+- members add item modifier groups (INSERT, authenticated)
+- members delete item modifier groups (DELETE, authenticated)
+- members read item modifier groups (SELECT, authenticated)
+- members update item modifier groups (UPDATE, authenticated)
+
+### `item_tags`
+
+| Column          | Type                     | Null | Default |
+| --------------- | ------------------------ | ---- | ------- |
+| `item_id`       | uuid                     | no   |         |
+| `tag_code`      | text                     | no   |         |
+| `restaurant_id` | uuid                     | no   |         |
+| `status`        | tag_status               | no   |         |
+| `source`        | tag_source               | no   |         |
+| `confirmed_by`  | uuid                     | yes  |         |
+| `confirmed_at`  | timestamp with time zone | yes  |         |
+| `created_at`    | timestamp with time zone | no   | `now()` |
+| `updated_at`    | timestamp with time zone | no   | `now()` |
+
+Indexes: `item_tags_pkey`, `item_tags_restaurant_idx`, `item_tags_tag_idx`
+
+Triggers: `item_tags_guard_live_menu`, `item_tags_set_updated_at`, `item_tags_stamp_confirmation`
+
+Policies:
+
+- members add item tags (INSERT, authenticated)
+- members delete item tags (DELETE, authenticated)
+- members read item tags (SELECT, authenticated)
+- members update item tags (UPDATE, authenticated)
+
+### `item_variants`
+
+| Column          | Type                     | Null | Default             |
+| --------------- | ------------------------ | ---- | ------------------- |
+| `id`            | uuid                     | no   | `gen_random_uuid()` |
+| `item_id`       | uuid                     | no   |                     |
+| `restaurant_id` | uuid                     | no   |                     |
+| `name`          | text                     | no   |                     |
+| `price_cents`   | integer                  | no   |                     |
+| `position`      | integer                  | no   | `0`                 |
+| `is_default`    | boolean                  | no   | `false`             |
+| `created_at`    | timestamp with time zone | no   | `now()`             |
+| `updated_at`    | timestamp with time zone | no   | `now()`             |
+
+Indexes: `item_variants_item_idx`, `item_variants_one_default`, `item_variants_pkey`, `item_variants_restaurant_idx`
+
+Triggers: `item_variants_guard_live_menu`, `item_variants_one_default_check`, `item_variants_set_updated_at`
+
+Policies:
+
+- members add item variants (INSERT, authenticated)
+- members delete item variants (DELETE, authenticated)
+- members read item variants (SELECT, authenticated)
+- members update item variants (UPDATE, authenticated)
+
+### `menu_imports`
+
+| Column          | Type                     | Null | Default                   |
+| --------------- | ------------------------ | ---- | ------------------------- |
+| `id`            | uuid                     | no   | `gen_random_uuid()`       |
+| `restaurant_id` | uuid                     | no   |                           |
+| `files`         | text[]                   | no   |                           |
+| `status`        | import_status            | no   | `'queued'::import_status` |
+| `model`         | text                     | yes  |                           |
+| `result`        | jsonb                    | yes  |                           |
+| `error`         | text                     | yes  |                           |
+| `cost_cents`    | integer                  | yes  |                           |
+| `duration_ms`   | integer                  | yes  |                           |
+| `created_by`    | uuid                     | yes  |                           |
+| `created_at`    | timestamp with time zone | no   | `now()`                   |
+| `updated_at`    | timestamp with time zone | no   | `now()`                   |
+
+Indexes: `menu_imports_pkey`, `menu_imports_restaurant_idx`
+
+Triggers: `menu_imports_set_updated_at`
+
+Policies:
+
+- members queue menu imports (INSERT, authenticated)
+- members read menu imports (SELECT, authenticated)
+
+### `menu_items`
+
+| Column             | Type                     | Null | Default             |
+| ------------------ | ------------------------ | ---- | ------------------- |
+| `id`               | uuid                     | no   | `gen_random_uuid()` |
+| `section_id`       | uuid                     | no   |                     |
+| `restaurant_id`    | uuid                     | no   |                     |
+| `name`             | text                     | no   |                     |
+| `description`      | text                     | yes  |                     |
+| `base_price_cents` | integer                  | yes  |                     |
+| `photo_path`       | text                     | yes  |                     |
+| `position`         | integer                  | no   | `0`                 |
+| `is_available`     | boolean                  | no   | `true`              |
+| `sold_out_until`   | timestamp with time zone | yes  |                     |
+| `badges`           | text[]                   | no   | `'{}'::text[]`      |
+| `extras`           | jsonb                    | no   | `'{}'::jsonb`       |
+| `ai_confidence`    | numeric(3,2)             | yes  |                     |
+| `needs_review`     | boolean                  | no   | `false`             |
+| `external_ref`     | text                     | yes  |                     |
+| `created_at`       | timestamp with time zone | no   | `now()`             |
+| `updated_at`       | timestamp with time zone | no   | `now()`             |
+
+Indexes: `menu_items_id_restaurant_id_key`, `menu_items_pkey`, `menu_items_restaurant_idx`, `menu_items_section_idx`
+
+Triggers: `menu_items_guard_live_menu`, `menu_items_set_updated_at`
+
+Policies:
+
+- members add menu items (INSERT, authenticated)
+- members delete menu items (DELETE, authenticated)
+- members read menu items (SELECT, authenticated)
+- members update menu items (UPDATE, authenticated)
+
+### `menu_sections`
+
+| Column            | Type                     | Null | Default             |
+| ----------------- | ------------------------ | ---- | ------------------- |
+| `id`              | uuid                     | no   | `gen_random_uuid()` |
+| `menu_id`         | uuid                     | no   |                     |
+| `restaurant_id`   | uuid                     | no   |                     |
+| `name`            | text                     | no   |                     |
+| `description`     | text                     | yes  |                     |
+| `position`        | integer                  | no   | `0`                 |
+| `availability_id` | uuid                     | yes  |                     |
+| `created_at`      | timestamp with time zone | no   | `now()`             |
+| `updated_at`      | timestamp with time zone | no   | `now()`             |
+
+Indexes: `menu_sections_availability_idx`, `menu_sections_id_restaurant_id_key`, `menu_sections_menu_idx`, `menu_sections_pkey`, `menu_sections_restaurant_idx`
+
+Triggers: `menu_sections_guard_live_menu`, `menu_sections_set_updated_at`
+
+Policies:
+
+- members add menu sections (INSERT, authenticated)
+- members delete menu sections (DELETE, authenticated)
+- members read menu sections (SELECT, authenticated)
+- members update menu sections (UPDATE, authenticated)
+
+### `menus`
+
+| Column             | Type                     | Null | Default                |
+| ------------------ | ------------------------ | ---- | ---------------------- |
+| `id`               | uuid                     | no   | `gen_random_uuid()`    |
+| `restaurant_id`    | uuid                     | no   |                        |
+| `name`             | text                     | no   |                        |
+| `status`           | menu_status              | no   | `'draft'::menu_status` |
+| `version`          | integer                  | no   | `1`                    |
+| `published_at`     | timestamp with time zone | yes  |                        |
+| `published_by`     | uuid                     | yes  |                        |
+| `source_import_id` | uuid                     | yes  |                        |
+| `position`         | integer                  | no   | `0`                    |
+| `created_at`       | timestamp with time zone | no   | `now()`                |
+| `updated_at`       | timestamp with time zone | no   | `now()`                |
+
+Indexes: `menus_id_restaurant_id_key`, `menus_one_draft_per_name`, `menus_one_published_per_name`, `menus_pkey`
+
+Triggers: `menus_set_updated_at`
+
+Policies:
+
+- members create draft menus (INSERT, authenticated)
+- members delete draft menus (DELETE, authenticated)
+- members edit draft menus (UPDATE, authenticated)
+- members read menus (SELECT, authenticated)
+
+### `messages`
+
+| Column                | Type                     | Null | Default                          |
+| --------------------- | ------------------------ | ---- | -------------------------------- |
+| `id`                  | uuid                     | no   | `gen_random_uuid()`              |
+| `guest_id`            | uuid                     | no   |                                  |
+| `restaurant_id`       | uuid                     | no   |                                  |
+| `automation_id`       | uuid                     | yes  |                                  |
+| `channel_planned`     | message_route            | no   | `'push_then_sms'::message_route` |
+| `channel_used`        | message_channel          | yes  |                                  |
+| `template_key`        | text                     | no   |                                  |
+| `payload`             | jsonb                    | no   | `'{}'::jsonb`                    |
+| `status`              | message_status           | no   | `'scheduled'::message_status`    |
+| `suppression_reason`  | suppression_reason       | yes  |                                  |
+| `provider_message_id` | text                     | yes  |                                  |
+| `scheduled_for`       | timestamp with time zone | no   | `now()`                          |
+| `sent_at`             | timestamp with time zone | yes  |                                  |
+| `error`               | text                     | yes  |                                  |
+| `dedupe_key`          | text                     | no   |                                  |
+| `created_at`          | timestamp with time zone | no   | `now()`                          |
+| `updated_at`          | timestamp with time zone | no   | `now()`                          |
+
+Indexes: `messages_automation_idx`, `messages_dedupe_key_key`, `messages_due_idx`, `messages_guest_idx`, `messages_pkey`, `messages_restaurant_idx`
+
+Triggers: `messages_set_updated_at`
+
+Policies:
+
+- members read their restaurant's messages (SELECT, authenticated)
+
+### `modifier_groups`
+
+| Column          | Type                     | Null | Default             |
+| --------------- | ------------------------ | ---- | ------------------- |
+| `id`            | uuid                     | no   | `gen_random_uuid()` |
+| `restaurant_id` | uuid                     | no   |                     |
+| `name`          | text                     | no   |                     |
+| `min_select`    | integer                  | no   | `0`                 |
+| `max_select`    | integer                  | yes  |                     |
+| `free_quantity` | integer                  | no   | `0`                 |
+| `position`      | integer                  | no   | `0`                 |
+| `created_at`    | timestamp with time zone | no   | `now()`             |
+| `updated_at`    | timestamp with time zone | no   | `now()`             |
+
+Indexes: `modifier_groups_id_restaurant_id_key`, `modifier_groups_pkey`, `modifier_groups_restaurant_idx`
+
+Triggers: `modifier_groups_set_updated_at`
+
+Policies:
+
+- members add modifier groups (INSERT, authenticated)
+- members delete modifier groups (DELETE, authenticated)
+- members read modifier groups (SELECT, authenticated)
+- members update modifier groups (UPDATE, authenticated)
+
+### `modifier_options`
+
+| Column              | Type                     | Null | Default             |
+| ------------------- | ------------------------ | ---- | ------------------- |
+| `id`                | uuid                     | no   | `gen_random_uuid()` |
+| `group_id`          | uuid                     | no   |                     |
+| `restaurant_id`     | uuid                     | no   |                     |
+| `name`              | text                     | no   |                     |
+| `price_delta_cents` | integer                  | no   | `0`                 |
+| `is_default`        | boolean                  | no   | `false`             |
+| `is_available`      | boolean                  | no   | `true`              |
+| `position`          | integer                  | no   | `0`                 |
+| `external_ref`      | text                     | yes  |                     |
+| `created_at`        | timestamp with time zone | no   | `now()`             |
+| `updated_at`        | timestamp with time zone | no   | `now()`             |
+
+Indexes: `modifier_options_group_idx`, `modifier_options_pkey`, `modifier_options_restaurant_idx`
+
+Triggers: `modifier_options_set_updated_at`
+
+Policies:
+
+- members add modifier options (INSERT, authenticated)
+- members delete modifier options (DELETE, authenticated)
+- members read modifier options (SELECT, authenticated)
+- members update modifier options (UPDATE, authenticated)
+
+### `offers`
+
+| Column               | Type                     | Null | Default             |
+| -------------------- | ------------------------ | ---- | ------------------- |
+| `id`                 | uuid                     | no   | `gen_random_uuid()` |
+| `restaurant_id`      | uuid                     | no   |                     |
+| `kind`               | offer_kind               | no   |                     |
+| `title`              | text                     | no   |                     |
+| `reward_description` | text                     | no   |                     |
+| `reward_item_id`     | uuid                     | yes  |                     |
+| `min_spend_cents`    | integer                  | yes  |                     |
+| `dine_in_only`       | boolean                  | no   | `false`             |
+| `valid_days`         | smallint[]               | yes  |                     |
+| `valid_start_time`   | time without time zone   | yes  |                     |
+| `valid_end_time`     | time without time zone   | yes  |                     |
+| `expiry_days`        | integer                  | no   | `14`                |
+| `per_guest_limit`    | integer                  | no   | `1`                 |
+| `active`             | boolean                  | no   | `true`              |
+| `starts_at`          | timestamp with time zone | yes  |                     |
+| `ends_at`            | timestamp with time zone | yes  |                     |
+| `created_at`         | timestamp with time zone | no   | `now()`             |
+| `updated_at`         | timestamp with time zone | no   | `now()`             |
+
+Indexes: `offers_id_restaurant_id_key`, `offers_one_active_welcome`, `offers_pkey`, `offers_restaurant_idx`
+
+Triggers: `offers_audit`, `offers_set_updated_at`
+
+Policies:
+
+- members add offers (INSERT, authenticated)
+- members delete offers (DELETE, authenticated)
+- members read offers (SELECT, authenticated)
+- members update offers (UPDATE, authenticated)
+
+### `order_events`
+
+| Column            | Type                     | Null | Default             |
+| ----------------- | ------------------------ | ---- | ------------------- |
+| `id`              | uuid                     | no   | `gen_random_uuid()` |
+| `seq`             | bigint                   | no   |                     |
+| `order_id`        | uuid                     | no   |                     |
+| `restaurant_id`   | uuid                     | no   |                     |
+| `status`          | order_status             | no   |                     |
+| `actor_user_id`   | uuid                     | yes  |                     |
+| `actor_staff_id`  | uuid                     | yes  |                     |
+| `actor_device_id` | uuid                     | yes  |                     |
+| `note`            | text                     | yes  |                     |
+| `created_at`      | timestamp with time zone | no   | `clock_timestamp()` |
+
+Indexes: `order_events_order_idx`, `order_events_pkey`, `order_events_restaurant_idx`, `order_events_seq_key`
+
+Triggers: `order_events_append_only`
+
+Policies:
+
+- diners read their own order history (SELECT, authenticated)
+- members read their restaurant's order history (SELECT, authenticated)
+
+### `order_items`
+
+| Column               | Type                     | Null | Default             |
+| -------------------- | ------------------------ | ---- | ------------------- |
+| `id`                 | uuid                     | no   | `gen_random_uuid()` |
+| `order_id`           | uuid                     | no   |                     |
+| `restaurant_id`      | uuid                     | no   |                     |
+| `item_id`            | uuid                     | yes  |                     |
+| `name_snapshot`      | text                     | no   |                     |
+| `variant_snapshot`   | jsonb                    | yes  |                     |
+| `modifiers_snapshot` | jsonb                    | no   | `'[]'::jsonb`       |
+| `quantity`           | integer                  | no   |                     |
+| `unit_price_cents`   | integer                  | no   |                     |
+| `line_total_cents`   | integer                  | no   |                     |
+| `notes`              | text                     | yes  |                     |
+| `position`           | integer                  | no   | `0`                 |
+| `created_at`         | timestamp with time zone | no   | `now()`             |
+
+Indexes: `order_items_item_idx`, `order_items_order_idx`, `order_items_pkey`, `order_items_restaurant_idx`
+
+Policies:
+
+- diners read their own order items (SELECT, authenticated)
+- members read their restaurant's order items (SELECT, authenticated)
+
+### `orders`
+
+| Column            | Type                     | Null | Default               |
+| ----------------- | ------------------------ | ---- | --------------------- |
+| `id`              | uuid                     | no   | `gen_random_uuid()`   |
+| `restaurant_id`   | uuid                     | no   |                       |
+| `guest_id`        | uuid                     | yes  |                       |
+| `user_id`         | uuid                     | yes  |                       |
+| `table_id`        | uuid                     | yes  |                       |
+| `table_label`     | text                     | yes  |                       |
+| `daily_number`    | integer                  | no   | `0`                   |
+| `local_date`      | date                     | no   | `'1970-01-01'::date`  |
+| `status`          | order_status             | no   | `'new'::order_status` |
+| `channel`         | order_channel            | no   |                       |
+| `notes`           | text                     | yes  |                       |
+| `subtotal_cents`  | integer                  | no   |                       |
+| `currency`        | text                     | no   |                       |
+| `idempotency_key` | text                     | no   |                       |
+| `external_ref`    | text                     | yes  |                       |
+| `cancel_reason`   | text                     | yes  |                       |
+| `created_at`      | timestamp with time zone | no   | `now()`               |
+| `updated_at`      | timestamp with time zone | no   | `now()`               |
+
+Indexes: `orders_guest_idx`, `orders_id_restaurant_id_key`, `orders_pkey`, `orders_restaurant_active_idx`, `orders_restaurant_id_local_date_daily_number_key`, `orders_table_idx`, `orders_user_id_idempotency_key_key`, `orders_user_idx`
+
+Triggers: `orders_assign_daily_number`, `orders_check_change`, `orders_record_event`, `orders_set_updated_at`
+
+Policies:
+
+- diners read their own orders (SELECT, authenticated)
+- members read their restaurant's orders (SELECT, authenticated)
+
+### `points_ledger`
+
+| Column          | Type                     | Null | Default             |
+| --------------- | ------------------------ | ---- | ------------------- |
+| `id`            | uuid                     | no   | `gen_random_uuid()` |
+| `seq`           | bigint                   | no   |                     |
+| `guest_id`      | uuid                     | no   |                     |
+| `restaurant_id` | uuid                     | no   |                     |
+| `delta`         | integer                  | no   |                     |
+| `reason`        | points_reason            | no   |                     |
+| `order_id`      | uuid                     | yes  |                     |
+| `created_by`    | uuid                     | yes  |                     |
+| `created_at`    | timestamp with time zone | no   | `clock_timestamp()` |
+
+Indexes: `points_ledger_guest_idx`, `points_ledger_order_idx`, `points_ledger_pkey`, `points_ledger_restaurant_idx`, `points_ledger_seq_key`
+
+Triggers: `points_ledger_append_only`, `points_ledger_apply`
+
+Policies:
+
+- guests read their own points (SELECT, authenticated)
+- members read their restaurant's points (SELECT, authenticated)
+
+### `print_jobs`
+
+| Column          | Type                     | Null | Default                      |
+| --------------- | ------------------------ | ---- | ---------------------------- |
+| `id`            | uuid                     | no   | `gen_random_uuid()`          |
+| `printer_id`    | uuid                     | no   |                              |
+| `order_id`      | uuid                     | no   |                              |
+| `restaurant_id` | uuid                     | no   |                              |
+| `status`        | print_job_status         | no   | `'queued'::print_job_status` |
+| `attempts`      | integer                  | no   | `0`                          |
+| `last_error`    | text                     | yes  |                              |
+| `created_at`    | timestamp with time zone | no   | `now()`                      |
+| `updated_at`    | timestamp with time zone | no   | `now()`                      |
+
+Indexes: `print_jobs_order_idx`, `print_jobs_pkey`, `print_jobs_queue_idx`, `print_jobs_restaurant_idx`
+
+Triggers: `print_jobs_set_updated_at`
+
+Policies:
+
+- members read print jobs (SELECT, authenticated)
+
+### `printers`
+
+| Column             | Type                     | Null | Default                     |
+| ------------------ | ------------------------ | ---- | --------------------------- |
+| `id`               | uuid                     | no   | `gen_random_uuid()`         |
+| `restaurant_id`    | uuid                     | no   |                             |
+| `provider`         | printer_provider         | no   |                             |
+| `label`            | text                     | no   | `'Kitchen'::text`           |
+| `device_mac`       | text                     | yes  |                             |
+| `serial`           | text                     | yes  |                             |
+| `poll_secret_hash` | text                     | yes  |                             |
+| `last_poll_at`     | timestamp with time zone | yes  |                             |
+| `status`           | printer_status           | no   | `'pending'::printer_status` |
+| `created_at`       | timestamp with time zone | no   | `now()`                     |
+| `updated_at`       | timestamp with time zone | no   | `now()`                     |
+
+Indexes: `printers_id_restaurant_id_key`, `printers_pkey`, `printers_restaurant_idx`
+
+Triggers: `printers_set_updated_at`
+
+Policies:
+
+- members read printers (SELECT, authenticated)
+- members rename printers (UPDATE, authenticated)
+
+### `push_tokens`
+
+| Column            | Type                     | Null | Default             |
+| ----------------- | ------------------------ | ---- | ------------------- |
+| `id`              | uuid                     | no   | `gen_random_uuid()` |
+| `user_id`         | uuid                     | no   |                     |
+| `expo_push_token` | text                     | no   |                     |
+| `platform`        | push_platform            | no   |                     |
+| `app_version`     | text                     | yes  |                     |
+| `last_seen_at`    | timestamp with time zone | no   | `now()`             |
+| `disabled_at`     | timestamp with time zone | yes  |                     |
+| `created_at`      | timestamp with time zone | no   | `now()`             |
+| `updated_at`      | timestamp with time zone | no   | `now()`             |
+
+Indexes: `push_tokens_expo_push_token_key`, `push_tokens_pkey`, `push_tokens_user_idx`
+
+Triggers: `push_tokens_set_updated_at`
+
+Policies:
+
+- users read their own push tokens (SELECT, authenticated)
+- users remove their own push tokens (DELETE, authenticated)
+
+### `qr_codes`
+
+| Column          | Type                     | Null | Default                  |
+| --------------- | ------------------------ | ---- | ------------------------ |
+| `id`            | uuid                     | no   | `gen_random_uuid()`      |
+| `code`          | text                     | no   | `private.random_code(8)` |
+| `restaurant_id` | uuid                     | no   |                          |
+| `table_id`      | uuid                     | yes  |                          |
+| `kind`          | qr_kind                  | no   | `'table'::qr_kind`       |
+| `scan_count`    | integer                  | no   | `0`                      |
+| `created_at`    | timestamp with time zone | no   | `now()`                  |
+| `updated_at`    | timestamp with time zone | no   | `now()`                  |
+
+Indexes: `qr_codes_code_key`, `qr_codes_pkey`, `qr_codes_restaurant_idx`, `qr_codes_table_idx`
+
+Triggers: `qr_codes_set_updated_at`
+
+Policies:
+
+- members add QR codes (INSERT, authenticated)
+- members delete QR codes (DELETE, authenticated)
+- members read QR codes (SELECT, authenticated)
+- members update QR codes (UPDATE, authenticated)
+
+### `ratings`
+
+| Column                  | Type                     | Null | Default             |
+| ----------------------- | ------------------------ | ---- | ------------------- |
+| `id`                    | uuid                     | no   | `gen_random_uuid()` |
+| `restaurant_id`         | uuid                     | no   |                     |
+| `guest_id`              | uuid                     | yes  |                     |
+| `order_id`              | uuid                     | yes  |                     |
+| `stars`                 | smallint                 | no   |                     |
+| `comment`               | text                     | yes  |                     |
+| `private_feedback`      | text                     | yes  |                     |
+| `clicked_public_review` | boolean                  | no   | `false`             |
+| `created_at`            | timestamp with time zone | no   | `now()`             |
+| `updated_at`            | timestamp with time zone | no   | `now()`             |
+
+Indexes: `ratings_guest_idx`, `ratings_order_id_key`, `ratings_pkey`, `ratings_restaurant_idx`
+
+Triggers: `ratings_set_updated_at`
+
+Policies:
+
+- guests read their own ratings (SELECT, authenticated)
+- members read their restaurant's ratings (SELECT, authenticated)
+
+### `redemption_attempts`
+
+| Column          | Type                     | Null | Default             |
+| --------------- | ------------------------ | ---- | ------------------- |
+| `id`            | uuid                     | no   | `gen_random_uuid()` |
+| `restaurant_id` | uuid                     | no   |                     |
+| `code_tried`    | text                     | no   |                     |
+| `result`        | redemption_result        | no   |                     |
+| `reward_id`     | uuid                     | yes  |                     |
+| `staff_id`      | uuid                     | yes  |                     |
+| `device_id`     | uuid                     | yes  |                     |
+| `ip`            | inet                     | yes  |                     |
+| `created_at`    | timestamp with time zone | no   | `clock_timestamp()` |
+
+Indexes: `redemption_attempts_device_idx`, `redemption_attempts_pkey`, `redemption_attempts_restaurant_idx`
+
+Triggers: `redemption_attempts_append_only`
+
+Policies:
+
+- members read redemption attempts (SELECT, authenticated)
+
+### `referrals`
+
+| Column              | Type                     | Null | Default                      |
+| ------------------- | ------------------------ | ---- | ---------------------------- |
+| `id`                | uuid                     | no   | `gen_random_uuid()`          |
+| `referrer_guest_id` | uuid                     | no   |                              |
+| `restaurant_id`     | uuid                     | no   |                              |
+| `code`              | text                     | no   | `private.random_code(8)`     |
+| `referred_guest_id` | uuid                     | yes  |                              |
+| `status`            | referral_status          | no   | `'pending'::referral_status` |
+| `created_at`        | timestamp with time zone | no   | `now()`                      |
+| `updated_at`        | timestamp with time zone | no   | `now()`                      |
+
+Indexes: `referrals_code_key`, `referrals_pkey`, `referrals_referrer_idx`, `referrals_restaurant_idx`
+
+Triggers: `referrals_set_updated_at`
+
+Policies:
+
+- guests read their own referrals (SELECT, authenticated)
+- members read their restaurant's referrals (SELECT, authenticated)
+
+### `restaurant_members`
+
+| Column          | Type                     | Null | Default             |
+| --------------- | ------------------------ | ---- | ------------------- |
+| `id`            | uuid                     | no   | `gen_random_uuid()` |
+| `restaurant_id` | uuid                     | no   |                     |
+| `user_id`       | uuid                     | no   |                     |
+| `role`          | member_role              | no   |                     |
+| `created_at`    | timestamp with time zone | no   | `now()`             |
+| `updated_at`    | timestamp with time zone | no   | `now()`             |
+
+Indexes: `restaurant_members_pkey`, `restaurant_members_restaurant_id_user_id_key`, `restaurant_members_user_idx`
+
+Triggers: `restaurant_members_keep_one_owner`, `restaurant_members_set_updated_at`
+
+Policies:
+
+- members read the member list (SELECT, authenticated)
+- owners add members (INSERT, authenticated)
+- owners change roles (UPDATE, authenticated)
+- owners remove members (DELETE, authenticated)
+
+### `restaurants`
+
+One row per restaurant. Diners see live and paused restaurants only, through get_restaurant_profile().
+
+| Column               | Type                     | Null | Default                        |
+| -------------------- | ------------------------ | ---- | ------------------------------ |
+| `id`                 | uuid                     | no   | `gen_random_uuid()`            |
+| `slug`               | text                     | no   |                                |
+| `name`               | text                     | no   |                                |
+| `status`             | restaurant_status        | no   | `'draft'::restaurant_status`   |
+| `timezone`           | text                     | no   | `'America/Toronto'::text`      |
+| `address_line1`      | text                     | yes  |                                |
+| `address_line2`      | text                     | yes  |                                |
+| `city`               | text                     | yes  |                                |
+| `region`             | text                     | yes  |                                |
+| `postal_code`        | text                     | yes  |                                |
+| `country`            | text                     | no   | `'CA'::text`                   |
+| `phone`              | text                     | yes  |                                |
+| `cuisine`            | text                     | yes  |                                |
+| `logo_path`          | text                     | yes  |                                |
+| `theme`              | jsonb                    | yes  |                                |
+| `hours`              | jsonb                    | no   | `'[]'::jsonb`                  |
+| `ordering_mode`      | ordering_mode            | no   | `'abar_screen'::ordering_mode` |
+| `external_order_url` | text                     | yes  |                                |
+| `pos_provider`       | pos_provider             | no   | `'none'::pos_provider`         |
+| `google_review_url`  | text                     | yes  |                                |
+| `currency`           | text                     | no   | `'CAD'::text`                  |
+| `settings`           | jsonb                    | no   | `'{}'::jsonb`                  |
+| `created_by`         | uuid                     | yes  |                                |
+| `created_at`         | timestamp with time zone | no   | `now()`                        |
+| `updated_at`         | timestamp with time zone | no   | `now()`                        |
+
+Indexes: `restaurants_pkey`, `restaurants_slug_key`, `restaurants_status_idx`
+
+Triggers: `restaurants_set_updated_at`
+
+Policies:
+
+- members read their restaurants (SELECT, authenticated)
+- members update their restaurants (UPDATE, authenticated)
+
+### `rewards`
+
+| Column                 | Type                     | Null | Default                   |
+| ---------------------- | ------------------------ | ---- | ------------------------- |
+| `id`                   | uuid                     | no   | `gen_random_uuid()`       |
+| `offer_id`             | uuid                     | no   |                           |
+| `guest_id`             | uuid                     | no   |                           |
+| `restaurant_id`        | uuid                     | no   |                           |
+| `code`                 | text                     | no   |                           |
+| `status`               | reward_status            | no   | `'active'::reward_status` |
+| `issued_at`            | timestamp with time zone | no   | `now()`                   |
+| `expires_at`           | timestamp with time zone | no   |                           |
+| `redeemed_at`          | timestamp with time zone | yes  |                           |
+| `redeemed_by_staff_id` | uuid                     | yes  |                           |
+| `redeemed_device_id`   | uuid                     | yes  |                           |
+| `rules_snapshot`       | jsonb                    | no   |                           |
+| `created_at`           | timestamp with time zone | no   | `now()`                   |
+| `updated_at`           | timestamp with time zone | no   | `now()`                   |
+
+Indexes: `rewards_active_code_per_restaurant`, `rewards_guest_idx`, `rewards_offer_idx`, `rewards_pkey`, `rewards_restaurant_status_idx`
+
+Triggers: `rewards_set_updated_at`
+
+Policies:
+
+- guests read their own rewards (SELECT, authenticated)
+- members read their restaurant's rewards (SELECT, authenticated)
+
+### `staff`
+
+| Column          | Type                     | Null | Default             |
+| --------------- | ------------------------ | ---- | ------------------- |
+| `id`            | uuid                     | no   | `gen_random_uuid()` |
+| `restaurant_id` | uuid                     | no   |                     |
+| `display_name`  | text                     | no   |                     |
+| `pin_hash`      | text                     | yes  |                     |
+| `active`        | boolean                  | no   | `true`              |
+| `last_used_at`  | timestamp with time zone | yes  |                     |
+| `created_at`    | timestamp with time zone | no   | `now()`             |
+| `updated_at`    | timestamp with time zone | no   | `now()`             |
+
+Indexes: `staff_id_restaurant_id_key`, `staff_pkey`, `staff_restaurant_idx`
+
+Triggers: `staff_set_updated_at`
+
+Policies:
+
+- members read staff (SELECT, authenticated)
+- members update staff (UPDATE, authenticated)
+
+### `tags`
+
+Global list of allergen, diet and other tags. Covers Health Canada's priority allergens.
+
+| Column       | Type                     | Null | Default |
+| ------------ | ------------------------ | ---- | ------- |
+| `code`       | text                     | no   |         |
+| `kind`       | tag_kind                 | no   |         |
+| `label_key`  | text                     | no   |         |
+| `position`   | integer                  | no   | `0`     |
+| `created_at` | timestamp with time zone | no   | `now()` |
+
+Indexes: `tags_pkey`
+
+Policies:
+
+- anyone reads tags (SELECT, anon, authenticated)

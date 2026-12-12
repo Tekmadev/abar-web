@@ -1,0 +1,12 @@
+/**
+ * Zod schemas for every JSON column and API payload. Server code validates with these before
+ * writing, and both apps use the inferred types. Import from `@tekmadev/abar-shared/schemas`
+ * so diner pages that do not validate anything do not load zod.
+ */
+export * from './common';
+export * from './inputs';
+export * from './menu';
+export * from './messaging';
+export * from './orders';
+export * from './restaurant';
+export * from './rewards';
