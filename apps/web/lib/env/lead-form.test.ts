@@ -15,7 +15,7 @@ const ready: LeadFormCheckInput = {
     ABAR_LEAD_NOTIFY_EMAIL: undefined,
     ABAR_EMAIL_FROM: undefined,
   },
-  public: { NEXT_PUBLIC_SUPABASE_URL: 'https://exampleprodref.supabase.co' },
+  public: { NEXT_PUBLIC_SUPABASE_URL: 'https://exampleprojectref.supabase.co' },
   missingDetails: [],
 };
 
@@ -55,16 +55,37 @@ describe('leadFormProblems', () => {
     ).toEqual([]);
   });
 
-  it('needs the Supabase URL, of a project that is not abar-dev', () => {
+  it('needs the Supabase URL', () => {
     expect(leadFormProblems({ ...ready, public: { NEXT_PUBLIC_SUPABASE_URL: undefined } })).toEqual(
-      [expect.stringMatching(/^NEXT_PUBLIC_SUPABASE_URL is not set/)],
+      [expect.stringMatching(/^NEXT_PUBLIC_SUPABASE_URL is not set\..*supabase\.co/)],
     );
-    expect(
-      leadFormProblems({
-        ...ready,
-        public: { NEXT_PUBLIC_SUPABASE_URL: 'https://iycyawpuhjfhrjacftup.supabase.co' },
-      }),
-    ).toEqual([expect.stringMatching(/points at abar-dev/)]);
+  });
+
+  it.each([
+    'https://exampleprojectref.supabase.co/',
+    'https://ExampleProjectRef.supabase.co',
+    'https://exampleprojectref.supabase.co:443',
+  ])('takes the project URL as the dashboard shows it: %s', (url) => {
+    expect(leadFormProblems({ ...ready, public: { NEXT_PUBLIC_SUPABASE_URL: url } })).toEqual([]);
+  });
+
+  it.each([
+    ['an address without https://', 'exampleprojectref.supabase.co'],
+    ['plain http', 'http://exampleprojectref.supabase.co'],
+    ['a local database', 'http://127.0.0.1:54321'],
+    ['another host', 'https://example.com'],
+    ['a look-alike host', 'https://exampleprojectref.supabase.co.example.com'],
+    ['a subdomain of a project', 'https://api.exampleprojectref.supabase.co'],
+    ['the dashboard', 'https://supabase.com/dashboard/project/exampleprojectref'],
+    ['an API path', 'https://exampleprojectref.supabase.co/rest/v1'],
+    ['a port', 'https://exampleprojectref.supabase.co:8443'],
+    ['a user name', 'https://someone@exampleprojectref.supabase.co'],
+    ['a query', 'https://exampleprojectref.supabase.co/?project=example'],
+    ['a fragment', 'https://exampleprojectref.supabase.co/#example'],
+  ])('refuses %s as the Supabase URL', (_case, url) => {
+    expect(leadFormProblems({ ...ready, public: { NEXT_PUBLIC_SUPABASE_URL: url } })).toEqual([
+      'NEXT_PUBLIC_SUPABASE_URL is not a Supabase project URL. Use https://<project ref>.supabase.co with nothing after it: the form sends the secret key there.',
+    ]);
   });
 
   it('needs the secret key and the IP secret', () => {

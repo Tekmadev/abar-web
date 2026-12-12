@@ -1,8 +1,8 @@
 -- Restaurant pre-sign-up: restaurants that leave their details on the opening-soon page, so Abar
 -- can later email them an invitation into onboarding (docs/DATA_MODEL.md, "Restaurant leads").
 --
--- Leads are real personal data. The schema is the same in every project, but the form that
--- writes here runs only where ABAR_LEAD_FORM is on (production), never against abar-dev.
+-- Leads are real personal data. The form that writes here runs only where ABAR_LEAD_FORM is on
+-- (Vercel production), against the one hosted project (docs/OPEN_QUESTIONS.md, Q45).
 --
 -- Security model:
 -- * No client access at all: row level security is on with no policies, and anon and

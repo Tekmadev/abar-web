@@ -3,10 +3,10 @@ import { type BusinessDetailField } from '@tekmadev/abar-shared/business';
 import type { PublicEnv, ServerEnv } from './schema';
 
 /**
- * Supabase projects that hold development data. Leads are real personal data and must never
- * be stored there (docs/OPEN_QUESTIONS.md), so the build refuses a lead form pointed at one.
+ * A hosted project's own host, `<project ref>.supabase.co`. The form sends the secret key there,
+ * so the build refuses any other host. A custom domain for the project would need this changed.
  */
-const DEV_SUPABASE_PROJECT_REFS: readonly string[] = ['iycyawpuhjfhrjacftup'];
+const SUPABASE_PROJECT_HOST = /^[a-z0-9]+\.supabase\.co$/;
 
 export interface LeadFormCheckInput {
   server: Pick<
@@ -24,8 +24,28 @@ export interface LeadFormCheckInput {
   missingDetails: readonly BusinessDetailField[];
 }
 
-function projectRef(url: string): string {
-  return new URL(url).hostname.split('.')[0] ?? '';
+/**
+ * True for a project URL exactly as the Supabase dashboard shows it: https, the project's own
+ * host, and nothing after it (no port, path, query or sign-in details). The lead store adds the
+ * API path itself, so a pasted API or dashboard address would send leads to the wrong place.
+ */
+function isSupabaseProjectUrl(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  return (
+    url.protocol === 'https:' &&
+    SUPABASE_PROJECT_HOST.test(url.hostname) &&
+    url.port === '' &&
+    url.username === '' &&
+    url.password === '' &&
+    url.pathname === '/' &&
+    url.search === '' &&
+    url.hash === ''
+  );
 }
 
 /**
@@ -42,15 +62,17 @@ export function leadFormProblems({
 
   const url = publicVars.NEXT_PUBLIC_SUPABASE_URL;
   if (url === undefined) {
-    problems.push('NEXT_PUBLIC_SUPABASE_URL is not set. Use the production Supabase project.');
-  } else if (DEV_SUPABASE_PROJECT_REFS.includes(projectRef(url))) {
     problems.push(
-      'NEXT_PUBLIC_SUPABASE_URL points at abar-dev. Leads are real personal data: use the production project.',
+      'NEXT_PUBLIC_SUPABASE_URL is not set. Use the URL of the Supabase project that stores leads, https://<project ref>.supabase.co.',
+    );
+  } else if (!isSupabaseProjectUrl(url)) {
+    problems.push(
+      'NEXT_PUBLIC_SUPABASE_URL is not a Supabase project URL. Use https://<project ref>.supabase.co with nothing after it: the form sends the secret key there.',
     );
   }
   if (server.SUPABASE_SECRET_KEY === undefined) {
     problems.push(
-      'SUPABASE_SECRET_KEY is not set. Use a secret key (sb_secret_...) of that project.',
+      'SUPABASE_SECRET_KEY is not set. Use a secret key (sb_secret_...) of that project, made for the form.',
     );
   }
   if (server.ABAR_LEAD_IP_SECRET === undefined) {
