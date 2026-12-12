@@ -28,6 +28,7 @@ function switchLeadFormOn() {
       news: leadConsentWording('news', business),
     },
     contactEmail: business.contactEmail,
+    business,
   });
 }
 

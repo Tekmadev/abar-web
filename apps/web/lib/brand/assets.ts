@@ -38,6 +38,16 @@ export const LOADER_STILL: Record<BrandTone, BrandAsset> = {
   dark: { src: '/brand/abar-symbol-reversed.svg', width: 256, height: 256 },
 };
 
+/**
+ * The horizontal logo as PNG, for emails: Gmail and Outlook do not show SVG. Half the size of
+ * the SVGs, drawn from them by scripts/export-email-logos.mjs (never redrawn by hand), and shown
+ * at a third of that so it stays sharp on high-density screens.
+ */
+export const EMAIL_LOGO: Record<BrandTone, BrandAsset> = {
+  light: { src: '/brand/abar-logo-horizontal-color.png', width: 423, height: 123 },
+  dark: { src: '/brand/abar-logo-horizontal-reversed.png', width: 423, height: 123 },
+};
+
 /** Open Graph and large social card image. */
 export const OG_IMAGE: BrandAsset = { src: '/brand/og-image.png', width: 1200, height: 630 };
 

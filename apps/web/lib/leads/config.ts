@@ -17,6 +17,8 @@ export interface LeadFormSetup {
   consent: { invite: ConsentWording; news: ConsentWording };
   /** Where people can write instead when the form cannot take their details. */
   contactEmail: string;
+  /** The business details the statements name, which the confirmation email shows too. */
+  business: CompleteBusinessDetails;
 }
 
 /** The form's consent statements and contact address for these business details. */
@@ -27,6 +29,7 @@ export function leadFormSetupFor(business: CompleteBusinessDetails): LeadFormSet
       news: leadConsentWording('news', business),
     },
     contactEmail: business.contactEmail,
+    business,
   };
 }
 
@@ -53,8 +56,17 @@ export interface LeadServerConfig {
   ipSecret: string;
   /** Trust `x-real-ip` (only on Vercel, which sets it). */
   trustRealIp: boolean;
-  /** The founder notification, when all three of its variables are set. */
-  notify?: { apiKey: string; from: string; to: string };
+  /** Resend, when its key and the sender are both set; otherwise the form sends no email. */
+  email?: LeadEmailConfig;
+}
+
+/** How the lead form sends email. Holds the Resend key: server only. */
+export interface LeadEmailConfig {
+  apiKey: string;
+  /** ABAR_EMAIL_FROM, on the domain verified in Resend. */
+  from: string;
+  /** ABAR_LEAD_NOTIFY_EMAIL: the Abar team's copy of each lead, when it is set. */
+  teamTo?: string;
 }
 
 export function leadServerConfig(
@@ -75,15 +87,15 @@ export function leadServerConfig(
   if (supabaseUrl === undefined || secretKey === undefined || ipSecret === undefined) {
     return undefined;
   }
-  const { RESEND_API_KEY: apiKey, ABAR_EMAIL_FROM: from, ABAR_LEAD_NOTIFY_EMAIL: to } = server;
+  const { RESEND_API_KEY: apiKey, ABAR_EMAIL_FROM: from, ABAR_LEAD_NOTIFY_EMAIL: teamTo } = server;
   return {
     supabaseUrl,
     secretKey,
     ipSecret,
     trustRealIp: server.VERCEL,
-    notify:
-      apiKey !== undefined && from !== undefined && to !== undefined
-        ? { apiKey, from, to }
+    email:
+      apiKey !== undefined && from !== undefined
+        ? { apiKey, from, ...(teamTo === undefined ? {} : { teamTo }) }
         : undefined,
   };
 }

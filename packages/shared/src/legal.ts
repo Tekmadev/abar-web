@@ -29,10 +29,10 @@ export type LegalVersion = (typeof LEGAL_VERSIONS)[LegalDocument];
 export const LEGAL_TEXT_SHA256: Readonly<Record<LegalDocument, Readonly<Record<string, string>>>> =
   {
     terms: {
-      'terms-2026-12': 'a3baa080f81f74c26f399df19095b6bf993c34f0cc1ec74093c09973a5b72e6f',
+      'terms-2026-12': '09bc00e295c071c977ee4620a84c9bce9ca470fc1e655d92778b65c0cbe456f0',
     },
     privacy: {
-      'privacy-2026-12': '1d62e53beef6350fa382feee19f91d606f9f2d4a900569fbbb29e455f108df04',
+      'privacy-2026-12': 'd21a8726fa275cfc6188d791828e9224d6a7eda1fbaba8d81c7d780558313153',
     },
   };
 

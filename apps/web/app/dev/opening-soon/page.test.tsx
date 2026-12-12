@@ -71,6 +71,7 @@ describe('opening-soon preview with the lead form', () => {
         news: leadConsentWording('news', real),
       },
       contactEmail: real.contactEmail,
+      business: real,
     });
     await renderPage();
     await screen.findByRole('form', { name: t('leads.heading') });

@@ -84,11 +84,17 @@ export function leadFormProblems({
     );
   }
 
-  const notify = [server.RESEND_API_KEY, server.ABAR_LEAD_NOTIFY_EMAIL, server.ABAR_EMAIL_FROM];
-  const notifySet = notify.filter((value) => value !== undefined).length;
-  if (notifySet > 0 && notifySet < notify.length) {
+  // Email is optional: with no Resend settings the form stores leads and sends nothing.
+  const hasKey = server.RESEND_API_KEY !== undefined;
+  const hasFrom = server.ABAR_EMAIL_FROM !== undefined;
+  if (hasKey !== hasFrom) {
     problems.push(
-      'RESEND_API_KEY, ABAR_LEAD_NOTIFY_EMAIL and ABAR_EMAIL_FROM go together. Set all three to get an email for each new lead, or none.',
+      'RESEND_API_KEY and ABAR_EMAIL_FROM go together. Set both to email each new restaurant a confirmation, or neither.',
+    );
+  }
+  if (server.ABAR_LEAD_NOTIFY_EMAIL !== undefined && !(hasKey && hasFrom)) {
+    problems.push(
+      'ABAR_LEAD_NOTIFY_EMAIL needs RESEND_API_KEY and ABAR_EMAIL_FROM: the email to the Abar team about each lead is sent through Resend.',
     );
   }
 

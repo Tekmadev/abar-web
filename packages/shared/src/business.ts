@@ -2,7 +2,7 @@
  * The business details Canadian law asks Abar to show wherever it collects personal
  * information or asks for consent to email (CASL identification, PIPEDA and Quebec Law 25
  * privacy notice). Abar is a product of Tekmadev Innovations Inc., and these are the details
- * it publishes (Shajeed chose them on 2026-12-12). The lead form, the privacy notice and the
+ * it publishes (Shajeed chose them on 2026-12-12; the contact email is the Abar alias abar@tekmadev.com). The lead form, the privacy notice and the
  * terms of use show them; the web build still fails if the form is switched on while any is
  * missing. This repo is public: use only details the business publishes anyway, and never a
  * placeholder that could pass for a real value.
@@ -38,7 +38,7 @@ export type CompleteBusinessDetails = { readonly [K in keyof BusinessDetails]: s
 export const BUSINESS_DETAILS: Readonly<BusinessDetails> = {
   legalName: 'Tekmadev Innovations Inc.',
   mailingAddress: '17 Steven St, Hamilton, ON L8L 5N2, Canada',
-  contactEmail: 'info@tekmadev.com',
+  contactEmail: 'abar@tekmadev.com',
   privacyContact: 'Kasi Shajeedul Islam',
 };
 

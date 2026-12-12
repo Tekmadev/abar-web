@@ -56,4 +56,9 @@ describe('leadFormText', () => {
     expect(text.rateLimited.body).toContain('hello@example.com');
     expect(`${text.rateLimited.title} ${text.rateLimited.body}`).not.toMatch(/minute|tries/i);
   });
+
+  it('gives an address to write to when sending fails, since nothing else keeps the details', () => {
+    expect(text.error.body).toBe(t('leads.error.body', { contactEmail: 'hello@example.com' }));
+    expect(text.error.body).toContain('hello@example.com');
+  });
 });

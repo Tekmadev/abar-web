@@ -298,11 +298,42 @@ export const en = {
     },
     error: {
       title: "We couldn't send your details",
-      body: 'Something went wrong on our side. Your details are still here, so please try again.',
+      body: 'Something went wrong on our side. Your details are still here, so please try again, or email us at {contactEmail}.',
     },
     offline: {
       title: "You're offline",
       body: "Your details are still here. Send the form again when you're back online.",
+    },
+    /**
+     * The email each new restaurant gets right after sending the form (apps/web, lead
+     * confirmation), from ABAR_EMAIL_FROM with replies to `{contactEmail}`. Sent once per
+     * address, never for a repeat of the same address. It never repeats what the person typed,
+     * so the form cannot be used to send someone else a message. CASL: it names the sender, the
+     * mailing address and the contact email, and says how to unsubscribe.
+     */
+    confirmation: {
+      subject: "You're on the list for Abar",
+      preheader: "We'll email you an invitation when Abar opens for restaurants.",
+      logoAlt: 'Abar',
+      title: "Thanks, you're on the list",
+      intro: 'We got your request to bring Abar to your restaurant.',
+      nextTitle: 'What happens next',
+      next: {
+        invitation: "When Abar opens for restaurants, we'll email you an invitation.",
+        setup: 'Your invitation has everything you need to set up your restaurant on Abar.',
+        wait: "Until then, there's nothing you need to do.",
+      },
+      news: "You also asked for news and offers about Abar, so we'll keep you posted.",
+      questions: 'Questions? Just reply to this email.',
+      signoff: 'The Abar team',
+      why: "You got this email because someone asked for an Abar invitation on {siteHost} with this address. If that wasn't you, reply to let us know and we'll remove it.",
+      sender: '{legalName}, {mailingAddress}',
+      unsubscribe:
+        'To stop getting emails from us, reply with "unsubscribe" or write to {contactEmail}.',
+      privacyLink: 'Privacy notice',
+      termsLink: 'Terms of use',
+      /** The plain-text version names each link's address after its text. */
+      linkText: '{label}: {url}',
     },
     /**
      * The plain-text emails the Abar team gets about leads (ABAR_LEAD_NOTIFY_EMAIL). Each holds
@@ -363,13 +394,13 @@ export const en = {
     pendingBody: 'Please check back soon.',
     collectTitle: 'What we collect',
     collectBody:
-      'When you fill in the restaurant pre-sign-up form, we collect your restaurant name, your name and your email address, and a phone number and city if you give them. We also record the wording you agreed to, the versions of our terms of use and this notice that you accepted, and when you sent the form. We store these details in our database and also send them by email to the Abar team, so your request is not lost if the database is unavailable. To stop spam, we use your IP address to limit how often the form can be sent, and keep only a scrambled code made from it, never the address itself.',
+      'When you fill in the restaurant pre-sign-up form, we collect your restaurant name, your name and your email address, and a phone number and city if you give them. We also record the wording you agreed to, the versions of our terms of use and this notice that you accepted, and when you sent the form. We store these details in our database. We may also email a copy to the Abar team, for example so your request is not lost if the database is unavailable. To stop spam, we use your IP address to limit how often the form can be sent, and keep only a scrambled code made from it, never the address itself.',
     useTitle: 'How we use it',
     useBody:
-      'We use your details to email you an invitation to set up Abar for your restaurant and to help you get started. If you ticked the box for news, we also email you news and offers about Abar. We use your phone number only to reach you if an email does not get through, and your city to see where restaurants are waiting for Abar.',
+      'Right after you send the form, we email you once to confirm we got it. We use your details to email you an invitation to set up Abar for your restaurant and to help you get started. If you ticked the box for news, we also email you news and offers about Abar. We use your phone number only to reach you if an email does not get through, and your city to see where restaurants are waiting for Abar.',
     providersTitle: 'Who else handles it',
     providersBody:
-      'Service providers run parts of this site for us: Supabase stores the form, Vercel hosts the website and Resend sends our emails, including the copy of each form that goes to the Abar team. They may store or process your information outside Canada, including in the United States, where local law may allow authorities to access it.',
+      'Service providers run parts of this site for us: Supabase stores the form, Vercel hosts the website and Resend sends our emails. They may store or process your information outside Canada, including in the United States, where local law may allow authorities to access it.',
     visitsTitle: 'When you visit',
     visitsBody:
       "We count page visits with PostHog, which keeps a random identifier in your browser's storage instead of a cookie, and we receive error reports through Sentry. Neither receives your name, email address or phone number.",
@@ -408,7 +439,7 @@ export const en = {
       'Sending the form asks us for an invitation to set up Abar for your restaurant. It does not create an account or buy anything, and it does not commit you or us to working together. There is no fee and no obligation for either of us. Our plans may change: Abar may open later than planned, or not at all.',
     emailsTitle: 'The emails we send',
     emailsBody:
-      'When Abar opens for restaurants, we email you your invitation, then messages to help you get started. The form asks for your consent to these emails. We may also send you service messages about your request, such as telling you about changes to these terms or our privacy notice. We send you news and offers about Abar only if you tick that box on the form, and you can unsubscribe from them at any time.',
+      'Right after you send the form, we email you once to confirm we got it. When Abar opens for restaurants, we email you your invitation, then messages to help you get started. The form asks for your consent to these emails. We may also send you service messages about your request, such as telling you about changes to these terms or our privacy notice. We send you news and offers about Abar only if you tick that box on the form, and you can unsubscribe from them at any time.',
     detailsTitle: 'Your details',
     detailsBody:
       'Please give accurate details, and send the form only for a restaurant you own or have permission to speak for.',

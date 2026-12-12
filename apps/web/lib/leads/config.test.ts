@@ -22,13 +22,14 @@ describe('leadFormSetup', () => {
     ).toBeUndefined();
   });
 
-  it('gives both consent statements, with their versions and hashes, and the contact email', () => {
+  it('gives both consent statements, with their versions and hashes, the contact email and the details', () => {
     const setup = {
       consent: {
         invite: leadConsentWording('invite', business),
         news: leadConsentWording('news', business),
       },
       contactEmail: 'hello@example.com',
+      business,
     };
     expect(leadFormSetup({ ABAR_LEAD_FORM: true }, business)).toEqual(setup);
     expect(leadFormSetupFor(business)).toEqual(setup);
@@ -57,7 +58,7 @@ describe('leadServerConfig', () => {
       secretKey: 'sb_secret_example',
       ipSecret: 'x'.repeat(32),
       trustRealIp: true,
-      notify: undefined,
+      email: undefined,
     });
     expect(leadServerConfig(server, { NEXT_PUBLIC_SUPABASE_URL: undefined })).toBeUndefined();
     expect(
@@ -72,19 +73,34 @@ describe('leadServerConfig', () => {
     expect(leadServerConfig({ ...server, VERCEL: false }, publicVars)?.trustRealIp).toBe(false);
   });
 
-  it('sets up the notification only when all three settings are there', () => {
-    const notify = {
-      RESEND_API_KEY: 're_example',
-      ABAR_EMAIL_FROM: 'Abar <hello@example.com>',
-      ABAR_LEAD_NOTIFY_EMAIL: 'founder@example.com',
-    };
-    expect(leadServerConfig({ ...server, ...notify }, publicVars)?.notify).toEqual({
+  it('sets up email when the Resend key and the sender are both there', () => {
+    const email = { RESEND_API_KEY: 're_example', ABAR_EMAIL_FROM: 'Abar <hello@example.com>' };
+    expect(leadServerConfig({ ...server, ...email }, publicVars)?.email).toEqual({
       apiKey: 're_example',
       from: 'Abar <hello@example.com>',
-      to: 'founder@example.com',
     });
     expect(
-      leadServerConfig({ ...server, ...notify, ABAR_EMAIL_FROM: undefined }, publicVars)?.notify,
+      leadServerConfig({ ...server, ...email, ABAR_EMAIL_FROM: undefined }, publicVars)?.email,
+    ).toBeUndefined();
+    expect(
+      leadServerConfig({ ...server, ...email, RESEND_API_KEY: undefined }, publicVars)?.email,
+    ).toBeUndefined();
+  });
+
+  it('adds the Abar team copy only when its address is set too', () => {
+    const email = {
+      RESEND_API_KEY: 're_example',
+      ABAR_EMAIL_FROM: 'Abar <hello@example.com>',
+      ABAR_LEAD_NOTIFY_EMAIL: 'team@example.com',
+    };
+    expect(leadServerConfig({ ...server, ...email }, publicVars)?.email).toEqual({
+      apiKey: 're_example',
+      from: 'Abar <hello@example.com>',
+      teamTo: 'team@example.com',
+    });
+    expect(
+      leadServerConfig({ ...server, ABAR_LEAD_NOTIFY_EMAIL: 'team@example.com' }, publicVars)
+        ?.email,
     ).toBeUndefined();
   });
 

@@ -2,12 +2,16 @@ import 'server-only';
 
 import { t } from '@tekmadev/abar-shared/copy';
 
+import { createResendSend, LeadNotifyError, type ResendOptions } from './resend';
 import type { LeadRecord, LeadStore } from './store';
 
+export { LeadNotifyError };
+
 /**
- * The emails to the Abar team about leads, sent with Resend's REST API to
+ * The optional emails to the Abar team about leads, sent through Resend (resend.ts) to
  * ABAR_LEAD_NOTIFY_EMAIL. On Supabase's free plan there are no database backups, so each email
- * carries every detail the person gave, with the consent proof: it is the backup copy.
+ * carries every detail the person gave, with the consent proof: it is the backup copy. Without
+ * ABAR_LEAD_NOTIFY_EMAIL none of these is sent (Shajeed's choice for now).
  *
  * - The new-lead email goes after the response (`after()` in the server action), with the
  *   lead id as the idempotency key, so a retried send never mails twice.
@@ -35,10 +39,6 @@ export interface LeadNotifier {
   notify(lead: LeadNotice): Promise<void>;
   /** The "not saved" email for a lead the database could not take. */
   sendBackup(lead: LeadDetails): Promise<void>;
-}
-
-export class LeadNotifyError extends Error {
-  override name = 'LeadNotifyError';
 }
 
 export interface LeadEmail {
@@ -106,49 +106,21 @@ export function leadBackupEmail(lead: LeadDetails): LeadEmail {
   };
 }
 
-export interface ResendNotifierOptions {
-  apiKey: string;
-  /** ABAR_EMAIL_FROM, on a domain verified in Resend. */
-  from: string;
+export interface ResendNotifierOptions extends ResendOptions {
   /** ABAR_LEAD_NOTIFY_EMAIL */
   to: string;
-  fetch?: typeof fetch;
-  timeoutMs?: number;
 }
 
-export function createResendNotifier({
-  apiKey,
-  from,
-  to,
-  fetch: fetchImpl = fetch,
-  timeoutMs = 10_000,
-}: ResendNotifierOptions): LeadNotifier {
-  async function send(email: LeadEmail, idempotencyKey?: string) {
-    const response = await fetchImpl('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        ...(idempotencyKey === undefined ? {} : { 'Idempotency-Key': idempotencyKey }),
-      },
-      body: JSON.stringify({ from, to: [to], ...email }),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!response.ok) {
-      // Resend's error body can quote the request, so only the status is kept.
-      throw new LeadNotifyError(`Resend answered ${String(response.status)}`);
-    }
-  }
-
+export function createResendNotifier({ to, ...resend }: ResendNotifierOptions): LeadNotifier {
+  const send = createResendSend(resend);
   return {
-    notify: (lead) => send(leadNotificationEmail(lead), `lead-${lead.leadId}`),
+    notify: (lead) => send({ to, ...leadNotificationEmail(lead) }, `lead-${lead.leadId}`),
     // A lead the database never stored has no id; each one is sent once, right away. There is
     // no idempotency key on purpose: the email carries the time, so a repeat of the same lead
     // would be refused (409) and Resend does not say whether a key from a failed send is kept,
     // so a refusal could not tell "already sent" from "lost". Repeats are bounded by the limits
     // in backup-limit.ts instead.
-    sendBackup: (lead) => send(leadBackupEmail(lead)),
+    sendBackup: (lead) => send({ to, ...leadBackupEmail(lead) }),
   };
 }
 

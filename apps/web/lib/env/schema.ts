@@ -119,12 +119,16 @@ export const serverEnvSchema = z.object({
       )
       .optional(),
   ),
-  /** Resend API key for the founder notification about each new lead. Optional. */
+  /**
+   * Resend API key (sending access, abar.food only) for the lead form's emails: the confirmation
+   * each new restaurant gets, and the optional email to the Abar team. Optional: without it the
+   * form sends no email.
+   */
   RESEND_API_KEY: z.preprocess(
     blankToUndefined,
     z.string().trim().startsWith('re_', 'Must be a Resend API key (it starts with re_)').optional(),
   ),
-  /** Where the new-lead notification goes. */
+  /** Optional: where the Abar team gets an email about each new lead (needs Resend set up). */
   ABAR_LEAD_NOTIFY_EMAIL: z.preprocess(blankToUndefined, z.email().optional()),
   /** Sender of Abar's emails, `Name <address>` or an address, on a domain verified in Resend. */
   ABAR_EMAIL_FROM: z.preprocess(

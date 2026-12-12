@@ -4,12 +4,15 @@ import { LEGAL_VERSIONS } from '@tekmadev/abar-shared/legal';
 import { headers } from 'next/headers';
 import { after } from 'next/server';
 
+import { publicEnv } from '@/lib/env/public';
 import { reportServerError } from '@/lib/report-server-error';
 import { OPENING_SOON_PATH } from '@/lib/routing/prelaunch';
 
 import { createBackupEmailLimiter } from './backup-limit';
 import { leadFormSetup, leadServerConfig } from './config';
+import { sendLeadConfirmation } from './confirmation-email';
 import { createResendNotifier, sendLeadNotification } from './notify';
+import { createResendSend } from './resend';
 import type { LeadFormState } from './state';
 import { createSupabaseLeadStore } from './store';
 import { checkLeadForm, readLeadValues, submitLead } from './submit';
@@ -53,7 +56,14 @@ export async function submitLeadAction(
 
   const store = createSupabaseLeadStore({ url: config.supabaseUrl, secretKey: config.secretKey });
   const ip = config.trustRealIp ? ((await headers()).get('x-real-ip') ?? undefined) : undefined;
-  const notifier = config.notify === undefined ? undefined : createResendNotifier(config.notify);
+  const { email } = config;
+  // The confirmation each new restaurant gets, when Resend is set up.
+  const send = email === undefined ? undefined : createResendSend(email);
+  // The Abar team's copy of each lead, only when ABAR_LEAD_NOTIFY_EMAIL is set too.
+  const notifier =
+    email?.teamTo === undefined
+      ? undefined
+      : createResendNotifier({ apiKey: email.apiKey, from: email.from, to: email.teamTo });
 
   return submitLead(formData, {
     store,
@@ -64,14 +74,23 @@ export async function submitLeadAction(
     ip,
     ipSecret: config.ipSecret,
     onCreated: (lead) => {
-      if (notifier === undefined) return;
-      after(() =>
-        sendLeadNotification(lead, {
-          notifier,
-          store,
-          reportError: (error) => reportServerError(error, AREA),
-        }),
-      );
+      const reportError = (error: unknown) => reportServerError(error, AREA);
+      if (send !== undefined) {
+        after(() =>
+          sendLeadConfirmation(
+            { leadId: lead.leadId, email: lead.email, newsOptIn: lead.news !== undefined },
+            {
+              send,
+              business: setup.business,
+              siteUrl: `https://${publicEnv.NEXT_PUBLIC_ROOT_DOMAIN}`,
+              reportError,
+            },
+          ),
+        );
+      }
+      if (notifier !== undefined) {
+        after(() => sendLeadNotification(lead, { notifier, store, reportError }));
+      }
     },
     // Not in after(): the person sees the thank-you only once this email is sent.
     sendBackup: notifier === undefined ? undefined : (lead) => notifier.sendBackup(lead),

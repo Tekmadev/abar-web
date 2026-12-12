@@ -77,7 +77,7 @@ export function leadFormText({ contactEmail }: { contactEmail: string }) {
       title: t('leads.rateLimited.title'),
       body: t('leads.rateLimited.body', { contactEmail }),
     },
-    error: { title: t('leads.error.title'), body: t('leads.error.body') },
+    error: { title: t('leads.error.title'), body: t('leads.error.body', { contactEmail }) },
     offline: { title: t('leads.offline.title'), body: t('leads.offline.body') },
     errors,
   };

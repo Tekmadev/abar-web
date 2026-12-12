@@ -2,6 +2,7 @@
 import { createHmac } from 'node:crypto';
 
 import { leadConsentWording } from '@tekmadev/abar-shared/consent';
+import { t } from '@tekmadev/abar-shared/copy';
 import { LEGAL_VERSIONS } from '@tekmadev/abar-shared/legal';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
@@ -41,7 +42,7 @@ const config: LeadServerConfig = {
   secretKey: 'sb_secret_example',
   ipSecret: 'x'.repeat(32),
   trustRealIp: true,
-  notify: { apiKey: 're_example', from: 'Abar <hello@example.com>', to: 'founder@example.com' },
+  email: { apiKey: 're_example', from: 'Abar <hello@example.com>', teamTo: 'team@example.com' },
 };
 
 function filledForm() {
@@ -77,6 +78,8 @@ beforeEach(() => {
       invite: leadConsentWording('invite', business),
       news: leadConsentWording('news', business),
     },
+    contactEmail: business.contactEmail,
+    business,
   });
   leadServerConfig.mockReturnValue(config);
   requestHeaders.set('x-real-ip', '203.0.113.7');
@@ -161,7 +164,7 @@ describe('submitLeadAction', () => {
     expect(reportServerError).toHaveBeenCalledWith(expect.any(Error), 'lead-form');
   });
 
-  it('stores the lead with the hashed IP, then emails the founder after the response', async () => {
+  it('stores the lead with the hashed IP, then emails the restaurant and the team after the response', async () => {
     const state = await submitLeadAction(initialLeadFormState, filledForm());
     expect(state).toEqual({ status: 'success' });
     expect(fetchSpy).toHaveBeenCalledOnce();
@@ -181,15 +184,32 @@ describe('submitLeadAction', () => {
     expect(fetchSpy.mock.calls.map(([input]) => urlOf(input))).toEqual([
       'https://exampleprodref.supabase.co/rest/v1/rpc/submit_restaurant_lead',
       'https://api.resend.com/emails',
+      'https://api.resend.com/emails',
       'https://exampleprodref.supabase.co/rest/v1/rpc/mark_restaurant_lead_notified',
     ]);
-    expect(bodyOf(2)).toEqual({ p_lead_id: LEAD_ID });
+    expect(bodyOf(3)).toEqual({ p_lead_id: LEAD_ID });
     expect(reportServerError).not.toHaveBeenCalled();
 
-    // The email is the backup copy: every detail the person gave.
-    const email = bodyOf(1);
+    // The restaurant's confirmation: to the address they gave, replies to the business, with
+    // the business details from the form's setup and links to the live site.
+    const confirmation = bodyOf(1);
+    expect(confirmation).toMatchObject({
+      from: 'Abar <hello@example.com>',
+      to: ['mary@example.com'],
+      reply_to: business.contactEmail,
+      subject: t('leads.confirmation.subject'),
+      headers: { 'List-Unsubscribe': `<mailto:${business.contactEmail}?subject=unsubscribe>` },
+    });
+    expect(confirmation.text).toEqual(expect.stringContaining(business.mailingAddress));
+    expect(confirmation.html).toEqual(expect.stringContaining('https://abar.food/privacy'));
+    expect(fetchSpy.mock.calls[1]?.[1]?.headers).toMatchObject({
+      'Idempotency-Key': `confirm-${LEAD_ID}`,
+    });
+
+    // The team's email is the backup copy: every detail the person gave.
+    const email = bodyOf(2);
     expect(email).toMatchObject({
-      to: ['founder@example.com'],
+      to: ['team@example.com'],
       subject: 'New restaurant lead: Bella Casa',
     });
     expect(email.text).toEqual(expect.stringContaining('Email: mary@example.com'));
@@ -235,14 +255,45 @@ describe('submitLeadAction', () => {
     expect(bodyOf(0)).not.toHaveProperty('p_ip_hmac');
   });
 
-  it('sends no email when the notification is not set up', async () => {
-    leadServerConfig.mockReturnValue({ ...config, notify: undefined });
+  it('sends no email when Resend is not set up', async () => {
+    leadServerConfig.mockReturnValue({ ...config, email: undefined });
     await submitLeadAction(initialLeadFormState, filledForm());
     expect(scheduled).toHaveLength(0);
   });
 
+  it('sends only the confirmation when no team address is set', async () => {
+    leadServerConfig.mockReturnValue({
+      ...config,
+      email: { apiKey: 're_example', from: 'Abar <hello@example.com>' },
+    });
+    await submitLeadAction(initialLeadFormState, filledForm());
+    await runScheduled();
+    expect(fetchSpy.mock.calls.map(([input]) => urlOf(input))).toEqual([
+      'https://exampleprodref.supabase.co/rest/v1/rpc/submit_restaurant_lead',
+      'https://api.resend.com/emails',
+    ]);
+    expect(bodyOf(1)).toMatchObject({ to: ['mary@example.com'] });
+  });
+
+  it('sends no confirmation for an address that is already on the list', async () => {
+    submitResponse = () => new Response(JSON.stringify({ outcome: 'duplicate', lead_id: null }));
+    await expect(submitLeadAction(initialLeadFormState, filledForm())).resolves.toEqual({
+      status: 'success',
+    });
+    await runScheduled();
+    expect(fetchSpy).toHaveBeenCalledOnce();
+  });
+
+  it('sends no confirmation to a bot that filled the hidden field', async () => {
+    const data = filledForm();
+    data.set('website', 'https://example.com');
+    await submitLeadAction(initialLeadFormState, data);
+    await runScheduled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it('reports a storage failure and keeps what was typed', async () => {
-    leadServerConfig.mockReturnValue({ ...config, notify: undefined });
+    leadServerConfig.mockReturnValue({ ...config, email: undefined });
     submitResponse = () => new Response('{"code":"57014"}', { status: 500 });
     const state = await submitLeadAction(initialLeadFormState, filledForm());
     expect(state).toMatchObject({ status: 'error', values: { email: 'mary@example.com' } });
@@ -267,7 +318,7 @@ describe('submitLeadAction', () => {
       expect(email.subject).toBe(
         'New restaurant lead (not saved, database unavailable): Bella Casa',
       );
-      expect(email.to).toEqual(['founder@example.com']);
+      expect(email.to).toEqual(['team@example.com']);
       expect(email.text).toEqual(expect.stringContaining('Email: mary@example.com'));
       expect(email.text).toEqual(
         expect.stringContaining(
@@ -312,8 +363,11 @@ describe('submitLeadAction', () => {
       ]);
     });
 
-    it('shows the error when no notification email is set up', async () => {
-      leadServerConfig.mockReturnValue({ ...config, notify: undefined });
+    it('shows the error when no team address is set, and sends nothing', async () => {
+      leadServerConfig.mockReturnValue({
+        ...config,
+        email: { apiKey: 're_example', from: 'Abar <hello@example.com>' },
+      });
       submitResponse = () => new Response('', { status: 540 });
       const state = await submitLeadAction(initialLeadFormState, filledForm());
       expect(state.status).toBe('error');

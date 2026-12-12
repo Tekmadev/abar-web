@@ -103,9 +103,42 @@ describe('leadFormProblems', () => {
     ]);
   });
 
-  it('wants all three notification settings or none', () => {
-    expect(leadFormProblems(withServer({ RESEND_API_KEY: 're_example' }))).toEqual([
-      expect.stringMatching(/go together/),
+  it('takes the form with no email settings at all', () => {
+    expect(
+      leadFormProblems(
+        withServer({
+          RESEND_API_KEY: undefined,
+          ABAR_EMAIL_FROM: undefined,
+          ABAR_LEAD_NOTIFY_EMAIL: undefined,
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('takes the Resend key and sender without the team email', () => {
+    expect(leadFormProblems(withServer({ ABAR_LEAD_NOTIFY_EMAIL: undefined }))).toEqual([]);
+  });
+
+  it.each([
+    { RESEND_API_KEY: 're_example', ABAR_EMAIL_FROM: undefined },
+    { RESEND_API_KEY: undefined, ABAR_EMAIL_FROM: 'Abar <hello@example.com>' },
+  ])('wants the Resend key and the sender together (%o)', (email) => {
+    expect(leadFormProblems(withServer({ ...email, ABAR_LEAD_NOTIFY_EMAIL: undefined }))).toEqual([
+      expect.stringMatching(/^RESEND_API_KEY and ABAR_EMAIL_FROM go together/),
+    ]);
+  });
+
+  it('wants the Resend key and the sender for the team email', () => {
+    expect(
+      leadFormProblems(
+        withServer({
+          RESEND_API_KEY: undefined,
+          ABAR_EMAIL_FROM: undefined,
+          ABAR_LEAD_NOTIFY_EMAIL: 'team@example.com',
+        }),
+      ),
+    ).toEqual([
+      expect.stringMatching(/^ABAR_LEAD_NOTIFY_EMAIL needs RESEND_API_KEY and ABAR_EMAIL_FROM/),
     ]);
   });
 
