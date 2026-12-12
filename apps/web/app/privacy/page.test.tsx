@@ -1,5 +1,5 @@
 import type * as Business from '@tekmadev/abar-shared/business';
-import { t } from '@tekmadev/abar-shared/copy';
+import { en, formatCopy, t } from '@tekmadev/abar-shared/copy';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -35,11 +35,14 @@ afterEach(() => {
 
 const sectionTitles = [
   'privacy.collectTitle',
+  'privacy.consentTitle',
   'privacy.useTitle',
   'privacy.providersTitle',
   'privacy.visitsTitle',
+  'privacy.securityTitle',
   'privacy.keepTitle',
   'privacy.rightsTitle',
+  'privacy.changesTitle',
   'privacy.contactTitle',
 ] as const;
 
@@ -71,6 +74,39 @@ describe('privacy page', () => {
     expect(screen.getByText(t('privacy.complaintsBody'))).toBeInTheDocument();
     expect(screen.queryByText(/\[missing:/)).toBeNull();
     expect(screen.getByRole('link', { name: t('brand.name') })).toHaveAttribute('href', '/');
+  });
+
+  it('shows every paragraph of the notice', () => {
+    const { container } = render(<PrivacyPage />);
+    const notOnThePage = new Set(['metaTitle', 'pendingTitle', 'pendingBody']);
+    for (const [key, template] of Object.entries(en.privacy)) {
+      if (notOnThePage.has(key)) continue;
+      expect(container.textContent, key).toContain(formatCopy(template, fictional));
+    }
+  });
+
+  it('tells people what they can ask for, how fast and how to stop the news alone', () => {
+    render(<PrivacyPage />);
+    const rights = screen
+      .getByRole('heading', { level: 2, name: t('privacy.rightsTitle') })
+      .closest('section');
+    expect(rights).toHaveTextContent(/see the information we hold/);
+    expect(rights).toHaveTextContent(/copy of it in a common format/);
+    expect(rights).toHaveTextContent(/withdraw your consent at any time/);
+    expect(rights).toHaveTextContent(/within 30 days/);
+    expect(rights).toHaveTextContent(/stop only the news and offers/);
+    expect(rights).toHaveTextContent(/hello@example\.com/);
+  });
+
+  it('names every service provider that handles visitor or form data', () => {
+    render(<PrivacyPage />);
+    const providers = screen
+      .getByRole('heading', { level: 2, name: t('privacy.providersTitle') })
+      .closest('section');
+    for (const name of ['Supabase', 'Vercel', 'Resend', 'PostHog', 'Sentry']) {
+      expect(providers).toHaveTextContent(name);
+    }
+    expect(providers).toHaveTextContent(/outside Canada, including in the United States/);
   });
 
   it('names what the news and offers are about, as the news box does', () => {
