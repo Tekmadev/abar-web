@@ -5,8 +5,8 @@ import type { ComponentPropsWithRef, ReactNode } from 'react';
 
 import { cn } from '@/lib/cn';
 
+import { ButtonBase } from './button-base';
 import { buttonVariants, iconButtonVariants } from './button-variants';
-import { Spinner } from './spinner';
 
 export { buttonVariants, iconButtonVariants };
 
@@ -26,7 +26,7 @@ export function Button({
   size,
   fullWidth,
   asChild = false,
-  loading = false,
+  loading,
   disabled,
   leadingIcon,
   trailingIcon,
@@ -45,31 +45,18 @@ export function Button({
   }
 
   return (
-    <button
-      type={type ?? 'button'}
+    <ButtonBase
+      type={type}
       className={classes}
-      disabled={disabled ?? loading}
-      aria-busy={loading || undefined}
+      loading={loading}
+      loadingLabel={t('a11y.loading')}
+      disabled={disabled}
+      leadingIcon={leadingIcon}
+      trailingIcon={trailingIcon}
       {...props}
     >
-      {loading ? (
-        <>
-          <Spinner className="absolute" />
-          <span className="sr-only">{t('a11y.loading')}</span>
-          <span className="invisible inline-flex items-center gap-2" aria-hidden="true">
-            {leadingIcon}
-            {children}
-            {trailingIcon}
-          </span>
-        </>
-      ) : (
-        <>
-          {leadingIcon}
-          {children}
-          {trailingIcon}
-        </>
-      )}
-    </button>
+      {children}
+    </ButtonBase>
   );
 }
 

@@ -1,11 +1,20 @@
 import { withSentryConfig } from '@sentry/nextjs/config';
+import { missingBusinessDetails } from '@tekmadev/abar-shared/business';
 import type { NextConfig } from 'next';
 
+import { assertLeadFormReady } from './lib/env/lead-form';
+import { assertLegalPagesReady } from './lib/env/legal-pages';
 import { parseEnv, publicEnvSchema, serverEnvSchema } from './lib/env/schema';
 
-// Stop the build (or dev server) on a bad environment variable, before any page can use it.
-parseEnv(publicEnvSchema, process.env, 'public');
-parseEnv(serverEnvSchema, process.env, 'server');
+// Stop the build (or dev server) on a bad environment variable, before any page can use it,
+// and on a lead form or legal pages switched on without everything they need.
+const buildServerEnv = parseEnv(serverEnvSchema, process.env, 'server');
+assertLeadFormReady({
+  public: parseEnv(publicEnvSchema, process.env, 'public'),
+  server: buildServerEnv,
+  missingDetails: missingBusinessDetails(),
+});
+assertLegalPagesReady({ server: buildServerEnv, missingDetails: missingBusinessDetails() });
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },

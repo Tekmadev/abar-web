@@ -3,6 +3,20 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.1.1 (restaurant pre-sign-up)
+
+The web's opening-soon page can collect restaurant leads (switched off until the steps in the web repo's RUNBOOK are done), and the web has a privacy notice and terms of use for it. Nothing existing was removed or renamed; the app needs nothing from this release yet.
+
+- `@tekmadev/abar-shared/schemas`: `RestaurantLeadInput` (restaurant name, contact name, email, optional phone as E.164 and city, `acceptTerms`, which must be `true`, news opt-in, locale) with the same limits as the `restaurant_leads` table, and `normalizeLeadPhone`.
+- `@tekmadev/abar-shared/constants`: `LEAD_LOCALES` (`en`, `fr`) and `LEAD_LIMITS`.
+- New subpath `@tekmadev/abar-shared/business`: `BUSINESS_DETAILS` (legal name, mailing address, contact email `abar@tekmadev.com` and privacy contact of Tekmadev Innovations Inc., the company behind Abar), `missingBusinessDetails()` and `completeBusinessDetails()`.
+- New subpath `@tekmadev/abar-shared/legal` (also in the root entry): `LEGAL_VERSIONS` (`terms-2026-12` and `privacy-2026-12`, the current versions of the terms of use and the privacy notice, which every lead records as accepted), `LEGAL_TEXT_SHA256` (the SHA-256 of each version's text with the business details filled in), `LEGAL_VERSIONS_IN_USE` (set once leads exist; CI then keeps each version's text fixed) and the types `LegalDocument` and `LegalVersion`.
+- New subpath `@tekmadev/abar-shared/consent`: `LEAD_CONSENT` (the versioned consent statements `invite-v2`, shown above the form's send button, and `news-v4`, the optional box for news and offers about Abar), `leadConsentWording(kind, business)`, which gives the exact text shown and its SHA-256, and `sha256Hex()`, a dependency-free SHA-256 that gives the same hash in Node, browsers, React Native and Deno.
+- `@tekmadev/abar-shared/db`: types for `restaurant_leads` (with `terms_version` and `privacy_version`, the versions a lead accepted, and the optional `utm_*`, `referrer_host`, `device_class` and `browser_language`, where it came from) and its functions `submit_restaurant_lead`, `mark_restaurant_lead_notified` and `lead_keep_alive` (the daily keep-alive count).
+- New copy keys: `a11y.newTab` (the description of a link that opens in a new tab), `leads.*` (the form, its "I'm interested" button `leads.reveal`, the required box `leads.acceptTerms.*` and its error `leads.errors.acceptTerms`, its states, the confirmation email each new restaurant gets (`leads.confirmation.*`, which repeats nothing the person typed and names the sender, the address and how to unsubscribe), and the optional emails to the Abar team, which name the accepted versions with `leads.notification.terms` and `leads.notification.privacy` and where the lead came from with `campaign`, `referrer`, `device` and `browserLanguage`: `leads.notification.*` lists every detail of a lead, with `backupSubject`, `backupIntro` and `backupWhat` for a lead the database could not take), `privacy.*` (the privacy notice, which mentions the confirmation email, says how a lead found us and on what device and language is kept, mentions the form's steps counted in PostHog, says a copy may be emailed to the Abar team and links to the terms with `privacy.termsLink`), `terms.*` (the terms of use), `legal.missing` (the marker for a missing business detail in drafts) and `legal.privacyLink` and `legal.termsLink` (the links to both pages at the foot of the opening-soon page).
+
+**App action:** none. If the app ever shows a consent statement, render it with `leadConsentWording()` so the stored hash matches.
+
 ## 0.1.0 (W1)
 
 The database is in, so the app can start phase M2. New entry points for the data model; nothing existing was removed or renamed.

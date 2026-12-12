@@ -47,6 +47,36 @@ test.describe('areas', () => {
     await expect(page).toHaveTitle(`${t('launch.metaTitle')} · ${t('brand.name')}`);
     await expect(page.getByText(t('launch.signoff'))).toBeVisible();
     await expect(page.locator('[lang="bn"]')).toHaveCount(0);
+    // The restaurant lead form is off unless ABAR_LEAD_FORM is set, and this build leaves it off.
+    await expect(page.getByRole('heading', { name: t('leads.heading') })).toHaveCount(0);
+    await expect(page.locator('form')).toHaveCount(0);
+  });
+
+  test('privacy notice', async ({ page }) => {
+    // The public site publishes the notice only with the lead form or ABAR_LEGAL_PAGES on
+    // (lib/legal/page-view.ts, unit tested). E2E builds always have dev pages (they need
+    // /dev/opening-soon), and with dev pages the notice shows in full: never the short "being
+    // finalised" view here.
+    const response = await page.goto('/privacy');
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveTitle(`${t('privacy.metaTitle')} · ${t('brand.name')}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('privacy.title'));
+    await expect(page.getByText(t('privacy.updated'))).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 2, name: t('privacy.contactTitle') }),
+    ).toBeVisible();
+    await expect(page.getByText(t('privacy.pendingTitle'))).toHaveCount(0);
+  });
+
+  test('terms of use', async ({ page }) => {
+    // Published on the same rule as the privacy notice, so in full here too.
+    const response = await page.goto('/terms');
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveTitle(`${t('terms.metaTitle')} · ${t('brand.name')}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('terms.title'));
+    await expect(page.getByText(t('terms.updated'))).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: t('terms.lawTitle') })).toBeVisible();
+    await expect(page.getByText(t('terms.pendingTitle'))).toHaveCount(0);
   });
 
   test('unknown pages return 404', async ({ page }) => {

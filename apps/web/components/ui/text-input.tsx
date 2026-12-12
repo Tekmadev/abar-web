@@ -1,53 +1,31 @@
 'use client';
 
-import { type ComponentPropsWithRef, useId } from 'react';
+import { t } from '@tekmadev/abar-shared/copy';
 
 import { cn } from '@/lib/cn';
 
-import { controlClasses, describedBy, Field } from './field';
+import { controlClasses, fieldClasses } from './field-base';
+import { TextInputBase, type TextInputBaseProps } from './text-input-base';
 
-export type TextInputProps = Omit<ComponentPropsWithRef<'input'>, 'children'> & {
-  label: string;
-  hint?: string;
-  error?: string;
+export type TextInputProps = Omit<
+  TextInputBaseProps,
+  'optionalText' | 'className' | 'inputClassName'
+> & {
+  /** Marks the label "(Optional)". */
   optional?: boolean;
-  /** Classes for the outer field wrapper. */
+  /** Classes for the outer field wrapper, merged with the defaults. */
   className?: string;
+  /** Classes for the input, merged with the defaults. */
   inputClassName?: string;
 };
 
-export function TextInput({
-  label,
-  hint,
-  error,
-  optional,
-  className,
-  inputClassName,
-  id,
-  type,
-  required,
-  ...props
-}: TextInputProps) {
-  const autoId = useId();
-  const inputId = id ?? autoId;
+export function TextInput({ optional, className, inputClassName, ...props }: TextInputProps) {
   return (
-    <Field
-      label={label}
-      htmlFor={inputId}
-      hint={hint}
-      error={error}
-      optional={optional}
-      className={className}
-    >
-      <input
-        id={inputId}
-        type={type ?? 'text'}
-        required={required}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(inputId, { hint, error })}
-        className={cn(controlClasses, inputClassName)}
-        {...props}
-      />
-    </Field>
+    <TextInputBase
+      {...props}
+      optionalText={optional ? t('common.optional') : undefined}
+      className={cn(fieldClasses, className)}
+      inputClassName={cn(controlClasses, inputClassName)}
+    />
   );
 }

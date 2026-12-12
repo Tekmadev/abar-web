@@ -43,6 +43,11 @@ describe('PhoneInput', () => {
     expect(onValueChange).toHaveBeenLastCalledWith('4165550182', '+14165550182');
   });
 
+  it('can be marked optional, with its own label', () => {
+    render(<PhoneInput label="Phone" optional />);
+    expect(screen.getByLabelText('Phone (Optional)')).toHaveAttribute('type', 'tel');
+  });
+
   it('announces the +1 prefix with the field', () => {
     render(<PhoneInput hint="We'll text a code." />);
     expect(screen.getByLabelText('Mobile number')).toHaveAccessibleDescription(

@@ -1,0 +1,99 @@
+import { t } from '@tekmadev/abar-shared/copy';
+
+import { AbarLogo } from '@/components/brand/abar-logo';
+import { TableSunArt } from '@/components/brand/table-sun-art';
+import { LeadFormLoader } from '@/components/leads/lead-form-loader';
+import type { LeadFormSetup } from '@/lib/leads/config';
+import { LEAD_FORM_ANCHOR } from '@/lib/leads/state';
+import { leadFormText } from '@/lib/leads/text';
+import { PRIVACY_PATH, TERMS_PATH } from '@/lib/routing/prelaunch';
+
+/**
+ * The opening-soon page (app/opening-soon), and its preview with the lead form on
+ * (app/dev/opening-soon). A server component: the copy is read here, so the lead form's own
+ * code carries none. No Bengali text for now (Shajeed).
+ *
+ * `legalLinks`: this build publishes /privacy and /terms (lib/legal/page-view.ts), so the
+ * page links to both at its foot, where every visitor can find them, whether or not they
+ * open the form. Plain links: they add no JavaScript.
+ */
+export function OpeningSoonView({
+  leadForm,
+  legalLinks = false,
+}: {
+  leadForm?: LeadFormSetup;
+  legalLinks?: boolean;
+}) {
+  return (
+    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-40 -right-32 -z-10 size-96 rounded-full bg-brand-soft opacity-80 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-48 -left-40 -z-10 size-96 rounded-full bg-brand-soft opacity-60 blur-3xl"
+      />
+
+      <header className="mx-auto w-full max-w-5xl px-screen pt-8">
+        <AbarLogo size="lg" priority />
+      </header>
+
+      <main
+        id="main"
+        className="mx-auto grid w-full max-w-5xl flex-1 content-center items-center gap-10 px-screen py-10 md:grid-cols-2 md:gap-16"
+      >
+        <TableSunArt className="mx-auto w-3/5 max-w-xs md:order-2 md:w-full md:max-w-sm" />
+        <div className="flex flex-col gap-5 md:order-1">
+          <p className="w-fit rounded-pill bg-surface px-3 py-1 text-small font-semibold text-brand ring-line">
+            {t('launch.badge')}
+          </p>
+          <h1 className="font-heading text-display text-ink">{t('launch.title')}</h1>
+          <p className="text-body text-ink">{t('launch.body')}</p>
+          <p className="text-body text-muted">{t('launch.forRestaurants')}</p>
+          <p className="font-heading text-h3 text-brand">{t('launch.signoff')}</p>
+        </div>
+        {leadForm ? (
+          <section
+            id={LEAD_FORM_ANCHOR}
+            aria-labelledby="lead-form-heading"
+            className="mx-auto flex w-full max-w-xl flex-col gap-5 rounded-card bg-surface p-6 ring-line md:order-3 md:col-span-2"
+          >
+            <h2 id="lead-form-heading" className="font-heading text-h2 text-ink">
+              {t('leads.heading')}
+            </h2>
+            <p className="text-body text-muted">{t('leads.intro')}</p>
+            <LeadFormLoader
+              labelledBy="lead-form-heading"
+              text={leadFormText({ contactEmail: leadForm.contactEmail })}
+              consent={{
+                invite: leadForm.consent.invite.text,
+                news: leadForm.consent.news.text,
+              }}
+            />
+          </section>
+        ) : null}
+      </main>
+
+      {legalLinks ? (
+        <footer className="mx-auto w-full max-w-5xl px-screen pb-8">
+          <ul className="flex flex-wrap gap-x-6">
+            {[
+              { href: PRIVACY_PATH, label: t('legal.privacyLink') },
+              { href: TERMS_PATH, label: t('legal.termsLink') },
+            ].map(({ href, label }) => (
+              <li key={href}>
+                <a
+                  href={href}
+                  className="inline-flex min-h-touch items-center rounded-checkbox text-small text-muted underline underline-offset-2 hover:text-ink focus-visible:focus-ring"
+                >
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </footer>
+      ) : null}
+    </div>
+  );
+}

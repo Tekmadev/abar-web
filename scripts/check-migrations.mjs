@@ -4,8 +4,8 @@
 //   node scripts/check-migrations.mjs <base-sha> <head-sha>
 //
 // 1. Merged migrations never change: a pull request may only add files. The deploy job applies
-//    migrations by version, so an edited one would never reach abar-dev (or abar-prod) and CI
-//    would test SQL the databases don't have. Fix a mistake with a new migration.
+//    migrations by version, so an edited one would never reach the hosted project and CI would
+//    test SQL the database doesn't have. Fix a mistake with a new migration.
 // 2. New migrations sort after every migration already on the base branch. The deploy job
 //    refuses a migration older than the newest one it applied, so a late timestamp would block
 //    every later deploy. Fix it by renaming the new file with a fresh timestamp.

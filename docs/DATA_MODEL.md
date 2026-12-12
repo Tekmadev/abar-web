@@ -31,6 +31,7 @@ The database behind Abar: every table, column, enum, index, trigger and row leve
 - **Public.** `anon` can select only `tags`, and execute only `get_restaurant_profile(slug)` and `get_published_menu(slug)`. Those two security definer functions return safe columns of live and paused restaurants (members also see their drafts), published menus only, and owner-confirmed tags only.
 - **Staff and devices** have no table access. Redemption, order status changes from the Orders screen, PIN checks and device sign-in run in Edge Functions with the service role (W4, W6).
 - **Server-only writes.** `consents`, `points_ledger`, `redemption_attempts`, `order_events` and `audit_log` are append-only: a trigger refuses every update and delete, and clients cannot insert. An admin function can lift the guard for one transaction by setting `abar.allow_append_only_change`. Rewards, orders, order items, messages, print jobs and chat logs are also written only by server code.
+- **Restaurant leads** (`restaurant_leads`, `lead_submission_attempts`) have no client access at all, and even the service role reaches them only through three functions, with the few column privileges those functions need (see below).
 - **Helpers** live in the `private` schema, which clients can use but not change. Security definer functions pin `search_path = ''`.
 - **Client or server.** Triggers treat a write as a client write when it runs as `authenticated` or `anon`. Server code (service role) can do what clients cannot, such as stamp an AI tag source.
 
@@ -54,9 +55,23 @@ The database behind Abar: every table, column, enum, index, trigger and row leve
 - Every redemption attempt, successful or not, is recorded in `redemption_attempts` for rate limiting and abuse checks.
 - `current_consents` (a security invoker view) gives the latest consent per guest, restaurant and channel.
 
+### Restaurant leads
+
+Restaurants can pre-sign up on the opening-soon page before launch, so Abar can later email them an invitation into onboarding. Leads are real personal data. There is one hosted project (Q45 in `docs/OPEN_QUESTIONS.md`), so these tables hold real leads there once the form is switched on (Vercel Production only); local databases and CI hold only fictional test rows.
+
+- `restaurant_leads` holds one row per email, unique without regard to case (`restaurant_leads_email_key` on `lower(email)`). Names, email, city and the source page are stored trimmed, with the same limits as `RestaurantLeadInput` in `packages/shared/src/schemas/leads.ts`. Phone numbers are E.164. `locale` is `en` or `fr`. `source_path` is a path only, never a query string.
+- Proof of express consent (CASL): `invite_wording_version` and `invite_wording_hash` (SHA-256, hex, of the exact invitation wording shown above the send button), `source_path` and `created_at`. News and offers are a separate, optional purpose: `news_wording_version` and `news_wording_hash` are set exactly when `news_opt_in` is true.
+- `terms_version` and `privacy_version` (required) say which terms of use and privacy notice the person accepted with the form's required box, such as `terms-2026-12` and `privacy-2026-12`. The server action sets them from `LEGAL_VERSIONS` in `packages/shared/src/legal.ts`, never from what the browser sends. Checks hold each to that form (the page, a year and a month), so a swapped or made-up value is refused; `schema-sync.test.ts` keeps `LEGAL_VERSIONS` inside them.
+- Where the lead came from, all optional and filled in by the server only when it can tell (`apps/web/lib/leads/attribution.ts`): `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content` (the campaign tags of the page's address, lowercased, at most 100 characters, no space at either end; a tag with seven digits in a row is dropped, in case it is a phone number), `referrer_host` (the host name of the site that sent the person, never its path, an IP address or Abar's own domain), `device_class` (`phone`, `tablet` or `desktop`, from the User-Agent) and `browser_language` (the first language of Accept-Language, lowercased, such as `fr-ca`). None of it comes from what the person typed: the page address and headers come with the request, and the referring site from the form's script (`document.referrer`). A value that does not fit is dropped by the server and refused by the table's checks. A duplicate keeps the first lead's. The privacy notice says what is kept (`privacy.collectBody`).
+- `notified_at` records the Abar team's email about the lead (set once; only sent when a team address is set). `withdrawn_at` is set by an admin when someone withdraws consent, until the invitation email brings an unsubscribe link.
+- `lead_submission_attempts` is the form's rate limit: one row per accepted attempt, keyed by an HMAC-SHA256 of the visitor's IP address (IPv6: the /64 prefix) made with a server-only secret. The address itself is never stored. Rows older than two days are deleted on each submission. As a short-lived counter it has a `bigint` identity id instead of a uuid.
+- `submit_restaurant_lead()` runs as one transaction, one submission at a time: it deletes old attempts; refuses (`rate_limited`) when there were 500 attempts or 200 new leads in the last 24 hours; with an IP hash, refuses after 5 attempts in 10 minutes or 20 in 24 hours, and otherwise records the attempt; then stores the lead (`created` with its id) or, when the email is already known, changes nothing (`duplicate`, no id). A refused attempt is not recorded. Calls without an IP hash record no attempt and are bounded by the daily lead cap.
+- `lead_keep_alive()` returns the number of leads created in the last 24 hours, and nothing else. A daily Vercel cron job calls it through PostgREST (`/api/cron/keep-alive`), so the free-plan hosted project sees a real query every day (docs/RUNBOOK.md, "Free plan: pausing, keep-alive and backups"). It only reads (`stable`).
+- The three functions run with the caller's rights (security invoker) and only the service role may call them. The service role can insert the lead columns, read back only `id`, `created_at` and `notified_at`, and update only `notified_at`; on attempts it can read, insert and delete. It cannot read names, emails or phone numbers, change a lead or delete one. Reading, correcting and deleting leads is an admin task in the Supabase dashboard (see `docs/RUNBOOK.md`).
+
 ## Entity relationships
 
-Every table except `tags`, `guests`, `push_tokens` and `chat_messages` also belongs to a restaurant; those links are left out to keep the diagram readable.
+Every table except `tags`, `guests`, `push_tokens` and `chat_messages` also belongs to a restaurant; those links are left out to keep the diagram readable. `restaurant_leads` and `lead_submission_attempts` stand alone (no foreign keys) and are not drawn.
 
 ```mermaid
 erDiagram
@@ -107,10 +122,13 @@ erDiagram
 
 ## Public functions
 
-| Function                       | Who    | Returns                                                                                                                                                                                                                   |
-| ------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_restaurant_profile(slug)` | anyone | The safe profile of a live or paused restaurant: name, slug, status, cuisine, logo, theme, hours, time zone, city, ordering mode, order and review links, currency, and the active welcome offer. Empty when not visible. |
-| `get_published_menu(slug)`     | anyone | Every published menu with sections, availability windows, items, variants, modifier groups and options, and confirmed tags only, plus `allergens_unconfirmed` per item. `null` when not visible.                          |
+| Function                                 | Who          | Returns                                                                                                                                                                                                                                                                                      |
+| ---------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_restaurant_profile(slug)`           | anyone       | The safe profile of a live or paused restaurant: name, slug, status, cuisine, logo, theme, hours, time zone, city, ordering mode, order and review links, currency, and the active welcome offer. Empty when not visible.                                                                    |
+| `get_published_menu(slug)`               | anyone       | Every published menu with sections, availability windows, items, variants, modifier groups and options, and confirmed tags only, plus `allergens_unconfirmed` per item. `null` when not visible.                                                                                             |
+| `submit_restaurant_lead(...)`            | service role | One row `(outcome, lead_id)`: `created` with the new lead's id, `duplicate` (email known, nothing changed, no id) or `rate_limited` (nothing stored, no id). Takes the lead fields, consent proof, accepted versions, an IP hash if any and where the lead came from (see Restaurant leads). |
+| `mark_restaurant_lead_notified(lead_id)` | service role | Nothing. Sets `notified_at` the first time; later calls change nothing.                                                                                                                                                                                                                      |
+| `lead_keep_alive()`                      | service role | The number of leads created in the last 24 hours (`integer`). Read only; the daily keep-alive job calls it.                                                                                                                                                                                  |
 
 ## Deferred to later phases
 
@@ -122,11 +140,12 @@ These are designed but not built in W1, because they belong to the feature that 
 - Claiming a welcome reward, consent changes and push token registration (A2, W7, app).
 - Guest lists and stats for owners (W7). Messaging and the jobs worker (W8). Chat log purge after 90 days (W5).
 - Deleting a guest account or a restaurant: append-only tables block cascades on purpose; the admin functions that anonymize and delete come with the privacy flows (W8, W9).
+- Restaurant leads: the invitation email, its unsubscribe link (which will set `withdrawn_at`) and onboarding prefilled from a lead come with the email step (W2). The purge of leads who never sign up, 24 months after they submit the form, is not automated yet.
 
 ## Testing
 
 - `supabase/tests/database/*.test.sql` are pgTAP tests, run by `supabase test db` (CI starts a local stack with every migration and `seed.sql` first). `helpers.psql` builds a small fictional world (two live restaurants, a draft one, owners, a manager, two guests and a stranger) and helpers to act as each of them.
-- `010_privileges` checks RLS is on everywhere and what `anon` and `authenticated` can touch at all. `020_rls_visibility` counts what each person can read in every table. `030` to `060` try allowed and denied writes per area. `070_public_api` covers the public functions.
+- `010_privileges` checks RLS is on everywhere and what `anon` and `authenticated` can touch at all. `020_rls_visibility` counts what each person can read in every table, checks that the tables with no client access refuse every one of them, and fails when a table or view in `public` is missing from its lists. `030` to `060` try allowed and denied writes per area. `070_public_api` covers the public functions. `080_restaurant_leads` covers the lead tables and functions: who may call them, created and duplicate submissions, the rate limits, the checks (including the required terms and privacy notice versions, and the patterns for where a lead came from) and the keep-alive count.
 - `pnpm db:types` regenerates `packages/shared/src/db/database.types.ts`; CI fails when it is out of date.
 - `packages/shared/src/db/schema-sync.test.ts` fails when the shared constants (tag codes, badges, code alphabet, features, order transitions, enum lists) drift from the migrations.
 
@@ -488,6 +507,20 @@ Policies:
 - members delete item variants (DELETE, authenticated)
 - members read item variants (SELECT, authenticated)
 - members update item variants (UPDATE, authenticated)
+
+### `lead_submission_attempts`
+
+Rate limit for the lead form: one row per accepted attempt, kept two days. No client access.
+
+| Column       | Type                     | Null | Default             |
+| ------------ | ------------------------ | ---- | ------------------- |
+| `id`         | bigint                   | no   |                     |
+| `ip_hmac`    | text                     | no   |                     |
+| `created_at` | timestamp with time zone | no   | `clock_timestamp()` |
+
+Indexes: `lead_submission_attempts_ip_idx`, `lead_submission_attempts_pkey`
+
+Policies: none (no client access).
 
 ### `menu_imports`
 
@@ -981,6 +1014,43 @@ Policies:
 
 - guests read their own referrals (SELECT, authenticated)
 - members read their restaurant's referrals (SELECT, authenticated)
+
+### `restaurant_leads`
+
+Restaurants that pre-signed up on the opening-soon page, with proof of consent. Personal data: no client access; written only through submit_restaurant_lead().
+
+| Column                   | Type                     | Null | Default             |
+| ------------------------ | ------------------------ | ---- | ------------------- |
+| `id`                     | uuid                     | no   | `gen_random_uuid()` |
+| `restaurant_name`        | text                     | no   |                     |
+| `contact_name`           | text                     | no   |                     |
+| `email`                  | text                     | no   |                     |
+| `phone`                  | text                     | yes  |                     |
+| `city`                   | text                     | yes  |                     |
+| `locale`                 | text                     | no   | `'en'::text`        |
+| `source_path`            | text                     | no   |                     |
+| `invite_wording_version` | text                     | no   |                     |
+| `invite_wording_hash`    | text                     | no   |                     |
+| `news_opt_in`            | boolean                  | no   | `false`             |
+| `news_wording_version`   | text                     | yes  |                     |
+| `news_wording_hash`      | text                     | yes  |                     |
+| `terms_version`          | text                     | no   |                     |
+| `privacy_version`        | text                     | no   |                     |
+| `utm_source`             | text                     | yes  |                     |
+| `utm_medium`             | text                     | yes  |                     |
+| `utm_campaign`           | text                     | yes  |                     |
+| `utm_term`               | text                     | yes  |                     |
+| `utm_content`            | text                     | yes  |                     |
+| `referrer_host`          | text                     | yes  |                     |
+| `device_class`           | text                     | yes  |                     |
+| `browser_language`       | text                     | yes  |                     |
+| `created_at`             | timestamp with time zone | no   | `clock_timestamp()` |
+| `notified_at`            | timestamp with time zone | yes  |                     |
+| `withdrawn_at`           | timestamp with time zone | yes  |                     |
+
+Indexes: `restaurant_leads_created_idx`, `restaurant_leads_email_key`, `restaurant_leads_pkey`
+
+Policies: none (no client access).
 
 ### `restaurant_members`
 
