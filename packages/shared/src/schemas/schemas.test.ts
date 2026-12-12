@@ -453,7 +453,8 @@ describe('inputs', () => {
   });
 
   it('RedeemMergeTicketInput takes what create_merge_ticket() returns', () => {
-    const token = '0123456789abcdef'.repeat(4);
+    // Low-entropy on purpose, so the secret scanner does not mistake it for a key.
+    const token = 'a1'.repeat(32);
     expect(RedeemMergeTicketInput.safeParse({ token }).success).toBe(true);
     expect(RedeemMergeTicketInput.safeParse({ token: token.toUpperCase() }).success).toBe(false);
     expect(RedeemMergeTicketInput.safeParse({ token: token.slice(1) }).success).toBe(false);

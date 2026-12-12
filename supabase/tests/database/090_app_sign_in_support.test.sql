@@ -628,7 +628,7 @@ select tests.authenticate_as_anonymous('anon_y');
 insert into kept values ('ticket_y', public.create_merge_ticket());
 select tests.as_postgres();
 update auth.users
-set is_anonymous = false, phone = '14165550123', phone_confirmed_at = now()
+set is_anonymous = false, phone = '14165550130', phone_confirmed_at = now()
 where id = tests.uid('anon_y');
 
 select tests.authenticate_as('guest_g');
