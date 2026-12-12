@@ -1,8 +1,9 @@
 import { t } from '@tekmadev/abar-shared/copy';
 import type { Metadata } from 'next';
 
-import { AbarMark } from '@/components/brand/abar-mark';
-import { ClocheArt } from '@/components/brand/cloche-art';
+import { AbarLogo } from '@/components/brand/abar-logo';
+import { TableSunArt } from '@/components/brand/table-sun-art';
+import { brandOgImage } from '@/lib/brand/metadata';
 
 const title = `${t('brand.name')} · ${t('launch.metaTitle')}`;
 
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
     description: t('brand.tagline'),
     siteName: t('brand.name'),
     type: 'website',
+    images: [brandOgImage],
   },
 };
 
@@ -34,14 +36,14 @@ export default function OpeningSoonPage() {
       />
 
       <header className="mx-auto w-full max-w-5xl px-screen pt-8">
-        <AbarMark />
+        <AbarLogo size="lg" priority />
       </header>
 
       <main
         id="main"
         className="mx-auto grid w-full max-w-5xl flex-1 content-center items-center gap-10 px-screen py-10 md:grid-cols-2 md:gap-16"
       >
-        <ClocheArt className="mx-auto w-3/5 max-w-xs md:order-2 md:w-full md:max-w-sm" />
+        <TableSunArt className="mx-auto w-3/5 max-w-xs md:order-2 md:w-full md:max-w-sm" />
         <div className="flex flex-col gap-5 md:order-1">
           <p className="w-fit rounded-pill bg-surface px-3 py-1 text-small font-semibold text-brand ring-line">
             {t('launch.badge')}

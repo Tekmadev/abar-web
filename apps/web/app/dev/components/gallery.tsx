@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
+import { AbarLogo } from '@/components/brand/abar-logo';
+import { BrandLoader } from '@/components/brand/brand-loader';
 import { ThemeScope } from '@/components/theme/theme-scope';
 import { Banner } from '@/components/ui/banner';
 import { Button, IconButton } from '@/components/ui/button';
@@ -107,6 +109,7 @@ export function Gallery() {
           colors change between themes; layout, type and the fixed colors stay the same.
         </p>
 
+        <BrandSection />
         <ButtonsSection />
         <InputsSection />
         <SelectionSection />
@@ -420,6 +423,38 @@ function FeedbackSection() {
           action={<Button variant="secondary">Find a restaurant</Button>}
         />
       </Card>
+    </Section>
+  );
+}
+
+function BrandSection() {
+  return (
+    <Section id="brand" title="Abar brand">
+      <p className="text-small text-muted">
+        Abar&apos;s own logo and loader (the Table sun). They stay the same in every restaurant
+        theme.
+      </p>
+      <Row label="Logo: sm, md, lg">
+        <AbarLogo size="sm" />
+        <AbarLogo />
+        <AbarLogo size="lg" />
+      </Row>
+      <Row label="Logo on tomato and on ink">
+        <div className="rounded-card bg-brand p-4">
+          <AbarLogo tone="dark" />
+        </div>
+        <div className="rounded-card bg-ink p-4">
+          <AbarLogo tone="dark" />
+        </div>
+      </Row>
+      <Row label="Loader: sm, md, lg, and on tomato">
+        <BrandLoader size="sm" />
+        <BrandLoader />
+        <BrandLoader size="lg" label="Finding your table" />
+        <div className="rounded-card bg-brand p-3">
+          <BrandLoader tone="dark" />
+        </div>
+      </Row>
     </Section>
   );
 }
