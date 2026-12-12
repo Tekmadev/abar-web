@@ -33,8 +33,8 @@ describe('resolvePrelaunchRoute', () => {
     });
   });
 
-  it('serves the page itself and its icons as they are', () => {
-    for (const path of [OPENING_SOON_PATH, '/icon', '/apple-icon', '/sentry-tunnel']) {
+  it('serves the page itself and error reporting as they are', () => {
+    for (const path of [OPENING_SOON_PATH, '/sentry-tunnel']) {
       expect(route('abar.food', path)).toEqual({ kind: 'next' });
     }
   });

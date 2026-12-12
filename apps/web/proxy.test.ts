@@ -2,7 +2,7 @@
 import { NextRequest } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { proxy } from './proxy';
+import { config, proxy } from './proxy';
 
 function request(url: string): NextRequest {
   const parsed = new URL(url);
@@ -66,5 +66,30 @@ describe('proxy before launch', () => {
     vi.stubEnv('VERCEL_ENV', 'preview');
     const response = proxy(request('https://abar-web-git-x.vercel.app/r/bella-casa'));
     expect(response.headers.get('x-middleware-next')).toBe('1');
+  });
+});
+
+describe('proxy matcher', () => {
+  const [pattern] = config.matcher;
+  const matches = (pathname: string) => new RegExp(`^${pattern}$`).test(pathname);
+
+  it('never sees the logo, icons, manifest or social image, so they load before launch too', () => {
+    for (const path of [
+      '/favicon.ico',
+      '/icon.svg',
+      '/apple-icon.png',
+      '/manifest.webmanifest',
+      '/brand/abar-logo-horizontal-color.svg',
+      '/brand/abar-loader-on-cream.svg',
+      '/brand/og-image.png',
+    ]) {
+      expect(matches(path)).toBe(false);
+    }
+  });
+
+  it('sees pages', () => {
+    for (const path of ['/', '/opening-soon', '/r/bella-casa', '/dashboard']) {
+      expect(matches(path)).toBe(true);
+    }
   });
 });
