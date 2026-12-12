@@ -238,6 +238,13 @@ export const en = {
     rewards: 'No rewards yet. Scan a table QR to get your first one.',
   },
   /** The React Native diner app. */
+  /**
+   * Consent statements a diner agrees to. Each is recorded with its version (see
+   * `consent-wordings.ts`); never edit one in place: add a new version instead.
+   */
+  consent: {
+    push: "Abar may send notifications to this phone about your rewards at the restaurants you visit, such as when a reward is ready, before one expires, and on your birthday. You can turn them off at any time in your profile or in your phone's settings.",
+  },
   app: {
     tabs: {
       home: 'Home',

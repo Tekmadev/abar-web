@@ -9,6 +9,7 @@ export default defineConfig({
     features: 'src/features.ts',
     phone: 'src/phone.ts',
     constants: 'src/constants.ts',
+    'consent-wordings': 'src/consent-wordings.ts',
     'db/index': 'src/db/index.ts',
     'rules/index': 'src/rules/index.ts',
     'schemas/index': 'src/schemas/index.ts',

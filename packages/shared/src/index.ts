@@ -1,3 +1,4 @@
+export * from './consent-wordings';
 export * from './constants';
 export * from './copy';
 export * from './db';

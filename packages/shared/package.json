@@ -57,6 +57,11 @@
       "import": "./dist/constants.js",
       "default": "./dist/constants.js"
     },
+    "./consent-wordings": {
+      "types": "./dist/consent-wordings.d.ts",
+      "import": "./dist/consent-wordings.js",
+      "default": "./dist/consent-wordings.js"
+    },
     "./db": {
       "types": "./dist/db/index.d.ts",
       "import": "./dist/db/index.js",
