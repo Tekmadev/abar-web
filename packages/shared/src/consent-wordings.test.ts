@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import {
   CONSENT_WORDING_VERSIONS,
   CONSENT_WORDINGS,
-  type ConsentWordingPurpose,
   consentWording,
+  type ConsentWordingPurpose,
 } from './consent-wordings';
 
 const purposes = Object.keys(CONSENT_WORDINGS) as ConsentWordingPurpose[];

@@ -3,10 +3,12 @@
  * code alphabet, features, order transitions, enum values). These tests read the migrations
  * and the generated types and fail when the two drift apart.
  */
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import { CONSENT_WORDINGS, consentWording, type ConsentWordingPurpose } from '../consent-wordings';
 import {
   ALLERGEN_CODES,
   CODE_ALPHABET,
@@ -155,4 +157,130 @@ it('every cart issue code has copy', () => {
     subtotal_too_large: true,
   };
   expect(Object.keys(en.cartIssue).sort()).toEqual(Object.keys(codes).sort());
+});
+
+/**
+ * The rows of every `insert into <table> (columns) values (...), (...)` statement in `source`
+ * that starts a line, keyed by column. Values must be plain SQL string literals (`''` inside one
+ * is a single quote), each optionally cast with `::type`; anything else fails the test, so a
+ * seeded row always spells out its values. Blank space and `--` comments between values are
+ * skipped.
+ */
+function sqlInsertRows(source: string, table: string): Record<string, string>[] {
+  const skipBlank = (from: number): number => {
+    let at = from;
+    for (;;) {
+      while (/\s/.test(source.charAt(at))) at += 1;
+      if (!source.startsWith('--', at)) return at;
+      const lineEnd = source.indexOf('\n', at);
+      at = lineEnd === -1 ? source.length : lineEnd;
+    }
+  };
+  const readLiteral = (from: number): { value: string; end: number } => {
+    expect(source.charAt(from), `a quoted string at: ${source.slice(from, from + 40)}`).toBe("'");
+    let value = '';
+    let at = from + 1;
+    for (;;) {
+      const quote = source.indexOf("'", at);
+      expect(quote, 'the quoted string is closed').toBeGreaterThan(-1);
+      value += source.slice(at, quote);
+      if (source.charAt(quote + 1) !== "'") return { value, end: quote + 1 };
+      value += "'";
+      at = quote + 2;
+    }
+  };
+  const skipCast = (from: number): number => {
+    if (!source.startsWith('::', from)) return from;
+    let at = from + 2;
+    while (/[\w.]/.test(source.charAt(at))) at += 1;
+    return at;
+  };
+
+  const escaped = table.replaceAll('.', '\\.');
+  const statement = new RegExp(
+    `^insert\\s+into\\s+${escaped}\\s*\\(([^)]*)\\)\\s*values\\s*`,
+    'gim',
+  );
+  const rows: Record<string, string>[] = [];
+  for (const match of source.matchAll(statement)) {
+    const columns = (match[1] ?? '').split(',').map((column) => column.trim());
+    let at = match.index + match[0].length;
+    for (;;) {
+      at = skipBlank(at);
+      expect(source.charAt(at), 'a row starts with (').toBe('(');
+      at += 1;
+      const values: string[] = [];
+      for (;;) {
+        const literal = readLiteral(skipBlank(at));
+        values.push(literal.value);
+        at = skipBlank(skipCast(literal.end));
+        if (source.charAt(at) !== ',') break;
+        at += 1;
+      }
+      expect(source.charAt(at), 'a row ends with )').toBe(')');
+      expect(values, `one value per column (${columns.join(', ')})`).toHaveLength(columns.length);
+      rows.push(Object.fromEntries(columns.map((column, index) => [column, values[index] ?? ''])));
+      at = skipBlank(at + 1);
+      if (source.charAt(at) !== ',') break;
+      at += 1;
+    }
+  }
+  return rows;
+}
+
+describe('consent wordings match public.consent_wordings', () => {
+  const rows = sqlInsertRows(sql, 'public.consent_wordings');
+  const purposes = Object.keys(CONSENT_WORDINGS) as ConsentWordingPurpose[];
+
+  it('reads seeded values the way Postgres does', () => {
+    const sample = [
+      "-- insert into public.sample (a, b) values ('a comment', 'is skipped');",
+      'insert into public.sample (a, b) values',
+      "  ('it''s; fine', 'push'::public.consent_channel), -- first row",
+      "  ('', '''quoted''');",
+    ].join('\n');
+    expect(sqlInsertRows(sample, 'public.sample')).toEqual([
+      { a: "it's; fine", b: 'push' },
+      { a: '', b: "'quoted'" },
+    ]);
+  });
+
+  it('every seeded wording carries the SHA-256 of its text, under a unique version', () => {
+    expect(rows.length).toBeGreaterThanOrEqual(purposes.length);
+    for (const row of rows) {
+      expect(Object.keys(row).sort()).toEqual([
+        'body',
+        'body_sha256',
+        'channel',
+        'locale',
+        'version',
+      ]);
+      expect(
+        createHash('sha256')
+          .update(row.body ?? '', 'utf8')
+          .digest('hex'),
+      ).toBe(row.body_sha256);
+    }
+    const versions = rows.map((row) => row.version);
+    expect(new Set(versions).size).toBe(versions.length);
+  });
+
+  it.each(purposes)(
+    'the %s statement is seeded with its version, channel, locale and text',
+    (purpose) => {
+      const wording = consentWording(purpose);
+      const row = rows.find((candidate) => candidate.version === wording.version);
+      expect(row, `a consent_wordings row for ${wording.version}`).toEqual({
+        version: wording.version,
+        channel: wording.channel,
+        locale: wording.locale,
+        body: wording.text,
+        body_sha256: wording.sha256,
+      });
+    },
+  );
+
+  it('the app push primer is a consent source', () => {
+    expect(enums.consent_source).toContain('app_push_primer');
+  });
 });

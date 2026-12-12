@@ -105,3 +105,20 @@ export const CHAT_LOG_RETENTION_DAYS = 90;
 /** Restaurant names and slugs. */
 export const SLUG_MIN_LENGTH = 2;
 export const SLUG_MAX_LENGTH = 60;
+
+/**
+ * Phone sign-in: seconds before a new code can be sent to the same number. The app's resend
+ * countdown uses it. Supabase Auth enforces it as `auth.sms.max_frequency` in
+ * `supabase/config.jsonc` (and the same setting on hosted projects); change both together.
+ */
+export const SMS_RESEND_WAIT_SECONDS = 60;
+
+/**
+ * Each language's name in that language, for the app's language picker. Data, not copy: a
+ * language's own name stays the same whatever language the app is in. It can name languages
+ * that are not offered yet; `LOCALES` (in the copy) lists the ones that are.
+ */
+export const LOCALE_NAMES = {
+  en: 'English',
+  fr: 'Français',
+} as const;

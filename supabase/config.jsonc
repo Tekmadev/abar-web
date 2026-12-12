@@ -205,7 +205,9 @@
     // Allow/disallow new user signups to your project. Existing users can still sign in.
     "enable_signup": true,
     // Allow/disallow anonymous sign-ins to your project.
-    "enable_anonymous_sign_ins": false,
+    // On: diners browse and order before they claim with a phone number, and claiming links the
+    // phone to the same user (plan section 3). The hosted abar-dev project matches (RUNBOOK).
+    "enable_anonymous_sign_ins": true,
     // Allow/disallow testing manual linking of accounts
     "enable_manual_linking": false,
     // Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
@@ -232,7 +234,9 @@
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
       "sms_sent": 30,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
-      "anonymous_users": 30,
+      // 150, not the default 30: many diners in one restaurant share its Wi-Fi, so they share one
+      // IP address. The production value is open question 39.
+      "anonymous_users": 150,
       // Number of sessions that can be refreshed in a 5 minute interval per IP address.
       "token_refresh": 150,
       // Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
@@ -303,13 +307,26 @@
     "sms": {
       // Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.
       // To block new signups only, set enable_signup = false under [auth] instead.
+      // Off locally and in CI on purpose. The hosted project sends codes through Twilio Verify,
+      // set up only in its dashboard (RUNBOOK, "Diner sign-in on abar-dev"). A `twilio_verify`
+      // block here would need its account SID, service SID and auth token as env() values, and
+      // the CLI (3.6.0) reports each unset one as an error when it resolves env() values, so CI,
+      // which has no Twilio credentials, could fail to start the stack. With no provider the CLI
+      // turns phone sign-in off anyway, and test numbers never go in this public file. The
+      // database tests create users in auth.users directly, so they do not need it.
       "enabled": false,
       // If enabled, users need to confirm their phone number before signing in.
       "enable_confirmations": false,
       // Template for sending OTP to users
       "template": "Your code is {{ .Code }}",
       // Controls the minimum amount of time that must pass before sending another sms otp.
-      "max_frequency": "5s",
+      // 60s matches SMS_RESEND_WAIT_SECONDS in the shared package, so the app's resend countdown
+      // and the server agree. Change both together.
+      "max_frequency": "60s",
+      // Number of seconds before the SMS OTP expires (the CLI's default is 60). 600 matches the
+      // 10 minutes Twilio Verify gives a code on the hosted project. Unused while the phone
+      // provider is off.
+      "otp_expiry": 600,
 
       // Use pre-defined map of phone number to OTP for testing.
       // Keys are the phone number with country code and without the + prefix.

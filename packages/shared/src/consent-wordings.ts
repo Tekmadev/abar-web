@@ -30,7 +30,7 @@ export const CONSENT_WORDING_VERSIONS: {
   push: CONSENT_WORDINGS.push.version,
 };
 
-const TEXT: { readonly [P in ConsentWordingPurpose]: string } = {
+const TEXT: Readonly<Record<ConsentWordingPurpose, string>> = {
   push: en.consent.push,
 };
 

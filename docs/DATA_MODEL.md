@@ -28,9 +28,10 @@ The database behind Abar: every table, column, enum, index, trigger and row leve
 - **Default deny.** Default privileges in `public` are revoked from `anon` and `authenticated`. Every table has row level security on, and clients get only the table or column privileges listed in the migration for that table. Columns that hold secrets (`staff.pin_hash`, `devices.device_token_hash`, `printers.poll_secret_hash`) are never granted to clients.
 - **Members.** `private.is_member(restaurant_id, roles default {owner,manager})` is a security definer helper used by every owner and manager policy. Owners manage the member list; a restaurant always keeps at least one owner (`keep_one_owner` trigger).
 - **Guests** read and update their own `guests` row (not the phone number, which comes from the verified sign-in) and read their own restaurant relationships, rewards, points, consents, referrals, orders and ratings. Owners never read the `guests` table directly; guest lists for the dashboard come through server functions in W7.
-- **Public.** `anon` can select only `tags`, and execute only `get_restaurant_profile(slug)` and `get_published_menu(slug)`. Those two security definer functions return safe columns of live and paused restaurants (members also see their drafts), published menus only, and owner-confirmed tags only.
+- **Public.** `anon` can select only `tags`, and execute only `get_restaurant_profile(slug)`, `get_published_menu(slug)` and `unregister_push_token(token)`. The first two are security definer functions that return safe columns of live and paused restaurants (members also see their drafts), published menus only, and owner-confirmed tags only. The third only disables a push token the caller already knows.
+- **Anonymous sessions.** Supabase anonymous sign-in (browsing in the app before claiming) gives the role `authenticated`, so every policy keyed on `auth.uid()` treats an anonymous session like any account: it sees its own orders and push tokens and nothing else. Functions that need a real account check both the JWT `is_anonymous` claim and `auth.users.is_anonymous` (`private.require_user`), so a token issued before the account was linked to a phone cannot slip through.
 - **Staff and devices** have no table access. Redemption, order status changes from the Orders screen, PIN checks and device sign-in run in Edge Functions with the service role (W4, W6).
-- **Server-only writes.** `consents`, `points_ledger`, `redemption_attempts`, `order_events` and `audit_log` are append-only: a trigger refuses every update and delete, and clients cannot insert. An admin function can lift the guard for one transaction by setting `abar.allow_append_only_change`. Rewards, orders, order items, messages, print jobs and chat logs are also written only by server code.
+- **Server-only writes.** `consents`, `points_ledger`, `redemption_attempts`, `order_events` and `audit_log` are append-only: a trigger refuses every update and delete, and clients cannot insert. An admin function can lift the guard for one transaction by setting `abar.allow_append_only_change`. `consent_wordings` is immutable the same way, and only migrations add to it. Rewards, orders, order items, messages, print jobs and chat logs are also written only by server code. `consent_wordings`, `merge_tickets` and the chat logs have no client access at all.
 - **Helpers** live in the `private` schema, which clients can use but not change. Security definer functions pin `search_path = ''`.
 - **Client or server.** Triggers treat a write as a client write when it runs as `authenticated` or `anon`. Server code (service role) can do what clients cannot, such as stamp an AI tag source.
 
@@ -56,7 +57,7 @@ The database behind Abar: every table, column, enum, index, trigger and row leve
 
 ## Entity relationships
 
-Every table except `tags`, `guests`, `push_tokens` and `chat_messages` also belongs to a restaurant; those links are left out to keep the diagram readable.
+Every table except `tags`, `guests`, `push_tokens`, `chat_messages`, `consent_wordings` and `merge_tickets` also belongs to a restaurant; those links are left out to keep the diagram readable. `consents.wording_version` names a `consent_wordings` version but is not a foreign key, because consents recorded before that table existed name older versions. `merge_tickets` links only to Supabase Auth users, so it is not drawn.
 
 ```mermaid
 erDiagram
@@ -80,6 +81,7 @@ erDiagram
   restaurants ||--o{ guest_restaurants : "knows"
   qr_codes |o--o{ guest_restaurants : "first scan"
   guests ||--o{ consents : "gives"
+  consent_wordings |o--o{ consents : "worded as"
   restaurants ||--o{ offers : "runs"
   offers ||--o{ rewards : "issued as"
   guests ||--o{ rewards : "holds"
@@ -112,6 +114,62 @@ erDiagram
 | `get_restaurant_profile(slug)` | anyone | The safe profile of a live or paused restaurant: name, slug, status, cuisine, logo, theme, hours, time zone, city, ordering mode, order and review links, currency, and the active welcome offer. Empty when not visible. |
 | `get_published_menu(slug)`     | anyone | Every published menu with sections, availability windows, items, variants, modifier groups and options, and confirmed tags only, plus `allergens_unconfirmed` per item. `null` when not visible.                          |
 
+The app's sign-in functions (next section) act for the signed-in caller. The service role cannot call them, because there is no caller to act for.
+
+| Function                                                                   | Who                                    | Returns                                                                                                            |
+| -------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `register_push_token(token, platform, app_version)`                        | signed in, anonymous sessions too      | Nothing. Saves or moves the phone's Expo push token to the caller and enables it again. `app_version` is optional. |
+| `unregister_push_token(token)`                                             | anyone who knows the token             | Nothing. Disables the token.                                                                                       |
+| `ensure_guest(first_name)`                                                 | signed in with a confirmed phone       | The caller's guest id, creating the guest if there is none.                                                        |
+| `update_consent(restaurant_id, channel, granted, wording_version, source)` | a guest                                | The new `consents` row id.                                                                                         |
+| `create_merge_ticket()`                                                    | an anonymous session                   | A single-use token (64 lowercase hex characters) that expires in 10 minutes.                                       |
+| `redeem_merge_ticket(token)`                                               | signed in with a phone (not anonymous) | `{ orders_moved, orders_skipped, push_tokens_moved, chat_sessions_moved }`, all integers.                          |
+
+## Sign-in, consent and push (app M2)
+
+The diner app signs in with a phone number and an SMS code (Supabase Auth's phone provider). Before that, it can browse as an anonymous session. Migration `20261212150000_app_sign_in_support` adds what the app needs from the database.
+
+### Guest profile
+
+After the code is confirmed, the app asks for a first name and calls `ensure_guest(first_name)`. It needs a non-anonymous account whose `auth.users` row has a phone and `phone_confirmed_at`. Supabase stores the number without its plus, so the guest gets `'+' || phone`, checked with `private.is_e164`. The first name is trimmed and must be 1 to 60 characters without line breaks. If the account already has a guest, `ensure_guest` returns its id and changes nothing, so the name is only used the first time. Two calls at the same moment create one guest (`guests.user_id` is unique).
+
+### Consent wordings and consent changes
+
+- `consent_wordings` holds every consent statement ever shown, by `version` (1 to 40 characters, the same rule as `consents.wording_version`), with its channel, locale and exact text. `body_sha256` is the lowercase hex SHA-256 of the UTF-8 text, and a check constraint recomputes it, so a row can never carry a wrong hash. Rows never change or go away (the append-only trigger). The first row is `push-2026-12`, word for word `en.consent.push` in `@tekmadev/abar-shared`, with the hash in `CONSENT_WORDINGS.push.sha256`. To change a statement, add a new version in the shared package and seed it in a new migration; `schema-sync.test.ts` fails until the two agree.
+- Clients cannot read the table. They already carry the statements in the shared package and send only the version, so there is nothing for them to read, and the Data API exposes one table fewer. The service role can read it; nobody but a migration can add to it.
+- `update_consent(restaurant_id, channel, granted, wording_version, source)` appends a `consents` row for the caller's guest and returns its id. The caller must be signed in, not anonymous (both checks above), and have a guest profile. The wording must exist and be for the same channel, and the row records its version and the hash the database stores; a client never sends a hash. A null `restaurant_id` means Abar-wide; otherwise the guest must already have a `guest_restaurants` row for that restaurant (an unknown restaurant gets the same answer). Clients may use the sources `web_settings`, `app_settings` and `app_push_primer`; claims, STOP and START replies and admin changes are recorded by their own server code.
+- `app_push_primer` is a new `consent_source` value: consent given on the app's screen that explains notifications before the phone asks for permission.
+
+### Push tokens
+
+- `register_push_token(token, platform, app_version)` is for any signed-in account, anonymous sessions included. It upserts on the token: the row moves to the caller (a token belongs to one phone, and another account may sign in on it), with the new platform and app version, `disabled_at` cleared and `last_seen_at` set. The token must match the table's format (`ExponentPushToken[...]`) and be at most 200 characters; the app version is trimmed and at most 40 characters.
+- `unregister_push_token(token)` sets `disabled_at` instead of deleting, so registering again brings the token back. It works signed in or not, because the app may call it after its session has ended; knowing the token is the proof. An unknown token is a quiet no-op. A malformed or missing token is an error (22023), so a bug in the app shows up instead of silently doing nothing.
+
+### Merging an anonymous session into an existing account
+
+An anonymous session can link a phone number to itself, unless the number already belongs to another account. Then the app cannot link it, so it moves the anonymous session's things over instead:
+
+1. Still signed in as the anonymous session, the app calls `create_merge_ticket()`. It works only when the JWT and `auth.users` both say anonymous. The database returns a random token (`extensions.gen_random_bytes(32)` as 64 lowercase hex characters), stores only its SHA-256 in `merge_tickets`, and lets it live 10 minutes. An account can hold at most 5 open (unexpired, unused) tickets; an advisory lock keeps that true under concurrent calls.
+2. The app signs in to the existing account with the SMS code and calls `redeem_merge_ticket(token)`. The caller must not be anonymous. The ticket must exist, be unused and unexpired, come from another account, and that account must still be anonymous.
+3. The ticket row is locked, so two redeems at once cannot both succeed. The anonymous account's orders, push tokens and AI chat sessions move to the caller (`user_id`). An order keeps its idempotency key, which is unique per account, so an order whose key the caller already used stays behind and is counted in `orders_skipped`. Where a moved order or chat session has no `guest_id`, it gets the caller's guest only if that guest already has a relationship with the restaurant, so a merge never links a guest to a restaurant they have not claimed at. The ticket is marked used (`redeemed_at`, `redeemed_by`).
+4. The anonymous account stays in `auth.users`. A cleanup job can delete it later (its orders then keep a null `user_id`, and its tickets go with it).
+
+`merge_tickets` has row level security on, no policies and no client grants. Only these two functions touch it; the service role keeps its default access for that cleanup job.
+
+### Errors
+
+Every function raises a specific message with one of three codes. PostgREST answers 401 or 403 for 42501, and 400 for the others.
+
+| Code    | Meaning                       | Messages                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `42501` | Who is calling is not allowed | `Not signed in`, `Not available to an anonymous session`, `Only an anonymous session can do this`, `Phone number not confirmed`, `No guest profile for this account`, `No relationship with this restaurant`                                                                                                                                                                                                                                     |
+| `22023` | A parameter is wrong          | `Malformed Expo push token`, `Platform is required`, `App version is longer than 40 characters`, `The account phone number is not a valid E.164 number`, `First name must be 1 to 60 characters`, `Channel and granted are required`, `Consent source <source> is not allowed here`, `Unknown consent wording version: <version>`, `Consent wording <version> is for <channel>, not <channel>`, `Malformed merge ticket`, `Unknown merge ticket` |
+| `23514` | A rule says no                | `Too many open merge tickets`, `This merge ticket was already used`, `This merge ticket has expired`, `A merge ticket cannot be redeemed by the account that made it`, `The account that made this merge ticket is no longer anonymous`                                                                                                                                                                                                          |
+
+### Hosted projects: `rls_auto_enable()`
+
+A Supabase dashboard setting creates `public.rls_auto_enable()`, an event-trigger function that `anon` can execute, which the security advisor flags. The same migration revokes execute on it from `public`, `anon` and `authenticated` where it exists. It never exists locally or in CI, so there it does nothing. If the migration role cannot revoke (it does not own the function), the deploy goes on with a warning, and the revoke has to be run by the function's owner.
+
 ## Deferred to later phases
 
 These are designed but not built in W1, because they belong to the feature that uses them. Until then the tables allow no client writes for them.
@@ -119,14 +177,15 @@ These are designed but not built in W1, because they belong to the feature that 
 - Creating a restaurant and its first owner: the onboarding function (W2).
 - Publishing a draft menu, menu import and the AI tag suggestions (W3).
 - Placing an order, device sign-in and staff PINs, redemption (W4, W6).
-- Claiming a welcome reward, consent changes and push token registration (A2, W7, app).
+- Claiming a welcome reward (W4, app). Consent changes from settings and the push primer, and push token registration, arrived early with app sign-in support (above).
+- A cleanup job that deletes anonymous accounts once their things have moved (or after a long time unused), and old merge tickets.
 - Guest lists and stats for owners (W7). Messaging and the jobs worker (W8). Chat log purge after 90 days (W5).
 - Deleting a guest account or a restaurant: append-only tables block cascades on purpose; the admin functions that anonymize and delete come with the privacy flows (W8, W9).
 
 ## Testing
 
-- `supabase/tests/database/*.test.sql` are pgTAP tests, run by `supabase test db` (CI starts a local stack with every migration and `seed.sql` first). `helpers.psql` builds a small fictional world (two live restaurants, a draft one, owners, a manager, two guests and a stranger) and helpers to act as each of them.
-- `010_privileges` checks RLS is on everywhere and what `anon` and `authenticated` can touch at all. `020_rls_visibility` counts what each person can read in every table. `030` to `060` try allowed and denied writes per area. `070_public_api` covers the public functions.
+- `supabase/tests/database/*.test.sql` are pgTAP tests, run by `supabase test db` (CI starts a local stack with every migration and `seed.sql` first). `helpers.psql` builds a small fictional world (two live restaurants, a draft one, owners, a manager, two guests, a stranger and two anonymous sessions) and helpers to act as each of them: `tests.authenticate_as(name)` for a signed-in account and `tests.authenticate_as_anonymous(name)` for an anonymous session (the JWT `is_anonymous` claim set to true).
+- `010_privileges` checks RLS is on everywhere and what `anon`, `authenticated` and the service role can touch at all. `020_rls_visibility` counts what each person, an anonymous session included, can read in every table (null where the role has no access at all). `030` to `060` try allowed and denied writes per area. `070_public_api` covers the public functions. `090_app_sign_in_support` covers consent wordings, push tokens, `ensure_guest`, `update_consent` and merge tickets.
 - `pnpm db:types` regenerates `packages/shared/src/db/database.types.ts`; CI fails when it is out of date.
 - `packages/shared/src/db/schema-sync.test.ts` fails when the shared constants (tag codes, badges, code alphabet, features, order transitions, enum lists) drift from the migrations.
 
@@ -146,7 +205,7 @@ Generated from the migrations by `supabase/scripts/data-model-reference.sql`.
 | `chat_role`          | `user`, `assistant`                                                                                            |
 | `chat_topic`         | `general`, `dietary`, `recommendation`, `off_topic`                                                            |
 | `consent_channel`    | `sms`, `push`, `email`                                                                                         |
-| `consent_source`     | `web_claim`, `app_claim`, `web_settings`, `app_settings`, `sms_stop`, `sms_start`, `admin`                     |
+| `consent_source`     | `web_claim`, `app_claim`, `web_settings`, `app_settings`, `app_push_primer`, `sms_stop`, `sms_start`, `admin`  |
 | `import_status`      | `queued`, `processing`, `needs_review`, `done`, `failed`                                                       |
 | `member_role`        | `owner`, `manager`                                                                                             |
 | `menu_status`        | `draft`, `published`, `archived`                                                                               |
@@ -278,6 +337,25 @@ Policies: none (no client access).
 Indexes: `chat_sessions_created_idx`, `chat_sessions_guest_idx`, `chat_sessions_pkey`, `chat_sessions_restaurant_idx`, `chat_sessions_user_idx`
 
 Triggers: `chat_sessions_set_updated_at`
+
+Policies: none (no client access).
+
+### `consent_wordings`
+
+Every consent statement ever shown, by version. Immutable; new versions come only from migrations. update_consent() records the version and this hash.
+
+| Column        | Type                     | Null | Default |
+| ------------- | ------------------------ | ---- | ------- |
+| `version`     | text                     | no   |         |
+| `channel`     | consent_channel          | no   |         |
+| `locale`      | text                     | no   |         |
+| `body`        | text                     | no   |         |
+| `body_sha256` | text                     | no   |         |
+| `created_at`  | timestamp with time zone | no   | `now()` |
+
+Indexes: `consent_wordings_pkey`
+
+Triggers: `consent_wordings_append_only`
 
 Policies: none (no client access).
 
@@ -599,6 +677,23 @@ Policies:
 - members delete draft menus (DELETE, authenticated)
 - members edit draft menus (UPDATE, authenticated)
 - members read menus (SELECT, authenticated)
+
+### `merge_tickets`
+
+Single-use tickets that move an anonymous session's orders, push tokens and chat sessions to the account it signs in to. Written only by create_merge_ticket() and redeem_merge_ticket(); no client access.
+
+| Column         | Type                     | Null | Default |
+| -------------- | ------------------------ | ---- | ------- |
+| `token_hash`   | text                     | no   |         |
+| `from_user_id` | uuid                     | no   |         |
+| `created_at`   | timestamp with time zone | no   | `now()` |
+| `expires_at`   | timestamp with time zone | no   |         |
+| `redeemed_at`  | timestamp with time zone | yes  |         |
+| `redeemed_by`  | uuid                     | yes  |         |
+
+Indexes: `merge_tickets_from_user_idx`, `merge_tickets_pkey`, `merge_tickets_redeemed_by_idx`
+
+Policies: none (no client access).
 
 ### `messages`
 

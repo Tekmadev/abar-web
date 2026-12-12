@@ -2,6 +2,29 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## App sign-in support, between W1 and W2 (branch `feat/app-sign-in-support`)
+
+Pulled forward from W4 (diner sign-in) and W8 (consent and push) so the app's M2 can start: phone sign-in with an SMS code, anonymous browsing before claiming, a first-name step after the code, a primer screen before the push permission, and Profile settings. The web's W4 reuses the same functions.
+
+### Shipped
+
+- **Migration** (`supabase/migrations/20261212150000_app_sign_in_support.sql`): `register_push_token` and `unregister_push_token`; the `consent_wordings` table, seeded with the push statement `push-2026-12`; the consent source `app_push_primer`; `update_consent`, which takes the sources `web_settings`, `app_settings` and `app_push_primer` from clients, looks up the wording by version and records its hash on the server; `ensure_guest(first_name)`, which creates the guest profile for a signed-in user with a confirmed phone number; and merge tickets (`create_merge_ticket`, `redeem_merge_ticket`) for an anonymous diner whose phone number already belongs to another account, which move their orders, push tokens and chat sessions to that account. It also revokes execute on `public.rls_auto_enable()` where that function exists (RUNBOOK, Supabase).
+- **pgTAP:** allowed and denied cases for every new function and table, for `anon`, anonymous users, a signed-in guest and another guest.
+- **Shared package 0.2.0:** copy for sign-in, onboarding, the push primer, notification channels, Profile and the sign-in gate; the push consent statement with its version and SHA-256, checked against the migration; `SMS_RESEND_WAIT_SECONDS`; input schemas for the new functions; regenerated database types. It is published after the merge (tag `shared-v0.2.0` on `main`, RUNBOOK, Releasing the shared package).
+- **Local Supabase config:** anonymous sign-ins on with 150 per hour per IP address, a 60 second wait between SMS codes and a 600 second code lifetime. Nothing in it is applied to a hosted project.
+- **Docs:** the hosted sign-in checklist for `abar-dev` (RUNBOOK, Diner sign-in on abar-dev), how push consent is recorded (COMPLIANCE), the data model, and Q39 to Q44.
+
+### Changed from the plan
+
+- Built ahead of W4 and W8 at the app thread's request. W4 still builds the web sign-in screens and W8 the SMS consent at claim, quiet hours and opt-out handling.
+- The phone provider stays off in the local config: turning on Twilio Verify there needs credentials that CI does not have, and test numbers never go in this public repo. Phone sign-in is tried on `abar-dev`, where Shajeed sets it up in the dashboard.
+
+### Known issues
+
+- Anonymous auth users left behind after a merge are not deleted yet (Q40).
+- `abar-dev` still allows a new code every 5 seconds until the hosted resend wait is raised (Q44).
+- The push consent wording waits for legal review (Q41), and deleting an account in the app waits on Q25 (Q43).
+
 ## W1. Database, security and shared package (branch `phase/W1-database`)
 
 ### Shipped

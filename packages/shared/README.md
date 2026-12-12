@@ -16,24 +16,25 @@ The package is published to GitHub Packages. Add an `.npmrc`:
 `NODE_AUTH_TOKEN` is a GitHub token with `read:packages`. Pin an exact version:
 
 ```
-pnpm add @tekmadev/abar-shared@0.1.0 --save-exact
+pnpm add @tekmadev/abar-shared@0.2.0 --save-exact
 ```
 
 ## Entry points
 
-| Import                              | Contents                                                                                                   |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `@tekmadev/abar-shared/tokens`      | `tokens`, `colors`, `typography`, `spacing`, `radius`, `elevation`, `motion`, `demoThemes`, `defaultTheme` |
-| `@tekmadev/abar-shared/theme`       | Contrast helpers (`contrastRatio`, `meetsContrast`) and `ThemeColors`                                      |
-| `@tekmadev/abar-shared/copy`        | `t(key, vars)`, `en`, `createTranslator(locale)`                                                           |
-| `@tekmadev/abar-shared/features`    | `hasFeature(restaurant, feature)`                                                                          |
-| `@tekmadev/abar-shared/phone`       | Phone formatting while typing and E.164 (`formatNanp`, `toE164`)                                           |
-| `@tekmadev/abar-shared/constants`   | Tag codes, badges, the code alphabet and limits                                                            |
-| `@tekmadev/abar-shared/db`          | Generated database types (`Database`, `Tables<'orders'>`, enum types) and `Constants`                      |
-| `@tekmadev/abar-shared/schemas`     | Zod schemas for every JSON column and API payload (needs `zod`, a dependency)                              |
-| `@tekmadev/abar-shared/rules`       | Cart pricing, modifier validation, reward validity, reward codes, order status, opening hours              |
-| `@tekmadev/abar-shared/tokens.json` | All tokens as JSON                                                                                         |
-| `@tekmadev/abar-shared/tokens.css`  | Tokens as CSS variables (web only)                                                                         |
+| Import                                   | Contents                                                                                                   |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `@tekmadev/abar-shared/tokens`           | `tokens`, `colors`, `typography`, `spacing`, `radius`, `elevation`, `motion`, `demoThemes`, `defaultTheme` |
+| `@tekmadev/abar-shared/theme`            | Contrast helpers (`contrastRatio`, `meetsContrast`) and `ThemeColors`                                      |
+| `@tekmadev/abar-shared/copy`             | `t(key, vars)`, `tPlural(key, count)`, `en`, `LOCALES`, `createTranslator(locale)`                         |
+| `@tekmadev/abar-shared/consent-wordings` | The consent statements with their versions (`consentWording('push')`, `CONSENT_WORDING_VERSIONS`)          |
+| `@tekmadev/abar-shared/features`         | `hasFeature(restaurant, feature)`                                                                          |
+| `@tekmadev/abar-shared/phone`            | Phone formatting while typing and E.164 (`formatNanp`, `toE164`)                                           |
+| `@tekmadev/abar-shared/constants`        | Tag codes, badges, the code alphabet, limits, `SMS_RESEND_WAIT_SECONDS` and `LOCALE_NAMES`                 |
+| `@tekmadev/abar-shared/db`               | Generated database types (`Database`, `Tables<'orders'>`, enum types) and `Constants`                      |
+| `@tekmadev/abar-shared/schemas`          | Zod schemas for every JSON column and API payload (needs `zod`, a dependency)                              |
+| `@tekmadev/abar-shared/rules`            | Cart pricing, modifier validation, reward validity, reward codes, order status, opening hours              |
+| `@tekmadev/abar-shared/tokens.json`      | All tokens as JSON                                                                                         |
+| `@tekmadev/abar-shared/tokens.css`       | Tokens as CSS variables (web only)                                                                         |
 
 ```ts
 import { tokens } from '@tekmadev/abar-shared/tokens';

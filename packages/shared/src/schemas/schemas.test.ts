@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
+import { Constants } from '../db';
 import { demoThemes, THEME_COLOR_KEYS } from '../tokens/themes';
 import {
   AutomationConfigs,
   Birthday,
   ClaimWelcomeInput,
+  CLIENT_CONSENT_SOURCES,
+  CONSENT_CHANNELS,
+  EnsureGuestInput,
   HexColor,
   MenuImportResult,
   MenuItemExtras,
@@ -16,6 +20,9 @@ import {
   parseAutomationConfig,
   PlaceOrderInput,
   PublishedMenu,
+  PUSH_PLATFORMS,
+  RedeemMergeTicketInput,
+  RedeemMergeTicketResult,
   RedeemRewardInput,
   RegisterPushTokenInput,
   RestaurantProfile,
@@ -26,6 +33,7 @@ import {
   text,
   ThemeColorsSchema,
   TimeOfDay,
+  UnregisterPushTokenInput,
   UpdateConsentInput,
   UpdateGuestProfileInput,
   UpdateOrderStatusInput,
@@ -324,14 +332,46 @@ describe('inputs', () => {
     expect(ClaimWelcomeInput.safeParse({ ...claim, phone: '+14165550100' }).success).toBe(false);
   });
 
-  it('UpdateConsentInput covers every channel', () => {
+  it('UpdateConsentInput covers every channel and the sources a client may send', () => {
+    const change = {
+      restaurantId: null,
+      channel: 'push',
+      consent: { granted: true, wordingVersion: 'push-2026-12' },
+      source: 'app_push_primer',
+    };
+    expect(UpdateConsentInput.safeParse(change).success).toBe(true);
+    for (const channel of CONSENT_CHANNELS) {
+      expect(UpdateConsentInput.safeParse({ ...change, channel }).success).toBe(true);
+    }
+    for (const source of CLIENT_CONSENT_SOURCES) {
+      expect(UpdateConsentInput.safeParse({ ...change, source }).success).toBe(true);
+    }
+    expect(UpdateConsentInput.safeParse({ ...change, restaurantId: id(3) }).success).toBe(true);
+    // Claims, STOP and START replies and admin changes are recorded by the server only.
+    for (const source of ['web_claim', 'app_claim', 'sms_stop', 'sms_start', 'admin']) {
+      expect(UpdateConsentInput.safeParse({ ...change, source }).success).toBe(false);
+    }
+    expect(UpdateConsentInput.safeParse({ ...change, source: undefined }).success).toBe(false);
     expect(
-      UpdateConsentInput.safeParse({
-        restaurantId: null,
-        channel: 'push',
-        consent: { granted: true, wordingVersion: 'settings-1' },
-      }).success,
-    ).toBe(true);
+      UpdateConsentInput.safeParse({ ...change, consent: { granted: true, wordingVersion: '' } })
+        .success,
+    ).toBe(false);
+  });
+
+  it('EnsureGuestInput takes a first name the way ensure_guest() does', () => {
+    expect(EnsureGuestInput.parse({ firstName: '  Priya ' }).firstName).toBe('Priya');
+    expect(EnsureGuestInput.safeParse({ firstName: '   ' }).success).toBe(false);
+    expect(EnsureGuestInput.safeParse({ firstName: 'a'.repeat(60) }).success).toBe(true);
+    expect(EnsureGuestInput.safeParse({ firstName: 'a'.repeat(61) }).success).toBe(false);
+    // Postgres counts characters, not UTF-16 units: 60 emoji are 60 characters.
+    expect(EnsureGuestInput.safeParse({ firstName: '\u{1F600}'.repeat(60) }).success).toBe(true);
+    expect(EnsureGuestInput.safeParse({ firstName: '\u{1F600}'.repeat(61) }).success).toBe(false);
+    expect(EnsureGuestInput.safeParse({ firstName: 'Anne-Marie' }).success).toBe(true);
+    expect(EnsureGuestInput.safeParse({ firstName: 'Ana\nMaria' }).success).toBe(false);
+    expect(EnsureGuestInput.safeParse({ firstName: 'Ana\tMaria' }).success).toBe(false);
+    expect(EnsureGuestInput.safeParse({ firstName: 'Ana\u0085Maria' }).success).toBe(false);
+    expect(EnsureGuestInput.safeParse({ firstName: 'Ana\u2028Maria' }).success).toBe(false);
+    expect(EnsureGuestInput.safeParse({ firstName: 'Priya', phone: '+1' }).success).toBe(false);
   });
 
   it('Birthday knows month lengths and leap years', () => {
@@ -365,9 +405,81 @@ describe('inputs', () => {
       appVersion: null,
     };
     expect(RegisterPushTokenInput.safeParse(token).success).toBe(true);
-    expect(RegisterPushTokenInput.safeParse({ ...token, expoPushToken: 'abc' }).success).toBe(
+    expect(
+      RegisterPushTokenInput.safeParse({ ...token, expoPushToken: 'ExpoPushToken[ab_cd-EF12]' })
+        .success,
+    ).toBe(true);
+    for (const expoPushToken of [
+      'abc',
+      'ExponentPushToken[short]',
+      'ExponentPushToken[abc def gh]',
+      ' ExponentPushToken[abcdefgh1234]',
+      `ExponentPushToken[${'a'.repeat(182)}]`,
+    ]) {
+      expect(RegisterPushTokenInput.safeParse({ ...token, expoPushToken }).success).toBe(false);
+    }
+    // 200 characters is the longest the database accepts.
+    expect(
+      RegisterPushTokenInput.safeParse({
+        ...token,
+        expoPushToken: `ExponentPushToken[${'a'.repeat(181)}]`,
+      }).success,
+    ).toBe(true);
+    expect(RegisterPushTokenInput.safeParse({ ...token, platform: 'web' }).success).toBe(false);
+  });
+
+  it('RegisterPushTokenInput trims the app version and sends blank as null', () => {
+    const token = { expoPushToken: 'ExpoPushToken[abcdefgh1234]', platform: 'android' };
+    expect(RegisterPushTokenInput.parse(token).appVersion).toBeNull();
+    expect(RegisterPushTokenInput.parse({ ...token, appVersion: '   ' }).appVersion).toBeNull();
+    expect(RegisterPushTokenInput.parse({ ...token, appVersion: ' 1.2.0 ' }).appVersion).toBe(
+      '1.2.0',
+    );
+    expect(RegisterPushTokenInput.safeParse({ ...token, appVersion: '1'.repeat(40) }).success).toBe(
+      true,
+    );
+    expect(RegisterPushTokenInput.safeParse({ ...token, appVersion: '1'.repeat(41) }).success).toBe(
       false,
     );
+  });
+
+  it('UnregisterPushTokenInput takes only a well-formed token', () => {
+    const expoPushToken = 'ExponentPushToken[abcdefgh1234]';
+    expect(UnregisterPushTokenInput.safeParse({ expoPushToken }).success).toBe(true);
+    expect(UnregisterPushTokenInput.safeParse({ expoPushToken: 'nope' }).success).toBe(false);
+    expect(UnregisterPushTokenInput.safeParse({ expoPushToken, platform: 'ios' }).success).toBe(
+      false,
+    );
+  });
+
+  it('RedeemMergeTicketInput takes what create_merge_ticket() returns', () => {
+    const token = '0123456789abcdef'.repeat(4);
+    expect(RedeemMergeTicketInput.safeParse({ token }).success).toBe(true);
+    expect(RedeemMergeTicketInput.safeParse({ token: token.toUpperCase() }).success).toBe(false);
+    expect(RedeemMergeTicketInput.safeParse({ token: token.slice(1) }).success).toBe(false);
+    expect(RedeemMergeTicketInput.safeParse({ token: `${token}0` }).success).toBe(false);
+    expect(RedeemMergeTicketInput.safeParse({ token: `${token.slice(1)}g` }).success).toBe(false);
+  });
+
+  it('RedeemMergeTicketResult reads what redeem_merge_ticket() returns', () => {
+    const result = {
+      orders_moved: 2,
+      orders_skipped: 0,
+      push_tokens_moved: 1,
+      chat_sessions_moved: 0,
+    };
+    expect(RedeemMergeTicketResult.parse(result)).toEqual(result);
+    expect(RedeemMergeTicketResult.safeParse({ ...result, orders_moved: -1 }).success).toBe(false);
+    expect(RedeemMergeTicketResult.safeParse({ ...result, orders_moved: 1.5 }).success).toBe(false);
+  });
+
+  it('enum lists match the database enums', () => {
+    const enums = Constants.public.Enums;
+    expect(CONSENT_CHANNELS).toEqual(enums.consent_channel);
+    expect(PUSH_PLATFORMS).toEqual(enums.push_platform);
+    for (const source of CLIENT_CONSENT_SOURCES) {
+      expect(enums.consent_source).toContain(source);
+    }
   });
 
   it('SubmitRatingInput takes 1 to 5 stars', () => {
