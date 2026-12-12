@@ -9,8 +9,11 @@ import { areaForHost, normalizeHost, type RouteDecision, type RouteInput } from 
 /** Route of the opening-soon page. */
 export const OPENING_SOON_PATH = '/opening-soon';
 
-/** Paths the opening-soon page itself needs: the page, its icons and error reporting. */
-const OPEN_PATHS = [OPENING_SOON_PATH, '/icon', '/apple-icon', '/sentry-tunnel'] as const;
+/**
+ * Paths the opening-soon page itself needs: the page and error reporting. Its logo, icons and
+ * images are files with an extension, which proxy.ts never sees.
+ */
+const OPEN_PATHS = [OPENING_SOON_PATH, '/sentry-tunnel'] as const;
 
 export interface PrelaunchInput {
   vercelEnv: 'production' | 'preview' | 'development' | undefined;

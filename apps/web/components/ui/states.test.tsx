@@ -2,8 +2,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { AbarMark } from '@/components/brand/abar-mark';
-
 import { Banner } from './banner';
 import { CodeInput } from './code-input';
 import { EmptyState } from './empty-state';
@@ -17,11 +15,6 @@ import { ToastProvider, useToast } from './toast';
 import { Toggle } from './toggle';
 
 describe('states not covered elsewhere', () => {
-  it('AbarMark shows the brand name', () => {
-    render(<AbarMark />);
-    expect(screen.getByText('Abar')).toBeInTheDocument();
-  });
-
   it('EmptyState works with a title only, at any heading level', () => {
     render(<EmptyState icon={<svg />} title="Nothing here" headingLevel="h1" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Nothing here' })).toBeInTheDocument();

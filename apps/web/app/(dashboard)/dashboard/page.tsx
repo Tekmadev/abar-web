@@ -1,7 +1,7 @@
 import { t } from '@tekmadev/abar-shared/copy';
 import type { Metadata } from 'next';
 
-import { AbarMark } from '@/components/brand/abar-mark';
+import { AbarLogo } from '@/components/brand/abar-logo';
 import { Card } from '@/components/ui/card';
 
 export const metadata: Metadata = { title: t('areas.dashboard.title') };
@@ -13,7 +13,7 @@ export default function DashboardPage() {
       id="main"
       className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center gap-6 px-6 py-12"
     >
-      <AbarMark />
+      <AbarLogo priority />
       <Card padding="lg" className="flex flex-col gap-2">
         <h1 className="font-heading text-h1 text-ink">{t('areas.dashboard.title')}</h1>
         <p className="text-body text-muted">{t('areas.dashboard.comingSoon')}</p>

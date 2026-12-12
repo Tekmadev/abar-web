@@ -120,7 +120,15 @@
   --animate-pop-in: abar-pop-in var(--abar-duration-base) var(--abar-ease-enter);
   --animate-pop-out: abar-pop-out var(--abar-duration-fast) var(--abar-ease-exit);
   --animate-toast-in: abar-toast-in var(--abar-duration-base) var(--abar-ease-enter);
-  --animate-steam: abar-steam 3.6s var(--abar-ease-move) infinite;
+  /*
+   * Welcome-screen Table sun (components/brand/table-sun-art.tsx). The brand loader loops every
+   * 2.2 s; on its second loop the table is full from 3.61 s to 3.9 s. In that window the still
+   * symbol fades in underneath, then the loader fades out on top of it. Never both at once: two
+   * half-faded copies would let the background show through. All motion stops within five
+   * seconds (WCAG 2.2.2).
+   */
+  --animate-settle-in: abar-fade-in var(--abar-duration-fast) var(--abar-ease-move) 3.62s both;
+  --animate-settle-out: abar-settle-out var(--abar-duration-fast) var(--abar-ease-move) 3.74s both;
 
   @keyframes abar-fade-in {
     from {
@@ -180,18 +188,11 @@
     }
   }
 
-  /* Rising steam on the opening-soon illustration. Pair with transform-box: fill-box. */
-  @keyframes abar-steam {
-    0% {
+  /* Hidden at the end, so the browser stops drawing the faded-out loop. */
+  @keyframes abar-settle-out {
+    to {
       opacity: 0;
-      translate: 0 20%;
-    }
-    35% {
-      opacity: 0.8;
-    }
-    100% {
-      opacity: 0;
-      translate: 0 -25%;
+      visibility: hidden;
     }
   }
 
