@@ -31,7 +31,8 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 
 18. **Xcode license.** The Xcode license on the build machine is not accepted, so `/usr/bin/git` and `python3` fail unless `DEVELOPER_DIR=/Library/Developer/CommandLineTools` is set. Fix: Shajeed runs `sudo xcodebuild -license accept` once.
 19. **GitHub settings.** Turn on secret scanning and push protection for `Tekmadev/abar-web` (repo Settings, then Code security). Plan section 12 assigns this to Shajeed in W0.
-20. **Vercel project.** Creating the project through the Vercel connector was refused (403: no permission to create projects in the team), and the Vercel CLI is not installed on the build machine. Shajeed creates it once in the dashboard (steps in `docs/RUNBOOK.md`, Deploys); `apps/web/vercel.json` already holds the install and build settings.
+20. **Vercel project.** Resolved 2026-12-11: Shajeed created the `abar-web` project in the Tekmadev team and connected `abar.food`. `apps/web/vercel.json` holds the install and build settings.
+21. **Canonical diner domain.** The plan and `proxy.ts` treat `abar.food` as the diner home, with `www.abar.food` redirecting to it. In Vercel the redirect currently goes the other way (`abar.food` to `www.abar.food`), which would loop once this code reaches production. Safe option: make `abar.food` the primary domain in Vercel and redirect `www` to it. `dashboard.abar.food` and `orders.abar.food` also need adding before those areas go live.
 
 ## Decided
 
