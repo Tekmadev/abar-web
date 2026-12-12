@@ -1,0 +1,107 @@
+/**
+ * Codes and limits shared by the database, the web app, the React Native app and Edge
+ * Functions. The database enforces the same values with check constraints and enums;
+ * `src/db/schema-sync.test.ts` fails when the two drift apart.
+ */
+
+/** Allergen tags. Covers Health Canada's priority food allergens, plus wheat and gluten separately. */
+export const ALLERGEN_CODES = [
+  'gluten',
+  'wheat',
+  'dairy',
+  'egg',
+  'peanut',
+  'tree_nut',
+  'sesame',
+  'soy',
+  'fish',
+  'shellfish',
+  'mustard',
+  'sulphites',
+] as const;
+export type AllergenCode = (typeof ALLERGEN_CODES)[number];
+
+/** Diet tags a diner can filter by. */
+export const DIET_CODES = [
+  'vegetarian',
+  'vegan',
+  'gluten_free',
+  'dairy_free',
+  'halal',
+  'kosher',
+] as const;
+export type DietCode = (typeof DIET_CODES)[number];
+
+export const OTHER_TAG_CODES = ['spicy'] as const;
+
+/** Every tag code, in display order. Labels live under `tags.<code>` in the copy. */
+export const TAG_CODES = [...ALLERGEN_CODES, ...DIET_CODES, ...OTHER_TAG_CODES] as const;
+export type TagCode = (typeof TAG_CODES)[number];
+
+export const TAG_KINDS = ['allergen', 'diet', 'other'] as const;
+export type TagKind = (typeof TAG_KINDS)[number];
+
+/** How an item relates to a tag. Unconfirmed allergen data is always shown as `ask_staff`. */
+export const TAG_STATUSES = ['contains', 'may_contain', 'free_of', 'ask_staff'] as const;
+export type TagStatus = (typeof TAG_STATUSES)[number];
+
+export function isTagCode(value: string): value is TagCode {
+  return (TAG_CODES as readonly string[]).includes(value);
+}
+
+export function tagKind(code: TagCode): TagKind {
+  if ((ALLERGEN_CODES as readonly string[]).includes(code)) return 'allergen';
+  if ((DIET_CODES as readonly string[]).includes(code)) return 'diet';
+  return 'other';
+}
+
+/** Badges an owner can put on a menu item. */
+export const ITEM_BADGES = [
+  'popular',
+  'chef_pick',
+  'new',
+  'spicy_level_1',
+  'spicy_level_2',
+  'spicy_level_3',
+] as const;
+export type ItemBadge = (typeof ITEM_BADGES)[number];
+export const MAX_BADGES_PER_ITEM = 6;
+
+/**
+ * Reward and QR codes: Crockford base32 without the characters people misread
+ * (no 0, 1, I, L, O, U). 30 characters.
+ */
+export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
+export const REWARD_CODE_LENGTH = 6;
+/** Table QR codes are 8 characters; the database accepts 6 to 12 for future kinds. */
+export const QR_CODE_LENGTH = 8;
+
+/** Money is integer cents everywhere. */
+export const MAX_PRICE_CENTS = 10_000_000;
+export const MAX_PRICE_DELTA_CENTS = 1_000_000;
+export const MAX_SUBTOTAL_CENTS = 100_000_000;
+
+/** Order limits. */
+export const MAX_ITEM_QUANTITY = 99;
+export const MAX_CART_LINES = 50;
+export const MAX_OPTIONS_PER_LINE = 50;
+export const MAX_ORDER_NOTES_LENGTH = 500;
+export const MAX_ITEM_NOTES_LENGTH = 200;
+export const MAX_CANCEL_REASON_LENGTH = 200;
+
+/** Offers and rewards. */
+export const DEFAULT_REWARD_EXPIRY_DAYS = 14;
+export const MAX_REWARD_EXPIRY_DAYS = 365;
+
+/** Messaging (build plan section 10). */
+export const DEFAULT_QUIET_HOURS = { start: '21:00', end: '09:00' } as const;
+export const DEFAULT_FREQUENCY_CAP_DAYS = 3;
+
+/** AI menu chat (build plan section 9). */
+export const CHAT_MAX_MESSAGES_PER_SESSION = 20;
+export const CHAT_MAX_MESSAGES_PER_GUEST_PER_DAY = 60;
+export const CHAT_LOG_RETENTION_DAYS = 90;
+
+/** Restaurant names and slugs. */
+export const SLUG_MIN_LENGTH = 2;
+export const SLUG_MAX_LENGTH = 60;

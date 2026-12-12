@@ -1,0 +1,44 @@
+import { z } from 'zod';
+
+import { Uuid } from './common';
+
+export const AUTOMATION_KINDS = [
+  'welcome',
+  'expiry_reminder',
+  'birthday',
+  'winback',
+  'referral',
+  'rating_request',
+] as const;
+export type AutomationKindName = (typeof AUTOMATION_KINDS)[number];
+
+/**
+ * `automations.config`, one shape per kind (build plan section 10). Every key has a default,
+ * so `{}` is a valid config for each kind.
+ */
+export const AutomationConfigs = {
+  welcome: z.strictObject({ offerId: Uuid.optional() }),
+  expiry_reminder: z.strictObject({ daysBefore: z.int().min(1).max(30).default(7) }),
+  birthday: z.strictObject({
+    daysBefore: z.int().min(0).max(30).default(7),
+    offerId: Uuid.optional(),
+  }),
+  winback: z.strictObject({
+    daysSinceVisit: z.int().min(7).max(365).default(30),
+    offerId: Uuid.optional(),
+  }),
+  referral: z.strictObject({ offerId: Uuid.optional() }),
+  rating_request: z.strictObject({ delayMinutes: z.int().min(15).max(240).default(75) }),
+} as const satisfies Record<AutomationKindName, z.ZodType>;
+
+export type AutomationConfig<K extends AutomationKindName = AutomationKindName> = z.infer<
+  (typeof AutomationConfigs)[K]
+>;
+
+/** Validates an automation's config for its kind, filling in defaults. */
+export function parseAutomationConfig<K extends AutomationKindName>(
+  kind: K,
+  config: unknown,
+): AutomationConfig<K> {
+  return AutomationConfigs[kind].parse(config) as AutomationConfig<K>;
+}
