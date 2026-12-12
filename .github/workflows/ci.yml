@@ -102,10 +102,11 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Start a local database with every migration and the seed
         run: supabase db start
-      - name: Check the generated database types match the migrations
-        run: pnpm run db:types --check
       - name: Run pgTAP tests
         run: supabase test db
+      - name: Check the generated database types match the migrations
+        if: ${{ !cancelled() }}
+        run: pnpm run db:types --check
       - name: Stop the database
         if: always()
         run: supabase stop --no-backup

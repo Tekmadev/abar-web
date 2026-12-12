@@ -37,7 +37,9 @@ if (!raw.includes('export type Database')) {
   process.exit(1);
 }
 
-const config = (await prettier.resolveConfig(target)) ?? {};
+// The repo's Tailwind plugin only sorts class names, and it needs the built shared stylesheet,
+// which the database CI job does not build. A types file has no class names, so format without it.
+const { plugins: _plugins, ...config } = (await prettier.resolveConfig(target)) ?? {};
 const output = await prettier.format(HEADER + raw, { ...config, filepath: target });
 const shown = relative(root, target);
 
