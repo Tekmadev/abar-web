@@ -30,6 +30,12 @@ export const LEAD_FORM_NAMES = {
   startedAt: 'startedAt',
   /** When the form was sent (same browser clock). Absent without JavaScript. */
   submittedAt: 'submittedAt',
+  /**
+   * The host name of the site that sent the person to the page (`document.referrer`), set on
+   * mount only when it is another site. Absent without JavaScript. Checked again on the server
+   * (attribution.ts).
+   */
+  referrer: 'referrer',
 } as const;
 
 /**

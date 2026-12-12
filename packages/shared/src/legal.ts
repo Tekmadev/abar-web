@@ -32,7 +32,7 @@ export const LEGAL_TEXT_SHA256: Readonly<Record<LegalDocument, Readonly<Record<s
       'terms-2026-12': '09bc00e295c071c977ee4620a84c9bce9ca470fc1e655d92778b65c0cbe456f0',
     },
     privacy: {
-      'privacy-2026-12': 'd21a8726fa275cfc6188d791828e9224d6a7eda1fbaba8d81c7d780558313153',
+      'privacy-2026-12': '92d17ee5d90c1b06bb7e38fbfff868f0c48f99d34d5bc0a0cd514026d8e3dcda',
     },
   };
 

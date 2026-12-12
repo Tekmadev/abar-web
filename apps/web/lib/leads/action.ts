@@ -55,7 +55,8 @@ export async function submitLeadAction(
   }
 
   const store = createSupabaseLeadStore({ url: config.supabaseUrl, secretKey: config.secretKey });
-  const ip = config.trustRealIp ? ((await headers()).get('x-real-ip') ?? undefined) : undefined;
+  const requestHeaders = await headers();
+  const ip = config.trustRealIp ? (requestHeaders.get('x-real-ip') ?? undefined) : undefined;
   const { email } = config;
   // The confirmation each new restaurant gets, when Resend is set up.
   const send = email === undefined ? undefined : createResendSend(email);
@@ -73,6 +74,14 @@ export async function submitLeadAction(
     sourcePath: OPENING_SOON_PATH,
     ip,
     ipSecret: config.ipSecret,
+    request: {
+      // The page the form was sent from, with its campaign tags: a same-origin POST carries the
+      // whole address (Referrer-Policy strict-origin-when-cross-origin, next.config.ts).
+      pageUrl: requestHeaders.get('referer'),
+      userAgent: requestHeaders.get('user-agent'),
+      acceptLanguage: requestHeaders.get('accept-language'),
+      siteHost: publicEnv.NEXT_PUBLIC_ROOT_DOMAIN,
+    },
     onCreated: (lead) => {
       const reportError = (error: unknown) => reportServerError(error, AREA);
       if (send !== undefined) {

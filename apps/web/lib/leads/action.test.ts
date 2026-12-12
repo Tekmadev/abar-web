@@ -98,7 +98,9 @@ beforeEach(() => {
 
 afterEach(() => {
   scheduled.length = 0;
-  requestHeaders.delete('x-real-ip');
+  for (const name of ['x-real-ip', 'referer', 'user-agent', 'accept-language']) {
+    requestHeaders.delete(name);
+  }
 });
 
 describe('submitLeadAction', () => {
@@ -162,6 +164,24 @@ describe('submitLeadAction', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     await runScheduled();
     expect(reportServerError).toHaveBeenCalledWith(expect.any(Error), 'lead-form');
+  });
+
+  it('stores where the lead came from, read from the request and the referring site the form saw', async () => {
+    requestHeaders.set('referer', 'https://abar.food/?utm_source=newsletter&utm_medium=email');
+    requestHeaders.set('user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0');
+    requestHeaders.set('accept-language', 'en-CA,en;q=0.9');
+    const data = filledForm();
+    data.set('referrer', 'www.google.com');
+    await expect(submitLeadAction(initialLeadFormState, data)).resolves.toEqual({
+      status: 'success',
+    });
+    expect(bodyOf(0)).toMatchObject({
+      p_utm_source: 'newsletter',
+      p_utm_medium: 'email',
+      p_referrer_host: 'www.google.com',
+      p_device_class: 'desktop',
+      p_browser_language: 'en-ca',
+    });
   });
 
   it('stores the lead with the hashed IP, then emails the restaurant and the team after the response', async () => {

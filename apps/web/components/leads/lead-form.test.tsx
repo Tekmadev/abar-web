@@ -10,6 +10,9 @@ const submitLeadAction =
   vi.fn<(previous: LeadFormState, formData: FormData) => Promise<LeadFormState>>();
 vi.mock('@/lib/leads/action', () => ({ submitLeadAction }));
 
+const track = vi.fn<(event: string, properties: Record<string, unknown>) => void>();
+vi.mock('@/lib/analytics/client', () => ({ track }));
+
 const { LeadForm } = await import('./lead-form');
 
 const consent = { invite: 'Invite wording.', news: 'News wording.' };
@@ -41,8 +44,15 @@ beforeEach(() => {
 
 afterEach(() => {
   submitLeadAction.mockReset();
+  track.mockReset();
   Reflect.deleteProperty(navigator, 'userActivation');
+  Reflect.deleteProperty(document, 'referrer');
 });
+
+/** The site that sent the person to the page, as the browser reports it. */
+function stubReferrer(referrer: string) {
+  Object.defineProperty(document, 'referrer', { value: referrer, configurable: true });
+}
 
 describe('LeadForm', () => {
   it('opens on "I\'m interested" and takes the person to the first field', async () => {
@@ -291,5 +301,96 @@ describe('LeadForm', () => {
     await userEvent.click(screen.getByRole('button', { name: t('leads.submit') }));
     await screen.findByRole('heading', { name: t('leads.success.title') });
     expect(sentForm().has('submittedAt')).toBe(false);
+  });
+
+  describe('analytics', () => {
+    it('counts opening, starting, sending and the result, once each, with nothing typed', async () => {
+      submitLeadAction.mockResolvedValue({ status: 'success' });
+      render(<LeadForm text={text} consent={consent} />);
+      await userEvent.click(screen.getByText(t('leads.reveal')));
+      await fillRequired();
+      await userEvent.click(screen.getByRole('checkbox', { name: TERMS_NAME }));
+      await userEvent.click(screen.getByRole('button', { name: t('leads.submit') }));
+      await screen.findByRole('heading', { name: t('leads.success.title') });
+
+      expect(track.mock.calls).toEqual([
+        ['lead_form_opened', {}],
+        ['lead_form_started', {}],
+        ['lead_form_submitted', {}],
+        ['lead_form_result', { outcome: 'success' }],
+      ]);
+      expect(JSON.stringify(track.mock.calls)).not.toMatch(/Bella|Mary|example/);
+    });
+
+    it('names the fields to fix, never what was in them', async () => {
+      submitLeadAction.mockResolvedValue({
+        status: 'invalid',
+        values: {
+          restaurantName: 'Bella Casa',
+          contactName: '',
+          email: 'mary@example',
+          phone: '',
+          city: '',
+          acceptTerms: false,
+          newsOptIn: false,
+        },
+        fieldErrors: { email: 'leads.errors.email', acceptTerms: 'leads.errors.acceptTerms' },
+      });
+      render(<LeadForm text={text} consent={consent} />);
+      await userEvent.type(screen.getByLabelText(t('leads.restaurantName')), 'Bella Casa');
+      await userEvent.click(screen.getByRole('button', { name: t('leads.submit') }));
+      await waitFor(() => {
+        expect(track).toHaveBeenLastCalledWith('lead_form_result', {
+          outcome: 'invalid',
+          fields: ['email', 'acceptTerms'],
+        });
+      });
+      expect(JSON.stringify(track.mock.calls)).not.toMatch(/Bella|mary/);
+    });
+
+    it('counts a send while offline as offline', async () => {
+      online = false;
+      render(<LeadForm text={text} consent={consent} />);
+      await userEvent.click(screen.getByRole('button', { name: t('leads.submit') }));
+      expect(track.mock.calls).toEqual([
+        ['lead_form_submitted', {}],
+        ['lead_form_result', { outcome: 'offline' }],
+      ]);
+    });
+
+    it('does not count the form as opened when the browser opened it', async () => {
+      stubActivation({ isActive: false, hasBeenActive: false });
+      const { container } = render(<LeadForm text={text} consent={consent} />);
+      const details = container.querySelector('details');
+      if (details) details.open = true;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(track).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('where the person came from', () => {
+    it('sends the host name of the site that sent them here', async () => {
+      stubReferrer('https://www.google.com/');
+      submitLeadAction.mockResolvedValue({ status: 'success' });
+      render(<LeadForm text={text} consent={consent} />);
+      await fillRequired();
+      await userEvent.click(screen.getByRole('button', { name: t('leads.submit') }));
+      await screen.findByRole('heading', { name: t('leads.success.title') });
+      expect(sentForm().get('referrer')).toBe('www.google.com');
+    });
+
+    it('sends nothing when they came from this site or straight to the page', async () => {
+      for (const referrer of [`${location.origin}/privacy`, '']) {
+        stubReferrer(referrer);
+        submitLeadAction.mockResolvedValue({ status: 'success' });
+        const { unmount } = render(<LeadForm text={text} consent={consent} />);
+        await fillRequired();
+        await userEvent.click(screen.getByRole('button', { name: t('leads.submit') }));
+        await screen.findByRole('heading', { name: t('leads.success.title') });
+        expect(sentForm().has('referrer')).toBe(false);
+        unmount();
+        submitLeadAction.mockReset();
+      }
+    });
   });
 });

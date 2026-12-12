@@ -2,6 +2,7 @@ import 'server-only';
 
 import { t } from '@tekmadev/abar-shared/copy';
 
+import type { LeadAttribution } from './attribution';
 import { createResendSend, LeadNotifyError, type ResendOptions } from './resend';
 import type { LeadRecord, LeadStore } from './store';
 
@@ -46,6 +47,33 @@ export interface LeadEmail {
   text: string;
 }
 
+const CAMPAIGN_TAGS = [
+  ['utm_source', 'utmSource'],
+  ['utm_medium', 'utmMedium'],
+  ['utm_campaign', 'utmCampaign'],
+  ['utm_term', 'utmTerm'],
+  ['utm_content', 'utmContent'],
+] as const;
+
+/** Where the lead came from, one line for each thing the server could tell. */
+function attributionLines(from: LeadAttribution): string[] {
+  const tags = CAMPAIGN_TAGS.flatMap(([name, key]) =>
+    from[key] === undefined ? [] : [`${name}=${from[key]}`],
+  );
+  return [
+    ...(tags.length === 0 ? [] : [t('leads.notification.campaign', { tags: tags.join(', ') })]),
+    ...(from.referrerHost === undefined
+      ? []
+      : [t('leads.notification.referrer', { host: from.referrerHost })]),
+    ...(from.deviceClass === undefined
+      ? []
+      : [t('leads.notification.device', { device: from.deviceClass })]),
+    ...(from.browserLanguage === undefined
+      ? []
+      : [t('leads.notification.browserLanguage', { language: from.browserLanguage })]),
+  ];
+}
+
 /** The lines both emails share: every field, then the consent proof and the accepted versions. */
 function detailLines(lead: LeadDetails): string[] {
   return [
@@ -62,6 +90,7 @@ function detailLines(lead: LeadDetails): string[] {
     t('leads.notification.language', { locale: lead.locale }),
     t('leads.notification.sent', { time: lead.submittedAt }),
     t('leads.notification.page', { path: lead.sourcePath }),
+    ...attributionLines(lead.attribution),
     t('leads.notification.inviteConsent', {
       version: lead.invite.version,
       sha256: lead.invite.sha256,

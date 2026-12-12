@@ -39,7 +39,7 @@ Once the form is on, the project holds real personal data, and the free plan has
 - Never run `supabase db reset`, `seed.sql`, `pnpm test:db`, pgTAP or any other test against it. pgTAP and the seed run only on a local database and in CI. `pnpm db:types` reads the local stack (or `ABAR_TYPES_DB_URL` pointing at a local database), never the hosted project.
 - Never link the CLI to it (`supabase link`): a linked project turns `--linked` commands, such as `supabase db reset --linked`, into commands on real data. Use `--remote=<project ref>` for the dry run above, and nothing else.
 - Schema changes go only through migrations and the deploy job. The job runs `supabase db push` and nothing else: no seed, no reset, no tests. `scripts/db-deploy-workflow.test.mjs` fails if that changes, or if the job loses its `main`-only, approved environment.
-- Build sessions read only counts from the lead tables, for example `select count(*) from public.restaurant_leads;`, never lead details (names, emails, phone numbers, cities), unless Shajeed asks for them in the conversation. Reading, correcting, withdrawing and deleting leads are Shajeed's tasks in the dashboard (Restaurant lead form, below).
+- Build sessions read only counts from the lead tables, for example `select count(*) from public.restaurant_leads;` or the counts by source in Reading leads, never lead details (names, emails, phone numbers, cities), unless Shajeed asks for them in the conversation. Reading, correcting, withdrawing and deleting leads are Shajeed's tasks in the dashboard (Restaurant lead form, below).
 - Leads never go into this repo, tests, fixtures, seeds, screenshots, logs, issues, pull requests or chats.
 - The project's secret keys, its database password and its connection string never enter a build session, an issue, a pull request or a chat. Copy them only into Vercel's environment variables (Restaurant lead form, step 3), and keep the database password in your password manager.
 - Anything development puts in the project is fictional (example.com addresses) and is removed afterwards.
@@ -161,10 +161,23 @@ The web app's secret key cannot read leads: the service role may only add a lead
 
 ```sql
 select created_at, restaurant_name, contact_name, email, phone, city, news_opt_in,
-  terms_version, privacy_version, withdrawn_at
+  terms_version, privacy_version, utm_source, utm_campaign, referrer_host, device_class,
+  browser_language, withdrawn_at
 from public.restaurant_leads
 order by created_at desc;
 ```
+
+Where leads come from, in counts only (build sessions may run this one, since it holds no lead details):
+
+```sql
+select coalesce(utm_source, referrer_host, 'direct') as came_from, utm_campaign, device_class,
+  count(*) as leads
+from public.restaurant_leads
+group by 1, 2, 3
+order by leads desc;
+```
+
+To tag a link in a post, an email or an ad, add campaign tags to it, for example `https://abar.food/?utm_source=instagram&utm_medium=social&utm_campaign=launch`. Use lowercase letters, digits, `-` and `_`; the form keeps a tag only if it fits that pattern (DATA_MODEL, Restaurant leads). The same tags show in PostHog's page views, and the form's steps (opened, started, sent, result) are in PostHog as `lead_form_*` events (ANALYTICS).
 
 With a team address set, leads with `notified_at` still empty after a few minutes are ones whose new-lead email failed (the error is in Sentry); without one, `notified_at` always stays empty. The confirmation email leaves no mark on the row: a failed one shows only in Sentry (area `lead-form`) and in Resend's email log. The emails in the `ABAR_LEAD_NOTIFY_EMAIL` mailbox, if one is set, are copies of the leads, not a place to work from. Never copy leads into issues, pull requests, chats or this repo.
 

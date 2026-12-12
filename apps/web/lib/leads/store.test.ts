@@ -19,6 +19,7 @@ const minimal: LeadRecord = {
   sourcePath: '/opening-soon',
   invite: { version: 'invite-v2', sha256: 'a'.repeat(64) },
   accepted: { terms: 'terms-2026-12', privacy: 'privacy-2026-12' },
+  attribution: {},
 };
 
 const full: LeadRecord = {
@@ -27,6 +28,16 @@ const full: LeadRecord = {
   city: 'Toronto',
   news: { version: 'news-v4', sha256: 'b'.repeat(64) },
   ipHmac: 'c'.repeat(64),
+  attribution: {
+    utmSource: 'instagram',
+    utmMedium: 'social',
+    utmCampaign: 'spring launch',
+    utmTerm: 'loyalty app',
+    utmContent: 'story-1',
+    referrerHost: 'l.instagram.com',
+    deviceClass: 'phone',
+    browserLanguage: 'fr-ca',
+  },
 };
 
 function json(body: unknown, status = 200) {
@@ -72,6 +83,23 @@ describe('rpcArguments', () => {
       p_phone: '+14165550182',
       p_city: 'Toronto',
       p_ip_hmac: 'c'.repeat(64),
+    });
+  });
+
+  it('sends where the lead came from, each value only when the server could tell', () => {
+    expect(rpcArguments(full)).toMatchObject({
+      p_utm_source: 'instagram',
+      p_utm_medium: 'social',
+      p_utm_campaign: 'spring launch',
+      p_utm_term: 'loyalty app',
+      p_utm_content: 'story-1',
+      p_referrer_host: 'l.instagram.com',
+      p_device_class: 'phone',
+      p_browser_language: 'fr-ca',
+    });
+    expect(rpcArguments({ ...minimal, attribution: { deviceClass: 'desktop' } })).toEqual({
+      ...rpcArguments(minimal),
+      p_device_class: 'desktop',
     });
   });
 });

@@ -3,6 +3,8 @@ import 'server-only';
 import type { LeadLocale } from '@tekmadev/abar-shared/constants';
 import type { Database } from '@tekmadev/abar-shared/db';
 
+import type { LeadAttribution } from './attribution';
+
 /**
  * Where leads are stored: the production Supabase project, through the database functions
  * `submit_restaurant_lead`, `mark_restaurant_lead_notified` and `lead_keep_alive` (PostgREST
@@ -39,6 +41,8 @@ export interface LeadRecord {
   accepted: { terms: string; privacy: string };
   /** HMAC of the visitor's IP; absent when the IP is unknown. */
   ipHmac?: string;
+  /** Where the lead came from and on what, read by the server from the request (attribution.ts). */
+  attribution: LeadAttribution;
 }
 
 export type LeadOutcome =
@@ -107,6 +111,15 @@ export function rpcArguments(lead: LeadRecord): SubmitLeadArgs {
   if (lead.phone !== undefined) args.p_phone = lead.phone;
   if (lead.city !== undefined) args.p_city = lead.city;
   if (lead.ipHmac !== undefined) args.p_ip_hmac = lead.ipHmac;
+  const { attribution: from } = lead;
+  if (from.utmSource !== undefined) args.p_utm_source = from.utmSource;
+  if (from.utmMedium !== undefined) args.p_utm_medium = from.utmMedium;
+  if (from.utmCampaign !== undefined) args.p_utm_campaign = from.utmCampaign;
+  if (from.utmTerm !== undefined) args.p_utm_term = from.utmTerm;
+  if (from.utmContent !== undefined) args.p_utm_content = from.utmContent;
+  if (from.referrerHost !== undefined) args.p_referrer_host = from.referrerHost;
+  if (from.deviceClass !== undefined) args.p_device_class = from.deviceClass;
+  if (from.browserLanguage !== undefined) args.p_browser_language = from.browserLanguage;
   return args;
 }
 

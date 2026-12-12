@@ -1766,9 +1766,11 @@ export type Database = {
       };
       restaurant_leads: {
         Row: {
+          browser_language: string | null;
           city: string | null;
           contact_name: string;
           created_at: string;
+          device_class: string | null;
           email: string;
           id: string;
           invite_wording_hash: string;
@@ -1780,16 +1782,24 @@ export type Database = {
           notified_at: string | null;
           phone: string | null;
           privacy_version: string;
+          referrer_host: string | null;
           restaurant_name: string;
           source_path: string;
           terms_version: string;
+          utm_campaign: string | null;
+          utm_content: string | null;
+          utm_medium: string | null;
+          utm_source: string | null;
+          utm_term: string | null;
           withdrawn_at: string | null;
         };
         ComputedFields: never;
         Insert: {
+          browser_language?: string | null;
           city?: string | null;
           contact_name: string;
           created_at?: string;
+          device_class?: string | null;
           email: string;
           id?: string;
           invite_wording_hash: string;
@@ -1801,15 +1811,23 @@ export type Database = {
           notified_at?: string | null;
           phone?: string | null;
           privacy_version: string;
+          referrer_host?: string | null;
           restaurant_name: string;
           source_path: string;
           terms_version: string;
+          utm_campaign?: string | null;
+          utm_content?: string | null;
+          utm_medium?: string | null;
+          utm_source?: string | null;
+          utm_term?: string | null;
           withdrawn_at?: string | null;
         };
         Update: {
+          browser_language?: string | null;
           city?: string | null;
           contact_name?: string;
           created_at?: string;
+          device_class?: string | null;
           email?: string;
           id?: string;
           invite_wording_hash?: string;
@@ -1821,9 +1839,15 @@ export type Database = {
           notified_at?: string | null;
           phone?: string | null;
           privacy_version?: string;
+          referrer_host?: string | null;
           restaurant_name?: string;
           source_path?: string;
           terms_version?: string;
+          utm_campaign?: string | null;
+          utm_content?: string | null;
+          utm_medium?: string | null;
+          utm_source?: string | null;
+          utm_term?: string | null;
           withdrawn_at?: string | null;
         };
         Relationships: [];
@@ -2155,8 +2179,10 @@ export type Database = {
       mark_restaurant_lead_notified: { Args: { p_lead_id: string }; Returns: undefined };
       submit_restaurant_lead: {
         Args: {
+          p_browser_language?: string;
           p_city?: string;
           p_contact_name: string;
+          p_device_class?: string;
           p_email: string;
           p_invite_wording_hash: string;
           p_invite_wording_version: string;
@@ -2167,9 +2193,15 @@ export type Database = {
           p_news_wording_version?: string;
           p_phone?: string;
           p_privacy_version: string;
+          p_referrer_host?: string;
           p_restaurant_name: string;
           p_source_path: string;
           p_terms_version: string;
+          p_utm_campaign?: string;
+          p_utm_content?: string;
+          p_utm_medium?: string;
+          p_utm_source?: string;
+          p_utm_term?: string;
         };
         Returns: {
           lead_id: string;

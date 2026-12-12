@@ -60,7 +60,17 @@ const filledDetails: LeadDetails = {
   invite: { version: 'invite-v2', sha256: 'a'.repeat(64) },
   news: undefined,
   accepted: legal,
+  attribution: { deviceClass: 'phone', browserLanguage: 'fr-ca' },
   submittedAt: '2026-12-12T16:20:01.000Z',
+};
+
+/** What the request says about where the lead came from. */
+const request = {
+  pageUrl: 'https://abar.food/',
+  userAgent:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  acceptLanguage: 'fr-CA,fr;q=0.9',
+  siteHost: 'abar.food',
 };
 
 const IP_HMAC = createHmac('sha256', IP_SECRET).update('203.0.113.7').digest('hex');
@@ -85,6 +95,7 @@ function setup(
     sourcePath: '/opening-soon',
     ip: '203.0.113.7',
     ipSecret: IP_SECRET,
+    request,
     onCreated: vi.fn(),
     sendBackup: backup === 'off' ? undefined : sendBackup,
     backupLimiter,
@@ -112,9 +123,37 @@ describe('submitLead', () => {
       invite: { version: 'invite-v2', sha256: 'a'.repeat(64) },
       news: undefined,
       accepted: legal,
+      attribution: { deviceClass: 'phone', browserLanguage: 'fr-ca' },
       ipHmac: IP_HMAC,
     });
     expect(deps.onCreated).toHaveBeenCalledWith({ ...filledDetails, leadId: LEAD_ID });
+  });
+
+  it('stores where the lead came from: the page, the site that sent the person, the device', async () => {
+    const { deps, submit } = setup();
+    deps.request = {
+      ...request,
+      pageUrl: 'https://abar.food/?utm_source=Instagram&utm_campaign=spring',
+    };
+    await submitLead(form({ ...ticked, referrer: 'l.instagram.com' }), deps);
+    expect(submit.mock.calls[0]?.[0].attribution).toEqual({
+      utmSource: 'instagram',
+      utmCampaign: 'spring',
+      referrerHost: 'l.instagram.com',
+      deviceClass: 'phone',
+      browserLanguage: 'fr-ca',
+    });
+  });
+
+  it('drops a referring site that is not a host name, and still stores the lead', async () => {
+    const { deps, submit } = setup();
+    await expect(
+      submitLead(form({ ...ticked, referrer: 'mary@example.com' }), deps),
+    ).resolves.toEqual({ status: 'success' });
+    expect(submit.mock.calls[0]?.[0].attribution).toEqual({
+      deviceClass: 'phone',
+      browserLanguage: 'fr-ca',
+    });
   });
 
   it('gives the new-lead email every detail, with the news consent when it was given', async () => {

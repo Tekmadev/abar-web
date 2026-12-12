@@ -8,7 +8,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(86);
+select plan(102);
 
 -- A stable fake IP hash (the form stores HMAC-SHA256 of the address, never the address).
 create function tests.ip(p_name text)
@@ -30,7 +30,15 @@ create function tests.submit_lead(
   p_news_wording_version text default null,
   p_news_wording_hash text default null,
   p_terms_version text default 'terms-2026-12',
-  p_privacy_version text default 'privacy-2026-12'
+  p_privacy_version text default 'privacy-2026-12',
+  p_utm_source text default null,
+  p_utm_medium text default null,
+  p_utm_campaign text default null,
+  p_utm_term text default null,
+  p_utm_content text default null,
+  p_referrer_host text default null,
+  p_device_class text default null,
+  p_browser_language text default null
 )
 returns text
 language sql
@@ -49,7 +57,15 @@ as $$
     p_news_wording_version => p_news_wording_version,
     p_news_wording_hash => p_news_wording_hash,
     p_phone => p_phone,
-    p_ip_hmac => p_ip_hmac
+    p_ip_hmac => p_ip_hmac,
+    p_utm_source => p_utm_source,
+    p_utm_medium => p_utm_medium,
+    p_utm_campaign => p_utm_campaign,
+    p_utm_term => p_utm_term,
+    p_utm_content => p_utm_content,
+    p_referrer_host => p_referrer_host,
+    p_device_class => p_device_class,
+    p_browser_language => p_browser_language
   )
 $$;
 
@@ -176,7 +192,7 @@ select throws_ok(
 select tests.as_postgres();
 select ok(
   has_function_privilege('service_role',
-    'public.submit_restaurant_lead(text, text, text, text, text, text, text, text, text, boolean, text, text, text, text, text)',
+    'public.submit_restaurant_lead(text, text, text, text, text, text, text, text, text, boolean, text, text, text, text, text, text, text, text, text, text, text, text, text)',
     'execute')
   and has_function_privilege('service_role', 'public.mark_restaurant_lead_notified(uuid)', 'execute')
   and has_function_privilege('service_role', 'public.lead_keep_alive()', 'execute'),
@@ -219,13 +235,16 @@ select is(
      and has_column_privilege('service_role', a.attrelid, a.attnum, 'insert')),
   array['restaurant_name', 'contact_name', 'email', 'phone', 'city', 'locale', 'source_path',
     'invite_wording_version', 'invite_wording_hash', 'news_opt_in', 'news_wording_version',
-    'news_wording_hash', 'terms_version', 'privacy_version'],
-  'server code can add a lead with its consent proof and accepted versions, and set nothing else'
+    'news_wording_hash', 'terms_version', 'privacy_version', 'utm_source', 'utm_medium',
+    'utm_campaign', 'utm_term', 'utm_content', 'referrer_host', 'device_class', 'browser_language'],
+  'server code can add a lead with its consent proof, accepted versions and where it came from, and set nothing else'
 );
 select is(
-  to_regprocedure('public.submit_restaurant_lead(text, text, text, text, text, text, text, boolean, text, text, text, text, text)'),
-  null,
-  'there is no older form of submit_restaurant_lead without the accepted versions'
+  (select array_agg(p.oid::regprocedure::text)
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname = 'submit_restaurant_lead'),
+  array['submit_restaurant_lead(text,text,text,text,text,text,text,text,text,boolean,text,text,text,text,text,text,text,text,text,text,text,text,text)'],
+  'there is one submit_restaurant_lead, the one with the accepted versions and where the lead came from'
 );
 select ok(
   not has_table_privilege('service_role', 'public.restaurant_leads', 'delete')
@@ -269,7 +288,15 @@ from public.submit_restaurant_lead(
   p_news_wording_hash => repeat('b', 64),
   p_phone => '+14165550123',
   p_city => ' Toronto ',
-  p_ip_hmac => tests.ip('a')
+  p_ip_hmac => tests.ip('a'),
+  p_utm_source => 'instagram',
+  p_utm_medium => 'social',
+  p_utm_campaign => 'spring launch',
+  p_utm_term => 'loyalty app',
+  p_utm_content => 'story-1',
+  p_referrer_host => 'l.instagram.com',
+  p_device_class => 'phone',
+  p_browser_language => 'fr-ca'
 ) \gset
 
 select is(:'first_outcome'::text, 'created', 'server code stores a new lead');
@@ -282,7 +309,10 @@ select is(
      'invite_wording_version', invite_wording_version, 'invite_wording_hash', invite_wording_hash,
      'news_opt_in', news_opt_in, 'news_wording_version', news_wording_version,
      'news_wording_hash', news_wording_hash, 'terms_version', terms_version,
-     'privacy_version', privacy_version, 'notified_at', notified_at,
+     'privacy_version', privacy_version, 'utm_source', utm_source, 'utm_medium', utm_medium,
+     'utm_campaign', utm_campaign, 'utm_term', utm_term, 'utm_content', utm_content,
+     'referrer_host', referrer_host, 'device_class', device_class,
+     'browser_language', browser_language, 'notified_at', notified_at,
      'withdrawn_at', withdrawn_at)
    from public.restaurant_leads where id = :'first_lead_id'),
   jsonb_build_object(
@@ -291,8 +321,11 @@ select is(
     'invite_wording_version', 'invite-v2', 'invite_wording_hash', repeat('a', 64),
     'news_opt_in', true, 'news_wording_version', 'news-v4', 'news_wording_hash', repeat('b', 64),
     'terms_version', 'terms-2026-12', 'privacy_version', 'privacy-2026-12',
+    'utm_source', 'instagram', 'utm_medium', 'social', 'utm_campaign', 'spring launch',
+    'utm_term', 'loyalty app', 'utm_content', 'story-1', 'referrer_host', 'l.instagram.com',
+    'device_class', 'phone', 'browser_language', 'fr-ca',
     'notified_at', null, 'withdrawn_at', null),
-  'the returned id is the stored lead, trimmed, with its consent proof and the versions it accepted'
+  'the returned id is the stored lead, trimmed, with its consent proof, the versions it accepted and where it came from'
 );
 select is(
   (select count(*)::int from public.lead_submission_attempts where ip_hmac = tests.ip('a')),
@@ -312,6 +345,12 @@ select is(
    from public.restaurant_leads where email = 'no-ip@example.com'),
   '(,,f,)', 'optional fields stay empty and news is off unless ticked'
 );
+select is(
+  (select row(utm_source, utm_medium, utm_campaign, utm_term, utm_content, referrer_host,
+     device_class, browser_language)::text
+   from public.restaurant_leads where email = 'no-ip@example.com'),
+  '(,,,,,,,)', 'where a lead came from stays empty when the server could not tell'
+);
 
 select tests.as_service();
 select is(
@@ -326,7 +365,11 @@ select is(
      p_invite_wording_hash => repeat('c', 64),
      p_terms_version => 'terms-2027-01',
      p_privacy_version => 'privacy-2027-01',
-     p_ip_hmac => tests.ip('b')
+     p_ip_hmac => tests.ip('b'),
+     p_utm_source => 'google',
+     p_referrer_host => 'www.google.com',
+     p_device_class => 'desktop',
+     p_browser_language => 'en'
    )),
   '(duplicate,)', 'the same email in another case is a duplicate, with no id'
 );
@@ -338,6 +381,13 @@ select is(
    from public.restaurant_leads where lower(email) = 'asha@example.com'),
   array['Test Bistro / Asha Test / fr / terms-2026-12 / privacy-2026-12'],
   'the first record stays exactly as it was, with the versions it accepted'
+);
+select is(
+  (select array_agg(utm_source || ' / ' || referrer_host || ' / ' || device_class || ' / '
+     || browser_language)
+   from public.restaurant_leads where lower(email) = 'asha@example.com'),
+  array['instagram / l.instagram.com / phone / fr-ca'],
+  'and keeps where it first came from'
 );
 select is(
   (select count(*)::int from public.lead_submission_attempts where ip_hmac = tests.ip('b')),
@@ -403,6 +453,68 @@ select throws_ok(
 select throws_ok(
   $$select tests.submit_lead('ip@example.com', '203.0.113.7')$$,
   '23514', null, 'an IP address is never stored, only its hash'
+);
+
+-- Where a lead came from: only values that fit, never something a person typed.
+select throws_ok(
+  $$select tests.submit_lead('utm-1@example.com', p_utm_source => 'Instagram')$$,
+  '23514', null, 'campaign tags are stored lowercased'
+);
+select throws_ok(
+  $$select tests.submit_lead('utm-2@example.com', p_utm_campaign => ' spring')$$,
+  '23514', null, 'a campaign tag has no space at either end'
+);
+select throws_ok(
+  $$select tests.submit_lead('utm-3@example.com', p_utm_medium => 'asha@example.com')$$,
+  '23514', null, 'an email address is not a campaign tag'
+);
+select throws_ok(
+  $$select tests.submit_lead('utm-4@example.com', p_utm_term => repeat('x', 101))$$,
+  '23514', null, 'a campaign tag over 100 characters is refused'
+);
+select throws_ok(
+  $$select tests.submit_lead('utm-5@example.com', p_utm_content => 'menu/page')$$,
+  '23514', null, 'a campaign tag holds no slash'
+);
+select throws_ok(
+  $$select tests.submit_lead('ref-1@example.com', p_referrer_host => '203.0.113.7')$$,
+  '23514', null, 'a referring site is a host name, never an IP address'
+);
+select throws_ok(
+  $$select tests.submit_lead('ref-2@example.com', p_referrer_host => 'https://www.google.com/search')$$,
+  '23514', null, 'a referring site is only its host, never its address'
+);
+select throws_ok(
+  $$select tests.submit_lead('ref-3@example.com', p_referrer_host => 'localhost')$$,
+  '23514', null, 'a referring site has a domain'
+);
+select throws_ok(
+  $$select tests.submit_lead('device@example.com', p_device_class => 'watch')$$,
+  '23514', null, 'the device is a phone, a tablet or a desktop'
+);
+select throws_ok(
+  $$select tests.submit_lead('lang-1@example.com', p_browser_language => 'fr_CA')$$,
+  '23514', null, 'a browser language is a language tag'
+);
+select throws_ok(
+  $$select tests.submit_lead('lang-2@example.com', p_browser_language => 'en-US')$$,
+  '23514', null, 'a browser language is stored lowercased'
+);
+select is(
+  tests.submit_lead('utm-ok@example.com', p_utm_source => 'google.ads~v2+test',
+    p_utm_medium => 'cpc', p_utm_campaign => 'spring launch-2027', p_utm_term => 'loyalty',
+    p_utm_content => 'ad_1'),
+  'created', 'campaign tags may hold letters, digits, inner spaces and . _ ~ + -'
+);
+select is(
+  tests.submit_lead('ref-ok@example.com', p_referrer_host => 'com.google.android.gm',
+    p_device_class => 'tablet', p_browser_language => 'zh-hant'),
+  'created', 'an app as the referring site, a tablet and a language with its script are stored'
+);
+select is(
+  tests.submit_lead('ref-idn@example.com', p_referrer_host => 'xn--80ak6aa92e.com',
+    p_device_class => 'desktop', p_browser_language => 'en'),
+  'created', 'an international domain in its ASCII form is a referring site'
 );
 
 -- The versions of the terms and the privacy notice: required on every call and every row.

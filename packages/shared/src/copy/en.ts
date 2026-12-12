@@ -359,6 +359,10 @@ export const en = {
       language: 'Language: {locale}',
       sent: 'Sent: {time}',
       page: 'Page: {path}',
+      campaign: 'Campaign tags: {tags}',
+      referrer: 'Came from: {host}',
+      device: 'Device: {device}',
+      browserLanguage: 'Browser language: {language}',
       inviteConsent: 'Invitation consent: {version}, SHA-256 {sha256}',
       newsConsent: 'News consent: {version}, SHA-256 {sha256}',
       terms: 'Terms accepted: {version}',
@@ -394,16 +398,16 @@ export const en = {
     pendingBody: 'Please check back soon.',
     collectTitle: 'What we collect',
     collectBody:
-      'When you fill in the restaurant pre-sign-up form, we collect your restaurant name, your name and your email address, and a phone number and city if you give them. We also record the wording you agreed to, the versions of our terms of use and this notice that you accepted, and when you sent the form. We store these details in our database. We may also email a copy to the Abar team, for example so your request is not lost if the database is unavailable. To stop spam, we use your IP address to limit how often the form can be sent, and keep only a scrambled code made from it, never the address itself.',
+      'When you fill in the restaurant pre-sign-up form, we collect your restaurant name, your name and your email address, and a phone number and city if you give them. We also record the wording you agreed to, the versions of our terms of use and this notice that you accepted, and when you sent the form. With it, we keep how you found us (the website that sent you and any campaign tags in the link you followed), whether you used a phone, tablet or computer, and the language set in your browser. We store these details in our database. We may also email a copy to the Abar team, for example so your request is not lost if the database is unavailable. To stop spam, we use your IP address to limit how often the form can be sent, and keep only a scrambled code made from it, never the address itself.',
     useTitle: 'How we use it',
     useBody:
-      'Right after you send the form, we email you once to confirm we got it. We use your details to email you an invitation to set up Abar for your restaurant and to help you get started. If you ticked the box for news, we also email you news and offers about Abar. We use your phone number only to reach you if an email does not get through, and your city to see where restaurants are waiting for Abar.',
+      'Right after you send the form, we email you once to confirm we got it. We use your details to email you an invitation to set up Abar for your restaurant and to help you get started. If you ticked the box for news, we also email you news and offers about Abar. We use your phone number only to reach you if an email does not get through, and your city to see where restaurants are waiting for Abar. How you found us tells us which of our efforts reach restaurants.',
     providersTitle: 'Who else handles it',
     providersBody:
       'Service providers run parts of this site for us: Supabase stores the form, Vercel hosts the website and Resend sends our emails. They may store or process your information outside Canada, including in the United States, where local law may allow authorities to access it.',
     visitsTitle: 'When you visit',
     visitsBody:
-      "We count page visits with PostHog, which keeps a random identifier in your browser's storage instead of a cookie, and we receive error reports through Sentry. Neither receives your name, email address or phone number.",
+      "We count page visits, and steps such as opening or sending the form, with PostHog, which keeps a random identifier in your browser's storage instead of a cookie, and we receive error reports through Sentry. Neither receives your name, email address, phone number or anything you type.",
     keepTitle: 'How long we keep it',
     keepBody:
       "If your restaurant doesn't join Abar, we delete your details 24 months after you send the form, or sooner if you ask. We usually delete the scrambled code made from your IP address after two days, and always within a month.",

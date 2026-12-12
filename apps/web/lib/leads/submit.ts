@@ -4,6 +4,7 @@ import type { ConsentWording } from '@tekmadev/abar-shared/consent';
 import { LEAD_LIMITS, type LeadLocale } from '@tekmadev/abar-shared/constants';
 import { RestaurantLeadInput } from '@tekmadev/abar-shared/schemas';
 
+import { type AttributionSources, leadAttribution } from './attribution';
 import type { BackupEmailLimiter } from './backup-limit';
 import { hashIpKey, ipRateKey } from './ip';
 import type { LeadDetails, LeadNotice } from './notify';
@@ -27,7 +28,9 @@ import { isDatabaseUnavailable, type LeadRecord, type LeadStore } from './store'
  * 2. Validation with `RestaurantLeadInput` (the database checks the same limits), including
  *    the required box that accepts the terms of use and the privacy notice. The versions the
  *    lead accepted come from the server (`legal`), never from the form.
- * 3. The visitor's IP, as an HMAC of its rate-limit key, for the per-IP limit.
+ * 3. The visitor's IP, as an HMAC of its rate-limit key, for the per-IP limit, and where the
+ *    lead came from (campaign tags, the referring site, the device, the browser's language),
+ *    read from the request (attribution.ts).
  * 4. `submit_restaurant_lead`; created and duplicate both answer with the same thank-you.
  * 5. When the database cannot be reached (no answer, a timeout, an HTTP 5xx such as the 540
  *    of a paused free project), the lead goes to the Abar team by email right away instead
@@ -54,6 +57,11 @@ export interface SubmitLeadDeps {
   sourcePath: string;
   /** The visitor's IP address when the platform provides a trustworthy one. */
   ip: string | undefined;
+  /**
+   * What the request says about where the lead came from: its headers and Abar's domain. The
+   * referring site the form's script read is added from the form.
+   */
+  request: Omit<AttributionSources, 'referrer'>;
   ipSecret: string;
   /** Called once for each newly stored lead (the server action schedules the email). */
   onCreated: (lead: LeadNotice) => void;
@@ -184,6 +192,10 @@ export async function submitLead(formData: FormData, deps: SubmitLeadDeps): Prom
       ? { version: deps.consent.news.version, sha256: deps.consent.news.sha256 }
       : undefined,
     accepted: { terms: deps.legal.terms, privacy: deps.legal.privacy },
+    attribution: leadAttribution({
+      ...deps.request,
+      referrer: formData.get(LEAD_FORM_NAMES.referrer),
+    }),
     submittedAt: now.toISOString(),
   };
   const { submittedAt: _submittedAt, ...fields } = details;

@@ -2,7 +2,13 @@
 
 import { LEAD_LIMITS } from '@tekmadev/abar-shared/constants';
 import { Check, ChevronDown } from 'lucide-react';
-import type { ReactNode, Ref, SubmitEventHandler, ToggleEventHandler } from 'react';
+import type {
+  InputEventHandler,
+  ReactNode,
+  Ref,
+  SubmitEventHandler,
+  ToggleEventHandler,
+} from 'react';
 
 import { BannerBase } from '@/components/ui/banner-base';
 import { ButtonBase } from '@/components/ui/button-base';
@@ -39,6 +45,8 @@ export interface LeadFormViewProps {
   pending?: boolean;
   action?: (formData: FormData) => void;
   onSubmit?: SubmitEventHandler<HTMLFormElement>;
+  /** Called each time something in the form is typed or ticked. */
+  onInput?: InputEventHandler<HTMLFormElement>;
   /** Called when the form is shown or hidden. */
   onToggle?: ToggleEventHandler<HTMLDetailsElement>;
   detailsRef?: Ref<HTMLDetailsElement>;
@@ -193,6 +201,7 @@ export function LeadFormView({
   pending = false,
   action,
   onSubmit,
+  onInput,
   onToggle,
   detailsRef,
   formRef,
@@ -244,6 +253,7 @@ export function LeadFormView({
         ref={formRef}
         action={action}
         onSubmit={onSubmit}
+        onInput={onInput}
         noValidate
         aria-labelledby={labelledBy}
         aria-busy={pending || undefined}
