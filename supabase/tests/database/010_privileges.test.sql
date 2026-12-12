@@ -1,0 +1,205 @@
+-- Table, column and function privileges: what each client role may even attempt.
+-- Row level security decides which rows; these grants decide which tables, columns and
+-- functions. Both must hold (defense in depth).
+begin;
+
+create extension if not exists pgtap with schema extensions;
+
+\ir helpers.psql
+
+select plan(24);
+
+-- ---------------------------------------------------------------------------------------------
+-- Every table has row level security on, and only the tables meant to have none lack policies
+-- ---------------------------------------------------------------------------------------------
+
+select is(
+  (select array_agg(c.relname::text order by c.relname)
+   from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity),
+  null,
+  'every table in public has row level security on'
+);
+
+select is(
+  (select array_agg(c.relname::text order by c.relname)
+   from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind = 'r'
+     and not exists (select 1 from pg_policy p where p.polrelid = c.oid)),
+  array['chat_messages', 'chat_sessions'],
+  'only the AI chat logs have no policies (no client access at all)'
+);
+
+select is(
+  (select array_agg(c.relname::text order by c.relname)
+   from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind = 'v'
+     and not coalesce('security_invoker=true' = any (c.reloptions), false)),
+  null,
+  'every view in public runs with the caller''s rights (security_invoker)'
+);
+
+-- ---------------------------------------------------------------------------------------------
+-- anon: no table access except the public tag list
+-- ---------------------------------------------------------------------------------------------
+
+select is(
+  (select array_agg(t.relname::text order by t.relname)
+   from pg_class t join pg_namespace n on n.oid = t.relnamespace
+   where n.nspname = 'public' and t.relkind in ('r', 'v')
+     and has_table_privilege('anon', t.oid, 'select')),
+  array['tags'],
+  'anon can read only the tag list'
+);
+
+select is(
+  (select array_agg(distinct t.relname::text order by t.relname::text)
+   from pg_class t join pg_namespace n on n.oid = t.relnamespace
+   cross join unnest(array['insert', 'update', 'delete', 'truncate', 'references', 'trigger']) p
+   where n.nspname = 'public' and t.relkind in ('r', 'v')
+     and has_table_privilege('anon', t.oid, p)),
+  null,
+  'anon cannot write to any table'
+);
+
+select is(
+  (select array_agg(distinct c.relname::text order by c.relname::text)
+   from pg_attribute a
+   join pg_class c on c.oid = a.attrelid
+   join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'v') and a.attnum > 0 and not a.attisdropped
+     and c.relname <> 'tags'
+     and has_column_privilege('anon', c.oid, a.attnum, 'select,insert,update')),
+  null,
+  'anon has no column privileges outside the tag list'
+);
+
+select ok(not has_schema_privilege('anon', 'public', 'create'), 'anon cannot create objects in public');
+select ok(
+  not has_schema_privilege('authenticated', 'public', 'create'),
+  'authenticated cannot create objects in public'
+);
+
+-- ---------------------------------------------------------------------------------------------
+-- Functions: only the diner read functions are callable without signing in
+-- ---------------------------------------------------------------------------------------------
+
+select is(
+  (select array_agg(p.proname::text order by p.proname)
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')),
+  array['get_published_menu', 'get_restaurant_profile'],
+  'anon can call only get_published_menu and get_restaurant_profile'
+);
+
+select is(
+  (select array_agg(p.proname::text order by p.proname)
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'private' and has_function_privilege('anon', p.oid, 'execute')),
+  null,
+  'anon cannot call any private helper'
+);
+
+select is(
+  (select array_agg(p.proname::text order by p.proname)
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'private' and p.prosecdef
+     and not exists (
+       select 1 from unnest(p.proconfig) c where c like 'search_path=%'
+     )),
+  null,
+  'every security-definer helper pins its search_path'
+);
+
+select is(
+  (select array_agg(p.proname::text order by p.proname)
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prosecdef
+     and not exists (
+       select 1 from unnest(p.proconfig) c where c = 'search_path=""'
+     )),
+  null,
+  'every security-definer function in public runs with an empty search_path'
+);
+
+-- ---------------------------------------------------------------------------------------------
+-- Secrets and server-only columns have no client grant
+-- ---------------------------------------------------------------------------------------------
+
+select ok(
+  not has_column_privilege('authenticated', 'public.staff', 'pin_hash', 'select'),
+  'nobody signed in can read staff PIN hashes'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.staff', 'pin_hash', 'update'),
+  'nobody signed in can set a staff PIN hash directly'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.devices', 'device_token_hash', 'select'),
+  'nobody signed in can read device token hashes'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.printers', 'poll_secret_hash', 'select'),
+  'nobody signed in can read printer secrets'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.restaurants', 'status', 'update'),
+  'restaurant status changes only through server functions'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.guests', 'phone_e164', 'update'),
+  'a guest''s phone number changes only through a new SMS verification'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.item_tags', 'confirmed_by', 'update'),
+  'who confirmed a tag is set by the database, never the client'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.menus', 'status', 'update'),
+  'menus are published only through a server function'
+);
+
+-- ---------------------------------------------------------------------------------------------
+-- Server-only tables: signed-in clients can read some of them but never write
+-- ---------------------------------------------------------------------------------------------
+
+select is(
+  (select array_agg(distinct t::text order by t::text)
+   from unnest(array[
+     'guest_restaurants', 'consents', 'rewards', 'redemption_attempts', 'points_ledger',
+     'referrals', 'orders', 'order_items', 'order_events', 'print_jobs', 'messages', 'ratings',
+     'audit_log', 'tags', 'guests'
+   ]) t
+   cross join unnest(array['insert', 'delete', 'truncate']) p
+   where has_table_privilege('authenticated', 'public.' || t, p)),
+  null,
+  'signed-in clients cannot insert or delete server-written rows'
+);
+
+select is(
+  (select array_agg(distinct t::text order by t::text)
+   from unnest(array['chat_sessions', 'chat_messages']) t
+   cross join unnest(array['select', 'insert', 'update', 'delete']) p
+   where has_table_privilege('authenticated', 'public.' || t, p)),
+  null,
+  'signed-in clients have no access to the AI chat logs'
+);
+
+select is(
+  (select array_agg(distinct t::text order by t::text)
+   from unnest(array[
+     'consents', 'points_ledger', 'redemption_attempts', 'order_events', 'audit_log',
+     'guest_restaurants', 'rewards', 'orders', 'order_items', 'messages', 'ratings', 'referrals'
+   ]) t
+   where has_table_privilege('authenticated', 'public.' || t, 'update')),
+  null,
+  'signed-in clients cannot update ledgers, logs, rewards or orders'
+);
+
+select ok(
+  has_table_privilege('service_role', 'public.consents', 'insert'),
+  'server code (service role) can record consent'
+);
+
+select * from finish();
+rollback;
