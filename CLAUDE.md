@@ -29,3 +29,4 @@
 - Errors go to Sentry through `reportError()`. Sentry and PostHog load only when their env vars are set.
 - Edge Functions: Deno 2 in `supabase/functions`, formatted by `deno fmt` (Prettier skips them). Keep handlers in `handler.ts` and test them with `deno test`.
 - E2E locally: `ABAR_ENABLE_DEV_PAGES=1 pnpm --filter @abar/web build`, then `pnpm --filter @abar/web e2e`. A Safari keyboard user moves to links with Option+Tab, so tests use `Alt+Tab` on WebKit.
+- Brand: the Abar logo kit (the Table sun) is in `apps/web/public/brand`, plus `favicon.ico`, `icon.svg` and `apple-icon.png` in `apps/web/app`. Show it only through `AbarLogo`, `BrandLoader` and `TableSunArt` (`components/brand`); never redraw the mark or retype "abar". `lib/brand/assets.test.ts` checks each file's size and colours against the tokens.
