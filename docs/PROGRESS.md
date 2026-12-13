@@ -2,6 +2,22 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Why Abar on the opening-soon page, between W1 and W2 (branch `feat/why-abar`)
+
+At Shajeed's request (2026-12-13): short copy on why Abar, for restaurants first, because they are the page's first readers, then for guests.
+
+### Shipped
+
+- **For restaurants** (after the opening text, before the lead form): "Turn first visits into regulars", with four points: the welcome gift and its rules, the menu that answers questions and takes orders (allergens only once the owner confirms them), reminders that go out on their own to guests who said yes, and the look and dashboard set up from the logo and menu. Every point is something the build plan delivers (W4 to W9).
+- **For guests** (after the form): "Rewards from the places you love", with three points: the welcome gift, asking the menu (with the reminder to confirm allergens with staff) and one app for every restaurant's rewards.
+- `components/launch/why-abar.tsx`: server components with static Lucide icons, so the page gets no new JavaScript. The hero's "Run a restaurant?" line gave way to the restaurants section.
+- **Launch offer wording** (pushed to `main` the same day as a copy change): the form intro, the message after sending and the confirmation email say that restaurants that sign up early get a special launch offer with their invitation. The offer itself is not decided yet; the invitation email must carry one.
+- Shared package 0.2.1: the copy above; nothing removed or renamed.
+
+### Known issues
+
+- No Bengali text on the page, still at Shajeed's request (the name's meaning stays off).
+
 ## App sign-in support, between W1 and W2 (branch `feat/app-sign-in-support`)
 
 Pulled forward from W4 (diner sign-in) and W8 (consent and push) so the app's M2 can start: phone sign-in with an SMS code, anonymous browsing before claiming, a first-name step after the code, a primer screen before the push permission, and Profile settings. The web's W4 reuses the same functions.

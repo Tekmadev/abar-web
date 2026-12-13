@@ -3,6 +3,16 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.1 (web copy: launch offer and why Abar)
+
+Copy for the web's opening-soon page only. Nothing was removed or renamed.
+
+- `leads.intro`, `leads.success.body` and `leads.confirmation.preheader` and `leads.confirmation.next.invitation` now say that restaurants that sign up early get a special launch offer with their invitation.
+- New `launch.restaurants.*` (eyebrow, title, intro and four points, each with a title and body) and `launch.guests.*` (eyebrow, title and three points): why Abar, for restaurants first, then for guests.
+- `launch.forRestaurants` is no longer shown on the web and goes in 0.3.0.
+
+**App action:** none.
+
 ## 0.2.0 (app sign-in support)
 
 Everything the app needs for M2: phone sign-in, anonymous browsing before claiming, the first-name step, the push primer and Profile. New database functions, the push consent statement, copy, constants and schemas. One breaking change, to a schema nothing used yet (`UpdateConsentInput`).

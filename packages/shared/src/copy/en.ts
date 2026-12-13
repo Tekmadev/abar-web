@@ -268,9 +268,52 @@ export const en = {
     badge: 'Opening soon',
     title: "We're setting the table",
     body: "Abar helps restaurants welcome first-time guests and bring them back again. We're adding the finishing touches.",
+    /** Not shown since 0.2.1 (the "For restaurants" section below replaced it); goes in 0.3.0. */
     forRestaurants:
       'Run a restaurant? Abar will give your guests a welcome gift, a menu they can ask questions, and a reason to come back.',
     signoff: 'See you again soon.',
+    /** Why Abar, for restaurants first (the page's first readers), then for guests. */
+    restaurants: {
+      eyebrow: 'For restaurants',
+      title: 'Turn first visits into regulars',
+      intro: 'Abar gives every guest a reason to come back, and handles the follow-up for you.',
+      points: {
+        gift: {
+          title: 'A gift that brings guests back',
+          body: 'Guests scan the QR code on their table and claim a welcome gift for their next visit. You choose the gift and the rules.',
+        },
+        menu: {
+          title: 'A menu that answers questions',
+          body: 'Guests can ask "Is it spicy?" or "Is it gluten-free?" and order from their phone. Allergens show only after you confirm them.',
+        },
+        comeback: {
+          title: 'Reminders that bring them back',
+          body: 'Birthday treats, reward reminders and bring-a-friend invites go out on their own, to guests who said yes.',
+        },
+        setup: {
+          title: 'Your look, set up for you',
+          body: 'Upload your logo and your menu. Abar sets up your pages in your colours, and a simple dashboard shows who comes back.',
+        },
+      },
+    },
+    guests: {
+      eyebrow: 'For guests',
+      title: 'Rewards from the places you love',
+      points: {
+        gift: {
+          title: 'A gift on your first visit',
+          body: 'Scan the QR code on your table and claim a welcome gift for next time.',
+        },
+        menu: {
+          title: 'Ask the menu anything',
+          body: "Find dishes you'll love and ask what's in them. Always confirm allergens with your server.",
+        },
+        app: {
+          title: 'All your rewards in one app',
+          body: 'The Abar app keeps your rewards from every Abar restaurant in one place and reminds you before they expire.',
+        },
+      },
+    },
   },
   /**
    * The restaurant pre-sign-up form on the opening-soon page. The two consent statements are
