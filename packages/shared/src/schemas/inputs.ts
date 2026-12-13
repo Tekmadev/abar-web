@@ -10,7 +10,18 @@ import {
   MAX_ORDER_NOTES_LENGTH,
   REWARD_CODE_LENGTH,
 } from '../constants';
-import { DaysOfWeek, optionalText, QrCode, Slug, TagCodeSchema, text, Uuid } from './common';
+import {
+  DaysOfWeek,
+  ExpoPushToken,
+  FirstName,
+  MergeTicketToken,
+  optionalText,
+  QrCode,
+  Slug,
+  TagCodeSchema,
+  text,
+  Uuid,
+} from './common';
 import { ORDER_CHANNELS, ORDER_STATUSES } from './orders';
 
 /**
@@ -82,14 +93,38 @@ export const ClaimWelcomeInput = z.strictObject({
 });
 export type ClaimWelcomeInput = z.infer<typeof ClaimWelcomeInput>;
 
-/** Changing a consent later from settings (web or app). */
+/** What a consent covers (the `consent_channel` enum). */
+export const CONSENT_CHANNELS = ['sms', 'push', 'email'] as const;
+
+/**
+ * Where a diner changed a consent, as `update_consent()` accepts it. Claims, STOP and START
+ * replies and admin changes are recorded by the server itself, never sent by a client.
+ */
+export const CLIENT_CONSENT_SOURCES = ['web_settings', 'app_settings', 'app_push_primer'] as const;
+export type ClientConsentSource = (typeof CLIENT_CONSENT_SOURCES)[number];
+
+/**
+ * `update_consent()`: changing a consent later, from settings (web or app) or the app's push
+ * primer. The wording version must be one the database knows (see `CONSENT_WORDING_VERSIONS`)
+ * and be for the same channel. A restaurant's own consent needs a visit or claim there first.
+ */
 export const UpdateConsentInput = z.strictObject({
   /** Null for Abar-wide consent. */
   restaurantId: Uuid.nullable(),
-  channel: z.enum(['sms', 'push', 'email']),
+  channel: z.enum(CONSENT_CHANNELS),
   consent: ConsentChoice,
+  source: z.enum(CLIENT_CONSENT_SOURCES),
 });
 export type UpdateConsentInput = z.infer<typeof UpdateConsentInput>;
+
+/**
+ * `ensure_guest()`: the first-name step after sign-in. Creates the guest profile from the
+ * confirmed phone number if there is none; an existing profile is returned unchanged.
+ */
+export const EnsureGuestInput = z.strictObject({
+  firstName: FirstName,
+});
+export type EnsureGuestInput = z.infer<typeof EnsureGuestInput>;
 
 /** A birthday: month and day, year optional. February 29 is allowed. */
 export const Birthday = z
@@ -141,13 +176,56 @@ export const RedeemRewardInput = z.strictObject({
 });
 export type RedeemRewardInput = z.infer<typeof RedeemRewardInput>;
 
-/** Registering the app for push notifications. */
+/** The kinds of phone that get push notifications (the `push_platform` enum). */
+export const PUSH_PLATFORMS = ['ios', 'android'] as const;
+
+/**
+ * `register_push_token()`: saving this phone's Expo push token for the signed-in account
+ * (anonymous sessions too). A token saved for another account moves to this one.
+ */
 export const RegisterPushTokenInput = z.strictObject({
-  expoPushToken: z.string().regex(/^Expo(nent)?PushToken\[[A-Za-z0-9_-]{8,}\]$/),
-  platform: z.enum(['ios', 'android']),
-  appVersion: z.string().max(40).nullable(),
+  expoPushToken: ExpoPushToken,
+  platform: z.enum(PUSH_PLATFORMS),
+  /** The app's version, such as `1.2.0`, at most 40 characters. Blank or left out is null. */
+  appVersion: z
+    .string()
+    .trim()
+    .max(40)
+    .transform((value) => (value === '' ? null : value))
+    .nullable()
+    .default(null),
 });
 export type RegisterPushTokenInput = z.infer<typeof RegisterPushTokenInput>;
+
+/**
+ * `unregister_push_token()`: turning push off for this phone, such as on sign-out. Works signed
+ * in or not; an unknown token is quietly ignored.
+ */
+export const UnregisterPushTokenInput = z.strictObject({
+  expoPushToken: ExpoPushToken,
+});
+export type UnregisterPushTokenInput = z.infer<typeof UnregisterPushTokenInput>;
+
+/**
+ * `redeem_merge_ticket()`: after an anonymous session signs in to an account that already
+ * existed, the account takes over the session's orders, push tokens and menu chats. The token
+ * comes from `create_merge_ticket()`, called while still signed in anonymously; it is single
+ * use and expires after 10 minutes.
+ */
+export const RedeemMergeTicketInput = z.strictObject({
+  token: MergeTicketToken,
+});
+export type RedeemMergeTicketInput = z.infer<typeof RedeemMergeTicketInput>;
+
+/** What `redeem_merge_ticket()` returns: how many things moved, and how many orders stayed. */
+export const RedeemMergeTicketResult = z.object({
+  orders_moved: z.int().min(0),
+  /** Orders left behind because the account already has one from the same checkout attempt. */
+  orders_skipped: z.int().min(0),
+  push_tokens_moved: z.int().min(0),
+  chat_sessions_moved: z.int().min(0),
+});
+export type RedeemMergeTicketResult = z.infer<typeof RedeemMergeTicketResult>;
 
 /** A guest rating a visit (A9). The public review link is always offered, whatever the stars. */
 export const SubmitRatingInput = z.strictObject({

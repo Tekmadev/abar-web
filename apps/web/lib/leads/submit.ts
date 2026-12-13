@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { ConsentWording } from '@tekmadev/abar-shared/consent';
+import type { LeadConsentWording } from '@tekmadev/abar-shared/consent';
 import { LEAD_LIMITS, type LeadLocale } from '@tekmadev/abar-shared/constants';
 import { RestaurantLeadInput } from '@tekmadev/abar-shared/schemas';
 
@@ -47,7 +47,7 @@ export const MIN_FILL_MS = 2500;
 export interface SubmitLeadDeps {
   store: Pick<LeadStore, 'submit'>;
   /** The two consent statements the form showed (from `leadFormSetup()`). */
-  consent: { invite: ConsentWording; news: ConsentWording };
+  consent: { invite: LeadConsentWording; news: LeadConsentWording };
   /**
    * The versions of the terms of use and the privacy notice in force (`LEGAL_VERSIONS`), which
    * a lead accepts with the required box. Never taken from the form.

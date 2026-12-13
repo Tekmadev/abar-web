@@ -45,6 +45,12 @@ describe('copy catalog', () => {
     }
   });
 
+  it('uses no long dashes (the house style writes two sentences instead)', () => {
+    for (const [key, text] of all) {
+      expect(text, key).not.toMatch(/[\u2013\u2014]/);
+    }
+  });
+
   it('only English exists so far', () => {
     expect(LOCALES).toEqual(['en']);
   });
@@ -136,8 +142,113 @@ describe('tPlural()', () => {
     expect(createPluralTranslator('en')('cart.itemCount', 1)).toBe('1 item');
   });
 
+  it('counts the sign-in phrases', () => {
+    expect(tPlural('signIn.resendIn', 1)).toBe('You can get a new code in 1 second.');
+    expect(tPlural('signIn.resendIn', 45)).toBe('You can get a new code in 45 seconds.');
+    expect(tPlural('signIn.rewardsFound', 1)).toBe('Welcome back. You have 1 reward waiting.');
+    expect(tPlural('signIn.rewardsFound', 3)).toBe('Welcome back. You have 3 rewards waiting.');
+  });
+
   it('leaves the singular forms readable with t() as well', () => {
     expect(t('cart.itemCount.one', { count: 1 })).toBe('1 item');
+  });
+});
+
+/**
+ * Keys the React Native app reads, with the placeholders it fills. The app depends on keys and
+ * placeholders only, so the wording can change freely; renaming or removing one of these, or
+ * changing its placeholders, breaks the app and needs a breaking release.
+ */
+describe('keys the app depends on', () => {
+  const strings = {
+    'fields.firstName': [],
+    'app.tabs.home': [],
+    'app.tabs.scan': [],
+    'app.tabs.rewards': [],
+    'app.tabs.profile': [],
+    'app.placeholder.body': [],
+    'app.permissions.camera': [],
+    // 0.2.0: sign-in, onboarding, the push primer and Profile.
+    'signIn.phoneTitle': [],
+    'signIn.phoneBody': [],
+    'signIn.sendCode': [],
+    'signIn.codeTitle': [],
+    'signIn.codeSentTo': ['phone'],
+    'signIn.changeNumber': [],
+    'signIn.resend': [],
+    'signIn.resendReady': [],
+    'signIn.codeResent': [],
+    'signIn.verify': [],
+    'signIn.nameTitle': [],
+    'signIn.nameBody': [],
+    'signInError.invalid_phone': [],
+    'signInError.invalid_code': [],
+    'signInError.too_many_attempts': [],
+    'signInError.sms_failed': [],
+    'signInError.network': [],
+    'signInError.session_expired': [],
+    'signInError.unavailable': [],
+    'app.onboarding.skip': [],
+    'app.onboarding.getStarted': [],
+    'app.onboarding.scan.title': [],
+    'app.onboarding.scan.body': [],
+    'app.onboarding.ask.title': [],
+    'app.onboarding.ask.body': [],
+    'app.onboarding.rewards.title': [],
+    'app.onboarding.rewards.body': [],
+    'app.pushPrimer.title': [],
+    'app.pushPrimer.body': [],
+    'app.pushPrimer.turnOn': [],
+    'app.pushPrimer.notNow': [],
+    'app.pushPrimer.blocked': [],
+    'app.pushPrimer.openSettings': [],
+    'app.pushPrimer.exampleReward': [],
+    'app.pushPrimer.exampleBirthday': [],
+    'app.notificationChannels.orders.name': [],
+    'app.notificationChannels.orders.description': [],
+    'app.notificationChannels.rewards.name': [],
+    'app.notificationChannels.rewards.description': [],
+    'app.notificationChannels.offers.name': [],
+    'app.notificationChannels.offers.description': [],
+    'app.profile.signIn': [],
+    'app.profile.signInBody': [],
+    'app.profile.signedInAs': ['phone'],
+    'app.profile.signOut': [],
+    'app.profile.signOutTitle': [],
+    'app.profile.signOutBody': [],
+    'app.profile.deleteAccount': [],
+    'app.profile.language': [],
+    'app.language.system': [],
+    'app.language.comingSoon': [],
+    'app.authGate.title': [],
+    'app.authGate.body': [],
+    'app.authGate.cta': [],
+  } as const satisfies Partial<Record<CopyKey, readonly string[]>>;
+
+  const counted = {
+    'signIn.resendIn': [],
+    'signIn.rewardsFound': [],
+  } as const satisfies Partial<Record<PluralKey, readonly string[]>>;
+
+  const byKey = new Map(all);
+  const placeholdersIn = (text: string | undefined) =>
+    [...(text ?? '').matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+
+  it.each(Object.entries(strings))('%s exists with its placeholders', (key, vars) => {
+    expect(byKey.has(key)).toBe(true);
+    expect(placeholdersIn(byKey.get(key))).toEqual([...vars].sort());
+  });
+
+  it.each(Object.entries(counted))('%s is counted, with its placeholders', (key, vars) => {
+    for (const form of ['one', 'other']) {
+      expect(byKey.has(`${key}.${form}`)).toBe(true);
+      expect(placeholdersIn(byKey.get(`${key}.${form}`))).toEqual(['count', ...vars].sort());
+    }
+  });
+
+  it('fills the phone number in', () => {
+    expect(t('signIn.codeSentTo', { phone: 'PHONE' })).toBe('We sent it to PHONE.');
+    expect(t('app.profile.signedInAs', { phone: 'PHONE' })).toBe("You're signed in as PHONE.");
   });
 });
 

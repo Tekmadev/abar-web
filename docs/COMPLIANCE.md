@@ -10,7 +10,16 @@ Already true from W0:
 - Analytics: no autocapture, no session replay, Do Not Track respected, no cookies (see `docs/ANALYTICS.md`).
 - Sentry does not receive personal data (`sendDefaultPii: false`).
 
-Restaurant pre-sign-up form (before W2, switched off until the RUNBOOK steps are done):
+Records of consent, from the app sign-in support step (push for now; SMS follows in W8):
+
+- Every statement a diner agrees to has a version. Its exact text is in the shared copy (`consent.push`) and in the `consent_wordings` table with its SHA-256, and a test checks that the two match. The push statement is version `push-2026-12`, in English.
+- The app shows the statement on the push primer and in Profile, and sends only the version with the diner's choice. `update_consent` looks that version up (it must be a push wording) and records the wording's hash itself; it never takes a hash from the client.
+- Only a diner who has claimed (signed in with a confirmed phone number and has a guest profile) can record a consent. An anonymous diner cannot.
+- Each change adds a row to `consents`: guest, restaurant (or none, for Abar-wide), channel, granted or withdrawn, wording version and hash, source and time. Rows are never edited or deleted (an append-only trigger refuses it), and `current_consents` gives the latest choice.
+- The source says where the choice was made. Clients may send `app_push_primer` (the primer screen before the phone asks for notification permission), `app_settings` (Profile in the app) and `web_settings` (the web settings page). The other sources (`web_claim`, `app_claim`, `sms_stop`, `sms_start`, `admin`) are written only by server code.
+- A changed statement gets a new version and is never edited in place, so every consent keeps pointing at the exact text the diner saw. The wording is a placeholder until the legal review (open questions 3 and 41).
+
+Restaurant pre-sign-up form (live on abar.food since 2026-12-12):
 
 - The form sits behind an "I'm interested" button on the opening-soon page and opens without JavaScript (a native `<details>`). It is open whenever the server sends back a result.
 - Express consent (CASL) for the invitation, stated right above the send button and given by sending the form (`invite-v3`): "By sending this form, you agree to get your invitation and getting-started emails from Abar ({mailingAddress}, {contactEmail}). You can unsubscribe at any time." News and offers are a separate, unticked, optional box (`news-v5`): "Abar may also email me news and offers. I can unsubscribe at any time." The form names the sender as Abar (Shajeed, 2026-12-12), with the mailing address and contact email in the statement; the foot of the same page names the company behind it, "© {year} {legalName} · All rights reserved." (`legal.copyright`), and the privacy notice and terms name it throughout. From go-live on 2026-12-12 until this change the form showed `invite-v2` and `news-v4`, which named the company instead of Abar; leads from that time keep those versions and hashes. Older wording (`invite-v1`, `news-v2`, `news-v3`) was never shown to the public.

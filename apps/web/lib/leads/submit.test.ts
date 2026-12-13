@@ -1,7 +1,7 @@
 /** @vitest-environment node */
 import { createHmac } from 'node:crypto';
 
-import type { ConsentWording } from '@tekmadev/abar-shared/consent';
+import type { LeadConsentWording } from '@tekmadev/abar-shared/consent';
 import { describe, expect, it, vi } from 'vitest';
 
 import { type BackupEmailLimiter, createBackupEmailLimiter } from './backup-limit';
@@ -20,7 +20,7 @@ const LEAD_ID = '6f1c2a54-3b1e-4c1f-9d2a-1b2c3d4e5f60';
 const IP_SECRET = 'x'.repeat(32);
 const NOW = new Date('2026-12-12T16:20:01.000Z');
 
-const consent: { invite: ConsentWording; news: ConsentWording } = {
+const consent: { invite: LeadConsentWording; news: LeadConsentWording } = {
   invite: { kind: 'invite', version: 'invite-v2', text: 'Invite wording.', sha256: 'a'.repeat(64) },
   news: { kind: 'news', version: 'news-v4', text: 'News wording.', sha256: 'b'.repeat(64) },
 };

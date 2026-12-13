@@ -7,7 +7,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(27);
+select plan(29);
 
 -- ---------------------------------------------------------------------------------------------
 -- Every table has row level security on, and only the tables meant to have none lack policies
@@ -26,8 +26,8 @@ select is(
    from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r'
      and not exists (select 1 from pg_policy p where p.polrelid = c.oid)),
-  array['chat_messages', 'chat_sessions', 'lead_submission_attempts', 'restaurant_leads'],
-  'only the AI chat logs and the restaurant lead tables have no policies (no client access at all)'
+  array['chat_messages', 'chat_sessions', 'consent_wordings', 'lead_submission_attempts', 'merge_tickets', 'restaurant_leads'],
+  'only the AI chat logs, consent wordings, merge tickets and the restaurant lead tables have no policies (no client access at all)'
 );
 
 select is(
@@ -81,23 +81,38 @@ select ok(
 );
 
 -- ---------------------------------------------------------------------------------------------
--- Functions: only the diner read functions are callable without signing in
+-- Functions: only the diner read functions and unregistering a push token are callable without
+-- signing in
 -- ---------------------------------------------------------------------------------------------
 
 select is(
   (select array_agg(p.proname::text order by p.proname)
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')),
-  array['get_published_menu', 'get_restaurant_profile'],
-  'anon can call only get_published_menu and get_restaurant_profile'
+  array['get_published_menu', 'get_restaurant_profile', 'unregister_push_token'],
+  'anon can call only get_published_menu, get_restaurant_profile and unregister_push_token'
 );
 
 select is(
   (select array_agg(p.proname::text order by p.proname)
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')),
-  array['get_published_menu', 'get_restaurant_profile'],
-  'signed-in clients can call only the same diner read functions in public'
+  array[
+    'create_merge_ticket', 'ensure_guest', 'get_published_menu', 'get_restaurant_profile',
+    'redeem_merge_ticket', 'register_push_token', 'unregister_push_token', 'update_consent'
+  ],
+  'signed-in users (anonymous sessions included) can call exactly these public functions'
+);
+
+select is(
+  (select array_agg(p.proname::text order by p.proname)
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and has_function_privilege('service_role', p.oid, 'execute')),
+  array[
+    'get_published_menu', 'get_restaurant_profile', 'lead_keep_alive',
+    'mark_restaurant_lead_notified', 'submit_restaurant_lead'
+  ],
+  'the service role can call the diner read functions and the restaurant lead functions, never the ones that act for the signed-in caller'
 );
 
 select is(
@@ -195,11 +210,19 @@ select is(
 
 select is(
   (select array_agg(distinct t::text order by t::text)
-   from unnest(array['chat_sessions', 'chat_messages']) t
-   cross join unnest(array['select', 'insert', 'update', 'delete']) p
+   from unnest(array['chat_sessions', 'chat_messages', 'consent_wordings', 'merge_tickets']) t
+   cross join unnest(array['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger']) p
    where has_table_privilege('authenticated', 'public.' || t, p)),
   null,
-  'signed-in clients have no access to the AI chat logs'
+  'signed-in clients have no access to the AI chat logs, consent wordings or merge tickets'
+);
+
+select is(
+  (select array_agg(p::text order by p::text)
+   from unnest(array['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger']) p
+   where has_table_privilege('service_role', 'public.consent_wordings', p)),
+  array['select'],
+  'server code can read consent wordings but never change them (new versions come from migrations)'
 );
 
 select is(

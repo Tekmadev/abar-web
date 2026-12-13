@@ -64,6 +64,42 @@ export const en = {
     clearSearch: 'Clear search',
     searchMenu: 'Search the menu',
   },
+  /**
+   * Phone sign-in with a texted code, then the first-name step. The name field's label is
+   * `fields.firstName`.
+   */
+  signIn: {
+    phoneTitle: "What's your mobile number?",
+    phoneBody: 'Your rewards are saved to this number.',
+    sendCode: 'Send code',
+    codeTitle: 'Enter the code we texted you',
+    codeSentTo: 'We sent it to {phone}.',
+    changeNumber: 'Change number',
+    resend: 'Send a new code',
+    resendIn: {
+      one: 'You can get a new code in {count} second.',
+      other: 'You can get a new code in {count} seconds.',
+    },
+    resendReady: 'You can get a new code now.',
+    codeResent: 'We sent you a new code.',
+    verify: 'Confirm',
+    rewardsFound: {
+      one: 'Welcome back. You have {count} reward waiting.',
+      other: 'Welcome back. You have {count} rewards waiting.',
+    },
+    nameTitle: 'What should we call you?',
+    nameBody: 'We put your first name on your rewards.',
+  },
+  /** Why phone sign-in did not work, keyed by the app's sign-in error codes. */
+  signInError: {
+    invalid_phone: "That number doesn't look right. Check it and try again.",
+    invalid_code: "That code didn't work. Check it, or get a new one.",
+    too_many_attempts: 'Too many tries. Please wait a few minutes and try again.',
+    sms_failed: "We couldn't text that number. Check it and try again.",
+    network: "We couldn't reach Abar. Check your connection and try again.",
+    session_expired: "You've been signed out. Please sign in again.",
+    unavailable: "Sign-in isn't available right now. Please try again later.",
+  },
   a11y: {
     loading: 'Loading',
     required: 'required',
@@ -498,6 +534,13 @@ export const en = {
   empty: {
     rewards: 'No rewards yet. Scan a table QR to get your first one.',
   },
+  /**
+   * Consent statements a diner agrees to. Each is recorded with its version (see
+   * `consent-wordings.ts`); never edit one in place: add a new version instead.
+   */
+  consent: {
+    push: "Abar may send notifications to this phone about your rewards at the restaurants you visit, such as when a reward is ready, before one expires, and on your birthday. You can turn them off at any time in your profile or in your phone's settings.",
+  },
   /** The React Native diner app. */
   app: {
     tabs: {
@@ -511,6 +554,73 @@ export const en = {
     },
     permissions: {
       camera: 'Abar uses the camera to scan the QR code on your table.',
+    },
+    /** The welcome screens on first launch. */
+    onboarding: {
+      skip: 'Skip',
+      getStarted: 'Get started',
+      scan: {
+        title: 'Scan at the table',
+        body: 'Point your camera at the QR code on your table to open the menu.',
+      },
+      ask: {
+        title: 'Ask the menu anything',
+        body: "Wondering what's in a dish? Just ask. For allergies, always confirm with your server.",
+      },
+      rewards: {
+        title: 'Rewards for coming back',
+        body: 'Every visit gets you closer to something free at the places you love.',
+      },
+    },
+    /**
+     * The screen shown before the phone asks for notification permission. The push consent
+     * statement (`consent.push`) is shown on it too.
+     */
+    pushPrimer: {
+      title: 'Know when a reward is ready',
+      body: "We'll let you know when you have a new reward, before one expires, and when your birthday treat is ready.",
+      turnOn: 'Turn on notifications',
+      notNow: 'Not now',
+      blocked: 'Notifications are off for Abar. You can turn them on in Settings.',
+      openSettings: 'Open Settings',
+      exampleReward: 'Your free appetizer expires in 7 days.',
+      exampleBirthday: 'Happy early birthday! Dessert is on us.',
+    },
+    /** Android notification channels, as listed in the phone's settings. */
+    notificationChannels: {
+      orders: {
+        name: 'Orders',
+        description: 'Updates on orders you place at the table.',
+      },
+      rewards: {
+        name: 'Rewards',
+        description: 'New rewards, and reminders before they expire.',
+      },
+      offers: {
+        name: 'Offers',
+        description: 'Occasional offers from restaurants you have visited.',
+      },
+    },
+    profile: {
+      signIn: 'Sign in',
+      signInBody: 'Sign in with your mobile number to see your rewards on this phone.',
+      signedInAs: "You're signed in as {phone}.",
+      signOut: 'Sign out',
+      signOutTitle: 'Sign out?',
+      signOutBody: 'Your rewards stay with your number. Sign in again to see them.',
+      deleteAccount: 'Delete account',
+      language: 'Language',
+    },
+    /** The language picker in Profile. Each language's own name is `LOCALE_NAMES` in constants. */
+    language: {
+      system: 'Same as my phone',
+      comingSoon: 'More languages are coming.',
+    },
+    /** Shown in place of a screen that needs a signed-in diner, such as Rewards. */
+    authGate: {
+      title: 'Sign in to see your rewards',
+      body: 'Rewards are saved to your mobile number, so they follow you to any phone.',
+      cta: 'Sign in',
     },
   },
 } as const;

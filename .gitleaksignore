@@ -1,0 +1,6 @@
+# Findings gitleaks reports that are not secrets, one fingerprint per line (commit:file:rule:line).
+# Only for checked false positives in commits already pushed. A real secret is never listed here:
+# rotate it first, then record it in docs/RUNBOOK.md (see .gitleaks.toml).
+
+# A made-up 64-character hex string in a schema test (merge ticket format), replaced in a later commit.
+4249cc32982a59075712a6658dcfe3474f143a10:packages/shared/src/schemas/schemas.test.ts:generic-api-key:456

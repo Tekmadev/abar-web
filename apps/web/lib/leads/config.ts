@@ -6,7 +6,7 @@ import {
   type CompleteBusinessDetails,
   completeBusinessDetails,
 } from '@tekmadev/abar-shared/business';
-import { type ConsentWording, leadConsentWording } from '@tekmadev/abar-shared/consent';
+import { type LeadConsentWording, leadConsentWording } from '@tekmadev/abar-shared/consent';
 
 import { publicEnv } from '@/lib/env/public';
 import type { PublicEnv, ServerEnv } from '@/lib/env/schema';
@@ -14,7 +14,7 @@ import { serverEnv } from '@/lib/env/server';
 
 /** What the page needs to show the lead form, and the action to record what it showed. */
 export interface LeadFormSetup {
-  consent: { invite: ConsentWording; news: ConsentWording };
+  consent: { invite: LeadConsentWording; news: LeadConsentWording };
   /** Where people can write instead when the form cannot take their details. */
   contactEmail: string;
   /** The business details the statements name, which the confirmation email shows too. */

@@ -4,7 +4,8 @@
 --
 -- The world: two live restaurants (A and B) and one draft (D), each with members, staff, a
 -- device, a table and QR code, a published menu and a draft menu, an offer, guests, rewards,
--- points, an order, a printer, messages and logs. tests.uid('name') gives each thing a stable id.
+-- points, an order, a printer, messages and logs, plus two anonymous sessions that own nothing.
+-- tests.uid('name') gives each thing a stable id.
 
 create schema tests;
 grant usage on schema tests to anon, authenticated, service_role;
@@ -15,7 +16,8 @@ language sql
 immutable
 as $$ select overlay(overlay(md5('abar-test:' || p_name) placing '4' from 13) placing '8' from 17)::uuid $$;
 
--- Act as a signed-in user (the name of a user below).
+-- Act as a signed-in user (the name of a user below). Real Supabase tokens always carry the
+-- is_anonymous claim; this one says false, whatever auth.users says.
 create function tests.authenticate_as(p_user text)
 returns void
 language plpgsql
@@ -24,7 +26,24 @@ begin
   perform set_config('role', 'authenticated', true);
   perform set_config(
     'request.jwt.claims',
-    json_build_object('sub', tests.uid(p_user), 'role', 'authenticated')::text,
+    json_build_object('sub', tests.uid(p_user), 'role', 'authenticated', 'is_anonymous', false)::text,
+    true
+  );
+end;
+$$;
+
+-- Act as an anonymous session (Supabase anonymous sign-in): role authenticated, with the
+-- is_anonymous claim true. Use it with the anonymous users below, or with another user to
+-- test a token that disagrees with the account.
+create function tests.authenticate_as_anonymous(p_user text)
+returns void
+language plpgsql
+as $$
+begin
+  perform set_config('role', 'authenticated', true);
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', tests.uid(p_user), 'role', 'authenticated', 'is_anonymous', true)::text,
     true
   );
 end;
@@ -74,6 +93,18 @@ begin
 end;
 $$;
 
+-- Like tests.visible, but null when the current role may not read the table at all.
+create function tests.can_see(p_table text)
+returns integer
+language plpgsql
+as $$
+begin
+  return tests.visible(p_table);
+exception when insufficient_privilege then
+  return null;
+end;
+$$;
+
 -- How many rows a statement changed, as the current role.
 create function tests.rows(p_sql text)
 returns integer
@@ -94,9 +125,11 @@ grant execute on all functions in schema tests to anon, authenticated, service_r
 -- Users
 -- ---------------------------------------------------------------------------------------------
 
-insert into auth.users (id, aud, role, email, phone, raw_app_meta_data, raw_user_meta_data,
-  created_at, updated_at)
-select tests.uid(u.name), 'authenticated', 'authenticated', u.email, u.phone, '{}', '{}', now(), now()
+-- Guests signed in with an SMS code, so their phone numbers are confirmed.
+insert into auth.users (id, aud, role, email, phone, phone_confirmed_at, raw_app_meta_data,
+  raw_user_meta_data, created_at, updated_at)
+select tests.uid(u.name), 'authenticated', 'authenticated', u.email, u.phone,
+  case when u.phone is not null then now() end, '{}', '{}', now(), now()
 from (values
   ('owner_a', 'owner-a@example.test', null),
   ('manager_a', 'manager-a@example.test', null),
@@ -106,6 +139,14 @@ from (values
   ('guest_h', null, '14165550102'),
   ('stranger', 'stranger@example.test', null)
 ) as u (name, email, phone);
+
+-- Anonymous sessions (browsing in the app before claiming): no email, no phone, and no rows
+-- anywhere else in this world.
+insert into auth.users (id, aud, role, is_anonymous, raw_app_meta_data, raw_user_meta_data,
+  created_at, updated_at)
+select tests.uid(a.name), 'authenticated', 'authenticated', true, '{"provider":"anonymous"}', '{}',
+  now(), now()
+from unnest(array['anon_x', 'anon_y']) as a (name);
 
 -- ---------------------------------------------------------------------------------------------
 -- Restaurants and members

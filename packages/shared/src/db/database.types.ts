@@ -234,6 +234,34 @@ export type Database = {
           },
         ];
       };
+      consent_wordings: {
+        Row: {
+          body: string;
+          body_sha256: string;
+          channel: Database['public']['Enums']['consent_channel'];
+          created_at: string;
+          locale: string;
+          version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          body_sha256: string;
+          channel: Database['public']['Enums']['consent_channel'];
+          created_at?: string;
+          locale: string;
+          version: string;
+        };
+        Update: {
+          body?: string;
+          body_sha256?: string;
+          channel?: Database['public']['Enums']['consent_channel'];
+          created_at?: string;
+          locale?: string;
+          version?: string;
+        };
+        Relationships: [];
+      };
       consents: {
         Row: {
           channel: Database['public']['Enums']['consent_channel'];
@@ -875,6 +903,34 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      merge_tickets: {
+        Row: {
+          created_at: string;
+          expires_at: string;
+          from_user_id: string;
+          redeemed_at: string | null;
+          redeemed_by: string | null;
+          token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          expires_at: string;
+          from_user_id: string;
+          redeemed_at?: string | null;
+          redeemed_by?: string | null;
+          token_hash: string;
+        };
+        Update: {
+          created_at?: string;
+          expires_at?: string;
+          from_user_id?: string;
+          redeemed_at?: string | null;
+          redeemed_by?: string | null;
+          token_hash?: string;
+        };
+        Relationships: [];
       };
       messages: {
         Row: {
@@ -2153,6 +2209,8 @@ export type Database = {
       };
     };
     Functions: {
+      create_merge_ticket: { Args: Record<PropertyKey, never>; Returns: string };
+      ensure_guest: { Args: { p_first_name: string }; Returns: string };
       get_published_menu: { Args: { p_slug: string }; Returns: Json };
       get_restaurant_profile: {
         Args: { p_slug: string };
@@ -2177,6 +2235,15 @@ export type Database = {
       };
       lead_keep_alive: { Args: Record<PropertyKey, never>; Returns: number };
       mark_restaurant_lead_notified: { Args: { p_lead_id: string }; Returns: undefined };
+      redeem_merge_ticket: { Args: { p_token: string }; Returns: Json };
+      register_push_token: {
+        Args: {
+          p_app_version?: string;
+          p_expo_push_token: string;
+          p_platform: Database['public']['Enums']['push_platform'];
+        };
+        Returns: undefined;
+      };
       submit_restaurant_lead: {
         Args: {
           p_browser_language?: string;
@@ -2208,6 +2275,17 @@ export type Database = {
           outcome: string;
         }[];
       };
+      unregister_push_token: { Args: { p_expo_push_token: string }; Returns: undefined };
+      update_consent: {
+        Args: {
+          p_channel: Database['public']['Enums']['consent_channel'];
+          p_granted: boolean;
+          p_restaurant_id: string;
+          p_source: Database['public']['Enums']['consent_source'];
+          p_wording_version: string;
+        };
+        Returns: string;
+      };
     };
     Enums: {
       automation_kind:
@@ -2220,6 +2298,7 @@ export type Database = {
         | 'app_claim'
         | 'web_settings'
         | 'app_settings'
+        | 'app_push_primer'
         | 'sms_stop'
         | 'sms_start'
         | 'admin';
@@ -2384,6 +2463,7 @@ export const Constants = {
         'app_claim',
         'web_settings',
         'app_settings',
+        'app_push_primer',
         'sms_stop',
         'sms_start',
         'admin',

@@ -2,6 +2,8 @@ name: Publish shared package
 
 # Push a tag named shared-v<version> (for example shared-v0.0.1) on a commit in main to publish
 # @tekmadev/abar-shared to GitHub Packages. The tag must match packages/shared/package.json.
+# A prerelease (for example shared-v0.2.0-next.0) may be tagged on a pull request's branch so the
+# app can start early; it is published under the `next` tag.
 on:
   push:
     tags: ['shared-v*']
@@ -47,4 +49,12 @@ jobs:
       - name: Publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pnpm --filter @tekmadev/abar-shared publish --no-git-checks --access restricted
+        # A prerelease (a version with a hyphen, such as 0.2.0-next.0) goes to the `next` tag so it
+        # never becomes `latest`.
+        run: |
+          version=$(node -p "require('./packages/shared/package.json').version")
+          case "$version" in
+            *-*) dist_tag=next ;;
+            *) dist_tag=latest ;;
+          esac
+          pnpm --filter @tekmadev/abar-shared publish --no-git-checks --access restricted --tag "$dist_tag"

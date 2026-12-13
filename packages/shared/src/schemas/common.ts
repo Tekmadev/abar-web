@@ -83,6 +83,37 @@ export const QrCode = z
   .max(12)
   .regex(new RegExp(`^[${CODE_ALPHABET}]+$`));
 
+/**
+ * An Expo push token as `push_tokens.expo_push_token` and the push token functions accept it,
+ * such as `ExponentPushToken[...]`, at most 200 characters.
+ */
+export const ExpoPushToken = z
+  .string()
+  .max(200)
+  .regex(/^Expo(nent)?PushToken\[[A-Za-z0-9_-]{8,}\]$/);
+
+/**
+ * A first name as `ensure_guest()` takes it: trimmed, 1 to 60 characters, and no control
+ * characters such as line breaks. Characters are counted as Postgres `length()` counts them,
+ * in Unicode code points (not UTF-16 units), so a simple emoji is one character.
+ */
+export const FirstName = z
+  .string()
+  .trim()
+  .min(1)
+  .refine((value) => Array.from(value).length <= 60, { error: 'At most 60 characters.' })
+  // Postgres `[[:cntrl:]]`; the line and paragraph separators count as control characters in
+  // some database locales, so they are refused here too.
+  .refine((value) => !/[\p{Cc}\u2028\u2029]/u.test(value), {
+    error: 'No line breaks or control characters.',
+  });
+
+/**
+ * A merge ticket token: what `create_merge_ticket()` returns and `redeem_merge_ticket()` takes.
+ * 64 lowercase hex characters.
+ */
+export const MergeTicketToken = z.string().regex(/^[0-9a-f]{64}$/);
+
 /** Free text a person typed: trimmed, and never empty once trimmed. */
 export function text(max: number) {
   return z.string().trim().min(1).max(max);

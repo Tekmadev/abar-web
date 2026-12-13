@@ -35,7 +35,7 @@ export const LEAD_CONSENT = {
 
 export type LeadConsentKind = keyof typeof LEAD_CONSENT;
 
-export interface ConsentWording {
+export interface LeadConsentWording {
   kind: LeadConsentKind;
   /** Stored with the lead, for example `invite-v2`. */
   version: string;
@@ -55,7 +55,7 @@ export function leadConsentWording(
   kind: LeadConsentKind,
   business: CompleteBusinessDetails,
   locale: Locale = DEFAULT_LOCALE,
-): ConsentWording {
+): LeadConsentWording {
   const translate = createTranslator(locale);
   const text =
     kind === 'invite'
