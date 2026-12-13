@@ -91,6 +91,13 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node scripts/check-migrations.mjs "$BASE_SHA" "$HEAD_SHA"
+      # Leads record which consent wording and legal pages they agreed to, so the text of a
+      # merged version never changes (scripts/check-versioned-text.mjs explains when).
+      - name: Check merged consent and legal versions keep their text
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-versioned-text.mjs "$BASE_SHA" "$HEAD_SHA"
 
   checks:
     name: Typecheck, lint and unit tests
@@ -193,7 +200,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Production build
+      - name: Production build (dev pages on, for /dev/opening-soon with the lead form)
+        env:
+          ABAR_ENABLE_DEV_PAGES: '1'
         run: pnpm turbo run build --filter=@abar/web
       - name: Lighthouse CI (performance, accessibility, JS budget)
         run: pnpm run lhci

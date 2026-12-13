@@ -2,7 +2,7 @@
 -- Owner A and manager A see restaurant A's rows; owner B sees B's; guest G sees only their own
 -- rows; a signed-in stranger and an anonymous app session see nothing but the public tag list.
 -- null means the role may not read the table at all (no grant): the AI chat logs, consent
--- wordings and merge tickets are server only.
+-- wordings, merge tickets and the restaurant lead tables are server only.
 -- Access without signing in is covered in 010_privileges (anon has no table privileges at all).
 begin;
 
@@ -10,7 +10,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(240);
+select plan(253);
 
 create temporary table expected (
   table_name text primary key,
@@ -63,7 +63,18 @@ insert into expected values
   ('chat_sessions',         null, null, null, null, null, null),
   ('chat_messages',         null, null, null, null, null, null),
   ('merge_tickets',         null, null, null, null, null, null),
+  ('restaurant_leads',      null, null, null, null, null, null),
+  ('lead_submission_attempts', null, null, null, null, null, null),
   ('audit_log',             1, 1, 1, 0, 0, 0);
+
+select is(
+  (select array_agg(c.relname::text order by c.relname)
+   from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'v')
+     and c.relname not in (select table_name from expected)),
+  null,
+  'every table and view in public is listed in this file'
+);
 
 -- Owner A
 select tests.authenticate_as('owner_a');

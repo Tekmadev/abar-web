@@ -6,7 +6,7 @@ How to set up, run, release and recover. Keep it short and correct.
 
 1. Node 26 (`nvm use`) and pnpm 12 (`npm i -g pnpm@12`).
 2. `pnpm i`
-3. Copy `.env.example` to `apps/web/.env.local` and fill in dev values only (never production keys). Everything is optional in development: without a key, that service is simply off.
+3. Copy `.env.example` to `apps/web/.env.local` and fill in dev values only. Everything is optional in development: without a key, that service is simply off. For Supabase, use the local stack, or the hosted project's URL and publishable key; never its secret keys, database password or connection string, because it holds real leads (Supabase, below).
 4. `pnpm dev`, then open http://localhost:3000/dev/components.
 
 ### Build machine notes (Mac Mini)
@@ -26,21 +26,35 @@ How to set up, run, release and recover. Keep it short and correct.
 
 ## Supabase
 
-- `abar-dev` is the Supabase project named "Abar" (ref `iycyawpuhjfhrjacftup`, Canada Central). `abar-prod` does not exist yet.
-- The CLI on the build machine is signed in (Shajeed ran `pnpm exec supabase login` on 2026-12-12). Remote commands take `--remote=iycyawpuhjfhrjacftup`, so linking is optional. Run it from the repo with Node 26 (`nvm use 26`).
+- There is one hosted project: the one named "Abar" in the dashboard (Canada Central, free plan). These docs, the deploy job and its GitHub environment call it `abar-dev`. Shajeed decided on 2026-12-12 to keep it as the only project until launch (Q45): it is used for development and holds the real restaurant leads once the form is on. Its ref is `SUPABASE_PROJECT_REF` in `.github/workflows/db-deploy-dev.yml`.
+- The CLI on the build machine is signed in (Shajeed ran `pnpm exec supabase login` on 2026-12-12). Remote commands take `--remote=<project ref>`, so the project is never linked (rules below). Run it from the repo with Node 26 (`nvm use 26`).
 - New migration: `pnpm exec supabase migration new <name>`. Migrations are append-only once merged: fix mistakes with a new migration. The "Migration rules" CI check refuses a pull request that edits, renames or deletes a merged migration, or adds one whose timestamp is not after the newest on `main` (`scripts/check-migrations.mjs`).
-- Never push migrations to a remote project by hand during a build session. `.github/workflows/db-deploy-dev.yml` applies them to `abar-dev` when they merge into `main`; `abar-prod` only through the manual, approved workflow. A dry run that only lists what would be applied is fine from the build machine: `pnpm exec supabase db push --dry-run --remote=iycyawpuhjfhrjacftup`.
-- `abar-dev` gets migrations only, not `seed.sql` (Q29).
-- `abar-dev` has a function `public.rls_auto_enable()` that a dashboard setting created (it turns on RLS for new tables). Anyone, including `anon`, could execute it, and the security advisor flags that. The app sign-in support migration (`supabase/migrations/*_app_sign_in_support.sql`) revokes execute from `public`, `anon` and `authenticated` when the function exists (local and CI do not have it), so the warning clears on the first deploy run after that migration merges.
+- Never push migrations to the hosted project by hand during a build session. `.github/workflows/db-deploy-dev.yml` applies them when they merge into `main`, once Shajeed approves the run. A dry run that only lists what would be applied is fine from the build machine: `pnpm exec supabase db push --dry-run --remote=<project ref>`.
+- The hosted project gets migrations only, never `seed.sql` (Q29, Q45).
+- The hosted project has a function `public.rls_auto_enable()` that a dashboard setting created (it turns on RLS for new tables). Anyone, including `anon`, could execute it, and the security advisor flags that. The app sign-in support migration (`supabase/migrations/*_app_sign_in_support.sql`) revokes execute from `public`, `anon` and `authenticated` when the function exists (local and CI do not have it), so the warning clears on the first deploy run after that migration merges.
+
+### Rules for the hosted project
+
+Once the form is on, the project holds real personal data, and the free plan has no backups. So:
+
+- Never run `supabase db reset`, `seed.sql`, `pnpm test:db`, pgTAP or any other test against it. pgTAP and the seed run only on a local database and in CI. `pnpm db:types` reads the local stack (or `ABAR_TYPES_DB_URL` pointing at a local database), never the hosted project.
+- Never link the CLI to it (`supabase link`): a linked project turns `--linked` commands, such as `supabase db reset --linked`, into commands on real data. Use `--remote=<project ref>` for the dry run above, and nothing else.
+- Schema changes go only through migrations and the deploy job. The job runs `supabase db push` and nothing else: no seed, no reset, no tests. `scripts/db-deploy-workflow.test.mjs` fails if that changes, or if the job loses its `main`-only, approved environment.
+- Build sessions read only counts from the lead tables, for example `select count(*) from public.restaurant_leads;` or the counts by source in Reading leads, never lead details (names, emails, phone numbers, cities), unless Shajeed asks for them in the conversation. Reading, correcting, withdrawing and deleting leads are Shajeed's tasks in the dashboard (Restaurant lead form, below).
+- Leads never go into this repo, tests, fixtures, seeds, screenshots, logs, issues, pull requests or chats.
+- The project's secret keys, its database password and its connection string never enter a build session, an issue, a pull request or a chat. Copy them only into Vercel's environment variables (Restaurant lead form, step 3), and keep the database password in your password manager.
+- Anything development puts in the project is fictional (example.com addresses) and is removed afterwards.
 
 ### Deploy job setup (once, before the job first reaches `main`)
+
+Done on 2026-12-12: the environment, its `main`-only rule, Shajeed as required reviewer and the secret are in place, and the first run applied W1. The token expires after 90 days (about 2027-03-12): replace it before then (below).
 
 GitHub creates a missing environment with no rules the first time a job names it, so do these in order:
 
 1. GitHub, repo Settings, Environments, New environment, name `abar-dev`.
 2. Deployment branches and tags: choose "Selected branches and tags" and add one rule, branch `main`. Not "Protected branches only": `main` has no branch protection, and then every branch could use the secret.
 3. Required reviewers: add Shajeed. Each deploy then waits for one approval before the job can read the token. Anyone with write access can push to `main`, so this approval is what keeps the token from a changed workflow. Leave "Prevent self-review" off while Shajeed is the only reviewer.
-4. Create the token in Supabase (avatar menu, Account, Access Tokens). If it offers a token scoped to one project, choose `abar-dev` with only these permissions: `database_write`, `database_pooling_config_read`, `projects_read` (the ones `supabase db push --help` lists). Otherwise use a personal access token: it can act on every project in the account, so it must be replaced by a scoped token, or moved off this account, before `abar-prod` exists. Name it `github-actions abar-dev` and give it an expiry date.
+4. Create the token in Supabase (avatar menu, Account, Access Tokens). If it offers a token scoped to one project, choose the hosted project with only these permissions: `database_write`, `database_pooling_config_read`, `projects_read` (the ones `supabase db push --help` lists). Otherwise use a personal access token: it can act on every project in the account, so replace it with a scoped token as soon as Supabase offers one. Name it `github-actions abar-dev` and give it an expiry date.
 5. Add it to the environment (Environment secrets, Add secret): name `SUPABASE_ACCESS_TOKEN`.
 6. Check: `gh api repos/Tekmadev/abar-web/environments/abar-dev/deployment-branch-policies --jq '.branch_policies[].name'` prints only `main`.
 
@@ -93,8 +107,132 @@ Consumers install with an `.npmrc` that maps the scope: `@tekmadev:registry=http
 - Vercel builds a preview for every pull request and production from `main`.
 - Project setup (once): in Vercel, Add New, Project, import `Tekmadev/abar-web`, set Root Directory to `apps/web`, keep "Include files outside the root directory" on, and deploy. Vercel reads the pnpm version from `packageManager` and Node 26 from `engines` in `package.json`; `apps/web/vercel.json` sets the install command and the build command (the shared package, then the app). Production domain: `abar.food`, with `www.abar.food` redirecting to it (the app also sends `www` to the apex, so the redirect must never point the other way).
 - Environment variables go in the Vercel project settings, never in the repo. See `.env.example`.
-- Dev pages (`/dev/components`) are on for previews and off in production.
-- **Before launch, abar.food shows only the opening-soon page**; previews show the real app. To preview the page locally: `ABAR_PRELAUNCH=1 pnpm --filter @abar/web exec next start` after a build. To launch: add `ABAR_PRELAUNCH=0` to the Vercel production environment and redeploy production. Then delete `app/opening-soon` and `lib/routing/prelaunch.ts` in a follow-up PR.
+- Dev pages (`/dev/components`, and `/dev/opening-soon` with the lead form on and fictional business details) are on for previews and off in production. Where they are on, `/privacy` and `/terms` show in full; production shows them only while the lead form or `ABAR_LEGAL_PAGES` is on (below).
+- **Before launch, abar.food shows only the opening-soon page**; previews show the real app. To preview the page locally: `ABAR_PRELAUNCH=1 pnpm --filter @abar/web exec next start` after a build. To launch: add `ABAR_PRELAUNCH=0` to the Vercel production environment and redeploy production. Then delete `app/opening-soon` and `lib/routing/prelaunch.ts` in a follow-up PR. Move the restaurant lead form (below) to its new home first if it is still on, and keep its keep-alive path (`/api/cron/keep-alive`) reachable without a redirect: Vercel's cron does not follow redirects.
+- `apps/web/vercel.json` also holds the lead form's daily cron job (`crons`). Vercel runs cron jobs on the production deployment only.
+
+### At release: Vercel Pro and a private repo
+
+Shajeed's decision (Q8, Q34): until the app is released and paying restaurants start, Vercel stays on Hobby and the repository stays public, with every public-repo rule in force. At release, both change together:
+
+1. Move the Vercel project to Pro. Cron jobs can then run more often than once a day, at the scheduled minute.
+2. Make `Tekmadev/abar-web` private, and check what that changes:
+   - **GitHub Actions minutes.** Private repositories get a limited number of free minutes on GitHub's free plan, and this repo's CI is heavy (end-to-end tests on four browser profiles, Lighthouse). Choose a paid GitHub plan or a lighter CI (for example, the full browser matrix only on `main`) before switching.
+   - **Secret scanning and push protection** on a private repository may need a paid GitHub feature. gitleaks keeps running in CI either way.
+   - **Vercel:** check that previews and production still build from the private repository.
+   - **GitHub Packages:** check that publishing `@tekmadev/abar-shared` and the app repo's read access ("Manage Actions access") still work.
+3. Revisit the single Supabase project (Q45): decide whether development moves to its own project, and move the project that holds real data to Supabase Pro if the free plan's pausing or lack of backups has been a problem (Q30).
+
+## Restaurant lead form
+
+The pre-sign-up form on the opening-soon page, the privacy notice at `/privacy` and the terms of use at `/terms`. The form is off unless `ABAR_LEAD_FORM=1`. With the switch on, the build stops and lists what is missing until everything below is in place. The two legal pages follow the switch on abar.food until go-live: while the form is off they say they are being finalised, and the build that turns the form on publishes them (`apps/web/lib/legal/page-view.ts`). At go-live `ABAR_LEGAL_PAGES=1` joins the switch and stays for good, so the pages stay published whenever the form is off later: the company still holds the leads, and the privacy notice, the privacy contact and the terms those leads accepted must stay on the website. Wherever the pages are published, the opening-soon page links to both at its foot. Previews and development always show them in full.
+
+Leads are stored in the one hosted Supabase project (Q45), which is on Supabase's free plan (Q30), and Vercel is on Hobby (Q34). The free plan has no backups and pauses an idle project, so the form has a daily keep-alive job, and an admin exports the table now and then. Each new restaurant gets one confirmation email. Emails to the Abar team are optional and off for now (Shajeed's choice, 2026-12-12): with `ABAR_LEAD_NOTIFY_EMAIL` set, the team also gets a copy of every lead (a backup copy) and, when the database cannot be reached, the lead itself instead. See "Free plan: pausing, keep-alive and backups" below.
+
+### Turning it on, in this order
+
+1. **The project.** Leads go to the one hosted project (Q45), so from go-live it holds real personal data. Read "Rules for the hosted project" (Supabase, above) again, and check in the dashboard that the project is active, not paused (Free plan, below).
+2. **Lead tables.** The lead migration, `20261212200000_restaurant_leads.sql`, reaches the project through the existing deploy job (`.github/workflows/db-deploy-dev.yml`) once this branch merges into `main`. Shajeed approves the run (GitHub, Actions, Database deploy, Review deployments); nothing is applied by hand. Then check in the dashboard (Table Editor) that `restaurant_leads` and `lead_submission_attempts` exist, and in the SQL Editor that `select public.lead_keep_alive();` answers `0`.
+3. **Vercel environment variables.** The form's switch and secrets go in Production only, never Preview or Development; mark the secret ones Sensitive. The Supabase integration in Vercel may already have added variables for this project, such as its URL and publishable key. Check the names in the project's Environment Variables before adding anything: the app reads only `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`, so keep a variable that already has one of these names (with the right value) rather than add a second one. Variables under other names are never read by the app. If the integration put secret ones in Preview or Development (a secret or service role key, a JWT secret, a database URL or password), every preview build can read them, whatever branch it builds: take them out of those environments.
+   - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` of the hosted project. The URL is `https://<project ref>.supabase.co` with nothing after it; the build refuses anything else. Both are publishable, so they may stay in Preview and Development too.
+   - `SUPABASE_SECRET_KEY`: a new secret key (`sb_secret_...`) of the hosted project, made for the form in Project Settings, API Keys, and named for it (for example `web-lead-form`), so it can be revoked alone. Never reuse a key made for something else: if the integration already set this variable, give it the form's own key in Production and take it out of Preview and Development. The app sends it only in the `apikey` header, from server code.
+   - `ABAR_LEAD_IP_SECRET`: at least 32 random characters, for example the output of `openssl rand -hex 32`. It keys the HMAC of visitor IP addresses for the rate limit.
+   - `CRON_SECRET`: at least 32 random letters and digits, for example the output of `openssl rand -hex 32`. Vercel sends it as `Authorization: Bearer <CRON_SECRET>` when it calls the keep-alive job; the job answers 401 without it. Paste it without spaces or line breaks (the build refuses them). Required while the form is on.
+   - `RESEND_API_KEY` (Sensitive) and `ABAR_EMAIL_FROM` (`Abar <hello@abar.food>`): both or neither; the build refuses one without the other. With both, each new restaurant gets one confirmation email, with replies going to the contact email in `business.ts`. With neither, the form stores leads and sends nothing.
+   - `ABAR_LEAD_NOTIFY_EMAIL`: optional, and not set for now (Shajeed's choice, 2026-12-12). It needs the two above. Set, it sends the Abar team a copy of every lead (a backup copy, since the free plan has none) and, when the database cannot be reached, the lead itself, so the person sees the thank-you instead of the error. Each of these emails holds every detail the person gave (restaurant name, contact name, email, phone, city, news opt-in, time and page) and the consent proof, so that mailbox holds personal data: use one only the Abar team can open, with two-factor sign-in. Before setting it, check that the privacy notice still covers it (`privacy.collectBody` says the team may get a copy).
+   - **Email (Resend).** Shajeed verified the root domain `abar.food` in Resend on 2026-12-12 (not a subdomain), so `ABAR_EMAIL_FROM` is `Abar <hello@abar.food>`. Make `RESEND_API_KEY` a key with sending access only, limited to `abar.food`. The domain's DNS is at Namecheap, which also runs email forwarding for `abar.food` addresses (its MX records on the root). Resend's records sit on their own hosts beside it (`send` and `resend._domainkey`). If `abar.food` has no DMARC record yet, add a TXT record on `_dmarc` with `v=DMARC1; p=none;`. In Resend, keep open tracking and click tracking off for `abar.food`: the confirmation email has no tracking, and its links must stay plain links to abar.food. The free plan sends up to 100 emails a day; the database lets in at most 200 leads a day (Q38), so on a very busy day some confirmations fail. Those failures reach Sentry (area `lead-form`); the leads are still stored. **Never switch Namecheap's Mail Settings to Custom MX without checking first:** that replaces the forwarding MX records and stops mail to `abar.food` addresses from being forwarded.
+4. **Vercel WAF rate-limit rule** (project Firewall, Configure, New rule): if the request method is POST and the path is `/` or `/opening-soon`, rate limit with a fixed window of 10 minutes and 30 requests per IP address. Hobby allows one rate-limit rule per project, with a window of up to 10 minutes, which is enough. Set the action to **Deny** before the form is switched on: while the database is unavailable, this rule is the only per-IP limit at the network in front of the "not saved" email (Free plan, below). A Log-only period before go-live shows nothing, because nobody sends the form yet; watch the firewall log in the first weeks instead. The form posts to the page address, and abar.food serves the page at `/`, so both paths are needed. Keep the rule well above the database's own limit of 5 submissions per IP in 10 minutes (Q38): when the database says no, the person sees why and an email address to write to instead, but when the WAF says no they get only the generic "couldn't send" message. The WAF is for floods that should not reach the app at all; people correcting a typo, or sharing one office or mobile network address, must reach the database's limit first. If the log shows real visitors near 30, raise it rather than lower the database's limit. Never let a firewall rule match `GET /api/cron/keep-alive`: Vercel says a WAF rule that matches a cron request blocks it before it reaches the function.
+5. **Business details** in `packages/shared/src/business.ts` are in (Q31): Tekmadev Innovations Inc., 17 Steven St, Hamilton, ON L8L 5N2, Canada, abar@tekmadev.com, and Kasi Shajeedul Islam as the person responsible for privacy. Check that they are still right before go-live. The repo is public, so use only details the business publishes anyway. The consent wording is recorded with a hash of the exact text shown, so for the consent statements a changed detail needs nothing more: new leads simply carry the new hash. The privacy notice and the terms of use show the details too, and a lead records only their versions, so once leads exist a changed detail also needs a new version and "Last updated" date for each page that shows it (`LEGAL_VERSIONS` and `LEGAL_TEXT_SHA256` in shared `legal.ts`; `legal.test.ts` fails until they are there).
+6. **Lawyer review** of the consent statements (copy keys `leads.consent.invite` and `leads.consent.news`), the required box that accepts the terms and the notice (`leads.acceptTerms.*`), the notice (`privacy.*`), the terms of use (`terms.*`), the retention period (Q32) and the lead emails (Q31). A preview deploy shows the notice and the terms with the real details at `/privacy` and `/terms`; if a detail were missing, previews and development would show `[missing: ...]` in its place. Changes from the review can keep the current versions in `LEGAL_VERSIONS` (shared `legal.ts`) as long as no lead has been collected; update the text hash in `LEGAL_TEXT_SHA256` there. Then, in the last pull request before the switch goes on, set `LEGAL_VERSIONS_IN_USE = true` in `legal.ts`: from then on CI refuses a change to the text of any version already merged (`scripts/check-versioned-text.mjs`). A change to a consent statement always takes a new version in `LEAD_CONSENT` (shared `consent.ts`), with its new hash; CI refuses new wording under a merged version.
+7. **French copy for the form, the privacy notice, the terms of use and the emails, reviewed by a fluent speaker.** Quebec is in scope at launch (Q36): French versions of `/privacy` and `/terms` are required before go-live. The French site and its language switch come in their own step (shared package 0.3.0).
+8. **Script budget with the form on:** build with the form on and run `pnpm lhci`; `/opening-soon` must stay under 170 KB of scripts. With the real business details in place, locally: `ABAR_ENABLE_DEV_PAGES=1 ABAR_LEAD_FORM=1 NEXT_PUBLIC_SUPABASE_URL=https://exampleref.supabase.co SUPABASE_SECRET_KEY=sb_secret_example ABAR_LEAD_IP_SECRET=$(openssl rand -hex 32) CRON_SECRET=$(openssl rand -hex 32) pnpm --filter @abar/web build`, then `pnpm lhci`. Placeholders are enough: the build only checks their format, and Lighthouse never sends the form. CI checks the same page with fictional details at `/dev/opening-soon` on every pull request; this step checks the build that will go live. Measured on the branch that added the form: 161.4 KB.
+9. **Switch on:** add `ABAR_LEAD_FORM=1` and `ABAR_LEGAL_PAGES=1` to Production and redeploy production. `ABAR_LEGAL_PAGES` is never removed after this, whatever happens to the form. Check that abar.food/privacy and abar.food/terms now show the whole pages, not "being finalised", and that the opening-soon page links to both at its foot. Then send one lead with your own details: check it in the table (below), check the confirmation email in your inbox (in Gmail, Outlook and Apple Mail if you can, in light and dark mode), then delete the row (Withdrawals and deletion, below). The next day, open the project's **Schedules** page in Vercel, then the **Cron Jobs** tab, and check with **View Logs** that `/api/cron/keep-alive` answered 200 (`vercel crons run /api/cron/keep-alive` runs it right away instead of waiting a day).
+
+### Free plan: pausing, keep-alive and backups
+
+- **Keep-alive.** `apps/web/vercel.json` has a cron job that calls `GET /api/cron/keep-alive` once a day (`0 9 * * *`, UTC; on Hobby it runs at any time within that hour, and Vercel does not retry a failed run). With the form on and the right `CRON_SECRET`, the route runs `lead_keep_alive()` (the number of leads of the last 24 hours) through PostgREST with the secret key and answers 200. Without the right secret it answers 401 and touches nothing; with the form off it answers 404 and does nothing. When the database cannot be reached it answers 503 and reports to Sentry (area `lead-keep-alive`); any other failure answers 500 and is reported. Supabase does not promise that this traffic prevents pausing, so the safeguards below still matter.
+- **When the database is unavailable** (no answer, a timeout, or an HTTP 5xx such as the 540 of a paused project), no confirmation email goes out. With `ABAR_LEAD_NOTIFY_EMAIL` set, the form emails the whole lead there before it answers, with the subject "New restaurant lead (not saved, database unavailable): ...", and if that email is sent, the person sees the normal thank-you. Otherwise (no team address, which is the setup for now, or the email failed), they see "We couldn't send your details" with what they typed still in the form and the contact email to write to instead. Each failure is reported to Sentry (area `lead-form`) without personal data. A refusal from the database (a rate limit, invalid data) is never emailed, and neither is a form that fails validation.
+- **Limits on the "not saved" email** (only with `ABAR_LEAD_NOTIFY_EMAIL` set). The database's limits (5 per IP in 10 minutes, 20 per IP a day, 500 attempts and 200 leads a day) run inside `submit_restaurant_lead()`, so **none of them applies while the database cannot be reached**, and a burst of requests can make the database too slow to answer in time even when it is up. The email therefore has its own limits (`apps/web/lib/leads/backup-limit.ts`): 5 per IP in 10 minutes, and 20 an hour and 50 a day for each server instance, whoever sends them. Past a limit, nothing is emailed and the person sees "We can't take your details right now" with the contact address. The counts live in each instance's memory, so a new instance starts from zero: they bound a flood but do not stop it. What else bounds it: the WAF rule (step 4, 30 POSTs per IP in 10 minutes) and Resend's sending quota. Once that quota is used up, every email fails, the confirmations, the new-lead emails (the backup copies) and the "not saved" ones alike, so real visitors then get the error message. If the mailbox fills with "not saved" emails, or Sentry shows a flood of `lead-form` errors: check that the WAF rule is on **Deny** (lower its limit for the time being if needed), or turn the form off (Rotating and turning off; `ABAR_LEGAL_PAGES` stays on, so the legal pages stay published), then resume the project.
+- **Resuming a paused project.** Sign in to the Supabase dashboard, open the project and use the restore (resume) button on its page; it takes a few minutes. Supabase keeps a paused free project restorable for a limited window (one year at the time of writing). Then add any leads that arrived by email only (below), and check the next keep-alive run.
+- **Backups.** The free plan has none, and with no team address the table is the only place a lead lives (with a team address, every lead is also in its new-lead email or its "not saved" email). So export `restaurant_leads` from the Table Editor as CSV about once a week while leads are coming in (otherwise once a month), before approving a deploy run whose migrations touch the lead tables, and before any other risky change. Keep the export only in your password manager or another encrypted place, never in this repo, an issue, a chat or a shared drive. Keep only the latest export, and treat it like the table: a deletion or withdrawal applies to it too. If the project is ever lost, rebuild the table from the latest export, plus the team's emails newer than it if a team address was set; leads newer than the export are otherwise lost. Before re-adding any lead from a copy, check that it was not withdrawn (Withdrawals and deletion, below).
+
+### Leads that arrived by email only
+
+Only with `ABAR_LEAD_NOTIFY_EMAIL` set. A "not saved, database unavailable" email means the database could not be reached, so the lead may or may not be stored (a timeout can still have stored it). Once the database is back, in the project's SQL Editor:
+
+1. Check whether it is there: `select id, created_at from public.restaurant_leads where lower(email) = lower('<Email from the email>');`. If a row comes back, stop: the lead was saved after all.
+2. Check that it was not withdrawn: its emails are not under the mailbox's **Withdrawn** label, and no withdrawal request for that address is waiting. If it was withdrawn, still add it, with `withdrawn_at` set to the time of the withdrawal, so it is never contacted.
+3. Add it with the details from the email, keeping the time it was sent, the consent proof and the accepted versions ("Terms accepted", "Privacy notice accepted") exactly as written there (`null` for a phone or city that was not given, and for both news values when news was "no"; `null` for `withdrawn_at` unless step 2 found a withdrawal):
+
+```sql
+insert into public.restaurant_leads (
+  restaurant_name, contact_name, email, phone, city, locale, source_path,
+  invite_wording_version, invite_wording_hash,
+  news_opt_in, news_wording_version, news_wording_hash,
+  terms_version, privacy_version,
+  created_at, notified_at, withdrawn_at
+) values (
+  '<Restaurant>', '<Contact>', '<Email>', '<Phone>', '<City>', '<Language>', '<Page>',
+  '<invitation version>', '<invitation SHA-256>',
+  <true or false>, '<news version>', '<news SHA-256>',
+  '<terms version>', '<privacy notice version>',
+  '<Sent>', now(), null
+);
+```
+
+Never paste the lead into an issue, a pull request, a chat or this repo while doing this.
+
+### Reading leads
+
+The web app's secret key cannot read leads: the service role may only add a lead, read its id and dates, set `notified_at` and count the last day's leads. Shajeed reads them as an admin in the project's dashboard, in the SQL Editor (it runs as `postgres`) or the Table Editor. Build sessions never run this; they read counts only (Rules for the hosted project).
+
+```sql
+select created_at, restaurant_name, contact_name, email, phone, city, news_opt_in,
+  terms_version, privacy_version, utm_source, utm_campaign, referrer_host, device_class,
+  browser_language, withdrawn_at
+from public.restaurant_leads
+order by created_at desc;
+```
+
+Where leads come from, in counts only (build sessions may run this one, since it holds no lead details):
+
+```sql
+select coalesce(utm_source, referrer_host, 'direct') as came_from, utm_campaign, device_class,
+  count(*) as leads
+from public.restaurant_leads
+group by 1, 2, 3
+order by leads desc;
+```
+
+To tag a link in a post, an email or an ad, add campaign tags to it, for example `https://abar.food/?utm_source=instagram&utm_medium=social&utm_campaign=launch`. Use lowercase letters, digits, `-` and `_`; the form keeps a tag only if it fits that pattern (DATA_MODEL, Restaurant leads). The same tags show in PostHog's page views, and the form's steps (opened, started, sent, result) are in PostHog as `lead_form_*` events (ANALYTICS).
+
+With a team address set, leads with `notified_at` still empty after a few minutes are ones whose new-lead email failed (the error is in Sentry); without one, `notified_at` always stays empty. The confirmation email leaves no mark on the row: a failed one shows only in Sentry (area `lead-form`) and in Resend's email log. The emails in the `ABAR_LEAD_NOTIFY_EMAIL` mailbox, if one is set, are copies of the leads, not a place to work from. Never copy leads into issues, pull requests, chats or this repo.
+
+### Withdrawals and deletion
+
+Every copy of a lead counts: the row, its emails in the `ABAR_LEAD_NOTIFY_EMAIL` mailbox if one is set (search for the email address) and any CSV export. Resend also keeps a log of the confirmation it sent (the address and the email) for as long as its plan keeps logs; the privacy notice names Resend as a provider.
+
+- **Withdrawal** (Q33), until the email step brings an unsubscribe link: `update public.restaurant_leads set withdrawn_at = now() where lower(email) = lower('<their email>');`. Never contact a lead with `withdrawn_at` set. The copies carry no such mark, so mark them too: move the lead's emails in the mailbox to a label named **Withdrawn**, and replace the CSV export with a fresh one (it then shows `withdrawn_at`). If the update changed no row, the lead may exist only in a "not saved" email: moving that email to **Withdrawn** is then the only record, and it keeps the lead from being re-added as contactable (Leads that arrived by email only).
+- **Deletion on request:** `delete from public.restaurant_leads where lower(email) = lower('<their email>');`, then delete the lead's emails from the mailbox (and its trash) and replace the CSV export with a fresh one. It cannot be undone: the free plan has no backups.
+- **Access or copy request** (the notice promises an answer within 30 days, at no cost): check the request comes from the lead's own email address (or ask them to write from it), then run `select * from public.restaurant_leads where lower(email) = lower('<their email>');` in the SQL Editor and send them the row as CSV or JSON, plus any of their emails held in the team mailbox. A correction is an `update` of the fields they name. Record the date of the request and of the answer in the mailbox.
+- **Retention** (Q32): once a month, until a scheduled job exists, delete leads of restaurants that did not join: `delete from public.restaurant_leads where created_at < now() - interval '24 months';`, and delete lead emails older than 24 months from the mailbox.
+- `lead_submission_attempts` holds only HMACs of IP addresses (IPv6 by /64). Each new submission removes rows older than two days, but nothing does while no one submits, so in the same monthly pass run `delete from public.lead_submission_attempts where created_at < now() - interval '2 days';`. The privacy notice promises they go "usually after two days, and always within a month": skipping the monthly pass breaks that promise.
+
+### If personal data leaks
+
+The privacy notice promises to tell people and the privacy authorities when a breach creates a real risk of serious harm. If leads (or the secret key, database password or team mailbox) may have reached someone who should not have them: rotate what leaked first (below), then record what happened, when, which leads and what was done, and keep that record for at least 24 months (PIPEDA requires a record of every breach). Where there is a real risk of significant harm, report it to the Office of the Privacy Commissioner of Canada and, for leads in Quebec, to the Commission d'accès à l'information, and email the people affected, as soon as possible. Ask a lawyer before deciding there is no such risk.
+
+### Changing the privacy notice or the terms
+
+Leads accepted `privacy-2026-12` and `terms-2026-12`, so a change to either page needs a new version and "Last updated" date (`legal.ts`; CI refuses otherwise). The notice promises that a change affecting how information already given is used is emailed to the people concerned before it applies: send that email to every lead without `withdrawn_at` before the new version goes live.
+
+### Rotating and turning off
+
+- `SUPABASE_SECRET_KEY`: create a new secret key in the project, put it in Vercel, redeploy, then delete the old key.
+- `ABAR_LEAD_IP_SECRET`: replace it in Vercel and redeploy. Per-IP counts start again because old hashes no longer match; nothing else changes.
+- `CRON_SECRET`: replace it in Vercel and redeploy. A deployment keeps the value it was built with, and Vercel sends the copy of the deployment that serves production, so the job keeps working through the change. Check the next run's log for a 200.
+- `RESEND_API_KEY`: create a new key in Resend, put it in Vercel, redeploy, then revoke the old one.
+- **Off:** set `ABAR_LEAD_FORM=0` (or remove it) in Production and redeploy. The form disappears and stored leads stay. A form still open in a browser gets the "couldn't send" message. The keep-alive job keeps running and answers 404, so the free project may pause again. Leave `ABAR_LEGAL_PAGES=1` as it is: `/privacy` and `/terms` stay published, with the links at the foot of the opening-soon page, because the company still holds the leads and the pages say how it handles them and who to contact. Removing it would send both pages back to "being finalised".
 
 ## If a secret is committed
 

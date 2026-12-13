@@ -9,6 +9,15 @@ const httpUrl = z.url({ protocol: /^https?$/ });
 const optionalString = z.preprocess(blankToUndefined, z.string().trim().optional());
 const optionalUrl = z.preprocess(blankToUndefined, httpUrl.optional());
 
+/** An on/off switch: `1` or `true` is on; unset, blank, `0` or `false` is off. */
+const flag = z.preprocess(
+  blankToUndefined,
+  z
+    .enum(['0', '1', 'true', 'false'])
+    .optional()
+    .transform((value) => value === '1' || value === 'true'),
+);
+
 /** Hostname only: no scheme, no port, no path. */
 const hostname = z
   .string()
@@ -48,13 +57,7 @@ export const serverEnvSchema = z.object({
     blankToUndefined,
     z.enum(['production', 'preview', 'development']).optional(),
   ),
-  ABAR_ENABLE_DEV_PAGES: z.preprocess(
-    blankToUndefined,
-    z
-      .enum(['0', '1', 'true', 'false'])
-      .optional()
-      .transform((value) => value === '1' || value === 'true'),
-  ),
+  ABAR_ENABLE_DEV_PAGES: flag,
   /**
    * The opening-soon page on the public site. Unset: on in Vercel production only.
    * `0` turns it off at launch; `1` turns it on anywhere (useful to preview it locally).
@@ -67,6 +70,78 @@ export const serverEnvSchema = z.object({
       .transform((value) => (value === undefined ? undefined : value === '1' || value === 'true')),
   ),
   SENTRY_DSN: optionalUrl,
+  /** Vercel sets `VERCEL=1` on its builds and functions. Only then is `x-real-ip` trusted. */
+  VERCEL: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .optional()
+      .transform((value) => value !== undefined),
+  ),
+  /**
+   * The restaurant pre-sign-up form on the opening-soon page. Off unless `1` or `true`.
+   * Turning it on needs the variables below and the business details (lib/env/lead-form.ts).
+   */
+  ABAR_LEAD_FORM: flag,
+  /**
+   * Publishes /privacy and /terms on the public site whether or not the lead form is on. Off
+   * unless `1` or `true`. Set at go-live and never removed: once leads exist, the privacy notice
+   * and the terms they accepted stay published, even while the form is off (lib/legal/page-view.ts).
+   */
+  ABAR_LEGAL_PAGES: flag,
+  /** Supabase secret key (`sb_secret_...`) of the project that stores leads. Server only. */
+  SUPABASE_SECRET_KEY: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .trim()
+      .startsWith('sb_secret_', 'Must be a Supabase secret key (it starts with sb_secret_)')
+      .optional(),
+  ),
+  /** Key for the HMAC of visitors' IP addresses (the lead form's rate limit). */
+  ABAR_LEAD_IP_SECRET: z.preprocess(
+    blankToUndefined,
+    z.string().min(32, 'Must be at least 32 characters').optional(),
+  ),
+  /**
+   * Vercel sends it as `Authorization: Bearer <CRON_SECRET>` when it calls the daily keep-alive
+   * cron job (app/api/cron/keep-alive). Not trimmed: Vercel sends the value exactly as stored, so
+   * a pasted space or line break is refused here instead of failing every call with a 401.
+   */
+  CRON_SECRET: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .min(32, 'Must be at least 32 characters')
+      .regex(
+        /^[A-Za-z0-9._~+/-]+=*$/,
+        'Use only letters, digits and - . _ ~ + / (no spaces or line breaks)',
+      )
+      .optional(),
+  ),
+  /**
+   * Resend API key (sending access, abar.food only) for the lead form's emails: the confirmation
+   * each new restaurant gets, and the optional email to the Abar team. Optional: without it the
+   * form sends no email.
+   */
+  RESEND_API_KEY: z.preprocess(
+    blankToUndefined,
+    z.string().trim().startsWith('re_', 'Must be a Resend API key (it starts with re_)').optional(),
+  ),
+  /** Optional: where the Abar team gets an email about each new lead (needs Resend set up). */
+  ABAR_LEAD_NOTIFY_EMAIL: z.preprocess(blankToUndefined, z.email().optional()),
+  /** Sender of Abar's emails, `Name <address>` or an address, on a domain verified in Resend. */
+  ABAR_EMAIL_FROM: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .trim()
+      .regex(
+        /^(?:[^<>@\n]+ <[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/,
+        'Must be an email address or Name <address>',
+      )
+      .optional(),
+  ),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

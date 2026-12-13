@@ -1,10 +1,55 @@
+import { leadConsentWording } from '@tekmadev/abar-shared/consent';
 import { t } from '@tekmadev/abar-shared/copy';
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { brandOgImage } from '@/lib/brand/metadata';
+import type { LeadFormSetup } from '@/lib/leads/config';
 
-import OpeningSoonPage, { metadata } from './page';
+const leadFormSetup = vi.fn<() => LeadFormSetup | undefined>(() => undefined);
+vi.mock('@/lib/leads/config', () => ({ leadFormSetup }));
+vi.mock('@/lib/leads/action', () => ({ submitLeadAction: vi.fn() }));
+const legalPagesPublished = vi.fn(() => false);
+vi.mock('@/lib/legal/page-view', () => ({ legalPagesPublished }));
+vi.mock('@/lib/legal/copyright', () => ({
+  siteCopyright: () => ({ year: '2031', legalName: 'Example Company Inc.' }),
+}));
+
+const { default: OpeningSoonPage, metadata } = await import('./page');
+
+const business = {
+  legalName: 'Example Company Inc.',
+  mailingAddress: '100 Example Street, Toronto, ON',
+  contactEmail: 'hello@example.com',
+  privacyContact: 'Privacy Officer',
+};
+
+function switchLeadFormOn() {
+  leadFormSetup.mockReturnValue({
+    consent: {
+      invite: leadConsentWording('invite', business),
+      news: leadConsentWording('news', business),
+    },
+    contactEmail: business.contactEmail,
+    business,
+  });
+}
+
+/** Renders the page; with the lead form on, the page waits for the form's code to load. */
+function renderPage() {
+  return act(async () => {
+    const view = render(<OpeningSoonPage />);
+    await import('@/components/leads/lead-form');
+    return view;
+  });
+}
+
+afterEach(() => {
+  leadFormSetup.mockReset();
+  leadFormSetup.mockReturnValue(undefined);
+  legalPagesPublished.mockReset();
+  legalPagesPublished.mockReturnValue(false);
+});
 
 describe('opening-soon page', () => {
   it('says the site is opening soon in a main landmark', () => {
@@ -33,6 +78,86 @@ describe('opening-soon page', () => {
     const loader = container.querySelector('img[src="/brand/abar-loader-on-cream.svg"]');
     expect(loader).toHaveAttribute('alt', '');
     expect(loader?.closest('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it('has no form while the restaurant lead form is switched off', () => {
+    const { container } = render(<OpeningSoonPage />);
+    expect(container.querySelector('form')).toBeNull();
+    expect(screen.queryByRole('heading', { name: t('leads.heading') })).toBeNull();
+  });
+
+  it('shows the restaurant lead form when it is switched on, with its consent statements', async () => {
+    switchLeadFormOn();
+    const { container } = await renderPage();
+    const heading = screen.getByRole('heading', { level: 2, name: t('leads.heading') });
+    // The form's code loads when the page renders the form (lead-form-loader.tsx).
+    const form = await screen.findByRole('form', { name: t('leads.heading') });
+    const section = heading.closest('section');
+    expect(section).toContainElement(form);
+    // Without JavaScript the form posts to this anchor, so the result comes back on screen.
+    expect(section).toHaveAttribute('id', 'restaurants');
+    expect(screen.getByRole('main')).toContainElement(form);
+    // The section shows its intro and an "I'm interested" button; the form opens from there.
+    expect(section).toContainElement(screen.getByText(t('leads.intro')));
+    const reveal = screen.getByText(t('leads.reveal'));
+    expect(reveal.tagName).toBe('SUMMARY');
+    expect(reveal.closest('details')?.open).toBe(false);
+    expect(reveal.closest('details')).toContainElement(form);
+    expect(screen.getByText(leadConsentWording('invite', business).text)).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: 'I agree to the Terms and Privacy Notice.' }),
+    ).toBeRequired();
+    expect(
+      screen.getByRole('checkbox', { name: leadConsentWording('news', business).text }),
+    ).not.toBeChecked();
+    expect(screen.queryByText('How we handle your information')).toBeNull();
+    // Still no Bengali text with the form on.
+    expect(container.querySelector('[lang="bn"]')).toBeNull();
+    expect(container.textContent).not.toMatch(/[\u0980-\u09FF]/);
+  });
+
+  it('links to the privacy notice and the terms at its foot wherever they are published', async () => {
+    legalPagesPublished.mockReturnValue(true);
+    switchLeadFormOn();
+    await renderPage();
+    const footer = screen.getByRole('contentinfo');
+    expect(
+      [...footer.querySelectorAll('a')].map((link) => [
+        link.textContent,
+        link.getAttribute('href'),
+      ]),
+    ).toEqual([
+      [t('legal.privacyLink'), '/privacy'],
+      [t('legal.termsLink'), '/terms'],
+    ]);
+    // Outside the form, so a visitor finds them without opening it.
+    for (const link of footer.querySelectorAll('a')) {
+      expect(link.closest('details')).toBeNull();
+      expect(link).not.toHaveAttribute('target');
+    }
+  });
+
+  it('names Abar in the form and the company behind it in the footer', async () => {
+    legalPagesPublished.mockReturnValue(true);
+    switchLeadFormOn();
+    await renderPage();
+    const form = await screen.findByRole('form', { name: t('leads.heading') });
+    expect(form.textContent).not.toContain('Example Company Inc.');
+    expect(form).toHaveTextContent(
+      /emails from Abar \(100 Example Street, Toronto, ON, hello@example\.com\)/,
+    );
+    expect(screen.getByRole('contentinfo')).toHaveTextContent(
+      '© 2031 Example Company Inc. · All rights reserved.',
+    );
+  });
+
+  it('has no legal links where the pages are not published yet', () => {
+    // The public site before go-live: the pages say they are being finalised.
+    render(<OpeningSoonPage />);
+    expect(screen.queryByRole('contentinfo')).toBeNull();
+    expect(screen.queryByText(/All rights reserved/)).toBeNull();
+    expect(screen.queryByRole('link', { name: t('legal.privacyLink') })).toBeNull();
+    expect(screen.queryByRole('link', { name: t('legal.termsLink') })).toBeNull();
   });
 
   it('has its own title and description, and the brand social image', () => {

@@ -7,7 +7,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(27);
+select plan(29);
 
 -- ---------------------------------------------------------------------------------------------
 -- Every table has row level security on, and only the tables meant to have none lack policies
@@ -26,8 +26,8 @@ select is(
    from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r'
      and not exists (select 1 from pg_policy p where p.polrelid = c.oid)),
-  array['chat_messages', 'chat_sessions', 'consent_wordings', 'merge_tickets'],
-  'only the AI chat logs, consent wordings and merge tickets have no policies (no client access at all)'
+  array['chat_messages', 'chat_sessions', 'consent_wordings', 'lead_submission_attempts', 'merge_tickets', 'restaurant_leads'],
+  'only the AI chat logs, consent wordings, merge tickets and the restaurant lead tables have no policies (no client access at all)'
 );
 
 select is(
@@ -108,8 +108,20 @@ select is(
   (select array_agg(p.proname::text order by p.proname)
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('service_role', p.oid, 'execute')),
-  array['get_published_menu', 'get_restaurant_profile'],
-  'the service role cannot call the functions that act for the signed-in caller'
+  array[
+    'get_published_menu', 'get_restaurant_profile', 'lead_keep_alive',
+    'mark_restaurant_lead_notified', 'submit_restaurant_lead'
+  ],
+  'the service role can call the diner read functions and the restaurant lead functions, never the ones that act for the signed-in caller'
+);
+
+select is(
+  (select array_agg(p.proname::text order by p.proname)
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and has_function_privilege('service_role', p.oid, 'execute')
+     and not has_function_privilege('authenticated', p.oid, 'execute')),
+  array['lead_keep_alive', 'mark_restaurant_lead_notified', 'submit_restaurant_lead'],
+  'only the restaurant lead functions are reserved for server code'
 );
 
 select is(
@@ -211,6 +223,16 @@ select is(
    where has_table_privilege('service_role', 'public.consent_wordings', p)),
   array['select'],
   'server code can read consent wordings but never change them (new versions come from migrations)'
+);
+
+select is(
+  (select array_agg(distinct t::text order by t::text)
+   from unnest(array['restaurant_leads', 'lead_submission_attempts']) t
+   cross join unnest(array['select', 'insert', 'update', 'delete']) p
+   where has_table_privilege('authenticated', 'public.' || t, p)
+      or has_any_column_privilege('authenticated', 'public.' || t, 'select,insert,update')),
+  null,
+  'signed-in clients have no access to restaurant leads or their rate-limit log'
 );
 
 select is(

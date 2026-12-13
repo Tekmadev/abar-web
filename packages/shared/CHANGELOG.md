@@ -3,10 +3,6 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
-## 0.2.0-next.0 (prerelease for the app's M2 screens)
-
-An early build of 0.2.0 so the app can build its M2 screens before the database step is reviewed and merged. It has everything listed under 0.2.0 below. Use the copy, constants, consent wording and input schemas now. The new database functions are in the types, but they are not on `abar-dev` until 0.2.0 itself ships, so calls to them fail until then. Install it by its exact version; it is published under the `next` tag, so it never becomes `latest`. Names may still change in review; 0.2.0 will list any change.
-
 ## 0.2.0 (app sign-in support)
 
 Everything the app needs for M2: phone sign-in, anonymous browsing before claiming, the first-name step, the push primer and Profile. New database functions, the push consent statement, copy, constants and schemas. One breaking change, to a schema nothing used yet (`UpdateConsentInput`).
@@ -34,6 +30,20 @@ Everything the app needs for M2: phone sign-in, anonymous browsing before claimi
 - Coming in 0.3.0: French. `LOCALES` gains `fr`, the French copy arrives, and `app.language.comingSoon` will likely go.
 
 **App action (M2):** bump to `@tekmadev/abar-shared@0.2.0` (exact version). Start the "send a new code" countdown from `SMS_RESEND_WAIT_SECONDS` and show it with `tPlural('signIn.resendIn', secondsLeft)`. After the code, call `ensure_guest` with the name from the first-name step (check it with `EnsureGuestInput`). When the number belongs to an account that already exists, call `create_merge_ticket()` while still in the anonymous session, sign in to that account, then call `redeem_merge_ticket` with the token, so the session's orders, push tokens and menu chats follow. On the push primer, show `consentWording('push').text`; after the phone's permission prompt, call `register_push_token` (check it with `RegisterPushTokenInput`) and record the answer with `update_consent` (`p_channel: 'push'`, `p_wording_version: CONSENT_WORDING_VERSIONS.push`, `p_source: 'app_push_primer'`, or `'app_settings'` from Profile). Call `unregister_push_token` on sign-out. Build the language row in Profile from `LOCALE_NAMES` and `app.language.*`.
+
+## 0.1.1 (restaurant pre-sign-up)
+
+The web's opening-soon page can collect restaurant leads (switched off until the steps in the web repo's RUNBOOK are done), and the web has a privacy notice and terms of use for it. Nothing existing was removed or renamed; the app needs nothing from this release yet.
+
+- `@tekmadev/abar-shared/schemas`: `RestaurantLeadInput` (restaurant name, contact name, email, optional phone as E.164 and city, `acceptTerms`, which must be `true`, news opt-in, locale) with the same limits as the `restaurant_leads` table, and `normalizeLeadPhone`.
+- `@tekmadev/abar-shared/constants`: `LEAD_LOCALES` (`en`, `fr`) and `LEAD_LIMITS`.
+- New subpath `@tekmadev/abar-shared/business`: `BUSINESS_DETAILS` (legal name, mailing address, contact email `abar@tekmadev.com` and privacy contact of Tekmadev Innovations Inc., the company behind Abar), `missingBusinessDetails()` and `completeBusinessDetails()`.
+- New subpath `@tekmadev/abar-shared/legal` (also in the root entry): `LEGAL_VERSIONS` (`terms-2026-12` and `privacy-2026-12`, the current versions of the terms of use and the privacy notice, which every lead records as accepted), `LEGAL_TEXT_SHA256` (the SHA-256 of each version's text with the business details filled in), `LEGAL_VERSIONS_IN_USE` (true from this release: leads may accept these versions, so CI keeps each version's text fixed) and the types `LegalDocument` and `LegalVersion`.
+- New subpath `@tekmadev/abar-shared/consent`: `LEAD_CONSENT` (the versioned consent statements `invite-v3`, shown above the form's send button, and `news-v5`, the optional box for news and offers; both name the sender as Abar), `leadConsentWording(kind, business)`, which gives the exact text shown and its SHA-256, and `sha256Hex()`, a dependency-free SHA-256 that gives the same hash in Node, browsers, React Native and Deno.
+- `@tekmadev/abar-shared/db`: types for `restaurant_leads` (with `terms_version` and `privacy_version`, the versions a lead accepted, and the optional `utm_*`, `referrer_host`, `device_class` and `browser_language`, where it came from) and its functions `submit_restaurant_lead`, `mark_restaurant_lead_notified` and `lead_keep_alive` (the daily keep-alive count).
+- New copy keys: `a11y.newTab` (the description of a link that opens in a new tab), `leads.*` (the form, its "I'm interested" button `leads.reveal`, the required box `leads.acceptTerms.*` and its error `leads.errors.acceptTerms`, its states, the confirmation email each new restaurant gets (`leads.confirmation.*`, which repeats nothing the person typed and names the sender, the address and how to unsubscribe), and the optional emails to the Abar team, which name the accepted versions with `leads.notification.terms` and `leads.notification.privacy` and where the lead came from with `campaign`, `referrer`, `device` and `browserLanguage`: `leads.notification.*` lists every detail of a lead, with `backupSubject`, `backupIntro` and `backupWhat` for a lead the database could not take), `privacy.*` (the privacy notice, with sections on consent, use, providers and other sharing, visits, security, retention, rights, changes and contact; it mentions the confirmation email, says how a lead found us and on what device and language is kept, mentions the form's steps counted in PostHog, says a copy may be emailed to the Abar team and links to the terms with `privacy.termsLink`), `terms.*` (the terms of use), `legal.missing` (the marker for a missing business detail in drafts), `legal.copyright` (the copyright line at the foot of the opening-soon page) and `legal.privacyLink` and `legal.termsLink` (the links to both pages at the foot of the opening-soon page).
+
+**App action:** none. These statements are for the web's restaurant form; the app's push statement is `consentWording('push')` from `/consent-wordings` (0.2.0).
 
 ## 0.1.0 (W1)
 

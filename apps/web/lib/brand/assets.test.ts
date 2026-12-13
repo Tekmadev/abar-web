@@ -7,7 +7,15 @@ import { describe, expect, it } from 'vitest';
 
 import manifest from '@/app/manifest';
 
-import { type BrandAsset, LOADER, LOADER_STILL, LOGO, MANIFEST_ICONS, OG_IMAGE } from './assets';
+import {
+  type BrandAsset,
+  EMAIL_LOGO,
+  LOADER,
+  LOADER_STILL,
+  LOGO,
+  MANIFEST_ICONS,
+  OG_IMAGE,
+} from './assets';
 import { brandOgImage } from './metadata';
 
 const appDir = new URL('../../app/', import.meta.url);
@@ -147,7 +155,12 @@ const svgs = [
   ].map((asset) => ({ ...asset, palette: TOKEN_COLORS })),
   { ...NOTIFICATION_ICON.svg, palette: new Set([ANDROID_NOTIFICATION_WHITE]) },
 ];
-const pngs = [OG_IMAGE, ...Object.values(MANIFEST_ICONS), NOTIFICATION_ICON.png];
+const pngs = [
+  OG_IMAGE,
+  ...Object.values(MANIFEST_ICONS),
+  ...Object.values(EMAIL_LOGO),
+  NOTIFICATION_ICON.png,
+];
 
 describe('brand kit files', () => {
   it.each(svgs)('$src has the size the code declares and only its palette', (asset) => {
@@ -165,6 +178,14 @@ describe('brand kit files', () => {
 
   it.each(pngs)('$src is a PNG of the size the code declares', (asset) => {
     expect(pngSize(read(asset))).toEqual({ width: asset.width, height: asset.height });
+  });
+
+  it('draws the email logos at half the size of the SVG logos, so they match', () => {
+    for (const tone of ['light', 'dark'] as const) {
+      expect(EMAIL_LOGO[tone].width * 2).toBe(LOGO[tone].width);
+      expect(EMAIL_LOGO[tone].height * 2).toBe(LOGO[tone].height);
+      expect(EMAIL_LOGO[tone].src).toBe(LOGO[tone].src.replace(/\.svg$/, '.png'));
+    }
   });
 
   it('loaders hold still when Reduce Motion is on', () => {

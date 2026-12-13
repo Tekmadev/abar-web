@@ -122,3 +122,16 @@ export const LOCALE_NAMES = {
   en: 'English',
   fr: 'Français',
 } as const;
+
+/**
+ * Restaurant pre-sign-up (the lead form on the opening-soon page). The database checks the
+ * same limits on `restaurant_leads` and `RestaurantLeadInput` validates them.
+ */
+export const LEAD_LOCALES = ['en', 'fr'] as const;
+export type LeadLocale = (typeof LEAD_LOCALES)[number];
+export const LEAD_LIMITS = {
+  restaurantName: 120,
+  contactName: 120,
+  email: 254,
+  city: 80,
+} as const;

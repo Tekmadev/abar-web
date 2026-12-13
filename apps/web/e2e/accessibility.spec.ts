@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { t } from '@tekmadev/abar-shared/copy';
 import { DEMO_THEME_IDS } from '@tekmadev/abar-shared/theme';
 
 // WCAG 2.2 AA (build plan section 14). Every page and every theme must be clean.
@@ -25,6 +26,10 @@ for (const path of [
   '/r/bella-casa',
   '/r/verde',
   '/opening-soon',
+  // The opening-soon page with the restaurant lead form on (the real switch is off here), as it
+  // starts: the form closed behind its button, the links to the legal pages at its foot. Open
+  // and with errors: below.
+  '/dev/opening-soon',
   '/this-page-does-not-exist',
 ]) {
   test(`no accessibility violations on ${path}`, async ({ page }) => {
@@ -32,6 +37,36 @@ for (const path of [
     await expectNoViolations(page);
   });
 }
+
+// The legal pages in full, never their short "being finalised" view: e2e builds have dev
+// pages, where both pages always show (lib/legal/page-view.ts).
+for (const [path, title] of [
+  ['/privacy', t('privacy.title')],
+  ['/terms', t('terms.title')],
+] as const) {
+  test(`no accessibility violations on ${path}, in full`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expectNoViolations(page);
+  });
+}
+
+test('the restaurant lead form has no violations open, or with its errors', async ({ page }) => {
+  await page.goto('/dev/opening-soon');
+  await page.locator('#restaurants summary').click();
+  const form = page.getByRole('form', { name: t('leads.heading') });
+  await expect(form).toBeVisible();
+  await expect(form.getByLabel(t('leads.restaurantName'))).toBeFocused();
+  await expectNoViolations(page);
+
+  // Sent empty: every required field and the terms box get an error.
+  await form.getByRole('button', { name: t('leads.submit') }).click();
+  await expect(
+    form.getByRole('checkbox', { name: 'I agree to the Terms and Privacy Notice.' }),
+  ).toHaveAttribute('aria-invalid', 'true');
+  await expect(form.getByLabel(t('leads.restaurantName'))).toBeFocused();
+  await expectNoViolations(page);
+});
 
 test.describe('component gallery', () => {
   for (const themeId of DEMO_THEME_IDS) {

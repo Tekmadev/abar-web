@@ -1,7 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // End-to-end tests run against a production build (`pnpm build` first). Build with
-// ABAR_ENABLE_DEV_PAGES=1 so /dev/components exists; CI does this in the e2e job.
+// ABAR_ENABLE_DEV_PAGES=1 so the dev pages (/dev/components, /dev/opening-soon) exist; CI does
+// this in the e2e job. The server below gets the flag too: pages rendered on request, such as
+// /dev/opening-soon after its form is sent without JavaScript, check it again.
 const port = Number(process.env.PLAYWRIGHT_PORT ?? '3100');
 const externalBaseUrl = process.env.PLAYWRIGHT_BASE_URL;
 const baseURL = externalBaseUrl ?? `http://localhost:${String(port)}`;
@@ -35,6 +37,7 @@ export default defineConfig({
     ? undefined
     : {
         command: `pnpm exec next start --port ${String(port)}`,
+        env: { ABAR_ENABLE_DEV_PAGES: '1' },
         url: `${baseURL}/api/health`,
         reuseExistingServer: !isCI,
         timeout: 60_000,

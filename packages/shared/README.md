@@ -26,8 +26,11 @@ pnpm add @tekmadev/abar-shared@0.2.0 --save-exact
 | `@tekmadev/abar-shared/tokens`           | `tokens`, `colors`, `typography`, `spacing`, `radius`, `elevation`, `motion`, `demoThemes`, `defaultTheme` |
 | `@tekmadev/abar-shared/theme`            | Contrast helpers (`contrastRatio`, `meetsContrast`) and `ThemeColors`                                      |
 | `@tekmadev/abar-shared/copy`             | `t(key, vars)`, `tPlural(key, count)`, `en`, `LOCALES`, `createTranslator(locale)`                         |
-| `@tekmadev/abar-shared/consent-wordings` | The consent statements with their versions (`consentWording('push')`, `CONSENT_WORDING_VERSIONS`)          |
 | `@tekmadev/abar-shared/features`         | `hasFeature(restaurant, feature)`                                                                          |
+| `@tekmadev/abar-shared/business`         | The business details Abar shows where it asks for consent (`BUSINESS_DETAILS`)                             |
+| `@tekmadev/abar-shared/consent`          | Versioned consent statements with the SHA-256 of the exact text shown (`leadConsentWording`)               |
+| `@tekmadev/abar-shared/consent-wordings` | The consent statements with their versions (`consentWording('push')`, `CONSENT_WORDING_VERSIONS`)          |
+| `@tekmadev/abar-shared/legal`            | Versions of the terms of use and the privacy notice (`LEGAL_VERSIONS`) and their text hashes               |
 | `@tekmadev/abar-shared/phone`            | Phone formatting while typing and E.164 (`formatNanp`, `toE164`)                                           |
 | `@tekmadev/abar-shared/constants`        | Tag codes, badges, the code alphabet, limits, `SMS_RESEND_WAIT_SECONDS` and `LOCALE_NAMES`                 |
 | `@tekmadev/abar-shared/db`               | Generated database types (`Database`, `Tables<'orders'>`, enum types) and `Constants`                      |

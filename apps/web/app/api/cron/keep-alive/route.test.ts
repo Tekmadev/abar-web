@@ -1,0 +1,103 @@
+/** @vitest-environment node */
+import type * as NextServer from 'next/server';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+
+const connection = vi.fn(() => Promise.resolve());
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof NextServer>()),
+  connection,
+}));
+
+// Fictional, obviously fake values.
+const SECRET = 'fake-cron-secret-'.padEnd(40, 'x');
+const serverVars = {
+  ABAR_LEAD_FORM: true,
+  CRON_SECRET: SECRET as string | undefined,
+  SUPABASE_SECRET_KEY: 'sb_secret_fake' as string | undefined,
+};
+const publicVars = { NEXT_PUBLIC_SUPABASE_URL: 'https://exampleprodref.supabase.co' };
+vi.mock('@/lib/env/server', () => ({ serverEnv: serverVars }));
+vi.mock('@/lib/env/public', () => ({ publicEnv: publicVars }));
+
+const reportServerError = vi.fn(() => Promise.resolve());
+vi.mock('@/lib/report-server-error', () => ({ reportServerError }));
+
+const { GET } = await import('./route');
+
+function call(authorization?: string) {
+  return GET(
+    new Request('https://abar.food/api/cron/keep-alive', {
+      headers: authorization === undefined ? {} : { authorization },
+    }),
+  );
+}
+
+let fetchSpy: MockInstance<typeof fetch>;
+let databaseAnswer: () => Promise<Response>;
+
+beforeEach(() => {
+  databaseAnswer = () => Promise.resolve(Response.json(1));
+  fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(() => databaseAnswer());
+});
+
+afterEach(() => {
+  serverVars.ABAR_LEAD_FORM = true;
+  serverVars.CRON_SECRET = SECRET;
+  serverVars.SUPABASE_SECRET_KEY = 'sb_secret_fake';
+});
+
+describe('GET /api/cron/keep-alive', () => {
+  it('waits for a real request, so it is never prerendered or cached', async () => {
+    await call(`Bearer ${SECRET}`);
+    expect(connection).toHaveBeenCalled();
+  });
+
+  it('answers 404 and does nothing while the form is switched off', async () => {
+    serverVars.ABAR_LEAD_FORM = false;
+    const response = await call(`Bearer ${SECRET}`);
+    expect(response.status).toBe(404);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(reportServerError).not.toHaveBeenCalled();
+  });
+
+  it('answers 401 without the cron secret, before any database call', async () => {
+    for (const header of [undefined, 'Bearer wrong', `Bearer ${SECRET.toUpperCase()}`]) {
+      expect((await call(header)).status).toBe(401);
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('calls lead_keep_alive with the secret key in the apikey header, and answers 200', async () => {
+    const response = await call(`Bearer ${SECRET}`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ status: 'ok' });
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    const [url, init] = fetchSpy.mock.calls[0] ?? [];
+    expect(url).toBe('https://exampleprodref.supabase.co/rest/v1/rpc/lead_keep_alive');
+    expect(new Headers(init?.headers).get('apikey')).toBe('sb_secret_fake');
+    expect(reportServerError).not.toHaveBeenCalled();
+  });
+
+  it('answers 503 and reports a paused project', async () => {
+    databaseAnswer = () => Promise.resolve(new Response('', { status: 540 }));
+    const response = await call(`Bearer ${SECRET}`);
+    expect(response.status).toBe(503);
+    expect(reportServerError).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ message: 'lead_keep_alive answered 540' }),
+      'lead-keep-alive',
+    );
+  });
+
+  it('answers 503 when the database does not answer at all', async () => {
+    databaseAnswer = () => Promise.reject(new TypeError('fetch failed'));
+    expect((await call(`Bearer ${SECRET}`)).status).toBe(503);
+    expect(reportServerError).toHaveBeenCalledOnce();
+  });
+
+  it('reports missing Supabase settings instead of failing silently', async () => {
+    serverVars.SUPABASE_SECRET_KEY = undefined;
+    expect((await call(`Bearer ${SECRET}`)).status).toBe(500);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(reportServerError).toHaveBeenCalledWith(expect.any(Error), 'lead-keep-alive');
+  });
+});

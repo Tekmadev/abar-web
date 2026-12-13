@@ -1,8 +1,10 @@
 name: Database deploy (abar-dev)
 
-# Applies new migrations to the abar-dev Supabase project after they merge into main. This is
-# the only way migrations reach a remote database: never push them by hand (docs/RUNBOOK.md).
-# abar-prod gets its own manual, approved workflow when it exists.
+# Applies new migrations to the hosted Supabase project (abar-dev in the docs) after they merge
+# into main. This is the only way migrations reach it: never push them by hand (docs/RUNBOOK.md).
+# It is the only hosted project and also holds the real restaurant leads (docs/OPEN_QUESTIONS.md,
+# Q45), so this job applies migrations and nothing else: no seed, no reset, no tests, no data
+# dumps (scripts/db-deploy-workflow.test.mjs checks).
 #
 # Set up the abar-dev GitHub environment BEFORE this file first reaches main (RUNBOOK,
 # Supabase): GitHub creates a missing environment with no rules on the first run.
