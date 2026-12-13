@@ -3,6 +3,7 @@
 - Use the model and effort level set in the project's build instructions. Do not downgrade either.
 - Read docs/BUILD_PLAN.md, docs/PROGRESS.md, docs/OPEN_QUESTIONS.md before working.
 - One phase per branch: phase/W<n>-<name>. Draft PR early. Ready only when the Definition of Done is met.
+- Minor copy changes (wording only, no new feature or database change) go straight to `main`, no PR (Shajeed, 2026-12-12). CI's migration and versioned-text guards run only on pull requests, so first run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:scripts` and `node scripts/check-versioned-text.mjs origin/main HEAD`, plus `pnpm e2e` when the changed text appears in an e2e test. A push to `main` deploys to abar.food.
 - Quality over speed. Never skip, disable or weaken a test to get green.
 - RLS on every table, default deny, pgTAP test for allowed and denied cases.
 - Server computes prices, rules, rewards and points. Never trust the client.
