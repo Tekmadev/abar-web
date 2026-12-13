@@ -1,6 +1,6 @@
 import { leadConsentWording } from '@tekmadev/abar-shared/consent';
-import { t } from '@tekmadev/abar-shared/copy';
-import { act, render, screen } from '@testing-library/react';
+import { en, t } from '@tekmadev/abar-shared/copy';
+import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { brandOgImage } from '@/lib/brand/metadata';
@@ -44,6 +44,13 @@ function renderPage() {
   });
 }
 
+/** The section a heading names; fails the test when there is none. */
+function sectionOf(heading: HTMLElement): HTMLElement {
+  const section = heading.closest('section');
+  if (!section) throw new Error(`No section around "${heading.textContent}"`);
+  return section;
+}
+
 afterEach(() => {
   leadFormSetup.mockReset();
   leadFormSetup.mockReturnValue(undefined);
@@ -67,6 +74,63 @@ describe('opening-soon page', () => {
     // Bengali script is U+0980 to U+09FF.
     expect(container.textContent).not.toMatch(/[\u0980-\u09FF]/);
     expect(container.textContent).not.toContain(t('brand.meaning'));
+  });
+
+  it('tells restaurants why Abar, with every point under its own heading', () => {
+    render(<OpeningSoonPage />);
+    const heading = screen.getByRole('heading', {
+      level: 2,
+      name: t('launch.restaurants.title'),
+    });
+    const section = sectionOf(heading);
+    expect(section).toHaveAccessibleName(t('launch.restaurants.title'));
+    expect(section).toContainElement(screen.getByText(t('launch.restaurants.eyebrow')));
+    const points = Object.values(en.launch.restaurants.points);
+    expect(within(section).getAllByRole('listitem')).toHaveLength(points.length);
+    for (const point of points) {
+      expect(within(section).getByRole('heading', { level: 3, name: point.title })).toBeVisible();
+      expect(within(section).getByText(point.body)).toBeInTheDocument();
+    }
+  });
+
+  it('tells guests why Abar too, after the restaurants', () => {
+    render(<OpeningSoonPage />);
+    const heading = screen.getByRole('heading', { level: 2, name: t('launch.guests.title') });
+    const section = sectionOf(heading);
+    expect(section).toHaveAccessibleName(t('launch.guests.title'));
+    expect(section).toContainElement(screen.getByText(t('launch.guests.eyebrow')));
+    const points = Object.values(en.launch.guests.points);
+    expect(within(section).getAllByRole('listitem')).toHaveLength(points.length);
+    for (const point of points) {
+      expect(within(section).getByRole('heading', { level: 3, name: point.title })).toBeVisible();
+      expect(within(section).getByText(point.body)).toBeInTheDocument();
+    }
+    // Short on purpose: no point runs past a few words.
+    for (const point of [...Object.values(en.launch.restaurants.points), ...points]) {
+      expect(point.title.split(' ').length).toBeLessThanOrEqual(4);
+      expect(point.body.split(' ').length).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('reads restaurants first, then the form, then guests', async () => {
+    switchLeadFormOn();
+    await renderPage();
+    const order = [
+      t('launch.title'),
+      t('launch.restaurants.title'),
+      t('leads.heading'),
+      t('launch.guests.title'),
+    ].map((name) => screen.getByRole('heading', { name }));
+    for (const [earlier, later] of order
+      .slice(0, -1)
+      .map((heading, index) => [heading, order[index + 1]])) {
+      expect(later).toBeDefined();
+      if (earlier && later) {
+        expect(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+          Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+      }
+    }
   });
 
   it('shows the Abar logo, and the Table sun as decoration', () => {

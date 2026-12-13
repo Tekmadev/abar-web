@@ -2,6 +2,7 @@ import { t } from '@tekmadev/abar-shared/copy';
 
 import { AbarLogo } from '@/components/brand/abar-logo';
 import { TableSunArt } from '@/components/brand/table-sun-art';
+import { WhyAbarForGuests, WhyAbarForRestaurants } from '@/components/launch/why-abar';
 import { LeadFormLoader } from '@/components/leads/lead-form-loader';
 import type { LeadFormSetup } from '@/lib/leads/config';
 import { LEAD_FORM_ANCHOR } from '@/lib/leads/state';
@@ -13,6 +14,9 @@ import { PRIVACY_PATH, TERMS_PATH } from '@/lib/routing/prelaunch';
  * The opening-soon page (app/opening-soon), and its preview with the lead form on
  * (app/dev/opening-soon). A server component: the copy is read here, so the lead form's own
  * code carries none. No Bengali text for now (Shajeed).
+ *
+ * Order: the hero, why Abar for restaurants (the page's first readers), the lead form when it
+ * is on, then why Abar for guests (components/launch/why-abar.tsx).
  *
  * `legalLinks`: this build publishes /privacy and /terms (lib/legal/page-view.ts), so the
  * page links to both at its foot, where every visitor can find them, whether or not they
@@ -54,14 +58,14 @@ export function OpeningSoonView({
           </p>
           <h1 className="font-heading text-display text-ink">{t('launch.title')}</h1>
           <p className="text-body text-ink">{t('launch.body')}</p>
-          <p className="text-body text-muted">{t('launch.forRestaurants')}</p>
           <p className="font-heading text-h3 text-brand">{t('launch.signoff')}</p>
         </div>
+        <WhyAbarForRestaurants className="md:order-3 md:col-span-2" />
         {leadForm ? (
           <section
             id={LEAD_FORM_ANCHOR}
             aria-labelledby="lead-form-heading"
-            className="mx-auto flex w-full max-w-xl flex-col gap-5 rounded-card bg-surface p-6 ring-line md:order-3 md:col-span-2"
+            className="mx-auto flex w-full max-w-xl flex-col gap-5 rounded-card bg-surface p-6 ring-line md:order-4 md:col-span-2"
           >
             <h2 id="lead-form-heading" className="font-heading text-h2 text-ink">
               {t('leads.heading')}
@@ -77,6 +81,7 @@ export function OpeningSoonView({
             />
           </section>
         ) : null}
+        <WhyAbarForGuests className="md:order-5 md:col-span-2" />
       </main>
 
       {legalLinks ? (
