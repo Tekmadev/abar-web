@@ -279,7 +279,7 @@ export const en = {
   leads: {
     heading: 'Get an early invitation for your restaurant',
     intro:
-      "Leave your details and we'll email you an invitation to set up Abar when we open for restaurants.",
+      "Restaurants that sign up early get a special launch offer. Leave your details, and when Abar opens for restaurants we'll email you an invitation with your offer.",
     /** The button that shows the form. */
     reveal: "I'm interested",
     restaurantName: 'Restaurant name',
@@ -313,7 +313,7 @@ export const en = {
     },
     success: {
       title: "Thank you, you're on the list",
-      body: "We'll email you an invitation when Abar opens for restaurants. There's nothing else to do for now.",
+      body: "When Abar opens for restaurants, we'll email you an invitation with your launch offer. There's nothing else to do for now.",
     },
     invalid: {
       title: 'Some details need another look',
@@ -349,13 +349,15 @@ export const en = {
      */
     confirmation: {
       subject: "You're on the list for Abar",
-      preheader: "We'll email you an invitation when Abar opens for restaurants.",
+      preheader:
+        "When Abar opens for restaurants, we'll email you an invitation with your launch offer.",
       logoAlt: 'Abar',
       title: "Thanks, you're on the list",
       intro: 'We got your request to bring Abar to your restaurant.',
       nextTitle: 'What happens next',
       next: {
-        invitation: "When Abar opens for restaurants, we'll email you an invitation.",
+        invitation:
+          "When Abar opens for restaurants, we'll email you an invitation with your special launch offer for signing up early.",
         setup: 'Your invitation has everything you need to set up your restaurant on Abar.',
         wait: "Until then, there's nothing you need to do.",
       },
