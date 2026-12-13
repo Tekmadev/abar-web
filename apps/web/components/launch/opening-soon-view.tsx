@@ -6,6 +6,7 @@ import { LeadFormLoader } from '@/components/leads/lead-form-loader';
 import type { LeadFormSetup } from '@/lib/leads/config';
 import { LEAD_FORM_ANCHOR } from '@/lib/leads/state';
 import { leadFormText } from '@/lib/leads/text';
+import type { SiteCopyright } from '@/lib/legal/copyright';
 import { PRIVACY_PATH, TERMS_PATH } from '@/lib/routing/prelaunch';
 
 /**
@@ -15,14 +16,17 @@ import { PRIVACY_PATH, TERMS_PATH } from '@/lib/routing/prelaunch';
  *
  * `legalLinks`: this build publishes /privacy and /terms (lib/legal/page-view.ts), so the
  * page links to both at its foot, where every visitor can find them, whether or not they
- * open the form. Plain links: they add no JavaScript.
+ * open the form. Plain links: they add no JavaScript. Below them, `copyright` names the company
+ * behind Abar (lib/legal/copyright.ts); the form itself names Abar.
  */
 export function OpeningSoonView({
   leadForm,
   legalLinks = false,
+  copyright,
 }: {
   leadForm?: LeadFormSetup;
   legalLinks?: boolean;
+  copyright?: SiteCopyright;
 }) {
   return (
     <div className="relative isolate flex min-h-dvh flex-col overflow-hidden">
@@ -76,7 +80,7 @@ export function OpeningSoonView({
       </main>
 
       {legalLinks ? (
-        <footer className="mx-auto w-full max-w-5xl px-screen pb-8">
+        <footer className="mx-auto flex w-full max-w-5xl flex-col gap-2 px-screen pb-8">
           <ul className="flex flex-wrap gap-x-6">
             {[
               { href: PRIVACY_PATH, label: t('legal.privacyLink') },
@@ -92,6 +96,9 @@ export function OpeningSoonView({
               </li>
             ))}
           </ul>
+          {copyright ? (
+            <p className="text-small text-muted">{t('legal.copyright', copyright)}</p>
+          ) : null}
         </footer>
       ) : null}
     </div>

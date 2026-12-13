@@ -192,7 +192,7 @@ describe('submitLeadAction', () => {
       p_restaurant_name: 'Bella Casa',
       p_source_path: '/opening-soon',
       p_locale: 'en',
-      p_invite_wording_version: 'invite-v2',
+      p_invite_wording_version: 'invite-v3',
       p_invite_wording_hash: leadConsentWording('invite', business).sha256,
       p_terms_version: LEGAL_VERSIONS.terms,
       p_privacy_version: LEGAL_VERSIONS.privacy,
@@ -342,7 +342,7 @@ describe('submitLeadAction', () => {
       expect(email.text).toEqual(expect.stringContaining('Email: mary@example.com'));
       expect(email.text).toEqual(
         expect.stringContaining(
-          `Invitation consent: invite-v2, SHA-256 ${leadConsentWording('invite', business).sha256}`,
+          `Invitation consent: invite-v3, SHA-256 ${leadConsentWording('invite', business).sha256}`,
         ),
       );
       expect(email.text).toEqual(

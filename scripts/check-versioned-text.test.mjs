@@ -47,7 +47,7 @@ describe('reading the files', () => {
     const real = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     const consentMap = consentHashes(real(CONSENT_FILE));
     assert.ok(consentMap);
-    assert.deepEqual([...consentMap.keys()].sort(), ['invite-v2', 'news-v4']);
+    assert.deepEqual([...consentMap.keys()].sort(), ['invite-v3', 'news-v5']);
     const legalRead = legalHashes(real(LEGAL_FILE));
     assert.ok(legalRead);
     assert.deepEqual([...legalRead.hashes.keys()].sort(), ['privacy-2026-12', 'terms-2026-12']);

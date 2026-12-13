@@ -28,6 +28,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The year in the copyright line (lib/legal/copyright.ts). Prerendered pages may not read
+  // the clock, so the build fixes it, and the next deploy moves it on.
+  env: { ABAR_BUILD_YEAR: String(new Date().getFullYear()) },
   cacheComponents: true,
   partialPrefetching: true,
   reactStrictMode: true,
