@@ -115,7 +115,7 @@ test('the restaurant lead form shows each of its states', async ({ page }) => {
   // The consent statement sits right above the button and describes it.
   const idle = page.getByTestId('lead-form-idle');
   const submit = idle.getByRole('button', { name: t('leads.submit') });
-  await expect(submit).toHaveAccessibleDescription(/Example Company Inc\./);
+  await expect(submit).toHaveAccessibleDescription(/emails from Abar \(/);
   const box = await submit.boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(48);
 

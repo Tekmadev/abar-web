@@ -272,8 +272,8 @@ export const en = {
      */
     consent: {
       invite:
-        'By sending this form, you agree to get your Abar invitation and getting-started emails from {legalName} ({mailingAddress}, {contactEmail}). You can unsubscribe at any time.',
-      news: '{legalName} may also email me news and offers about Abar. I can unsubscribe at any time.',
+        'By sending this form, you agree to get your invitation and getting-started emails from Abar ({mailingAddress}, {contactEmail}). You can unsubscribe at any time.',
+      news: 'Abar may also email me news and offers. I can unsubscribe at any time.',
     },
     success: {
       title: "Thank you, you're on the list",
@@ -381,6 +381,11 @@ export const en = {
     /** The links to both pages at the foot of the opening-soon page. */
     privacyLink: 'Privacy notice',
     termsLink: 'Terms of use',
+    /**
+     * At the foot of the opening-soon page, wherever the legal pages are published: the form
+     * names Abar, and this line names the company behind it (Shajeed, 2026-12-12).
+     */
+    copyright: '© {year} {legalName} · All rights reserved.',
   },
   /**
    * The privacy notice at /privacy. A lawyer reviews it before the lead form goes live. Its

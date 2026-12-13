@@ -27,12 +27,13 @@ describe('lead consent wording', () => {
   });
 
   it('the invitation statement says what it is for, who sends it, how to reach them, and how to withdraw', () => {
-    // CASL: the purpose, the sender's legal name, mailing address and an email, and that
-    // consent can be withdrawn, all where the consent is asked.
+    // CASL: the purpose, the name the sender goes by, its mailing address and an email, and
+    // that consent can be withdrawn, all where the consent is asked. The form names Abar; the
+    // page's footer names the company behind it (Shajeed, 2026-12-12; Q31).
     const wording = leadConsentWording('invite', business);
-    expect(wording).toMatchObject({ kind: 'invite', version: 'invite-v2' });
+    expect(wording).toMatchObject({ kind: 'invite', version: 'invite-v3' });
     expect(wording.text).toBe(
-      'By sending this form, you agree to get your Abar invitation and getting-started emails from Example Company Inc. (100 Example Street, Toronto, ON, hello@example.com). You can unsubscribe at any time.',
+      'By sending this form, you agree to get your invitation and getting-started emails from Abar (100 Example Street, Toronto, ON, hello@example.com). You can unsubscribe at any time.',
     );
     expect(wording.text).not.toMatch(/\{\w+\}/);
     expect(wording.sha256).toBe(sha256Hex(wording.text));
@@ -46,11 +47,10 @@ describe('lead consent wording', () => {
 
   it('the news statement is its own purpose, with its own version', () => {
     const wording = leadConsentWording('news', business, 'en');
-    expect(wording).toMatchObject({ kind: 'news', version: 'news-v4' });
-    // CASL: the purpose is stated clearly. The sender is the company, not Abar, so the
-    // statement names what the news and offers are about.
+    expect(wording).toMatchObject({ kind: 'news', version: 'news-v5' });
+    // CASL: the purpose is stated clearly, and the sender is named as on the rest of the form.
     expect(wording.text).toBe(
-      'Example Company Inc. may also email me news and offers about Abar. I can unsubscribe at any time.',
+      'Abar may also email me news and offers. I can unsubscribe at any time.',
     );
     expect(wording.text).not.toMatch(/\{\w+\}/);
     expect(wording.sha256).toBe(sha256Hex(wording.text));

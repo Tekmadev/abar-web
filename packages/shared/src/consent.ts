@@ -23,13 +23,13 @@ export const LEAD_CONSENT = {
    * the terms (CASL).
    */
   invite: {
-    version: 'invite-v2',
-    templateSha256: '3513764703ca0c853b5ad8b1cfd857460cca0b3515f72455a85b0fe183ca01c9',
+    version: 'invite-v3',
+    templateSha256: '02f0effb3b080dab7b1d6ce1062f497dd76d048fc9038c08f79a7fe1202719e6',
   },
-  /** Optional, separate consent to news and offers about Abar (an unticked box). */
+  /** Optional, separate consent to news and offers from Abar (an unticked box). */
   news: {
-    version: 'news-v4',
-    templateSha256: 'c6f7826570ce21c9012dffa52274ab816b8bc9b4b21af001befe45bcb5cf2df7',
+    version: 'news-v5',
+    templateSha256: '8fb6c6236ba7a70db049840da377dbe362b723c5b2fcbd87856b06da3e9a5411',
   },
 } as const;
 
@@ -60,10 +60,9 @@ export function leadConsentWording(
   const text =
     kind === 'invite'
       ? translate('leads.consent.invite', {
-          legalName: business.legalName,
           contactEmail: business.contactEmail,
           mailingAddress: business.mailingAddress,
         })
-      : translate('leads.consent.news', { legalName: business.legalName });
+      : translate('leads.consent.news');
   return { kind, version: LEAD_CONSENT[kind].version, text, sha256: sha256Hex(text) };
 }

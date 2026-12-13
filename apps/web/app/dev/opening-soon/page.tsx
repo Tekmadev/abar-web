@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { OpeningSoonView } from '@/components/launch/opening-soon-view';
 import { leadFormSetup, leadFormSetupFor } from '@/lib/leads/config';
+import { siteCopyright } from '@/lib/legal/copyright';
 import { legalPagesPublished } from '@/lib/legal/page-view';
 
 import { EXAMPLE_BUSINESS } from '../example-business';
@@ -22,6 +23,7 @@ export default function OpeningSoonPreviewPage() {
     <OpeningSoonView
       leadForm={leadFormSetup() ?? leadFormSetupFor(EXAMPLE_BUSINESS)}
       legalLinks={legalPagesPublished()}
+      copyright={siteCopyright()}
     />
   );
 }

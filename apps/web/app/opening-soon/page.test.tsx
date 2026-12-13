@@ -11,6 +11,9 @@ vi.mock('@/lib/leads/config', () => ({ leadFormSetup }));
 vi.mock('@/lib/leads/action', () => ({ submitLeadAction: vi.fn() }));
 const legalPagesPublished = vi.fn(() => false);
 vi.mock('@/lib/legal/page-view', () => ({ legalPagesPublished }));
+vi.mock('@/lib/legal/copyright', () => ({
+  siteCopyright: () => ({ year: '2031', legalName: 'Example Company Inc.' }),
+}));
 
 const { default: OpeningSoonPage, metadata } = await import('./page');
 
@@ -134,10 +137,25 @@ describe('opening-soon page', () => {
     }
   });
 
+  it('names Abar in the form and the company behind it in the footer', async () => {
+    legalPagesPublished.mockReturnValue(true);
+    switchLeadFormOn();
+    await renderPage();
+    const form = await screen.findByRole('form', { name: t('leads.heading') });
+    expect(form.textContent).not.toContain('Example Company Inc.');
+    expect(form).toHaveTextContent(
+      /emails from Abar \(100 Example Street, Toronto, ON, hello@example\.com\)/,
+    );
+    expect(screen.getByRole('contentinfo')).toHaveTextContent(
+      '© 2031 Example Company Inc. · All rights reserved.',
+    );
+  });
+
   it('has no legal links where the pages are not published yet', () => {
     // The public site before go-live: the pages say they are being finalised.
     render(<OpeningSoonPage />);
     expect(screen.queryByRole('contentinfo')).toBeNull();
+    expect(screen.queryByText(/All rights reserved/)).toBeNull();
     expect(screen.queryByRole('link', { name: t('legal.privacyLink') })).toBeNull();
     expect(screen.queryByRole('link', { name: t('legal.termsLink') })).toBeNull();
   });

@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { OpeningSoonView } from '@/components/launch/opening-soon-view';
 import { brandOgImage } from '@/lib/brand/metadata';
 import { leadFormSetup } from '@/lib/leads/config';
+import { siteCopyright } from '@/lib/legal/copyright';
 import { legalPagesPublished } from '@/lib/legal/page-view';
 
 const title = `${t('brand.name')} · ${t('launch.metaTitle')}`;
@@ -27,5 +28,11 @@ export const metadata: Metadata = {
  * wherever this build publishes them. No Bengali text for now (Shajeed).
  */
 export default function OpeningSoonPage() {
-  return <OpeningSoonView leadForm={leadFormSetup()} legalLinks={legalPagesPublished()} />;
+  return (
+    <OpeningSoonView
+      leadForm={leadFormSetup()}
+      legalLinks={legalPagesPublished()}
+      copyright={siteCopyright()}
+    />
+  );
 }
