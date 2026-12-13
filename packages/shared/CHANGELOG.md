@@ -8,7 +8,7 @@ Versions follow semver; before 1.0, a breaking change bumps the minor version.
 Copy for the web's opening-soon page only. Nothing was removed or renamed.
 
 - `leads.intro`, `leads.success.body` and `leads.confirmation.preheader` and `leads.confirmation.next.invitation` now say that restaurants that sign up early get a special launch offer with their invitation.
-- New `launch.restaurants.*` (eyebrow, title, intro and four points, each with a title and body) and `launch.guests.*` (eyebrow, title and three points): why Abar, for restaurants first, then for guests.
+- New `launch.restaurants.*` (eyebrow, title and four points) and `launch.guests.*` (eyebrow, title and three points): why Abar, for restaurants first, then for guests. Each point has a title of up to four words and a body of up to six.
 - `launch.forRestaurants` is no longer shown on the web and goes in 0.3.0.
 
 **App action:** none.

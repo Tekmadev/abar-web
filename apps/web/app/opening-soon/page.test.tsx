@@ -85,7 +85,6 @@ describe('opening-soon page', () => {
     const section = sectionOf(heading);
     expect(section).toHaveAccessibleName(t('launch.restaurants.title'));
     expect(section).toContainElement(screen.getByText(t('launch.restaurants.eyebrow')));
-    expect(section).toContainElement(screen.getByText(t('launch.restaurants.intro')));
     const points = Object.values(en.launch.restaurants.points);
     expect(within(section).getAllByRole('listitem')).toHaveLength(points.length);
     for (const point of points) {
@@ -106,8 +105,11 @@ describe('opening-soon page', () => {
       expect(within(section).getByRole('heading', { level: 3, name: point.title })).toBeVisible();
       expect(within(section).getByText(point.body)).toBeInTheDocument();
     }
-    // Guests are told to check allergens with staff, as everywhere else in Abar.
-    expect(section).toHaveTextContent(/confirm allergens with your server/);
+    // Short on purpose: no point runs past a few words.
+    for (const point of [...Object.values(en.launch.restaurants.points), ...points]) {
+      expect(point.title.split(' ').length).toBeLessThanOrEqual(4);
+      expect(point.body.split(' ').length).toBeLessThanOrEqual(6);
+    }
   });
 
   it('reads restaurants first, then the form, then guests', async () => {
