@@ -5,6 +5,40 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      app_releases: {
+        Row: {
+          build_number: number;
+          id: string;
+          install_url: string;
+          min_supported_build: number | null;
+          platform: Database['public']['Enums']['app_platform'];
+          released_at: string;
+          variant: Database['public']['Enums']['app_variant'];
+          version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          build_number: number;
+          id?: string;
+          install_url: string;
+          min_supported_build?: number | null;
+          platform: Database['public']['Enums']['app_platform'];
+          released_at?: string;
+          variant: Database['public']['Enums']['app_variant'];
+          version: string;
+        };
+        Update: {
+          build_number?: number;
+          id?: string;
+          install_url?: string;
+          min_supported_build?: number | null;
+          platform?: Database['public']['Enums']['app_platform'];
+          released_at?: string;
+          variant?: Database['public']['Enums']['app_variant'];
+          version?: string;
+        };
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -2211,6 +2245,19 @@ export type Database = {
     Functions: {
       create_merge_ticket: { Args: Record<PropertyKey, never>; Returns: string };
       ensure_guest: { Args: { p_first_name: string }; Returns: string };
+      get_latest_app_release: {
+        Args: {
+          p_platform: Database['public']['Enums']['app_platform'];
+          p_variant: Database['public']['Enums']['app_variant'];
+        };
+        Returns: {
+          build_number: number;
+          install_url: string;
+          min_supported_build: number;
+          released_at: string;
+          version: string;
+        }[];
+      };
       get_my_restaurants: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2311,6 +2358,8 @@ export type Database = {
       };
     };
     Enums: {
+      app_platform: 'android' | 'ios';
+      app_variant: 'development' | 'preview' | 'production';
       automation_kind:
         'welcome' | 'expiry_reminder' | 'birthday' | 'winback' | 'referral' | 'rating_request';
       chat_role: 'user' | 'assistant';
@@ -2470,6 +2519,8 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_platform: ['android', 'ios'],
+      app_variant: ['development', 'preview', 'production'],
       automation_kind: [
         'welcome',
         'expiry_reminder',

@@ -2,6 +2,27 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## App update prompts, between W1 and W2 (branch `feat/app-update-check`)
+
+At the app thread's request, for Shajeed's ask that the app check for new versions and offer them: the copy for the prompts, and a record of the newest build for installs that over-the-air updates cannot reach.
+
+### Shipped
+
+- **Migration** (`supabase/migrations/20261214160000_app_releases.sql`): `app_releases`, one row per build of the diner app (variant, platform, version, build number, install link, oldest working build), which only the service role may add to and nobody may change; `get_latest_app_release(variant, platform)` for anyone. New enums `app_variant` and `app_platform`.
+- **pgTAP** (`110_app_releases`): reading as anon, an anonymous session and a signed-in diner; adding as the service role and refusals for everyone else; the checks; changes and deletes refused; which build counts as the latest.
+- **Shared package 0.2.3:** the `AppRelease` and `LatestAppReleaseInput` schemas with `APP_VARIANTS` and `APP_PLATFORMS`; `appUpdateStatus(runningBuild, release)`; copy for the version line in Profile and the update prompts (`app.profile.appVersion`, `app.update.*`).
+- **Docs:** the data model (App releases), Q49 and Q50.
+
+### Changed from the plan
+
+- Not in the build plan: added for the app's test builds, which reach phones outside the stores.
+- A test restaurant was added to `abar-dev` by hand at Shajeed's request (2026-12-14), so the app has a real menu to test against. It is not in this repo.
+
+### Known issues
+
+- New builds are recorded by hand for now (Q49).
+- The update copy is English only until the French copy (Q50).
+
 ## App scan and Home support, between W1 and W2 (branch `feat/app-scan-and-home`)
 
 Pulled forward from W4 (the `/q/<code>` lookup and diner Home) and W3 (photo storage) so the app's M3 can start: the Scan tab, "Enter restaurant code", the restaurant page and Home.

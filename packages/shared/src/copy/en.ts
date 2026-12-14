@@ -633,6 +633,27 @@ export const en = {
       signOutBody: 'Your rewards stay with your number. Sign in again to see them.',
       deleteAccount: 'Delete account',
       language: 'Language',
+      appVersion: 'Version {version}',
+    },
+    /**
+     * Updates: a new version downloaded over the air (ready after a restart), a new build to
+     * install, and a build too old to keep working.
+     */
+    update: {
+      check: 'Check for updates',
+      checking: 'Checking for updates...',
+      upToDate: 'You have the latest version.',
+      downloading: 'Downloading the update...',
+      failed: "We couldn't check for updates. Check your connection and try again.",
+      readyTitle: 'New version ready',
+      readyBody: 'Restart Abar to use it. Your order is kept.',
+      restart: 'Restart now',
+      later: 'Later',
+      installTitle: 'Version {version} is available',
+      installBody: 'Get the latest features and fixes.',
+      install: 'Download',
+      requiredTitle: 'Update Abar to keep going',
+      requiredBody: 'This version no longer works. Download the new one to keep using Abar.',
     },
     /** The language picker in Profile. Each language's own name is `LOCALE_NAMES` in constants. */
     language: {

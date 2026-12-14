@@ -286,6 +286,22 @@ describe('keys the app depends on', () => {
     'app.home.nearbyTitle': [],
     'app.home.nearbyBody': [],
     'app.home.loadError': [],
+    // 0.2.3: the app version and update prompts.
+    'app.profile.appVersion': ['version'],
+    'app.update.check': [],
+    'app.update.checking': [],
+    'app.update.upToDate': [],
+    'app.update.downloading': [],
+    'app.update.failed': [],
+    'app.update.readyTitle': [],
+    'app.update.readyBody': [],
+    'app.update.restart': [],
+    'app.update.later': [],
+    'app.update.installTitle': ['version'],
+    'app.update.installBody': [],
+    'app.update.install': [],
+    'app.update.requiredTitle': [],
+    'app.update.requiredBody': [],
   } as const satisfies Partial<Record<CopyKey, readonly string[]>>;
 
   const counted = {
