@@ -81,16 +81,16 @@ select ok(
 );
 
 -- ---------------------------------------------------------------------------------------------
--- Functions: only the diner read functions and unregistering a push token are callable without
--- signing in
+-- Functions: only the diner read functions, looking up a QR code and unregistering a push token
+-- are callable without signing in
 -- ---------------------------------------------------------------------------------------------
 
 select is(
   (select array_agg(p.proname::text order by p.proname)
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')),
-  array['get_published_menu', 'get_restaurant_profile', 'unregister_push_token'],
-  'anon can call only get_published_menu, get_restaurant_profile and unregister_push_token'
+  array['get_published_menu', 'get_restaurant_profile', 'resolve_qr_code', 'unregister_push_token'],
+  'anon can call only get_published_menu, get_restaurant_profile, resolve_qr_code and unregister_push_token'
 );
 
 select is(
@@ -98,8 +98,9 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')),
   array[
-    'create_merge_ticket', 'ensure_guest', 'get_published_menu', 'get_restaurant_profile',
-    'redeem_merge_ticket', 'register_push_token', 'unregister_push_token', 'update_consent'
+    'create_merge_ticket', 'ensure_guest', 'get_my_restaurants', 'get_published_menu',
+    'get_restaurant_profile', 'redeem_merge_ticket', 'register_push_token', 'resolve_qr_code',
+    'unregister_push_token', 'update_consent'
   ],
   'signed-in users (anonymous sessions included) can call exactly these public functions'
 );

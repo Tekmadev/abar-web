@@ -2,6 +2,28 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## App scan and Home support, between W1 and W2 (branch `feat/app-scan-and-home`)
+
+Pulled forward from W4 (the `/q/<code>` lookup and diner Home) and W3 (photo storage) so the app's M3 can start: the Scan tab, "Enter restaurant code", the restaurant page and Home.
+
+### Shipped
+
+- **Migration** (`supabase/migrations/20261214030000_app_scan_and_home.sql`): `resolve_qr_code(code)` for anyone, which turns a table, counter or flyer code into its restaurant and table and counts the scan; `get_my_restaurants()` for the signed-in diner's Home; the public `restaurant-media` bucket for logos and menu photos (WebP, pre-sized). Scans no longer move `qr_codes.updated_at`.
+- **pgTAP** (`100_app_scan_and_home`): lookups as anon, an anonymous session, guests, a member and a stranger, including the codes it must hide (unknown, inactive table, draft restaurant), scan counting, Home for each kind of caller, and the bucket.
+- **Shared package 0.2.2:** `normalizeQrCode`, `formatQrCode` and `isQrCode`; `parseAbarLink` for scanned codes and incoming links (`abar.food/q`, `/r`, `/rewards` and `abar://`); `restaurantMediaUrl` with the stored sizes; the `ResolvedQrCode` and `MyRestaurant` schemas; copy for the Scan tab, "Enter restaurant code", the restaurant page, the item sheet and Home (the app thread's draft, tightened).
+- **Android App Links:** `https://abar.food/.well-known/assetlinks.json` names the app's test builds before launch (`lib/app-links/android.ts`). proxy.ts already skips `.well-known/`, so the opening-soon page does not hide it.
+- **Docs:** the data model (Scanning and Home), Q47 and Q48. The launch offer question moved to its own section as Q46, its intended number (Prettier had renumbered it 39).
+
+### Changed from the plan
+
+- Built ahead of W3 and W4 at the app thread's request. W4 still builds the `/q/<code>` page (which counts with the same function), the web restaurant page and the reward link page; W3 still builds owner uploads and the photo resizing.
+- Photos are stored in fixed sizes instead of resized on request: Supabase's free plan has no image transformations.
+
+### Known issues
+
+- Scan counts can be raised by calling `resolve_qr_code` repeatedly (Q47).
+- The demo restaurants the app tests against are not on `abar-dev` yet: that waits on Shajeed's decision (Q29, Q45).
+
 ## Why Abar on the opening-soon page, between W1 and W2 (branch `feat/why-abar`)
 
 At Shajeed's request (2026-12-13): short copy on why Abar, for restaurants first, because they are the page's first readers, then for guests.

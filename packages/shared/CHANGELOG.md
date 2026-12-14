@@ -3,6 +3,27 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.2 (app scan and Home)
+
+Everything the app needs for M3 from shared and the database: looking up a scanned or typed code, reading Abar links, photo URLs, the diner's restaurants for Home, and the copy for those screens. Only additions; nothing was removed or renamed.
+
+- New database functions, in `Database['public']['Functions']` from `/db` (they reach `abar-dev` when the migration deploy is approved):
+  - `resolve_qr_code({ p_code })` returns zero or one row `{ restaurant_slug, restaurant_name, table_id, table_label, kind }`; parse it with `ResolvedQrCode`. Anyone may call it, signed in or not. It reads the code the way `normalizeQrCode` does, counts one scan for a code it finds, and returns nothing for an unknown code, an inactive table or a restaurant diners cannot see. Counter and flyer codes have no table (`table_id` and `table_label` null, `kind` `counter` or `flyer`). `supabase.rpc()` sends POST, which this function needs because it writes.
+  - `get_my_restaurants()` returns the signed-in diner's restaurants, newest visit first: `{ slug, name, logo_path, theme, status, visit_count, last_visit_at, points_balance }`; parse each row with `MyRestaurant`. Live and paused restaurants only. An anonymous session has no guest profile, so it gets no rows: show Home's empty state. Progress to the next reward is not there yet (the points rule comes with W4).
+  - The generated types say `string` and `number` for columns that can be null (`table_id`, `table_label`, `logo_path`, `last_visit_at`); the schemas have the real nullability.
+- QR codes (`/rules`, also in the root entry): `isQrCode`, `normalizeQrCode(input)` (upper case, spaces and dashes dropped, 6 to 12 characters of `CODE_ALPHABET`, otherwise `null`) and `formatQrCode(code)` (groups of four, `K7M3-QP2A`, as printed under the QR code). New constants `QR_CODE_MIN_LENGTH` and `QR_CODE_MAX_LENGTH`. "Enter restaurant code" takes the 8 characters printed under a table's QR code; pass what the diner typed through `normalizeQrCode`, then `resolve_qr_code`.
+- Links (`/rules`): `parseAbarLink(input)` returns `{ kind: 'qr', code }`, `{ kind: 'restaurant', slug, table }` (`table` from `?t=`, or `null`) or `{ kind: 'reward', id }`, and `null` for anything else (show `app.scan.notAbar`). It accepts `https://abar.food` and `https://www.abar.food` (http too) and `abar://`, with paths `/q/<code>`, `/r/<slug>` and `/rewards/<id>`, and returns each value in its stored form. It does not use the `URL` class, which React Native only partly implements. Also `ABAR_SITE_URL`, `ABAR_APP_SCHEME`, `qrCodeLink(code)` and `restaurantLink(slug)` (for `app.restaurant.shareMessage`).
+- Photos (`/rules`): `restaurantMediaUrl(supabaseUrl, path, size)` gives the public URL of a logo or item photo in the `restaurant-media` bucket, or `null` when there is none (show the no-photo tile). Sizes in `MEDIA_SIZES`: `card` 480 by 360 for menu cards, `sheet` 1200 by 900 for the item sheet, `logo` 256 square. There is no resizing on request (Supabase's free plan has none), so ask for the size closest to what you show. URLs never change what they show, so cache them for good. Also `RESTAURANT_MEDIA_BUCKET` and `isMediaPath`.
+- Schemas (`/schemas`): `ResolvedQrCode`, `MyRestaurant`, and `QR_CODE_KINDS` (`table`, `counter`, `flyer`).
+- New copy keys:
+  - `app.scan.*`: `hint`, `flashlightOn`, `flashlightOff`, `enterCode`, `opening`, `notAbar`, `permissionTitle`, `allowCamera`, `deniedTitle`, `deniedBody`, `noCamera`. The body under `permissionTitle` is `app.permissions.camera`, and "Open Settings" is `app.pushPrimer.openSettings`.
+  - `app.enterCode.*`: `title`, `hint`, `submit`, `invalid`. Label the field with `fields.code`.
+  - `app.restaurant.*`: `dineIn`, `openUntil` (`{time}`), `closedNow`, `opensAt` (`{time}`), `opensOn` (`{day}`, `{time}`), `table` (`{table}`), `share`, `shareMessage` (`{restaurant}`, `{url}`), `servedBetween` (`{start}`, `{end}`), `notServedNow`, `soldOut`, `unavailable`, `priceFrom` (`{price}`), `noResults` (`{query}`), `noResultsHint`, `menuEmpty`, `loadError`, `savedMenu`, `notFoundTitle`, `notFoundBody`, `paused` (`{restaurant}`), `orderElsewhere`, `addedToOrder`, `cartOtherRestaurantTitle`, `cartOtherRestaurantBody` (`{restaurant}`), `cartOtherRestaurantConfirm`.
+  - `app.item.*`: `addToOrder` (`{price}`), `required`, `chooseOne`, `chooseRange` (`{min}`, `{max}`), `calories` (`{count}`), `optionPrice` (`{price}`), `optionUnavailable`, `variantsTitle`, and the counted phrases `chooseUpTo`, `chooseAtLeast` and `includedFree` (read with `tPlural`).
+  - `app.home.*`: `greetingMorning`, `greetingAfternoon`, `greetingEvening`, `hiName` (`{name}`), `myRestaurants`, `visitAgain`, `lastVisit` (`{date}`), `emptyTitle`, `emptyBody`, `scanCta`, `nearbyTitle`, `nearbyBody`, `loadError`, and the counted phrase `visits`.
+
+**App action:** update to 0.2.2. Use `parseAbarLink` in the scanner and for incoming links, `normalizeQrCode` in "Enter restaurant code", then `resolve_qr_code`; `get_my_restaurants` on Home; `restaurantMediaUrl` for logos and photos.
+
 ## 0.2.1 (web copy: launch offer and why Abar)
 
 Copy for the web's opening-soon page only. Nothing was removed or renamed.

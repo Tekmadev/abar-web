@@ -12,11 +12,14 @@ import {
   HttpsUrl,
   Slug,
   TimeOfDay,
+  Timestamp,
   TimeZoneName,
   Uuid,
 } from './common';
 
 export const RESTAURANT_STATUSES = ['draft', 'live', 'paused'] as const;
+/** What a QR code is printed for: a table, the counter, or a flyer (`public.qr_kind`). */
+export const QR_CODE_KINDS = ['table', 'counter', 'flyer'] as const;
 export const ORDERING_MODES = ['abar_screen', 'abar_screen_printer', 'loyalty_only'] as const;
 export const POS_PROVIDERS = [
   'square',
@@ -135,3 +138,29 @@ export const RestaurantProfile = z.object({
   welcome_offer: WelcomeOffer.nullable(),
 });
 export type RestaurantProfile = z.infer<typeof RestaurantProfile>;
+
+/**
+ * The row `resolve_qr_code(code)` returns for a code it finds: the restaurant to open and, for a
+ * table's code, the table. Counter and flyer codes have no table.
+ */
+export const ResolvedQrCode = z.object({
+  restaurant_slug: Slug,
+  restaurant_name: z.string(),
+  table_id: Uuid.nullable(),
+  table_label: z.string().nullable(),
+  kind: z.enum(QR_CODE_KINDS),
+});
+export type ResolvedQrCode = z.infer<typeof ResolvedQrCode>;
+
+/** One row of `get_my_restaurants()`: a restaurant on the signed-in diner's Home. */
+export const MyRestaurant = z.object({
+  slug: Slug,
+  name: z.string(),
+  logo_path: z.string().nullable(),
+  theme: RestaurantTheme.nullable(),
+  status: z.enum(RESTAURANT_STATUSES),
+  visit_count: z.int().min(0),
+  last_visit_at: Timestamp.nullable(),
+  points_balance: z.int().min(0),
+});
+export type MyRestaurant = z.infer<typeof MyRestaurant>;

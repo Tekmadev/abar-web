@@ -5,6 +5,8 @@ import {
   ITEM_BADGES,
   MAX_PRICE_CENTS,
   MAX_PRICE_DELTA_CENTS,
+  QR_CODE_MAX_LENGTH,
+  QR_CODE_MIN_LENGTH,
   REWARD_CODE_LENGTH,
   SLUG_MAX_LENGTH,
   SLUG_MIN_LENGTH,
@@ -79,8 +81,8 @@ export const RewardCode = z
 /** A table QR code as used in `abar.food/q/<code>`. */
 export const QrCode = z
   .string()
-  .min(6)
-  .max(12)
+  .min(QR_CODE_MIN_LENGTH)
+  .max(QR_CODE_MAX_LENGTH)
   .regex(new RegExp(`^[${CODE_ALPHABET}]+$`));
 
 /**

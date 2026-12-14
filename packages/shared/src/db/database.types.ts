@@ -2211,6 +2211,19 @@ export type Database = {
     Functions: {
       create_merge_ticket: { Args: Record<PropertyKey, never>; Returns: string };
       ensure_guest: { Args: { p_first_name: string }; Returns: string };
+      get_my_restaurants: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          last_visit_at: string;
+          logo_path: string;
+          name: string;
+          points_balance: number;
+          slug: string;
+          status: Database['public']['Enums']['restaurant_status'];
+          theme: Json;
+          visit_count: number;
+        }[];
+      };
       get_published_menu: { Args: { p_slug: string }; Returns: Json };
       get_restaurant_profile: {
         Args: { p_slug: string };
@@ -2243,6 +2256,16 @@ export type Database = {
           p_platform: Database['public']['Enums']['push_platform'];
         };
         Returns: undefined;
+      };
+      resolve_qr_code: {
+        Args: { p_code: string };
+        Returns: {
+          kind: Database['public']['Enums']['qr_kind'];
+          restaurant_name: string;
+          restaurant_slug: string;
+          table_id: string;
+          table_label: string;
+        }[];
       };
       submit_restaurant_lead: {
         Args: {

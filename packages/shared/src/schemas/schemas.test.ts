@@ -13,6 +13,7 @@ import {
   MenuImportResult,
   MenuItemExtras,
   ModifierSnapshot,
+  MyRestaurant,
   OfferInput,
   OpeningHours,
   optionalText,
@@ -25,6 +26,7 @@ import {
   RedeemMergeTicketResult,
   RedeemRewardInput,
   RegisterPushTokenInput,
+  ResolvedQrCode,
   RestaurantProfile,
   RestaurantSettings,
   RestaurantTheme,
@@ -72,6 +74,43 @@ describe('the public API output for the demo restaurants', () => {
     const profile = RestaurantProfile.parse(fixture.profiles.harbour);
     expect(profile.ordering_mode).toBe('loyalty_only');
     expect(profile.external_order_url).toMatch(/^https:\/\//);
+  });
+});
+
+describe('scanning and Home', () => {
+  it('reads what resolve_qr_code returns for a table and for the counter', () => {
+    const table = ResolvedQrCode.parse({
+      restaurant_slug: 'bella-casa',
+      restaurant_name: 'Bella Casa',
+      table_id: id(1),
+      table_label: '12',
+      kind: 'table',
+    });
+    expect(table.table_label).toBe('12');
+    const counter = ResolvedQrCode.parse({
+      restaurant_slug: 'bella-casa',
+      restaurant_name: 'Bella Casa',
+      table_id: null,
+      table_label: null,
+      kind: 'counter',
+    });
+    expect(counter.table_id).toBeNull();
+    expect(() => ResolvedQrCode.parse({ ...counter, kind: 'menu' })).toThrow();
+  });
+
+  it('reads a row of get_my_restaurants', () => {
+    const row = MyRestaurant.parse({
+      slug: 'verde-kitchen',
+      name: 'Verde Kitchen',
+      logo_path: null,
+      theme: fixture.profiles['verde-kitchen'].theme,
+      status: 'live',
+      visit_count: 3,
+      last_visit_at: '2026-12-11T15:20:00.123456+00:00',
+      points_balance: 0,
+    });
+    expect(row.visit_count).toBe(3);
+    expect(() => MyRestaurant.parse({ ...row, visit_count: -1 })).toThrow();
   });
 });
 
