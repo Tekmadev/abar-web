@@ -1,6 +1,6 @@
 {
   "name": "@tekmadev/abar-shared",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Abar design tokens, copy, schemas and business rules shared by the web app and the React Native app.",
   "license": "UNLICENSED",
   "type": "module",

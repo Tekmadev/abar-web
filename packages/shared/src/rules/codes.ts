@@ -1,4 +1,9 @@
-import { CODE_ALPHABET, REWARD_CODE_LENGTH } from '../constants';
+import {
+  CODE_ALPHABET,
+  QR_CODE_MAX_LENGTH,
+  QR_CODE_MIN_LENGTH,
+  REWARD_CODE_LENGTH,
+} from '../constants';
 
 /** What a reward's QR code holds; the staff scanner reads it. */
 export const REWARD_QR_PREFIX = 'abar://redeem/';
@@ -37,4 +42,32 @@ export function parseRewardQrPayload(payload: string): string | null {
   if (!payload.startsWith(REWARD_QR_PREFIX)) return null;
   const code = payload.slice(REWARD_QR_PREFIX.length);
   return isRewardCode(code) ? code : null;
+}
+
+const QR_CODE_PATTERN = new RegExp(
+  `^[${CODE_ALPHABET}]{${String(QR_CODE_MIN_LENGTH)},${String(QR_CODE_MAX_LENGTH)}}$`,
+);
+
+/**
+ * Whether `value` is a QR code in its stored form (`K7M3QP2A`): the code in
+ * `abar.food/q/<code>`, printed under the QR code on a table so a diner can type it.
+ */
+export function isQrCode(value: string): boolean {
+  return QR_CODE_PATTERN.test(value);
+}
+
+/**
+ * Turns what a diner typed (`k7m3-qp2a`, `K7M3 QP2A`) into the stored form, or `null` when it
+ * cannot be a QR code. Like reward codes, misread characters are rejected, not guessed. The
+ * database reads codes the same way (`private.normalize_qr_code`).
+ */
+export function normalizeQrCode(input: string): string | null {
+  const code = input.toUpperCase().replace(/[\s-]/g, '');
+  return isQrCode(code) ? code : null;
+}
+
+/** `K7M3QP2A` -> `K7M3-QP2A`: groups of four, as printed under the QR code. */
+export function formatQrCode(code: string): string {
+  if (!isQrCode(code)) throw new Error('Not a QR code.');
+  return code.match(/.{1,4}/g)?.join('-') ?? code;
 }

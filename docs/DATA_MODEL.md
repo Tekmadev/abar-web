@@ -132,6 +132,13 @@ erDiagram
 | `mark_restaurant_lead_notified(lead_id)` | service role | Nothing. Sets `notified_at` the first time; later calls change nothing.                                                                                                                                                                                                                      |
 | `lead_keep_alive()`                      | service role | The number of leads created in the last 24 hours (`integer`). Read only; the daily keep-alive job calls it.                                                                                                                                                                                  |
 
+The app's scanner and Home (see Scanning and Home) read these. Server code has no use for them, so the service role cannot call them either.
+
+| Function                | Who                               | Returns                                                                                                                                                                                                                                                                 |
+| ----------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolve_qr_code(code)` | anyone                            | Zero or one row `(restaurant_slug, restaurant_name, table_id, table_label, kind)` for a code from a table, counter or flyer QR code, counting one scan. Empty for an unknown code, an inactive table and a restaurant diners cannot see. Call it with POST (it writes). |
+| `get_my_restaurants()`  | signed in, anonymous sessions too | One row per restaurant the caller's guest profile has visited, newest visit first: `slug, name, logo_path, theme, status, visit_count, last_visit_at, points_balance`. Live and paused restaurants only. Empty without a guest profile (so for anonymous sessions).     |
+
 The app's sign-in functions (next section) act for the signed-in caller. The service role cannot call them, because there is no caller to act for.
 
 | Function                                                                   | Who                                    | Returns                                                                                                            |
@@ -189,6 +196,25 @@ Every function raises a specific message with one of three codes. PostgREST answ
 
 A Supabase dashboard setting creates `public.rls_auto_enable()`, an event-trigger function that `anon` can execute, which the security advisor flags. The same migration revokes execute on it from `public`, `anon` and `authenticated` where it exists. It never exists locally or in CI, so there it does nothing. If the migration role cannot revoke (it does not own the function), the deploy goes on with a warning, and the revoke has to be run by the function's owner.
 
+## Scanning and Home (app M3)
+
+Migration `20261214030000_app_scan_and_home` adds what the app's Scan tab, "Enter restaurant code" and Home need. The shared package has the matching rules (`normalizeQrCode`, `parseAbarLink`, `restaurantMediaUrl`) and row schemas (`ResolvedQrCode`, `MyRestaurant`).
+
+### QR codes
+
+- A table's QR code holds `https://abar.food/q/<code>`, and the same 8 characters are printed under it (`formatQrCode`: `K7M3-QP2A`) for diners who type them. Counter and flyer codes work the same way, without a table.
+- `resolve_qr_code(code)` reads codes as `private.normalize_qr_code` does (upper case, no spaces or dashes, 6 to 12 characters of the code alphabet) and answers only what the restaurant's public profile shows anyway. It counts a scan only for a code it finds, so typos and guesses count nothing.
+- Anyone can call it, so anyone can raise a code's `scan_count` by calling it again and again. Scan counts are a rough measure for owners, not a basis for rewards; a rate limit comes with the `/q/<code>` page in W4 if counts need to be trusted (docs/OPEN_QUESTIONS.md).
+- `qr_codes.updated_at` changes when a code is edited (`code`, `restaurant_id`, `table_id`, `kind`), not when it is scanned.
+
+### Home
+
+`get_my_restaurants()` lists the restaurants of the caller's guest profile. Anonymous sessions have no guest profile until they sign in with a phone number, so their Home shows the empty state. Progress to the next reward is not returned yet: the points rule is still open (Q5) and comes with W4.
+
+### Logos and menu photos
+
+The `restaurant-media` storage bucket is public and takes WebP files of at most 2 MiB. `restaurants.logo_path` and `menu_items.photo_path` name a folder in it (for example `<restaurant id>/items/<photo id>`) holding one file per size, `card.webp` (480 by 360), `sheet.webp` (1200 by 900) and `logo.webp` (256 square), at `https://<project ref>.supabase.co/storage/v1/object/public/restaurant-media/<path>/<size>.webp`. Supabase's free plan cannot resize images on request, so the sizes are made at upload, and a new photo gets a new folder so URLs can be cached for good. There are no policies on `storage.objects` yet, so only the service role writes; owner uploads come with the menu editor (W3).
+
 ## Deferred to later phases
 
 These are designed but not built in W1, because they belong to the feature that uses them. Until then the tables allow no client writes for them.
@@ -205,7 +231,7 @@ These are designed but not built in W1, because they belong to the feature that 
 ## Testing
 
 - `supabase/tests/database/*.test.sql` are pgTAP tests, run by `supabase test db` (CI starts a local stack with every migration and `seed.sql` first). `helpers.psql` builds a small fictional world (two live restaurants, a draft one, owners, a manager, two guests, a stranger and two anonymous sessions) and helpers to act as each of them: `tests.authenticate_as(name)` for a signed-in account and `tests.authenticate_as_anonymous(name)` for an anonymous session (the JWT `is_anonymous` claim set to true).
-- `010_privileges` checks RLS is on everywhere and what `anon`, `authenticated` and the service role can touch at all. `020_rls_visibility` counts what each person, an anonymous session included, can read in every table (null where the role has no access at all), and fails when a table or view in `public` is missing from its list. `030` to `060` try allowed and denied writes per area. `070_public_api` covers the public functions. `080_restaurant_leads` covers the lead tables and functions: who may call them, created and duplicate submissions, the rate limits, the checks (including the required terms and privacy notice versions, and the patterns for where a lead came from) and the keep-alive count. `090_app_sign_in_support` covers consent wordings, push tokens, `ensure_guest`, `update_consent` and merge tickets.
+- `010_privileges` checks RLS is on everywhere and what `anon`, `authenticated` and the service role can touch at all. `020_rls_visibility` counts what each person, an anonymous session included, can read in every table (null where the role has no access at all), and fails when a table or view in `public` is missing from its list. `030` to `060` try allowed and denied writes per area. `070_public_api` covers the public functions. `080_restaurant_leads` covers the lead tables and functions: who may call them, created and duplicate submissions, the rate limits, the checks (including the required terms and privacy notice versions, and the patterns for where a lead came from) and the keep-alive count. `090_app_sign_in_support` covers consent wordings, push tokens, `ensure_guest`, `update_consent` and merge tickets. `100_app_scan_and_home` covers `resolve_qr_code` (normalizing, what it hides, scan counting), `get_my_restaurants` and the media bucket.
 - `pnpm db:types` regenerates `packages/shared/src/db/database.types.ts`; CI fails when it is out of date.
 - `packages/shared/src/db/schema-sync.test.ts` fails when the shared constants (tag codes, badges, code alphabet, features, order transitions, enum lists) drift from the migrations.
 

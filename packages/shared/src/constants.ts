@@ -75,6 +75,8 @@ export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
 export const REWARD_CODE_LENGTH = 6;
 /** Table QR codes are 8 characters; the database accepts 6 to 12 for future kinds. */
 export const QR_CODE_LENGTH = 8;
+export const QR_CODE_MIN_LENGTH = 6;
+export const QR_CODE_MAX_LENGTH = 12;
 
 /** Money is integer cents everywhere. */
 export const MAX_PRICE_CENTS = 10_000_000;

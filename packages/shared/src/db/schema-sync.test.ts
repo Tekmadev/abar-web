@@ -16,6 +16,9 @@ import {
   ITEM_BADGES,
   LEAD_LIMITS,
   LEAD_LOCALES,
+  QR_CODE_LENGTH,
+  QR_CODE_MAX_LENGTH,
+  QR_CODE_MIN_LENGTH,
   TAG_CODES,
   TAG_STATUSES,
   tagKind,
@@ -32,6 +35,7 @@ import {
   ORDER_STATUSES,
   ORDERING_MODES,
   POS_PROVIDERS,
+  QR_CODE_KINDS,
   RESTAURANT_STATUSES,
   REWARD_STATUSES,
   THEME_SOURCES,
@@ -90,6 +94,14 @@ it('item badges match the check constraint and have copy', () => {
   expect(Object.keys(en.badges)).toEqual([...ITEM_BADGES]);
 });
 
+it('QR code lengths match the qr_codes table and private.normalize_qr_code()', () => {
+  const range = `]{${String(QR_CODE_MIN_LENGTH)},${String(QR_CODE_MAX_LENGTH)}}$`;
+  const table = between('create table public.qr_codes', ');');
+  expect(table).toContain(range);
+  expect(table).toContain(`private.random_code(${String(QR_CODE_LENGTH)})`);
+  expect(between('create function private.normalize_qr_code', '$$;')).toContain(range);
+});
+
 it('the code alphabet matches private.code_alphabet() and every code check', () => {
   expect(between('create function private.code_alphabet()', '$$;')).toContain(`'${CODE_ALPHABET}'`);
   const checks = [...sql.matchAll(/\^\[([0-9A-Z]+)\]\{/g)].map((match) => match[1]);
@@ -127,6 +139,7 @@ describe('enum lists match the generated types', () => {
     ['order_channel', ORDER_CHANNELS],
     ['automation_kind', AUTOMATION_KINDS],
     ['tag_kind', ['allergen', 'diet', 'other']],
+    ['qr_kind', QR_CODE_KINDS],
   ] as const)('%s', (name, values) => {
     expect(enums[name]).toEqual(values);
   });
