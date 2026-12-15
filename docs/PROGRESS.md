@@ -2,6 +2,30 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Team access before launch, between W1 and W2 (branch `claude/project-thread-swl1i1`)
+
+Shajeed asked on 2026-12-15 to open the whole site on abar.food at any time while the public keeps seeing the opening-soon page.
+
+### Shipped
+
+- **`/access`:** a page linked from nowhere and not indexed, open past the gate on every host. The team enters a code; the right code sets a signed, httpOnly cookie for 30 days (`abar_team_access`, for `abar.food` and its subdomains, Secure outside local hosts) and opens the site. With the cookie it offers the way in and a sign-out.
+- **`proxy.ts`:** checks the cookie before the prelaunch gate; a valid one gets the full app on every host. Missing, expired, forged or old cookies (after the code or secret changes) still get the opening-soon page.
+- **Settings:** `ABAR_TEAM_ACCESS_CODE` (16 characters or more) and `ABAR_TEAM_ACCESS_SECRET` (32 or more, different from the code), Vercel production only. The build stops when only one is set. Without them `/access` says team access is off.
+- **Limits:** 5 wrong codes per IP address in 15 minutes and 60 per running copy an hour, in memory (`lib/rate-limit.ts`, now shared with the lead form's backup email limit).
+- **Shared package 0.2.5:** the `access.*` copy (web only).
+- **Tests:** unit tests for the token, settings, limits and action; component tests for the form; proxy and prelaunch routing tests; e2e against a second production server with the gate on (`e2e/team-access.spec.ts`), with axe checks.
+- **Docs:** RUNBOOK (Team access before launch), ARCHITECTURE, Q52.
+
+### Changed from the plan
+
+- Not in the build plan: a pre-launch tool that goes away with the opening-soon page.
+
+### Known issues
+
+- The page needs JavaScript (it streams the part that reads the cookie).
+- The wrong-code limit lives in memory and resets with each new copy of the app (Q52).
+- The UI kit's primary button in its hover state is slightly below 4.5:1 contrast for its label (axe found it when the mouse stayed on the button); the e2e check submits with Enter. Worth a look in the UI kit.
+
 ## Restaurant page colors, between W1 and W2 (branch `feat/restaurant-page-colors`)
 
 Shajeed decided on 2026-12-14 that a restaurant's whole page takes its brand colors, not only the header and buttons (design brief 5.3), after seeing a dark-header restaurant on Abar's light page in the app. The app thread asked for the shape.

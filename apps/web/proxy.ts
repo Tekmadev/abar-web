@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { teamAccessConfig } from '@/lib/access/config';
+import { TEAM_ACCESS_COOKIE, verifyTeamAccess } from '@/lib/access/token';
 import { readProxyEnv } from '@/lib/env/proxy';
 import { publicEnv } from '@/lib/env/public';
 import { resolveRoute } from '@/lib/routing/areas';
@@ -8,7 +10,8 @@ import { isPrelaunch, resolvePrelaunchRoute } from '@/lib/routing/prelaunch';
 /**
  * Host-based routing (build plan section 5). Auth guards join this in W2;
  * they stay optimistic here and are always re-checked on the server.
- * Before launch, the public site shows only the opening-soon page (see lib/routing/prelaunch.ts).
+ * Before launch, the public site shows only the opening-soon page (see lib/routing/prelaunch.ts),
+ * except to a browser with a valid team access cookie (lib/access), which gets the whole site.
  */
 export function proxy(request: NextRequest): NextResponse {
   const env = readProxyEnv();
@@ -17,9 +20,10 @@ export function proxy(request: NextRequest): NextResponse {
     pathname: request.nextUrl.pathname,
     rootDomain: publicEnv.NEXT_PUBLIC_ROOT_DOMAIN,
   };
-  const decision = isPrelaunch({ vercelEnv: env.VERCEL_ENV, flag: env.ABAR_PRELAUNCH })
-    ? resolvePrelaunchRoute(input)
-    : resolveRoute(input);
+  const gated =
+    isPrelaunch({ vercelEnv: env.VERCEL_ENV, flag: env.ABAR_PRELAUNCH }) &&
+    !hasTeamAccess(request, env);
+  const decision = gated ? resolvePrelaunchRoute(input) : resolveRoute(input);
 
   switch (decision.kind) {
     case 'next':
@@ -40,6 +44,14 @@ export function proxy(request: NextRequest): NextResponse {
       return NextResponse.redirect(url, decision.temporary ? 307 : 308);
     }
   }
+}
+
+/** True when the request carries a team access cookie that is valid now. */
+function hasTeamAccess(request: NextRequest, env: Parameters<typeof teamAccessConfig>[0]): boolean {
+  const config = teamAccessConfig(env);
+  if (config === undefined) return false;
+  const cookie = request.cookies.get(TEAM_ACCESS_COOKIE)?.value;
+  return verifyTeamAccess(cookie, config, Date.now()) !== undefined;
 }
 
 export const config = {

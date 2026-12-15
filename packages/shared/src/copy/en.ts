@@ -294,6 +294,26 @@ export const en = {
     },
   },
   /**
+   * Team access at abar.food/access (web only): before launch, the Abar team enters a code there
+   * to see the whole site while everyone else sees the opening-soon page. The team sees this,
+   * never diners or restaurants.
+   */
+  access: {
+    metaTitle: 'Team access',
+    title: 'Team access',
+    body: 'Enter the team code to see the whole site before it opens. It works on this device for {days} days.',
+    codeLabel: 'Team code',
+    submit: 'Open the site',
+    wrong: "That code didn't work. Check it and try again.",
+    rateLimitedTitle: 'Too many tries',
+    rateLimitedBody: 'Wait a little while, then try again.',
+    off: 'Team access is off on this site.',
+    granted: 'You can see the whole site on this device.',
+    grantedHint: 'It lasts {days} days from when you entered the code. Then enter it again.',
+    open: 'Open the site',
+    signOut: 'Sign out on this device',
+  },
+  /**
    * The restaurant pre-sign-up form on the opening-soon page. The two consent statements are
    * versioned (see `consent.ts`): change their wording only together with a new version.
    */

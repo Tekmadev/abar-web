@@ -1,0 +1,117 @@
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { t } from '@tekmadev/abar-shared/copy';
+
+import { newTeamAccess, TEAM_ACCESS_COOKIE } from '../lib/access/token';
+import { expectNoViolations } from './axe';
+import { E2E_TEAM_ACCESS, PRELAUNCH_BASE_URL } from './prelaunch-server';
+
+// Against the second local server (e2e/prelaunch-server.ts): the site as abar.food shows it
+// before launch, with team access set up with fictional values. Each code sent counts towards
+// the server's limit of 60 tries an hour (lib/access/enter.ts), so most tests here start with
+// the cookie set directly and only a few send the form.
+
+test.skip(PRELAUNCH_BASE_URL === undefined, 'Needs the local prelaunch server');
+test.use({ baseURL: PRELAUNCH_BASE_URL });
+
+async function giveTeamAccess(context: BrowserContext) {
+  await context.addCookies([
+    {
+      name: TEAM_ACCESS_COOKIE,
+      value: newTeamAccess(E2E_TEAM_ACCESS, Date.now()),
+      url: PRELAUNCH_BASE_URL,
+    },
+  ]);
+}
+
+const codeField = (page: Page) => page.getByLabel(t('access.codeLabel'));
+const submit = (page: Page) => page.getByRole('button', { name: t('access.submit') });
+const homeHeading = (page: Page) =>
+  page.getByRole('heading', { level: 1, name: t('areas.home.title') });
+const openingSoonHeading = (page: Page) =>
+  page.getByRole('heading', { level: 1, name: t('launch.title') });
+
+test('everyone else sees only the opening-soon page', async ({ page }) => {
+  await page.goto('/r/bella-casa');
+  await expect(page).toHaveURL(`${String(PRELAUNCH_BASE_URL)}/`);
+  await expect(openingSoonHeading(page)).toBeVisible();
+});
+
+test('the access page is open to all, says nothing about the site and is not indexed', async ({
+  page,
+}) => {
+  const response = await page.goto('/access');
+  expect(response?.status()).toBe(200);
+  await expect(page).toHaveTitle(`${t('access.metaTitle')} · ${t('brand.name')}`);
+  await expect(page.getByRole('heading', { level: 1, name: t('access.title') })).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+  await expect(codeField(page)).toHaveAttribute('type', 'password');
+  await expectNoViolations(page);
+});
+
+test('the team enters the code, sees the whole site, then signs out', async ({ page, context }) => {
+  await page.goto('/access');
+
+  // From the keyboard: Enter in the field sends the form.
+  await codeField(page).fill('not-the-team-code');
+  await codeField(page).press('Enter');
+  await expect(codeField(page)).toHaveAccessibleDescription(t('access.wrong'));
+  await expect(codeField(page)).toBeFocused();
+  await expect(codeField(page)).toHaveValue('');
+  await expectNoViolations(page);
+
+  await codeField(page).fill(E2E_TEAM_ACCESS.code);
+  await submit(page).click();
+  await expect(page).toHaveURL(`${String(PRELAUNCH_BASE_URL)}/`);
+  await expect(homeHeading(page)).toBeVisible();
+
+  const cookie = (await context.cookies()).find(({ name }) => name === TEAM_ACCESS_COOKIE);
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax', path: '/' });
+  const days = ((cookie?.expires ?? 0) * 1000 - Date.now()) / (24 * 60 * 60 * 1000);
+  expect(days).toBeGreaterThan(29.9);
+  expect(days).toBeLessThanOrEqual(30);
+
+  await page.goto('/r/bella-casa');
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: t('areas.diner.title', { restaurant: 'Bella Casa' }),
+    }),
+  ).toBeVisible();
+
+  await page.goto('/access');
+  await expect(page.getByText(t('access.granted'))).toBeVisible();
+  await page.getByRole('button', { name: t('access.signOut') }).click();
+  await expect(codeField(page)).toBeVisible();
+  expect((await context.cookies()).map(({ name }) => name)).not.toContain(TEAM_ACCESS_COOKIE);
+
+  await page.goto('/r/bella-casa');
+  await expect(openingSoonHeading(page)).toBeVisible();
+});
+
+test.describe('with team access', () => {
+  test.beforeEach(async ({ context }) => {
+    await giveTeamAccess(context);
+  });
+
+  test('every area of the site opens as it will after launch', async ({ page }) => {
+    await page.goto('/');
+    await expect(homeHeading(page)).toBeVisible();
+    await page.goto('/dashboard');
+    await expect(
+      page.getByRole('heading', { level: 1, name: t('areas.dashboard.title') }),
+    ).toBeVisible();
+    await page.goto('/orders');
+    await expect(
+      page.getByRole('heading', { level: 1, name: t('areas.orders.title') }),
+    ).toBeVisible();
+  });
+
+  test('the access page offers the site and a sign-out', async ({ page }) => {
+    await page.goto('/access');
+    await expect(page.getByText(t('access.granted'))).toBeVisible();
+    await expect(page.getByText(t('access.grantedHint', { days: 30 }))).toBeVisible();
+    await expect(page.getByRole('link', { name: t('access.open') })).toHaveAttribute('href', '/');
+    await expect(codeField(page)).toHaveCount(0);
+    await expectNoViolations(page);
+  });
+});
