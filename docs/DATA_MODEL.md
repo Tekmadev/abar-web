@@ -139,6 +139,12 @@ The app's scanner and Home (see Scanning and Home) read these. Server code has n
 | `resolve_qr_code(code)` | anyone                            | Zero or one row `(restaurant_slug, restaurant_name, table_id, table_label, kind)` for a code from a table, counter or flyer QR code, counting one scan. Empty for an unknown code, an inactive table and a restaurant diners cannot see. Call it with POST (it writes). |
 | `get_my_restaurants()`  | signed in, anonymous sessions too | One row per restaurant the caller's guest profile has visited, newest visit first: `slug, name, logo_path, theme, status, visit_count, last_visit_at, points_balance`. Live and paused restaurants only. Empty without a guest profile (so for anonymous sessions).     |
 
+The app asks for its newest build (see App releases). Server code reads the table itself, so the service role cannot call this.
+
+| Function                                    | Who    | Returns                                                                                                                                                                                    |
+| ------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `get_latest_app_release(variant, platform)` | anyone | Zero or one row `(version, build_number, install_url, min_supported_build, released_at)`: the highest build recorded for that variant and platform, and the oldest build that still works. |
+
 The app's sign-in functions (next section) act for the signed-in caller. The service role cannot call them, because there is no caller to act for.
 
 | Function                                                                   | Who                                    | Returns                                                                                                            |
@@ -215,6 +221,14 @@ Migration `20261214030000_app_scan_and_home` adds what the app's Scan tab, "Ente
 
 The `restaurant-media` storage bucket is public and takes WebP files of at most 2 MiB. `restaurants.logo_path` and `menu_items.photo_path` name a folder in it (for example `<restaurant id>/items/<photo id>`) holding one file per size, `card.webp` (480 by 360), `sheet.webp` (1200 by 900) and `logo.webp` (256 square), at `https://<project ref>.supabase.co/storage/v1/object/public/restaurant-media/<path>/<size>.webp`. Supabase's free plan cannot resize images on request, so the sizes are made at upload, and a new photo gets a new folder so URLs can be cached for good. There are no policies on `storage.objects` yet, so only the service role writes; owner uploads come with the menu editor (W3).
 
+## App releases (app updates)
+
+Migration `20261214160000_app_releases` lets the diner app tell a diner about new builds. Most changes reach phones as over-the-air updates, which need no record here. A new build is needed when native code changes, and only this record can point an installed app at it.
+
+- `app_releases` holds one row per build: its `variant` (`development`, `preview` or `production`), `platform` (`android` or `ios`), `version` (three numbers, such as `1.2.0`), `build_number` (the Android versionCode or iOS buildNumber, from 1 up, recorded once per variant and platform), `install_url` (https only: a store page, or the download page of a test build) and `min_supported_build`, the oldest build that still works (null: every build does; never above the row's own build).
+- `get_latest_app_release(variant, platform)` returns zero or one row, the highest build number: `version, build_number, install_url, min_supported_build, released_at`. Anyone may call it; the shared `AppRelease` schema reads it and `appUpdateStatus(runningBuild, release)` says `required`, `available` or `current`.
+- The table has row level security on, no policies and no client grants. The service role may add rows and read them; nothing may change or delete a row, so a wrong row is fixed by recording a newer build. Rows are added after each build is uploaded (docs/OPEN_QUESTIONS.md, Q49).
+
 ## Deferred to later phases
 
 These are designed but not built in W1, because they belong to the feature that uses them. Until then the tables allow no client writes for them.
@@ -231,7 +245,7 @@ These are designed but not built in W1, because they belong to the feature that 
 ## Testing
 
 - `supabase/tests/database/*.test.sql` are pgTAP tests, run by `supabase test db` (CI starts a local stack with every migration and `seed.sql` first). `helpers.psql` builds a small fictional world (two live restaurants, a draft one, owners, a manager, two guests, a stranger and two anonymous sessions) and helpers to act as each of them: `tests.authenticate_as(name)` for a signed-in account and `tests.authenticate_as_anonymous(name)` for an anonymous session (the JWT `is_anonymous` claim set to true).
-- `010_privileges` checks RLS is on everywhere and what `anon`, `authenticated` and the service role can touch at all. `020_rls_visibility` counts what each person, an anonymous session included, can read in every table (null where the role has no access at all), and fails when a table or view in `public` is missing from its list. `030` to `060` try allowed and denied writes per area. `070_public_api` covers the public functions. `080_restaurant_leads` covers the lead tables and functions: who may call them, created and duplicate submissions, the rate limits, the checks (including the required terms and privacy notice versions, and the patterns for where a lead came from) and the keep-alive count. `090_app_sign_in_support` covers consent wordings, push tokens, `ensure_guest`, `update_consent` and merge tickets. `100_app_scan_and_home` covers `resolve_qr_code` (normalizing, what it hides, scan counting), `get_my_restaurants` and the media bucket.
+- `010_privileges` checks RLS is on everywhere and what `anon`, `authenticated` and the service role can touch at all. `020_rls_visibility` counts what each person, an anonymous session included, can read in every table (null where the role has no access at all), and fails when a table or view in `public` is missing from its list. `030` to `060` try allowed and denied writes per area. `070_public_api` covers the public functions. `080_restaurant_leads` covers the lead tables and functions: who may call them, created and duplicate submissions, the rate limits, the checks (including the required terms and privacy notice versions, and the patterns for where a lead came from) and the keep-alive count. `090_app_sign_in_support` covers consent wordings, push tokens, `ensure_guest`, `update_consent` and merge tickets. `100_app_scan_and_home` covers `resolve_qr_code` (normalizing, what it hides, scan counting), `get_my_restaurants` and the media bucket. `110_app_releases` covers who may read and add builds, the checks, and which build is the latest.
 - `pnpm db:types` regenerates `packages/shared/src/db/database.types.ts`; CI fails when it is out of date.
 - `packages/shared/src/db/schema-sync.test.ts` fails when the shared constants (tag codes, badges, code alphabet, features, order transitions, enum lists) drift from the migrations.
 
@@ -247,6 +261,8 @@ Generated from the migrations by `supabase/scripts/data-model-reference.sql`.
 
 | Enum                 | Values                                                                                                         |
 | -------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `app_platform`       | `android`, `ios`                                                                                               |
+| `app_variant`        | `development`, `preview`, `production`                                                                         |
 | `automation_kind`    | `welcome`, `expiry_reminder`, `birthday`, `winback`, `referral`, `rating_request`                              |
 | `chat_role`          | `user`, `assistant`                                                                                            |
 | `chat_topic`         | `general`, `dietary`, `recommendation`, `off_topic`                                                            |
@@ -277,6 +293,25 @@ Generated from the migrations by `supabase/scripts/data-model-reference.sql`.
 | `tag_kind`           | `allergen`, `diet`, `other`                                                                                    |
 | `tag_source`         | `ai`, `owner`                                                                                                  |
 | `tag_status`         | `contains`, `may_contain`, `free_of`, `ask_staff`                                                              |
+
+### `app_releases`
+
+Builds of the diner app, one row per build. Read through get_latest_app_release(); only server code adds rows.
+
+| Column                | Type                     | Null | Default             |
+| --------------------- | ------------------------ | ---- | ------------------- |
+| `id`                  | uuid                     | no   | `gen_random_uuid()` |
+| `variant`             | app_variant              | no   |                     |
+| `platform`            | app_platform             | no   |                     |
+| `version`             | text                     | no   |                     |
+| `build_number`        | integer                  | no   |                     |
+| `install_url`         | text                     | no   |                     |
+| `min_supported_build` | integer                  | yes  |                     |
+| `released_at`         | timestamp with time zone | no   | `clock_timestamp()` |
+
+Indexes: `app_releases_build_key`, `app_releases_pkey`
+
+Policies: none (no client access).
 
 ### `audit_log`
 

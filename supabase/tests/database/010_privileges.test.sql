@@ -26,8 +26,8 @@ select is(
    from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r'
      and not exists (select 1 from pg_policy p where p.polrelid = c.oid)),
-  array['chat_messages', 'chat_sessions', 'consent_wordings', 'lead_submission_attempts', 'merge_tickets', 'restaurant_leads'],
-  'only the AI chat logs, consent wordings, merge tickets and the restaurant lead tables have no policies (no client access at all)'
+  array['app_releases', 'chat_messages', 'chat_sessions', 'consent_wordings', 'lead_submission_attempts', 'merge_tickets', 'restaurant_leads'],
+  'only the app releases, AI chat logs, consent wordings, merge tickets and the restaurant lead tables have no policies (no client access at all)'
 );
 
 select is(
@@ -81,16 +81,19 @@ select ok(
 );
 
 -- ---------------------------------------------------------------------------------------------
--- Functions: only the diner read functions, looking up a QR code and unregistering a push token
--- are callable without signing in
+-- Functions: only the diner read functions, looking up a QR code, the latest app release and
+-- unregistering a push token are callable without signing in
 -- ---------------------------------------------------------------------------------------------
 
 select is(
   (select array_agg(p.proname::text order by p.proname)
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')),
-  array['get_published_menu', 'get_restaurant_profile', 'resolve_qr_code', 'unregister_push_token'],
-  'anon can call only get_published_menu, get_restaurant_profile, resolve_qr_code and unregister_push_token'
+  array[
+    'get_latest_app_release', 'get_published_menu', 'get_restaurant_profile', 'resolve_qr_code',
+    'unregister_push_token'
+  ],
+  'anon can call only get_latest_app_release, get_published_menu, get_restaurant_profile, resolve_qr_code and unregister_push_token'
 );
 
 select is(
@@ -98,9 +101,9 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')),
   array[
-    'create_merge_ticket', 'ensure_guest', 'get_my_restaurants', 'get_published_menu',
-    'get_restaurant_profile', 'redeem_merge_ticket', 'register_push_token', 'resolve_qr_code',
-    'unregister_push_token', 'update_consent'
+    'create_merge_ticket', 'ensure_guest', 'get_latest_app_release', 'get_my_restaurants',
+    'get_published_menu', 'get_restaurant_profile', 'redeem_merge_ticket', 'register_push_token',
+    'resolve_qr_code', 'unregister_push_token', 'update_consent'
   ],
   'signed-in users (anonymous sessions included) can call exactly these public functions'
 );

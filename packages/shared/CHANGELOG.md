@@ -3,6 +3,20 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.3 (app updates)
+
+What the app needs to offer updates: the copy for the prompts and the version line, and the newest build of each variant for installs that over-the-air updates cannot reach. Only additions.
+
+- New database function, in `Database['public']['Functions']` from `/db` (it reaches `abar-dev` when the migration deploy is approved): `get_latest_app_release({ p_variant, p_platform })` returns zero or one row `{ version, build_number, install_url, min_supported_build, released_at }`, the highest build recorded for that variant (`development`, `preview` or `production`) and platform (`android` or `ios`). Parse it with `AppRelease`; the generated types say `number` for `min_supported_build`, which is `null` when every build still works. Anyone may call it, signed in or not. Builds are recorded after each upload (see Q49 in the web repo's open questions); until the first one, it returns no rows.
+- Rules (`/rules`, also in the root entry): `appUpdateStatus(runningBuild, release)` returns `required` when the running build is below `min_supported_build`, `available` when a higher build exists, and `current` otherwise, including when there is no release or the running build is not a whole number from 1 up (a development client).
+- Schemas (`/schemas`): `AppRelease`, `LatestAppReleaseInput`, `AppVersion`, and `APP_VARIANTS` and `APP_PLATFORMS` with their types `AppVariant` and `AppPlatform`.
+- New copy keys:
+  - `app.profile.appVersion` (`{version}`): the version line in Profile.
+  - `app.update.*`: `check`, `checking`, `upToDate`, `downloading`, `failed`, `readyTitle`, `readyBody`, `restart`, `later` (an over-the-air update is ready after a restart), `installTitle` (`{version}`), `installBody`, `install` (a new build to download), `requiredTitle`, `requiredBody` (the running build no longer works). `readyBody` says the diner's order is kept, so keep the cart across the restart.
+  - English only: French comes with 0.3.0.
+
+**App action:** update to 0.2.3. Check for an over-the-air update with the `app.update.*` copy; for a new build, call `get_latest_app_release` with the app's variant and platform, parse with `AppRelease`, pass the running build number to `appUpdateStatus`, and open `install_url` from the `install` button.
+
 ## 0.2.2 (app scan and Home)
 
 Everything the app needs for M3 from shared and the database: looking up a scanned or typed code, reading Abar links, photo URLs, the diner's restaurants for Home, and the copy for those screens. Only additions; nothing was removed or renamed.

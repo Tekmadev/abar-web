@@ -29,6 +29,8 @@ import { LEGAL_TEXT_SHA256, LEGAL_VERSIONS } from '../legal';
 import { ORDER_TRANSITIONS } from '../rules/orders';
 import type { CartIssueCode } from '../rules/pricing';
 import {
+  APP_PLATFORMS,
+  APP_VARIANTS,
   AUTOMATION_KINDS,
   OFFER_KINDS,
   ORDER_CHANNELS,
@@ -140,6 +142,8 @@ describe('enum lists match the generated types', () => {
     ['automation_kind', AUTOMATION_KINDS],
     ['tag_kind', ['allergen', 'diet', 'other']],
     ['qr_kind', QR_CODE_KINDS],
+    ['app_variant', APP_VARIANTS],
+    ['app_platform', APP_PLATFORMS],
   ] as const)('%s', (name, values) => {
     expect(enums[name]).toEqual(values);
   });

@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { Constants } from '../db';
 import { demoThemes, THEME_COLOR_KEYS } from '../tokens/themes';
 import {
+  APP_PLATFORMS,
+  APP_VARIANTS,
+  AppRelease,
   AutomationConfigs,
   Birthday,
   ClaimWelcomeInput,
@@ -10,6 +13,7 @@ import {
   CONSENT_CHANNELS,
   EnsureGuestInput,
   HexColor,
+  LatestAppReleaseInput,
   MenuImportResult,
   MenuItemExtras,
   ModifierSnapshot,
@@ -111,6 +115,42 @@ describe('scanning and Home', () => {
     });
     expect(row.visit_count).toBe(3);
     expect(() => MyRestaurant.parse({ ...row, visit_count: -1 })).toThrow();
+  });
+});
+
+describe('app releases', () => {
+  const release = {
+    version: '0.4.0',
+    build_number: 5,
+    install_url: 'https://example.com/builds/5',
+    min_supported_build: 4,
+    released_at: '2026-12-14T15:00:00+00:00',
+  };
+
+  it('reads what get_latest_app_release returns', () => {
+    expect(AppRelease.parse(release).build_number).toBe(5);
+    expect(
+      AppRelease.parse({ ...release, min_supported_build: null }).min_supported_build,
+    ).toBeNull();
+  });
+
+  it('refuses what the database refuses', () => {
+    expect(() => AppRelease.parse({ ...release, install_url: 'http://example.com/5' })).toThrow();
+    expect(() => AppRelease.parse({ ...release, version: 'v0.4' })).toThrow();
+    expect(() => AppRelease.parse({ ...release, build_number: 0 })).toThrow();
+    expect(() => AppRelease.parse({ ...release, min_supported_build: 6 })).toThrow();
+  });
+
+  it('takes a variant and a platform', () => {
+    expect(LatestAppReleaseInput.parse({ p_variant: 'preview', p_platform: 'android' })).toEqual({
+      p_variant: 'preview',
+      p_platform: 'android',
+    });
+    expect(() =>
+      LatestAppReleaseInput.parse({ p_variant: 'staging', p_platform: 'android' }),
+    ).toThrow();
+    expect(APP_VARIANTS).toContain('production');
+    expect(APP_PLATFORMS).toEqual(['android', 'ios']);
   });
 });
 
