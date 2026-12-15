@@ -132,7 +132,7 @@ export type RestaurantAppearance = z.infer<typeof RestaurantAppearance>;
  * `page_theme` as diners read it: one the app cannot read becomes null (Abar's light page)
  * instead of hiding the whole restaurant. Draw the page with `restaurantPageColors`.
  */
-const ReadPageTheme = PageTheme.nullable().catch(null);
+export const ReadPageTheme = PageTheme.nullable().catch(null);
 
 /**
  * `restaurants.hours`: when the restaurant is open, in its own time zone. A `close` earlier

@@ -705,6 +705,81 @@ export type Database = {
         };
         Relationships: [];
       };
+      legal_acceptances: {
+        Row: {
+          created_at: string;
+          guest_id: string;
+          id: string;
+          privacy_version: string;
+          seq: number;
+          source: Database['public']['Enums']['legal_acceptance_source'];
+          terms_version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          guest_id: string;
+          id?: string;
+          privacy_version: string;
+          seq?: never;
+          source: Database['public']['Enums']['legal_acceptance_source'];
+          terms_version: string;
+        };
+        Update: {
+          created_at?: string;
+          guest_id?: string;
+          id?: string;
+          privacy_version?: string;
+          seq?: never;
+          source?: Database['public']['Enums']['legal_acceptance_source'];
+          terms_version?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'legal_acceptances_guest_id_fkey';
+            columns: ['guest_id'];
+            isOneToOne: false;
+            referencedRelation: 'guests';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'legal_acceptances_privacy_version_fkey';
+            columns: ['privacy_version'];
+            isOneToOne: false;
+            referencedRelation: 'legal_versions';
+            referencedColumns: ['version'];
+          },
+          {
+            foreignKeyName: 'legal_acceptances_terms_version_fkey';
+            columns: ['terms_version'];
+            isOneToOne: false;
+            referencedRelation: 'legal_versions';
+            referencedColumns: ['version'];
+          },
+        ];
+      };
+      legal_versions: {
+        Row: {
+          created_at: string;
+          document: string;
+          text_sha256: string;
+          version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          document: string;
+          text_sha256: string;
+          version: string;
+        };
+        Update: {
+          created_at?: string;
+          document?: string;
+          text_sha256?: string;
+          version?: string;
+        };
+        Relationships: [];
+      };
       menu_imports: {
         Row: {
           cost_cents: number | null;
@@ -2246,6 +2321,30 @@ export type Database = {
       };
     };
     Functions: {
+      claim_welcome: {
+        Args: {
+          p_promo_wording_versions?: string[];
+          p_qr_code?: string;
+          p_slug: string;
+          p_source: string;
+        };
+        Returns: {
+          result: string;
+          reward_id: string;
+        }[];
+      };
+      complete_sign_up: {
+        Args: {
+          p_birthday_day?: number;
+          p_birthday_month?: number;
+          p_email: string;
+          p_first_name: string;
+          p_privacy_version: string;
+          p_source: string;
+          p_terms_version: string;
+        };
+        Returns: string;
+      };
       create_merge_ticket: { Args: Record<PropertyKey, never>; Returns: string };
       ensure_guest: { Args: { p_first_name: string }; Returns: string };
       get_latest_app_release: {
@@ -2273,6 +2372,26 @@ export type Database = {
           status: Database['public']['Enums']['restaurant_status'];
           theme: Json;
           visit_count: number;
+        }[];
+      };
+      get_my_rewards: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          code: string;
+          expires_at: string;
+          first_name: string;
+          id: string;
+          issued_at: string;
+          logo_path: string;
+          page_theme: Json;
+          redeemed_at: string;
+          restaurant_name: string;
+          restaurant_slug: string;
+          reward_description: string;
+          rules_snapshot: Json;
+          status: Database['public']['Enums']['reward_status'];
+          theme: Json;
+          title: string;
         }[];
       };
       get_published_menu: { Args: { p_slug: string }; Returns: Json };
@@ -2380,6 +2499,7 @@ export type Database = {
         | 'sms_start'
         | 'admin';
       import_status: 'queued' | 'processing' | 'needs_review' | 'done' | 'failed';
+      legal_acceptance_source: 'web_sign_up' | 'app_sign_up';
       member_role: 'owner' | 'manager';
       menu_status: 'draft' | 'published' | 'archived';
       message_channel: 'push' | 'sms';
@@ -2548,6 +2668,7 @@ export const Constants = {
         'admin',
       ],
       import_status: ['queued', 'processing', 'needs_review', 'done', 'failed'],
+      legal_acceptance_source: ['web_sign_up', 'app_sign_up'],
       member_role: ['owner', 'manager'],
       menu_status: ['draft', 'published', 'archived'],
       message_channel: ['push', 'sms'],

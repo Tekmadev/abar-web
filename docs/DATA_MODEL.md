@@ -156,6 +156,14 @@ The app's sign-in functions (next section) act for the signed-in caller. The ser
 | `create_merge_ticket()`                                                    | an anonymous session                   | A single-use token (64 lowercase hex characters) that expires in 10 minutes.                                       |
 | `redeem_merge_ticket(token)`                                               | signed in with a phone (not anonymous) | `{ orders_moved, orders_skipped, push_tokens_moved, chat_sessions_moved }`, all integers.                          |
 
+Signing up and claiming a welcome gift (see Sign-up and the welcome gift) also act for the caller, a real account with a confirmed phone.
+
+| Function                                                                                                    | Who                              | Returns                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `complete_sign_up(first_name, email, terms_version, privacy_version, source, birthday_month, birthday_day)` | signed in with a confirmed phone | The caller's guest id. Sets the name, email and (optional) birthday and records the accepted terms and privacy notice.                    |
+| `claim_welcome(slug, source, promo_wording_versions, qr_code)`                                              | signed in with a confirmed phone | One row `(result, reward_id)`: `claimed`, `already_claimed`, `claimed_on_another_account`, `no_offer`, `unavailable` or `sign_up_needed`. |
+| `get_my_rewards()`                                                                                          | signed in                        | The caller's rewards with their offer's title and description and the restaurant's slug, name, logo and colors, active ones first.        |
+
 ## Sign-in, consent and push (app M2)
 
 The diner app signs in with a phone number and an SMS code (Supabase Auth's phone provider). Before that, it can browse as an anonymous session. Migration `20261213040000_app_sign_in_support` adds what the app needs from the database.
@@ -237,6 +245,17 @@ Migration `20261215030000_restaurant_page_theme` lets a restaurant's whole page 
 - `get_restaurant_profile` and `get_my_restaurants` return it right after `theme`. The shared `PageTheme` schema reads it, and a value it cannot read becomes null, which is Abar's light page.
 - The database only checks that it is an object. The contrast checks (`pageColorIssues`, and the theme's primary on the page in `RestaurantAppearance`) run in shared code, so no client may write the column: owners and staff have no update grant on it, and server code writes it after the checks (docs/OPEN_QUESTIONS.md, Q51).
 
+## Sign-up and the welcome gift
+
+Migration `20261215100000_welcome_claim` lets a diner sign up and claim a restaurant's welcome gift, on the web (W4) and later in the app (Shajeed, 2026-12-15: the gift needs an account; the phone is confirmed with a texted code, then an email is required and a birthday optional; the terms box is required and the offers box optional).
+
+- `legal_versions` lists every published version of the terms of use and the privacy notice with the SHA-256 of its text, the same values as the shared `LEGAL_TEXT_SHA256`. Append-only; no client access. A new version of either page adds a row in a new migration.
+- `legal_acceptances` records each time a diner accepted the terms and the privacy notice: the guest, both versions (each must be a published version of the right page) and where (`web_sign_up` or `app_sign_up`). Append-only; a diner reads their own rows. Restaurant leads keep their accepted versions on `restaurant_leads` instead.
+- A diner is signed up when their guest profile has an email and at least one acceptance. `complete_sign_up` makes it so: it creates the guest profile from the confirmed phone if needed, sets the first name (1 to 60 characters, no control characters) and the email (trimmed, lowercased, at most 254 characters, with an `@` and a dot after it), sets the birthday when both month and day are given (the day must exist in that month; February 29 is allowed; the year is cleared), and records an acceptance. Calling it again updates the details and records another acceptance. The email is not verified yet (docs/OPEN_QUESTIONS.md).
+- `claim_welcome` gives one welcome reward per phone number per restaurant. It takes a transaction lock on the restaurant and the number, so two claims at once cannot both create one, then looks for a welcome reward of any status held by a guest with the same number at that restaurant. If the caller has one, it answers `already_claimed` with its id; if another guest profile with that number has it, `claimed_on_another_account` and writes nothing. Otherwise it needs an active welcome offer whose `starts_at` and `ends_at` include now (`no_offer` if none), and creates the reward: a random 6-character code from the code alphabet, `expires_at` the offer's `expiry_days` from now, and `rules_snapshot` copied from the offer in the shared `RewardRules` shape. Each claim also records the visit (`guest_restaurants`, with the QR code when it is this restaurant's) and, when the offers box was ticked, one `consents` row per wording (`promo-sms-2026-12` and `promo-email-2026-12`, the same statement for texts and emails), with the source `web_claim` or `app_claim`. A new reward also queues the welcome message (`messages`, template `welcome`, status `scheduled`) when the restaurant's welcome automation is on; the jobs worker sends it (W8).
+- `get_my_rewards` returns the caller's rewards at live and paused restaurants for the reward page and, later, the app's Rewards tab. It reads the stored status; a reward past `expires_at` is expired whatever it says (shared `effectiveRewardStatus`).
+- Limits on asking for codes are Supabase Auth's (`auth.rate_limit` in `supabase/config.jsonc` and the dashboard). The web asks from its server, so Supabase sees the server's address; docs/OPEN_QUESTIONS.md has the choice of passing the diner's address on.
+
 ## Deferred to later phases
 
 These are designed but not built in W1, because they belong to the feature that uses them. Until then the tables allow no client writes for them.
@@ -244,7 +263,7 @@ These are designed but not built in W1, because they belong to the feature that 
 - Creating a restaurant and its first owner: the onboarding function (W2).
 - Publishing a draft menu, menu import and the AI tag suggestions (W3).
 - Placing an order, device sign-in and staff PINs, redemption (W4, W6).
-- Claiming a welcome reward (W4, app). Consent changes from settings and the push primer, and push token registration, arrived early with app sign-in support (above).
+- Consent changes from settings and the push primer, and push token registration, arrived early with app sign-in support (above). Claiming a welcome reward arrived with W4 (above).
 - A cleanup job that deletes anonymous accounts once their things have moved (or after a long time unused), and old merge tickets.
 - Guest lists and stats for owners (W7). Messaging and the jobs worker (W8). Chat log purge after 90 days (W5).
 - Deleting a guest account or a restaurant: append-only tables block cascades on purpose; the admin functions that anonymize and delete come with the privacy flows (W8, W9).
@@ -253,7 +272,7 @@ These are designed but not built in W1, because they belong to the feature that 
 ## Testing
 
 - `supabase/tests/database/*.test.sql` are pgTAP tests, run by `supabase test db` (CI starts a local stack with every migration and `seed.sql` first). `helpers.psql` builds a small fictional world (two live restaurants, a draft one, owners, a manager, two guests, a stranger and two anonymous sessions) and helpers to act as each of them: `tests.authenticate_as(name)` for a signed-in account and `tests.authenticate_as_anonymous(name)` for an anonymous session (the JWT `is_anonymous` claim set to true).
-- `010_privileges` checks RLS is on everywhere and what `anon`, `authenticated` and the service role can touch at all. `020_rls_visibility` counts what each person, an anonymous session included, can read in every table (null where the role has no access at all), and fails when a table or view in `public` is missing from its list. `030` to `060` try allowed and denied writes per area. `070_public_api` covers the public functions. `080_restaurant_leads` covers the lead tables and functions: who may call them, created and duplicate submissions, the rate limits, the checks (including the required terms and privacy notice versions, and the patterns for where a lead came from) and the keep-alive count. `090_app_sign_in_support` covers consent wordings, push tokens, `ensure_guest`, `update_consent` and merge tickets. `100_app_scan_and_home` covers `resolve_qr_code` (normalizing, what it hides, scan counting), `get_my_restaurants` and the media bucket. `110_app_releases` covers who may read and add builds, the checks, and which build is the latest. `120_restaurant_page_theme` covers the page colors column, reading it through both functions, and that no client may write it.
+- `010_privileges` checks RLS is on everywhere and what `anon`, `authenticated` and the service role can touch at all. `020_rls_visibility` counts what each person, an anonymous session included, can read in every table (null where the role has no access at all), and fails when a table or view in `public` is missing from its list. `030` to `060` try allowed and denied writes per area. `070_public_api` covers the public functions. `080_restaurant_leads` covers the lead tables and functions: who may call them, created and duplicate submissions, the rate limits, the checks (including the required terms and privacy notice versions, and the patterns for where a lead came from) and the keep-alive count. `090_app_sign_in_support` covers consent wordings, push tokens, `ensure_guest`, `update_consent` and merge tickets. `100_app_scan_and_home` covers `resolve_qr_code` (normalizing, what it hides, scan counting), `get_my_restaurants` and the media bucket. `110_app_releases` covers who may read and add builds, the checks, and which build is the latest. `120_restaurant_page_theme` covers the page colors column, reading it through both functions, and that no client may write it. `130_welcome_claim` covers the legal versions and acceptances, `complete_sign_up` (who may call it, every check), `claim_welcome` (each result, one gift per number per restaurant across accounts, the copied rules, consents, the queued message, and that a refused claim writes nothing) and `get_my_rewards`.
 - `pnpm db:types` regenerates `packages/shared/src/db/database.types.ts`; CI fails when it is out of date.
 - `packages/shared/src/db/schema-sync.test.ts` fails when the shared constants (tag codes, badges, code alphabet, features, order transitions, enum lists) drift from the migrations.
 
@@ -267,40 +286,41 @@ Generated from the migrations by `supabase/scripts/data-model-reference.sql`.
 
 ### Enums
 
-| Enum                 | Values                                                                                                         |
-| -------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `app_platform`       | `android`, `ios`                                                                                               |
-| `app_variant`        | `development`, `preview`, `production`                                                                         |
-| `automation_kind`    | `welcome`, `expiry_reminder`, `birthday`, `winback`, `referral`, `rating_request`                              |
-| `chat_role`          | `user`, `assistant`                                                                                            |
-| `chat_topic`         | `general`, `dietary`, `recommendation`, `off_topic`                                                            |
-| `consent_channel`    | `sms`, `push`, `email`                                                                                         |
-| `consent_source`     | `web_claim`, `app_claim`, `web_settings`, `app_settings`, `app_push_primer`, `sms_stop`, `sms_start`, `admin`  |
-| `import_status`      | `queued`, `processing`, `needs_review`, `done`, `failed`                                                       |
-| `member_role`        | `owner`, `manager`                                                                                             |
-| `menu_status`        | `draft`, `published`, `archived`                                                                               |
-| `message_channel`    | `push`, `sms`                                                                                                  |
-| `message_route`      | `push_then_sms`, `push_only`, `sms_only`                                                                       |
-| `message_status`     | `scheduled`, `sending`, `sent`, `delivered`, `failed`, `suppressed`                                            |
-| `offer_kind`         | `welcome`, `birthday`, `winback`, `referral`, `custom`                                                         |
-| `order_channel`      | `web`, `app`                                                                                                   |
-| `order_status`       | `new`, `accepted`, `preparing`, `ready`, `served`, `cancelled`                                                 |
-| `ordering_mode`      | `abar_screen`, `abar_screen_printer`, `loyalty_only`                                                           |
-| `points_reason`      | `visit`, `order`, `redeem`, `adjustment`, `referral`                                                           |
-| `pos_provider`       | `square`, `toast`, `clover`, `lightspeed`, `touchbistro`, `moneris`, `other`, `none`                           |
-| `print_job_status`   | `queued`, `printing`, `done`, `failed`                                                                         |
-| `printer_provider`   | `star_cloudprnt`, `epson_sdp`                                                                                  |
-| `printer_status`     | `pending`, `online`, `offline`, `error`                                                                        |
-| `push_platform`      | `ios`, `android`                                                                                               |
-| `qr_kind`            | `table`, `counter`, `flyer`                                                                                    |
-| `redemption_result`  | `redeemed`, `not_found`, `expired`, `already_redeemed`, `void`, `not_valid_now`, `invalid_pin`, `rate_limited` |
-| `referral_status`    | `pending`, `qualified`, `rewarded`, `void`                                                                     |
-| `restaurant_status`  | `draft`, `live`, `paused`                                                                                      |
-| `reward_status`      | `active`, `redeemed`, `expired`, `void`                                                                        |
-| `suppression_reason` | `no_consent`, `quiet_hours`, `frequency_cap`, `stopped`                                                        |
-| `tag_kind`           | `allergen`, `diet`, `other`                                                                                    |
-| `tag_source`         | `ai`, `owner`                                                                                                  |
-| `tag_status`         | `contains`, `may_contain`, `free_of`, `ask_staff`                                                              |
+| Enum                      | Values                                                                                                         |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `app_platform`            | `android`, `ios`                                                                                               |
+| `app_variant`             | `development`, `preview`, `production`                                                                         |
+| `automation_kind`         | `welcome`, `expiry_reminder`, `birthday`, `winback`, `referral`, `rating_request`                              |
+| `chat_role`               | `user`, `assistant`                                                                                            |
+| `chat_topic`              | `general`, `dietary`, `recommendation`, `off_topic`                                                            |
+| `consent_channel`         | `sms`, `push`, `email`                                                                                         |
+| `consent_source`          | `web_claim`, `app_claim`, `web_settings`, `app_settings`, `app_push_primer`, `sms_stop`, `sms_start`, `admin`  |
+| `import_status`           | `queued`, `processing`, `needs_review`, `done`, `failed`                                                       |
+| `legal_acceptance_source` | `web_sign_up`, `app_sign_up`                                                                                   |
+| `member_role`             | `owner`, `manager`                                                                                             |
+| `menu_status`             | `draft`, `published`, `archived`                                                                               |
+| `message_channel`         | `push`, `sms`                                                                                                  |
+| `message_route`           | `push_then_sms`, `push_only`, `sms_only`                                                                       |
+| `message_status`          | `scheduled`, `sending`, `sent`, `delivered`, `failed`, `suppressed`                                            |
+| `offer_kind`              | `welcome`, `birthday`, `winback`, `referral`, `custom`                                                         |
+| `order_channel`           | `web`, `app`                                                                                                   |
+| `order_status`            | `new`, `accepted`, `preparing`, `ready`, `served`, `cancelled`                                                 |
+| `ordering_mode`           | `abar_screen`, `abar_screen_printer`, `loyalty_only`                                                           |
+| `points_reason`           | `visit`, `order`, `redeem`, `adjustment`, `referral`                                                           |
+| `pos_provider`            | `square`, `toast`, `clover`, `lightspeed`, `touchbistro`, `moneris`, `other`, `none`                           |
+| `print_job_status`        | `queued`, `printing`, `done`, `failed`                                                                         |
+| `printer_provider`        | `star_cloudprnt`, `epson_sdp`                                                                                  |
+| `printer_status`          | `pending`, `online`, `offline`, `error`                                                                        |
+| `push_platform`           | `ios`, `android`                                                                                               |
+| `qr_kind`                 | `table`, `counter`, `flyer`                                                                                    |
+| `redemption_result`       | `redeemed`, `not_found`, `expired`, `already_redeemed`, `void`, `not_valid_now`, `invalid_pin`, `rate_limited` |
+| `referral_status`         | `pending`, `qualified`, `rewarded`, `void`                                                                     |
+| `restaurant_status`       | `draft`, `live`, `paused`                                                                                      |
+| `reward_status`           | `active`, `redeemed`, `expired`, `void`                                                                        |
+| `suppression_reason`      | `no_consent`, `quiet_hours`, `frequency_cap`, `stopped`                                                        |
+| `tag_kind`                | `allergen`, `diet`, `other`                                                                                    |
+| `tag_source`              | `ai`, `owner`                                                                                                  |
+| `tag_status`              | `contains`, `may_contain`, `free_of`, `ask_staff`                                                              |
 
 ### `app_releases`
 
@@ -667,6 +687,45 @@ Rate limit for the lead form: one row per accepted attempt, kept two days. No cl
 | `created_at` | timestamp with time zone | no   | `clock_timestamp()` |
 
 Indexes: `lead_submission_attempts_ip_idx`, `lead_submission_attempts_pkey`
+
+Policies: none (no client access).
+
+### `legal_acceptances`
+
+Append-only record of each time a guest accepted the terms of use and the privacy notice, with the versions shown. Written only by complete_sign_up().
+
+| Column            | Type                     | Null | Default             |
+| ----------------- | ------------------------ | ---- | ------------------- |
+| `id`              | uuid                     | no   | `gen_random_uuid()` |
+| `seq`             | bigint                   | no   |                     |
+| `guest_id`        | uuid                     | no   |                     |
+| `terms_version`   | text                     | no   |                     |
+| `privacy_version` | text                     | no   |                     |
+| `source`          | legal_acceptance_source  | no   |                     |
+| `created_at`      | timestamp with time zone | no   | `clock_timestamp()` |
+
+Indexes: `legal_acceptances_guest_idx`, `legal_acceptances_pkey`, `legal_acceptances_seq_key`
+
+Triggers: `legal_acceptances_append_only`
+
+Policies:
+
+- guests read their own legal acceptances (SELECT, authenticated)
+
+### `legal_versions`
+
+Every published version of the terms of use and the privacy notice, with the SHA-256 of its text (LEGAL_TEXT_SHA256 in packages/shared). Immutable; new versions come only from migrations.
+
+| Column        | Type                     | Null | Default |
+| ------------- | ------------------------ | ---- | ------- |
+| `version`     | text                     | no   |         |
+| `document`    | text                     | no   |         |
+| `text_sha256` | text                     | no   |         |
+| `created_at`  | timestamp with time zone | no   | `now()` |
+
+Indexes: `legal_versions_pkey`
+
+Triggers: `legal_versions_append_only`
 
 Policies: none (no client access).
 

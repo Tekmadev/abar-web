@@ -7,6 +7,8 @@ import {
   CONSENT_WORDINGS,
   consentWording,
   type ConsentWordingPurpose,
+  PROMO_CONSENT_VERSIONS,
+  promoConsentText,
 } from './consent-wordings';
 
 const purposes = Object.keys(CONSENT_WORDINGS) as ConsentWordingPurpose[];
@@ -41,5 +43,25 @@ describe('consent wordings', () => {
     expect(text).toMatch(/^Abar may send notifications/);
     expect(text).toMatch(/turn them off at any time/);
     expect(text).not.toMatch(/\{\w+\}/);
+  });
+
+  it('the offers box is one statement for texts and emails', () => {
+    const sms = consentWording('promoSms');
+    const email = consentWording('promoEmail');
+    expect([sms.channel, email.channel]).toEqual(['sms', 'email']);
+    expect(email.text).toBe(sms.text);
+    expect(email.sha256).toBe(sms.sha256);
+    expect(PROMO_CONSENT_VERSIONS).toEqual([sms.version, email.version]);
+  });
+
+  it('the offers box names the restaurant, how often, the cost and how to stop', () => {
+    const { text } = consentWording('promoSms');
+    expect(text.startsWith('{restaurant} may send me offers')).toBe(true);
+    expect(text).toMatch(/no more than one message every 3 days/);
+    expect(text).toMatch(/Message and data rates may apply/);
+    expect(text).toMatch(/reply STOP or unsubscribe at any time/);
+    expect(promoConsentText('Bella Casa')).toMatch(/^Bella Casa may send me offers/);
+    expect(promoConsentText('Bella Casa')).not.toMatch(/\{\w+\}/);
+    expect(promoConsentText('Café $& Co')).toMatch(/^Café \$& Co may send/);
   });
 });

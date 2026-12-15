@@ -26,8 +26,8 @@ select is(
    from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r'
      and not exists (select 1 from pg_policy p where p.polrelid = c.oid)),
-  array['app_releases', 'chat_messages', 'chat_sessions', 'consent_wordings', 'lead_submission_attempts', 'merge_tickets', 'restaurant_leads'],
-  'only the app releases, AI chat logs, consent wordings, merge tickets and the restaurant lead tables have no policies (no client access at all)'
+  array['app_releases', 'chat_messages', 'chat_sessions', 'consent_wordings', 'lead_submission_attempts', 'legal_versions', 'merge_tickets', 'restaurant_leads'],
+  'only the app releases, AI chat logs, consent wordings, legal versions, merge tickets and the restaurant lead tables have no policies (no client access at all)'
 );
 
 select is(
@@ -101,9 +101,10 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')),
   array[
-    'create_merge_ticket', 'ensure_guest', 'get_latest_app_release', 'get_my_restaurants',
-    'get_published_menu', 'get_restaurant_profile', 'redeem_merge_ticket', 'register_push_token',
-    'resolve_qr_code', 'unregister_push_token', 'update_consent'
+    'claim_welcome', 'complete_sign_up', 'create_merge_ticket', 'ensure_guest',
+    'get_latest_app_release', 'get_my_restaurants', 'get_my_rewards', 'get_published_menu',
+    'get_restaurant_profile', 'redeem_merge_ticket', 'register_push_token', 'resolve_qr_code',
+    'unregister_push_token', 'update_consent'
   ],
   'signed-in users (anonymous sessions included) can call exactly these public functions'
 );
@@ -204,7 +205,7 @@ select is(
    from unnest(array[
      'guest_restaurants', 'consents', 'rewards', 'redemption_attempts', 'points_ledger',
      'referrals', 'orders', 'order_items', 'order_events', 'print_jobs', 'messages', 'ratings',
-     'audit_log', 'tags', 'guests'
+     'audit_log', 'tags', 'guests', 'legal_acceptances'
    ]) t
    cross join unnest(array['insert', 'delete', 'truncate']) p
    where has_table_privilege('authenticated', 'public.' || t, p)),
@@ -214,11 +215,11 @@ select is(
 
 select is(
   (select array_agg(distinct t::text order by t::text)
-   from unnest(array['chat_sessions', 'chat_messages', 'consent_wordings', 'merge_tickets']) t
+   from unnest(array['chat_sessions', 'chat_messages', 'consent_wordings', 'legal_versions', 'merge_tickets']) t
    cross join unnest(array['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger']) p
    where has_table_privilege('authenticated', 'public.' || t, p)),
   null,
-  'signed-in clients have no access to the AI chat logs, consent wordings or merge tickets'
+  'signed-in clients have no access to the AI chat logs, consent wordings, legal versions or merge tickets'
 );
 
 select is(
@@ -243,11 +244,12 @@ select is(
   (select array_agg(distinct t::text order by t::text)
    from unnest(array[
      'consents', 'points_ledger', 'redemption_attempts', 'order_events', 'audit_log',
-     'guest_restaurants', 'rewards', 'orders', 'order_items', 'messages', 'ratings', 'referrals'
+     'guest_restaurants', 'rewards', 'orders', 'order_items', 'messages', 'ratings', 'referrals',
+     'legal_acceptances'
    ]) t
    where has_table_privilege('authenticated', 'public.' || t, 'update')),
   null,
-  'signed-in clients cannot update ledgers, logs, rewards or orders'
+  'signed-in clients cannot update ledgers, logs, rewards, orders or legal acceptances'
 );
 
 select ok(

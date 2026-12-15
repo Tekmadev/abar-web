@@ -267,6 +267,8 @@ export const en = {
     /** Under a dish: its size and choices. */
     lineChoices: 'With {choices}',
     clear: 'Clear order',
+    /** After `clear`; shown with `common.undo`. */
+    cleared: 'Order cleared',
     emptyBody: 'Add dishes from the menu.',
     emptyAction: 'Back to the menu',
     itemsChanged: 'Some items changed. Check your order.',
@@ -323,6 +325,84 @@ export const en = {
   reward: {
     ready: 'Ready',
     stamps: '{count} of {total} stamps collected',
+    /** The reward page (A3). */
+    metaTitle: 'Your gift at {restaurant}',
+    readyTitle: 'Your gift is ready',
+    alreadyTitle: 'You already have this gift',
+    forName: 'For {name}, on your next visit',
+    showServer: 'Show this code to your server when you order.',
+    seeMenu: 'See the menu',
+    saveToApp: 'Save to the app',
+    /** The reward's conditions, from its rules. `{days}` is a list of weekday names. */
+    rules: {
+      minSpend: 'When you spend {amount} or more',
+      dineIn: 'Dine-in only',
+      days: 'On {days}',
+      hours: 'From {start} to {end}',
+    },
+    redeemed: 'You used this gift on {date}.',
+    expired: 'This gift expired on {date}.',
+    void: 'This gift is no longer valid.',
+    notFoundTitle: "We couldn't find that gift",
+    notFoundBody:
+      'Sign in with the number you used to claim it, or scan the QR code on your table.',
+  },
+  /**
+   * The welcome gift on the web: the offer (A1), signing up to claim it (A2). A diner signs up
+   * with a mobile number confirmed by a texted code (the `signIn` steps), or with Google and
+   * then the number; then an email, which is required, and a birthday, which is optional. The
+   * terms box is required; the offers box (`consent.promo`) is optional and starts unticked.
+   */
+  welcome: {
+    badge: 'Welcome gift',
+    offerTitle: 'A gift before you order',
+    claim: 'Claim my gift',
+    /** The bar on the menu that opens the offer again. `{offer}` is the offer's title. */
+    menuBar: 'Your welcome gift: {offer}',
+    signUpTitle: 'Claim your gift',
+    signUpBody: 'Sign up with your mobile number. One gift per person.',
+    google: 'Continue with Google',
+    or: 'or',
+    googleFailed: "We couldn't sign you in with Google. Try again, or use your mobile number.",
+    /** The required box, as `leads.acceptTerms`: `{terms}` and `{privacy}` are links. */
+    acceptTerms: {
+      label: 'I agree to the {terms} and {privacy}.',
+      terms: 'Terms',
+      privacy: 'Privacy Notice',
+    },
+    termsRequired: 'Please agree to the Terms and Privacy Notice to continue.',
+    detailsTitle: 'Almost done, {name}',
+    detailsBody: 'Add your email to finish your account.',
+    email: 'Email',
+    emailHint: 'For your account. We never sell it.',
+    emailInvalid: 'Please enter an email address, like name@example.com.',
+    birthday: 'Birthday',
+    birthdayHint: 'For a birthday surprise.',
+    birthdayMonth: 'Month',
+    birthdayDay: 'Day',
+    birthdayInvalid: 'That day is not in that month.',
+    getReward: 'Get my reward',
+    gettingReward: 'Getting your reward...',
+    /** After Google, the number the gift is saved to. */
+    phoneTitle: 'Add your mobile number',
+    phoneBody: 'Your gift is saved to this number.',
+    numberHasAccount:
+      'This number already has an Abar account. Sign in with the number to get your gift.',
+    useNumber: 'Sign in with my number',
+    signedInAs: 'Signed in as {name}',
+    notYou: 'Not you?',
+    signOut: 'Sign out',
+    /** Why a claim gave no gift, keyed by `claim_welcome` results. */
+    results: {
+      claimed_on_another_account: 'This number already got this gift on another account.',
+      no_offer: "This restaurant doesn't have a welcome gift right now.",
+      unavailable: "This restaurant isn't giving gifts right now.",
+    },
+  },
+  /** Shown where the app would open, until it is in the stores. */
+  appSoon: {
+    title: 'The Abar app is coming soon',
+    body: "Your rewards are saved to your number. When the app is out, sign in with the same number and they'll be there.",
   },
   /** The page abar.food shows before launch. */
   launch: {
@@ -645,6 +725,13 @@ export const en = {
    */
   consent: {
     push: "Abar may send notifications to this phone about your rewards at the restaurants you visit, such as when a reward is ready, before one expires, and on your birthday. You can turn them off at any time in your profile or in your phone's settings.",
+    /**
+     * The optional offers box when claiming a welcome gift (versions promo-sms-2026-12 and
+     * promo-email-2026-12). `{restaurant}` is the restaurant's name; the stored text keeps the
+     * placeholder, and the consent records the restaurant.
+     */
+    promo:
+      '{restaurant} may send me offers and news by text and email through Abar, no more than one message every 3 days. Message and data rates may apply. I can reply STOP or unsubscribe at any time.',
   },
   /** The React Native diner app. */
   app: {
@@ -802,6 +889,8 @@ export const en = {
     /** The item sheet: variants, modifier groups and the add button. */
     item: {
       addToOrder: 'Add to order · {price}',
+      /** The same button when changing a dish already in the order. */
+      updateOrder: 'Update order · {price}',
       required: 'Required',
       chooseOne: 'Choose 1',
       chooseRange: 'Choose {min} to {max}',
