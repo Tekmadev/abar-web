@@ -21,10 +21,10 @@ describe('teamAccessProblems', () => {
 
   it('needs the other one when only one is set', () => {
     expect(teamAccessProblems({ server: { ABAR_TEAM_ACCESS_SECRET: secret } })).toEqual([
-      'ABAR_TEAM_ACCESS_CODE is not set. Use at least 16 random characters.',
+      'ABAR_TEAM_ACCESS_CODE is not set. It is the password the team types at /access.',
     ]);
     expect(teamAccessProblems({ server: { ABAR_TEAM_ACCESS_CODE: code } })).toEqual([
-      'ABAR_TEAM_ACCESS_SECRET is not set. Use at least 32 random characters, different from the code.',
+      'ABAR_TEAM_ACCESS_SECRET is not set. Use at least 32 random characters, different from the code (nobody types it).',
     ]);
   });
 
@@ -81,11 +81,37 @@ describe('readTeamAccessEnv', () => {
     });
   });
 
-  it('refuses a short code or secret', () => {
+  it('takes a short code, chosen by the team', () => {
+    vi.stubEnv('ABAR_TEAM_ACCESS_CODE', ' abc ');
+    vi.stubEnv('ABAR_TEAM_ACCESS_SECRET', 'x'.repeat(32));
+    vi.stubEnv('VERCEL', '1');
+    expect(readTeamAccessEnv()).toEqual({
+      ABAR_TEAM_ACCESS_CODE: 'abc',
+      ABAR_TEAM_ACCESS_SECRET: 'x'.repeat(32),
+      VERCEL: true,
+    });
+  });
+
+  it('refuses a short secret, which signs the cookie', () => {
     vi.stubEnv('ABAR_TEAM_ACCESS_CODE', 'short');
     vi.stubEnv('ABAR_TEAM_ACCESS_SECRET', 'also short');
+    let message = '';
+    try {
+      readTeamAccessEnv();
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toMatch(
+      /Invalid team access environment variables:[\s\S]*ABAR_TEAM_ACCESS_SECRET: Must be at least 32 characters/,
+    );
+    expect(message).not.toContain('ABAR_TEAM_ACCESS_CODE');
+  });
+
+  it('refuses a code over 200 characters', () => {
+    vi.stubEnv('ABAR_TEAM_ACCESS_CODE', 'c'.repeat(201));
+    vi.stubEnv('ABAR_TEAM_ACCESS_SECRET', 'x'.repeat(32));
     expect(() => readTeamAccessEnv()).toThrow(
-      /Invalid team access environment variables:[\s\S]*ABAR_TEAM_ACCESS_CODE: Must be at least 16 characters[\s\S]*ABAR_TEAM_ACCESS_SECRET: Must be at least 32 characters/,
+      /ABAR_TEAM_ACCESS_CODE: Must be at most 200 characters/,
     );
   });
 });

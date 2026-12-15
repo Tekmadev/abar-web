@@ -34,11 +34,11 @@ export function teamAccessProblems({ server }: TeamAccessCheckInput): string[] {
   const secret = server.ABAR_TEAM_ACCESS_SECRET;
   if (code === undefined && secret === undefined) return [];
   if (code === undefined) {
-    return ['ABAR_TEAM_ACCESS_CODE is not set. Use at least 16 random characters.'];
+    return ['ABAR_TEAM_ACCESS_CODE is not set. It is the password the team types at /access.'];
   }
   if (secret === undefined) {
     return [
-      'ABAR_TEAM_ACCESS_SECRET is not set. Use at least 32 random characters, different from the code.',
+      'ABAR_TEAM_ACCESS_SECRET is not set. Use at least 32 random characters, different from the code (nobody types it).',
     ];
   }
   if (code === secret.trim()) {

@@ -117,25 +117,21 @@ While abar.food shows only the opening-soon page, the Abar team can open the who
 
 **Turning it on** (once):
 
-1. Make the code and the signing secret on your own computer, and keep both in your password manager:
-
-   ```bash
-   openssl rand -hex 10
-   ```
+1. Choose the team code: the password the team types at `/access`, any length (Shajeed chose a short one, Q52; a longer one is harder to guess). Then make the signing secret, which nobody types: at least 32 random characters, never the same as the code. A password manager's generator works, or on your own computer:
 
    ```bash
    openssl rand -hex 32
    ```
 
-   The first is the team code (20 characters; at least 16 are needed). The second is `ABAR_TEAM_ACCESS_SECRET` (at least 32 characters, never the same as the code).
+   Keep both in your password manager.
 
 2. In the Vercel project, Settings, Environment Variables: add `ABAR_TEAM_ACCESS_CODE` and `ABAR_TEAM_ACCESS_SECRET` for **Production only**, marked **Sensitive**. Never put them in the repo, an issue, a pull request or a chat. Previews do not need them: they already show the real app.
-3. Redeploy production (Deployments, the latest production deployment, Redeploy). Vercel gives new values only to new deployments. The build stops with a message if only one of the two is set.
+3. Redeploy production (Deployments, the latest production deployment, Redeploy). Vercel gives new values only to new deployments. The build stops with a message, and abar.food keeps the previous deployment, if only one of the two is set or the secret is shorter than 32 characters.
 4. Open `abar.food/access`, enter the code and choose **Open the site**. The home page now shows the real app. `abar.food/access` again shows that access is on and has **Sign out on this device**.
 
 **Each device** (phone, laptop, another browser) needs the code once. After 30 days the browser shows the opening-soon page again; enter the code again at `/access`. Private windows forget it when closed. The page needs JavaScript.
 
-**Wrong codes:** each IP address gets 5 tries in 15 minutes, and each running copy of the app 60 tries an hour; after that the page says to wait. The counts live in the app's memory, so they reset when Vercel starts a new copy: the length of the code is the real protection, the limit only slows guessing down.
+**Wrong codes:** each IP address gets 5 tries in 15 minutes, and each running copy of the app 60 tries an hour; after that the page says to wait. The counts live in the app's memory, so they reset when Vercel starts a new copy: they slow guessing down but do not stop it, so a short code can be found by someone who tries hard enough. That would show them the unfinished site, nothing more: data stays behind sign-in and the database's rules. The secret is what stops anyone forging the cookie, so it must stay long whatever the code is.
 
 **Taking access away:** change `ABAR_TEAM_ACCESS_SECRET` (or the code) in Vercel and redeploy production. Every device is signed out at once and needs the new code. Do this when someone should no longer have access, or if the code may have been shared further.
 
