@@ -81,13 +81,13 @@ export const serverEnvSchema = z.object({
     z.string().trim().max(200, 'Must be at most 200 characters').optional(),
   ),
   /**
-   * At least 32 random characters, never typed by anyone. Signs the team access cookie, so a
-   * short code cannot be used to forge one, and keys the HMAC of IP addresses for its rate
-   * limit. Changing it (or the code) signs every device out.
+   * At least 16 random characters (from a password generator: about 95 bits), never typed by
+   * anyone. Signs the team access cookie, so a short code cannot be used to forge one, and keys
+   * the HMAC of IP addresses for its rate limit. Changing it (or the code) signs every device out.
    */
   ABAR_TEAM_ACCESS_SECRET: z.preprocess(
     blankToUndefined,
-    z.string().min(32, 'Must be at least 32 characters').optional(),
+    z.string().min(16, 'Must be at least 16 characters').optional(),
   ),
   SENTRY_DSN: optionalUrl,
   /** Vercel sets `VERCEL=1` on its builds and functions. Only then is `x-real-ip` trusted. */

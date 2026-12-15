@@ -24,7 +24,7 @@ describe('teamAccessProblems', () => {
       'ABAR_TEAM_ACCESS_CODE is not set. It is the password the team types at /access.',
     ]);
     expect(teamAccessProblems({ server: { ABAR_TEAM_ACCESS_CODE: code } })).toEqual([
-      'ABAR_TEAM_ACCESS_SECRET is not set. Use at least 32 random characters, different from the code (nobody types it).',
+      'ABAR_TEAM_ACCESS_SECRET is not set. Use at least 16 random characters, different from the code (nobody types it).',
     ]);
   });
 
@@ -102,9 +102,19 @@ describe('readTeamAccessEnv', () => {
       message = (error as Error).message;
     }
     expect(message).toMatch(
-      /Invalid team access environment variables:[\s\S]*ABAR_TEAM_ACCESS_SECRET: Must be at least 32 characters/,
+      /Invalid team access environment variables:[\s\S]*ABAR_TEAM_ACCESS_SECRET: Must be at least 16 characters/,
     );
     expect(message).not.toContain('ABAR_TEAM_ACCESS_CODE');
+  });
+
+  it('takes a secret of 16 random characters', () => {
+    vi.stubEnv('ABAR_TEAM_ACCESS_CODE', 'abc');
+    vi.stubEnv('ABAR_TEAM_ACCESS_SECRET', 'k'.repeat(16));
+    expect(readTeamAccessEnv().ABAR_TEAM_ACCESS_SECRET).toBe('k'.repeat(16));
+    vi.stubEnv('ABAR_TEAM_ACCESS_SECRET', 'k'.repeat(15));
+    expect(() => readTeamAccessEnv()).toThrow(
+      /ABAR_TEAM_ACCESS_SECRET: Must be at least 16 characters/,
+    );
   });
 
   it('refuses a code over 200 characters', () => {

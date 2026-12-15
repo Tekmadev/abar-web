@@ -38,7 +38,7 @@ export function teamAccessProblems({ server }: TeamAccessCheckInput): string[] {
   }
   if (secret === undefined) {
     return [
-      'ABAR_TEAM_ACCESS_SECRET is not set. Use at least 32 random characters, different from the code (nobody types it).',
+      'ABAR_TEAM_ACCESS_SECRET is not set. Use at least 16 random characters, different from the code (nobody types it).',
     ];
   }
   if (code === secret.trim()) {
