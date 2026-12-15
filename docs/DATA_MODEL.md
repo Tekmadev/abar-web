@@ -257,10 +257,6 @@ These are designed but not built in W1, because they belong to the feature that 
 
 Generated from the migrations by `supabase/scripts/data-model-reference.sql`.
 
-## Reference
-
-Generated from the migrations by `supabase/scripts/data-model-reference.sql`.
-
 ### Enums
 
 | Enum                 | Values                                                                                                         |
