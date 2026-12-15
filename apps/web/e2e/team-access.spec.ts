@@ -71,12 +71,7 @@ test('the team enters the code, sees the whole site, then signs out', async ({ p
   expect(days).toBeLessThanOrEqual(30);
 
   await page.goto('/r/bella-casa');
-  await expect(
-    page.getByRole('heading', {
-      level: 1,
-      name: t('areas.diner.title', { restaurant: 'Bella Casa' }),
-    }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Bella Casa' })).toBeVisible();
 
   await page.goto('/access');
   await expect(page.getByText(t('access.granted'))).toBeVisible();

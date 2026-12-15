@@ -124,6 +124,19 @@ export const en = {
       served: 'Served',
       cancelled: 'Cancelled',
     },
+    /** Under the status, for the diner (A7, B9). */
+    statusDetail: {
+      received: 'The kitchen has your order.',
+      preparing: "It's being made now.",
+      ready: "It's ready! Your server is bringing it.",
+      served: 'Enjoy your meal.',
+      cancelled: 'This order was cancelled. Please talk to your server.',
+    },
+    placedTitle: 'Order sent!',
+    placedBody: "Order #{number}. We'll tell you when it's ready.",
+    number: 'Order #{number}',
+    /** The card for an order in progress (app Home). Its button is `cart.viewOrder`. */
+    activeTitle: 'Your order at {restaurant}',
   },
   /** Menu tags; the database's `tags.label_key` points here. */
   tags: {
@@ -230,9 +243,40 @@ export const en = {
     remove: 'Remove {item}',
     count: '{count} in your order',
   },
+  /** The diner's order before it is sent (B8), on the web and in the app. */
   cart: {
     viewOrder: 'View order',
     itemCount: { one: '{count} item', other: '{count} items' },
+    title: 'Your order',
+    table: 'Table {table}',
+    noTable: 'Which table are you at?',
+    tableLabel: 'Table number',
+    change: 'Change',
+    notesLabel: 'Notes for the kitchen',
+    notesPlaceholder: 'No onions, extra spicy...',
+    allergyHint: 'For allergies, also tell your server.',
+    subtotal: 'Subtotal',
+    priceNote: 'Prices are confirmed by the restaurant.',
+    payAtTable: 'Pay at the table',
+    payAtTableBody: 'You pay at the restaurant, like always.',
+    placeOrder: 'Place order · {price}',
+    sending: 'Sending to the kitchen...',
+    /** Shown with `common.undo`. */
+    lineRemoved: '{item} removed',
+    editLine: 'Edit',
+    /** Under a dish: its size and choices. */
+    lineChoices: 'With {choices}',
+    clear: 'Clear order',
+    emptyBody: 'Add dishes from the menu.',
+    emptyAction: 'Back to the menu',
+    itemsChanged: 'Some items changed. Check your order.',
+    failed: "Your order didn't go through. Check your connection and try again.",
+    orderingNotOpen: "Ordering through Abar isn't open here yet. Show this list to your server.",
+  },
+  /** A restaurant's menu on the web (abar.food/r/<slug>), for diners without the app. */
+  menu: {
+    sections: 'Menu sections',
+    linkCopied: 'Link copied',
   },
   rating: {
     value: '{value} out of 5 stars',
@@ -253,10 +297,28 @@ export const en = {
   qr: {
     label: 'QR code for {label}',
   },
+  /**
+   * Questions about the menu (B7). Answers about allergens or diets always end with
+   * `safety.allergenDisclaimer` and `safety.confirmWithServer`.
+   */
   chat: {
     thinking: 'Checking the menu...',
     you: 'You',
     assistant: 'Abar',
+    title: 'Ask about the menu',
+    open: 'Ask Abar about the menu',
+    prompts: {
+      popular: "What's popular here?",
+      vegetarian: 'Anything vegetarian?',
+      notSpicy: "What's not spicy?",
+      noNuts: 'Anything without nuts?',
+    },
+    placeholder: 'Ask about a dish...',
+    send: 'Send',
+    talkToStaff: 'Talk to staff',
+    preferences: 'Your preferences',
+    limitReached: "That's all the questions for now. Your server can help with the rest.",
+    error: "Abar couldn't answer just now. Try again, or ask your server.",
   },
   reward: {
     ready: 'Ready',

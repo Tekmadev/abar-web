@@ -9,7 +9,9 @@ export default defineConfig(
   {
     // The brand kit's SVGs are served as they are (next/image would not optimise them), and a
     // plain server-rendered image keeps next/image's client code off diner pages (JS budget).
-    files: ['components/brand/**/*.tsx'],
+    // Menu photos and logos are stored as WebP at the sizes the page shows (MEDIA_SIZES in the
+    // shared rules), so they need no resizing either.
+    files: ['components/brand/**/*.tsx', 'components/diner/**/*.tsx'],
     rules: { '@next/next/no-img-element': 'off' },
   },
   {

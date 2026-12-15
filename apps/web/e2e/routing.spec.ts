@@ -24,20 +24,26 @@ test.describe('areas', () => {
     ).toBeVisible();
   });
 
-  test('restaurant page uses the restaurant theme', async ({ page }) => {
+  test("restaurant page shows the restaurant's menu in its colors", async ({ page }) => {
     await page.goto('/r/bella-casa');
-    const title = t('areas.diner.title', { restaurant: 'Bella Casa' });
-    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-    await expect(page.locator('[data-abar-theme="bella-casa"]')).toHaveCount(1);
+    await expect(page).toHaveTitle(`Bella Casa · ${t('brand.name')}`);
+    const header = page.getByRole('banner');
+    await expect(header.getByRole('heading', { level: 1, name: 'Bella Casa' })).toBeVisible();
+    // The header band is drawn in Bella Casa's own header color (#A3162B in the seed).
+    await expect(header).toHaveCSS('background-color', 'rgb(163, 22, 43)');
   });
 
-  test('a restaurant slug that cannot exist shows not found and is not indexed', async ({
-    page,
-  }) => {
-    await page.goto('/r/Not_A_Slug');
-    await expect(page.getByRole('heading', { level: 1, name: t('errors.notFound') })).toBeVisible();
-    await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
-  });
+  for (const path of ['/r/Not_A_Slug', '/r/nobody-here']) {
+    test(`a restaurant that does not exist (${path}) shows not found and is not indexed`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      await expect(
+        page.getByRole('heading', { level: 1, name: t('app.restaurant.notFoundTitle') }),
+      ).toBeVisible();
+      await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+    });
+  }
 
   test('opening-soon page', async ({ page }) => {
     // The page abar.food shows before launch. The redirect rules around it are unit tested

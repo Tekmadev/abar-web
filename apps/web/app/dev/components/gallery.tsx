@@ -31,11 +31,13 @@ import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Chip } from '@/components/ui/chip';
+import { ChoiceRow } from '@/components/ui/choice-row';
 import { CodeInput } from '@/components/ui/code-input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Modal, ModalClose } from '@/components/ui/modal';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { Progress } from '@/components/ui/progress';
+import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { SearchInput } from '@/components/ui/search-input';
 import { Sheet, SheetClose } from '@/components/ui/sheet';
 import { Skeleton, SkeletonGroup, SkeletonText } from '@/components/ui/skeleton';
@@ -119,6 +121,7 @@ export function Gallery() {
         <ButtonsSection />
         <InputsSection />
         <SelectionSection />
+        <MenuControlsSection />
         <ChipsAndTagsSection />
         <CardsSection />
         <OverlaysSection />
@@ -222,6 +225,101 @@ function SelectionSection() {
         <Toggle label="Review request" description="Sent 2 hours after the visit." defaultChecked />
         <Toggle label="Disabled" disabled />
       </div>
+    </Section>
+  );
+}
+
+function MenuControlsSection() {
+  const [quantity, setQuantity] = useState(0);
+  const [inSheet, setInSheet] = useState(1);
+  const [crust, setCrust] = useState('classic');
+  const [toppings, setToppings] = useState<string[]>(['basil']);
+  const toggleTopping = (id: string) => {
+    setToppings((current) =>
+      current.includes(id) ? current.filter((topping) => topping !== id) : [...current, id],
+    );
+  };
+  return (
+    <Section id="menu-controls" title="Quantity and dish choices">
+      <Row label="Quantity on a menu row: 0 is one “+”, 1 removes with the bin">
+        <QuantityStepper itemName="Tiramisu" quantity={quantity} onChange={setQuantity} max={20} />
+        <QuantityStepper itemName="Cannoli" quantity={1} onChange={() => undefined} max={20} />
+        <QuantityStepper itemName="Espresso" quantity={20} onChange={() => undefined} max={20} />
+        <QuantityStepper
+          itemName="Panna cotta"
+          quantity={0}
+          onChange={() => undefined}
+          max={20}
+          disabled
+        />
+      </Row>
+      <Row label="Quantity in the dish sheet: never under 1">
+        <QuantityStepper
+          itemName="Margherita"
+          quantity={inSheet}
+          onChange={setInSheet}
+          min={1}
+          max={20}
+        />
+      </Row>
+      <fieldset className="flex flex-col">
+        <legend className="pb-1 font-heading text-h3 text-ink">Choose a crust</legend>
+        <ChoiceRow
+          type="radio"
+          name="gallery-crust"
+          label="Classic"
+          checked={crust === 'classic'}
+          onCheckedChange={() => {
+            setCrust('classic');
+          }}
+        />
+        <ChoiceRow
+          type="radio"
+          name="gallery-crust"
+          label="Gluten-free crust"
+          detail="+$4.00"
+          checked={crust === 'gluten-free'}
+          onCheckedChange={() => {
+            setCrust('gluten-free');
+          }}
+          divider
+        />
+      </fieldset>
+      <fieldset className="flex flex-col">
+        <legend className="pb-1 font-heading text-h3 text-ink">Extra toppings</legend>
+        <ChoiceRow
+          type="checkbox"
+          name="gallery-toppings"
+          label="Fresh basil"
+          detail="+$1.00"
+          checked={toppings.includes('basil')}
+          onCheckedChange={() => {
+            toggleTopping('basil');
+          }}
+        />
+        <ChoiceRow
+          type="checkbox"
+          name="gallery-toppings"
+          label="Mushrooms"
+          detail="+$2.00"
+          checked={toppings.includes('mushrooms')}
+          onCheckedChange={() => {
+            toggleTopping('mushrooms');
+          }}
+          divider
+        />
+        <ChoiceRow
+          type="checkbox"
+          name="gallery-toppings"
+          label="Black olives"
+          detail="+$2.00"
+          description="Not available"
+          checked={false}
+          disabled
+          onCheckedChange={() => undefined}
+          divider
+        />
+      </fieldset>
     </Section>
   );
 }

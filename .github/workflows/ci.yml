@@ -176,9 +176,11 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Install Playwright browsers
         run: pnpm --filter @abar/web exec playwright install --with-deps chromium webkit
-      - name: Build (dev pages on, for the component gallery)
+      - name: Build (dev pages on, for the component gallery; restaurants from the Supabase stand-in)
         env:
           ABAR_ENABLE_DEV_PAGES: '1'
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3199
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_e2e_mock
         run: pnpm turbo run build --filter=@abar/web
       - name: Playwright with axe (4 browsers and sizes)
         run: pnpm --filter @abar/web exec playwright test
@@ -203,6 +205,8 @@ jobs:
       - name: Production build (dev pages on, for /dev/opening-soon with the lead form)
         env:
           ABAR_ENABLE_DEV_PAGES: '1'
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3199
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_e2e_mock
         run: pnpm turbo run build --filter=@abar/web
       - name: Lighthouse CI (performance, accessibility, JS budget)
         run: pnpm run lhci

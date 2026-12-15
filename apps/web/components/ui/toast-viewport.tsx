@@ -75,7 +75,9 @@ export function ToastViewport({ items, onDismiss, onRemove }: ToastViewportProps
           </ToastPrimitive.Close>
         </ToastPrimitive.Root>
       ))}
-      <ToastPrimitive.Viewport className="fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-phone flex-col gap-2 p-screen outline-none" />
+      {/* A page with a bar fixed at the bottom (the diner's "View order") sets
+          --abar-toast-offset so toasts sit above it rather than over it. */}
+      <ToastPrimitive.Viewport className="fixed inset-x-0 bottom-[var(--abar-toast-offset,0)] z-50 mx-auto flex w-full max-w-phone flex-col gap-2 p-screen outline-none" />
     </ToastPrimitive.Provider>
   );
 }

@@ -2,9 +2,50 @@ import { demoThemes, pageStatusColors } from '@tekmadev/abar-shared/theme';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { Modal } from '@/components/ui/modal';
+import { Sheet } from '@/components/ui/sheet';
+
 import { ThemeScope } from './theme-scope';
 
 describe('ThemeScope', () => {
+  it("opens sheets and modals inside the scope, so they take the restaurant's colors", () => {
+    const { unmount } = render(
+      <ThemeScope theme={demoThemes.noir.colors} page={demoThemes.noir.page}>
+        <p>menu</p>
+        <Sheet open title="Margherita">
+          <p>Tomato and basil.</p>
+        </Sheet>
+      </ThemeScope>,
+    );
+    const scope = screen.getByText('menu').parentElement;
+    expect(scope?.style.getPropertyValue('--abar-bg')).toBe('#141210');
+    expect(scope).toContainElement(screen.getByRole('dialog', { name: 'Margherita' }));
+    unmount();
+
+    render(
+      <ThemeScope themeId="noir">
+        <p>menu</p>
+        <Modal open title="Start a new order?" />
+      </ThemeScope>,
+    );
+    expect(screen.getByText('menu').parentElement).toContainElement(
+      screen.getByRole('dialog', { name: 'Start a new order?' }),
+    );
+  });
+
+  it('opens sheets on the document body outside a scope', () => {
+    render(
+      <div data-testid="page">
+        <Sheet open title="Margherita">
+          <p>Tomato and basil.</p>
+        </Sheet>
+      </div>,
+    );
+    expect(screen.getByTestId('page')).not.toContainElement(
+      screen.getByRole('dialog', { name: 'Margherita' }),
+    );
+  });
+
   it('applies a demo theme by id', () => {
     render(<ThemeScope themeId="verde">content</ThemeScope>);
     expect(screen.getByText('content')).toHaveAttribute('data-abar-theme', 'verde');

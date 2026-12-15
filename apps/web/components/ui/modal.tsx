@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/cn';
 
-import { CloseButton, Overlay } from './dialog-parts';
+import { CloseButton, Overlay, useReturnFocus } from './dialog-parts';
+import { usePortalContainer } from './portal-host';
 
 export interface ModalProps {
   open?: boolean;
@@ -33,12 +34,15 @@ export function Modal({
   actions,
   className,
 }: ModalProps) {
+  const returnFocus = useReturnFocus();
+  const container = usePortalContainer();
   return (
     <Dialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
-      <Dialog.Portal>
+      <Dialog.Portal container={container ?? undefined}>
         <Overlay />
         <Dialog.Content
+          {...returnFocus}
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={cn(
             'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2*var(--abar-screen-margin))] w-[calc(100vw-2*var(--abar-screen-margin))] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto',

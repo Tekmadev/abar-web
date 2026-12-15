@@ -20,6 +20,10 @@ export interface AnalyticsEvents {
     outcome: 'success' | 'invalid' | 'rate_limited' | 'error' | 'offline';
     fields?: string[];
   };
+  /** A restaurant's page opened on the web. `restaurant` is its slug. Same as in the app. */
+  restaurant_viewed: { restaurant: string; has_table: boolean };
+  /** A dish went into the diner's order, from the menu or the dish sheet. Same as in the app. */
+  item_added: { restaurant: string; quantity: number; has_options: boolean };
 }
 
 export type AnalyticsEventName = keyof AnalyticsEvents;

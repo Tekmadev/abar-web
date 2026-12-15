@@ -10,10 +10,19 @@ for (const path of [
   '/',
   '/dashboard',
   '/orders',
-  '/r/bella-casa',
-  '/r/verde',
+  // A restaurant's menu, with a table (from its QR code), in each demo restaurant's colors.
+  '/r/bella-casa?t=12',
+  '/r/verde-kitchen',
+  '/r/petal',
+  '/r/harbour',
   // Noir's whole page is dark (its page colors).
   '/r/noir',
+  // Paused, no menu yet, the menu not loading, not found, and a table code that did not load.
+  '/r/petal-paused',
+  '/r/quiet-corner',
+  '/r/broken-kitchen',
+  '/r/nobody-here',
+  '/q/unavailable?code=ERR5RVR9',
   '/opening-soon',
   // The opening-soon page with the restaurant lead form on (the real switch is off here), as it
   // starts: the form closed behind its button, the links to the legal pages at its foot. Open

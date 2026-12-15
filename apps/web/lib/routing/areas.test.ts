@@ -126,6 +126,13 @@ describe('resolveRoute on area subdomains', () => {
       host: 'abar.food',
       pathname: '/r/bella-casa',
     });
+    // A table's QR code read on the wrong host still opens the menu.
+    expect(route('dashboard.abar.food', '/q/7KQ2MXPA')).toEqual({
+      kind: 'redirect',
+      host: 'abar.food',
+      pathname: '/q/7KQ2MXPA',
+    });
+    expect(route('abar.food', '/q/7KQ2MXPA')).toEqual({ kind: 'next' });
   });
 
   it('does not treat look-alike paths as area prefixes', () => {
