@@ -9,6 +9,7 @@ describe('tokens.json', () => {
     const doc = JSON.parse(buildTokensJson()) as Record<string, unknown>;
     for (const key of [
       'colors',
+      'pageStatusColors',
       'typography',
       'fontFamilies',
       'spacing',

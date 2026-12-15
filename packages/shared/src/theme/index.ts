@@ -1,4 +1,14 @@
 export {
+  abarPage,
+  PAGE_COLOR_KEYS,
+  PAGE_SCHEMES,
+  type PageColors,
+  type PageScheme,
+  pageStatusColors,
+  STATUS_COLOR_KEYS,
+  type StatusColors,
+} from '../tokens/page';
+export {
   defaultTheme,
   DEMO_THEME_IDS,
   type DemoTheme,
@@ -17,3 +27,9 @@ export {
   relativeLuminance,
   type Rgb,
 } from './contrast';
+export {
+  type PageColorIssue,
+  pageColorIssues,
+  type RestaurantPageColors,
+  restaurantPageColors,
+} from './page';

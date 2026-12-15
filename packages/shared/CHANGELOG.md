@@ -3,6 +3,20 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.4 (restaurant page colors)
+
+A restaurant's whole page now takes its colors, not only the header and buttons (Shajeed, 2026-12-14; design brief 5.3). Page colors live in a new field next to `theme`, so older app builds, whose `RestaurantTheme` schema is strict, keep reading profiles. Only additions.
+
+- New database column and return field, in `/db` (they reach `abar-dev` when the migration deploy is approved): `restaurants.page_theme`, returned by `get_restaurant_profile` and `get_my_restaurants` right after `theme`. It is `null` for a restaurant without page colors. Only server code writes it.
+- Schemas (`/schemas`):
+  - `PageTheme`: `{ scheme: 'light' | 'dark', bg, surface, sunken, ink, muted, line, primarySoft }`, all `#RRGGBB`, strict, checked for contrast on its own (`pageColorIssues` without a primary).
+  - `RestaurantAppearance`: `{ theme, page_theme }`, which also checks the theme's `primary` on the page. Use it where both are written together (the owner's theme picker, server code).
+  - `RestaurantProfile` and `MyRestaurant` gain `page_theme`. A value the app cannot read (a newer shape, a failing check) is read as `null`, so the rest of the profile still parses.
+- Tokens (`/tokens`, also in the root entry and `/theme`): `PageColors`, `PageScheme`, `PAGE_SCHEMES`, `PAGE_COLOR_KEYS`, `abarPage(primarySoft)` (Abar's light page), `StatusColors`, `STATUS_COLOR_KEYS` and `pageStatusColors.light` / `.dark`: `success`, `successSoft`, `onSuccess`, `reward`, `rewardSoft`, `onReward`, `danger`, `dangerSoft`, `onDanger`, `focus` and `scrim` for each scheme. Light is Abar's existing set; dark is new, checked against dark pages. `pageToCssVariables(colors)` for the web. The demo theme `noir` now has dark page colors (`demoThemes.noir.page`); the seed's Noir has them too.
+- Theme rules (`/theme`, also in the root entry): `pageColorIssues(page, primary?)` lists every failing pair (`ink` and `muted` on bg, surface, sunken and primarySoft at 4.5:1; the scheme's success and danger on the page at 4.5:1; `ink` on the soft status colors at 4.5:1; focus on the page at 3:1; with `primary`, primary on bg and surface at 3:1). `restaurantPageColors(theme.colors, page_theme)` returns every color a restaurant page uses: the theme, the page (or Abar's light page when there is none or it fails) and the scheme's status colors.
+
+**App action:** update to 0.2.4. On the restaurant page, draw with `restaurantPageColors(profile.theme?.colors, profile.page_theme)` instead of the theme plus fixed Abar colors: background, cards, sunken areas, text, lines, status colors and focus all come from it, and the status bar follows `scheme`. Chips and dish tiles on that page use its `primarySoft` with its `ink`. Home cards and anything outside the restaurant page keep `theme.colors.primarySoft`, which stays light for older builds. Restaurants without page colors look the same as before.
+
 ## 0.2.3 (app updates)
 
 What the app needs to offer updates: the copy for the prompts and the version line, and the newest build of each variant for installs that over-the-air updates cannot reach. Only additions.

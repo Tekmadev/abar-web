@@ -1995,6 +1995,7 @@ export type Database = {
           logo_path: string | null;
           name: string;
           ordering_mode: Database['public']['Enums']['ordering_mode'];
+          page_theme: Json | null;
           phone: string | null;
           pos_provider: Database['public']['Enums']['pos_provider'];
           postal_code: string | null;
@@ -2023,6 +2024,7 @@ export type Database = {
           logo_path?: string | null;
           name: string;
           ordering_mode?: Database['public']['Enums']['ordering_mode'];
+          page_theme?: Json | null;
           phone?: string | null;
           pos_provider?: Database['public']['Enums']['pos_provider'];
           postal_code?: string | null;
@@ -2050,6 +2052,7 @@ export type Database = {
           logo_path?: string | null;
           name?: string;
           ordering_mode?: Database['public']['Enums']['ordering_mode'];
+          page_theme?: Json | null;
           phone?: string | null;
           pos_provider?: Database['public']['Enums']['pos_provider'];
           postal_code?: string | null;
@@ -2264,6 +2267,7 @@ export type Database = {
           last_visit_at: string;
           logo_path: string;
           name: string;
+          page_theme: Json;
           points_balance: number;
           slug: string;
           status: Database['public']['Enums']['restaurant_status'];
@@ -2285,6 +2289,7 @@ export type Database = {
           logo_path: string;
           name: string;
           ordering_mode: Database['public']['Enums']['ordering_mode'];
+          page_theme: Json;
           region: string;
           slug: string;
           status: Database['public']['Enums']['restaurant_status'];

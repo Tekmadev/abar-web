@@ -2,6 +2,7 @@ import { colors } from './colors';
 import { elevation } from './elevation';
 import { layout, radius, space, spacing } from './layout';
 import { motion } from './motion';
+import { pageStatusColors } from './page';
 import { defaultTheme } from './themes';
 import { fontFamilies, fontWeights, typography } from './typography';
 
@@ -15,6 +16,7 @@ import { fontFamilies, fontWeights, typography } from './typography';
  */
 export const tokens = {
   colors,
+  pageStatusColors,
   typography,
   fontFamilies,
   fontWeights,

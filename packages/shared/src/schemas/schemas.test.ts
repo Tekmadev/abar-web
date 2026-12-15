@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Constants } from '../db';
+import { PAGE_COLOR_KEYS } from '../tokens/page';
 import { demoThemes, THEME_COLOR_KEYS } from '../tokens/themes';
 import {
   APP_PLATFORMS,
@@ -22,6 +23,7 @@ import {
   OpeningHours,
   optionalText,
   OrderLineRecord,
+  PageTheme,
   parseAutomationConfig,
   PlaceOrderInput,
   PublishedMenu,
@@ -31,6 +33,7 @@ import {
   RedeemRewardInput,
   RegisterPushTokenInput,
   ResolvedQrCode,
+  RestaurantAppearance,
   RestaurantProfile,
   RestaurantSettings,
   RestaurantTheme,
@@ -55,6 +58,13 @@ describe('the public API output for the demo restaurants', () => {
     const profile = RestaurantProfile.parse(fixture.profiles[slug]);
     expect(profile.slug).toBe(slug);
     expect(profile.theme).not.toBeNull();
+  });
+
+  it("only Noir has page colors, the demo theme's dark page", () => {
+    for (const slug of slugs) {
+      const profile = RestaurantProfile.parse(fixture.profiles[slug]);
+      expect(profile.page_theme, slug).toEqual(slug === 'noir' ? demoThemes.noir.page : null);
+    }
   });
 
   it.each(slugs)('%s menu parses', (slug) => {
@@ -114,7 +124,10 @@ describe('scanning and Home', () => {
       points_balance: 0,
     });
     expect(row.visit_count).toBe(3);
+    expect(row.page_theme).toBeNull();
     expect(() => MyRestaurant.parse({ ...row, visit_count: -1 })).toThrow();
+    const noir = MyRestaurant.parse({ ...row, page_theme: demoThemes.noir.page });
+    expect(noir.page_theme?.scheme).toBe('dark');
   });
 });
 
@@ -189,6 +202,65 @@ describe('RestaurantTheme', () => {
     ).toBe(false);
     expect(HexColor.safeParse('#FFF').success).toBe(false);
     expect(HexColor.safeParse('#GGGGGG').success).toBe(false);
+  });
+});
+
+describe('PageTheme', () => {
+  const page = demoThemes.noir.page;
+  if (!page) throw new Error('The Noir demo theme has a page');
+
+  it('its color keys match the tokens', () => {
+    expect(Object.keys(PageTheme.shape)).toEqual(['scheme', ...PAGE_COLOR_KEYS]);
+  });
+
+  it('accepts the demo dark page', () => {
+    expect(PageTheme.parse(page)).toEqual(page);
+  });
+
+  it('rejects text that would be hard to read, naming the page color to change', () => {
+    const result = PageTheme.safeParse({ ...page, muted: '#5A534B', primarySoft: '#8A7A50' });
+    expect(result.success).toBe(false);
+    const paths = new Set(result.error?.issues.map((issue) => issue.path.join('.')));
+    expect(paths).toEqual(new Set(['muted', 'ink']));
+  });
+
+  it('rejects a dark page that says it is light', () => {
+    expect(PageTheme.safeParse({ ...page, scheme: 'light' }).success).toBe(false);
+  });
+
+  it('rejects unknown keys, a missing color and short hex', () => {
+    expect(PageTheme.safeParse({ ...page, header: '#000000' }).success).toBe(false);
+    const { line: _line, ...withoutLine } = page;
+    expect(PageTheme.safeParse(withoutLine).success).toBe(false);
+    expect(PageTheme.safeParse({ ...page, bg: '#111' }).success).toBe(false);
+  });
+
+  it('reads as null on a profile when the app cannot read it, instead of hiding the restaurant', () => {
+    const profile = { ...fixture.profiles.noir, page_theme: { ...page, scheme: 'sepia' } };
+    expect(RestaurantProfile.parse(profile).page_theme).toBeNull();
+    const { page_theme: _pageTheme, ...withoutPage } = fixture.profiles.noir;
+    expect(RestaurantProfile.parse(withoutPage).page_theme).toBeNull();
+  });
+});
+
+describe('RestaurantAppearance', () => {
+  const page = demoThemes.noir.page;
+  const theme = { colors: demoThemes.noir.colors, source: 'owner_pick' } as const;
+
+  it('accepts a theme with its page, and either one alone', () => {
+    expect(RestaurantAppearance.safeParse({ theme, page_theme: page }).success).toBe(true);
+    expect(RestaurantAppearance.safeParse({ theme, page_theme: null }).success).toBe(true);
+    expect(RestaurantAppearance.safeParse({ theme: null, page_theme: page }).success).toBe(true);
+  });
+
+  it('rejects a primary that disappears into the page', () => {
+    const dim = { ...theme, colors: { ...theme.colors, primary: '#3A2A1A', onPrimary: '#FFFFFF' } };
+    const result = RestaurantAppearance.safeParse({ theme: dim, page_theme: page });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.path.join('.'))).toEqual([
+      'page_theme.bg',
+      'page_theme.surface',
+    ]);
   });
 });
 

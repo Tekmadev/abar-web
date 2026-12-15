@@ -25,6 +25,8 @@ for (const path of [
   '/orders',
   '/r/bella-casa',
   '/r/verde',
+  // Noir's whole page is dark (its page colors).
+  '/r/noir',
   '/opening-soon',
   // The opening-soon page with the restaurant lead form on (the real switch is off here), as it
   // starts: the form closed behind its button, the links to the legal pages at its foot. Open

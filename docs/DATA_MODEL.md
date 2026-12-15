@@ -126,7 +126,7 @@ erDiagram
 
 | Function                                 | Who          | Returns                                                                                                                                                                                                                                                                                      |
 | ---------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_restaurant_profile(slug)`           | anyone       | The safe profile of a live or paused restaurant: name, slug, status, cuisine, logo, theme, hours, time zone, city, ordering mode, order and review links, currency, and the active welcome offer. Empty when not visible.                                                                    |
+| `get_restaurant_profile(slug)`           | anyone       | The safe profile of a live or paused restaurant: name, slug, status, cuisine, logo, theme, page colors, hours, time zone, city, ordering mode, order and review links, currency, and the active welcome offer. Empty when not visible.                                                       |
 | `get_published_menu(slug)`               | anyone       | Every published menu with sections, availability windows, items, variants, modifier groups and options, and confirmed tags only, plus `allergens_unconfirmed` per item. `null` when not visible.                                                                                             |
 | `submit_restaurant_lead(...)`            | service role | One row `(outcome, lead_id)`: `created` with the new lead's id, `duplicate` (email known, nothing changed, no id) or `rate_limited` (nothing stored, no id). Takes the lead fields, consent proof, accepted versions, an IP hash if any and where the lead came from (see Restaurant leads). |
 | `mark_restaurant_lead_notified(lead_id)` | service role | Nothing. Sets `notified_at` the first time; later calls change nothing.                                                                                                                                                                                                                      |
@@ -134,10 +134,10 @@ erDiagram
 
 The app's scanner and Home (see Scanning and Home) read these. Server code has no use for them, so the service role cannot call them either.
 
-| Function                | Who                               | Returns                                                                                                                                                                                                                                                                 |
-| ----------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolve_qr_code(code)` | anyone                            | Zero or one row `(restaurant_slug, restaurant_name, table_id, table_label, kind)` for a code from a table, counter or flyer QR code, counting one scan. Empty for an unknown code, an inactive table and a restaurant diners cannot see. Call it with POST (it writes). |
-| `get_my_restaurants()`  | signed in, anonymous sessions too | One row per restaurant the caller's guest profile has visited, newest visit first: `slug, name, logo_path, theme, status, visit_count, last_visit_at, points_balance`. Live and paused restaurants only. Empty without a guest profile (so for anonymous sessions).     |
+| Function                | Who                               | Returns                                                                                                                                                                                                                                                                         |
+| ----------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolve_qr_code(code)` | anyone                            | Zero or one row `(restaurant_slug, restaurant_name, table_id, table_label, kind)` for a code from a table, counter or flyer QR code, counting one scan. Empty for an unknown code, an inactive table and a restaurant diners cannot see. Call it with POST (it writes).         |
+| `get_my_restaurants()`  | signed in, anonymous sessions too | One row per restaurant the caller's guest profile has visited, newest visit first: `slug, name, logo_path, theme, page_theme, status, visit_count, last_visit_at, points_balance`. Live and paused restaurants only. Empty without a guest profile (so for anonymous sessions). |
 
 The app asks for its newest build (see App releases). Server code reads the table itself, so the service role cannot call this.
 
@@ -229,6 +229,14 @@ Migration `20261214160000_app_releases` lets the diner app tell a diner about ne
 - `get_latest_app_release(variant, platform)` returns zero or one row, the highest build number: `version, build_number, install_url, min_supported_build, released_at`. Anyone may call it; the shared `AppRelease` schema reads it and `appUpdateStatus(runningBuild, release)` says `required`, `available` or `current`.
 - The table has row level security on, no policies and no client grants. The service role may add rows and read them; nothing may change or delete a row, so a wrong row is fixed by recording a newer build. Rows are added after each build is uploaded (docs/OPEN_QUESTIONS.md, Q49).
 
+## Restaurant page colors
+
+Migration `20261215030000_restaurant_page_theme` lets a restaurant's whole page take its colors (Shajeed, 2026-12-14; design brief 5.3).
+
+- `restaurants.page_theme` is null or a JSON object `{ scheme, bg, surface, sunken, ink, muted, line, primarySoft }` (`scheme` is `light` or `dark`, the rest `#RRGGBB`). It is a column of its own, not part of `theme`, because older app builds read `theme` with a strict schema and would refuse the whole profile.
+- `get_restaurant_profile` and `get_my_restaurants` return it right after `theme`. The shared `PageTheme` schema reads it, and a value it cannot read becomes null, which is Abar's light page.
+- The database only checks that it is an object. The contrast checks (`pageColorIssues`, and the theme's primary on the page in `RestaurantAppearance`) run in shared code, so no client may write the column: owners and staff have no update grant on it, and server code writes it after the checks (docs/OPEN_QUESTIONS.md, Q51).
+
 ## Deferred to later phases
 
 These are designed but not built in W1, because they belong to the feature that uses them. Until then the tables allow no client writes for them.
@@ -245,13 +253,13 @@ These are designed but not built in W1, because they belong to the feature that 
 ## Testing
 
 - `supabase/tests/database/*.test.sql` are pgTAP tests, run by `supabase test db` (CI starts a local stack with every migration and `seed.sql` first). `helpers.psql` builds a small fictional world (two live restaurants, a draft one, owners, a manager, two guests, a stranger and two anonymous sessions) and helpers to act as each of them: `tests.authenticate_as(name)` for a signed-in account and `tests.authenticate_as_anonymous(name)` for an anonymous session (the JWT `is_anonymous` claim set to true).
-- `010_privileges` checks RLS is on everywhere and what `anon`, `authenticated` and the service role can touch at all. `020_rls_visibility` counts what each person, an anonymous session included, can read in every table (null where the role has no access at all), and fails when a table or view in `public` is missing from its list. `030` to `060` try allowed and denied writes per area. `070_public_api` covers the public functions. `080_restaurant_leads` covers the lead tables and functions: who may call them, created and duplicate submissions, the rate limits, the checks (including the required terms and privacy notice versions, and the patterns for where a lead came from) and the keep-alive count. `090_app_sign_in_support` covers consent wordings, push tokens, `ensure_guest`, `update_consent` and merge tickets. `100_app_scan_and_home` covers `resolve_qr_code` (normalizing, what it hides, scan counting), `get_my_restaurants` and the media bucket. `110_app_releases` covers who may read and add builds, the checks, and which build is the latest.
+- `010_privileges` checks RLS is on everywhere and what `anon`, `authenticated` and the service role can touch at all. `020_rls_visibility` counts what each person, an anonymous session included, can read in every table (null where the role has no access at all), and fails when a table or view in `public` is missing from its list. `030` to `060` try allowed and denied writes per area. `070_public_api` covers the public functions. `080_restaurant_leads` covers the lead tables and functions: who may call them, created and duplicate submissions, the rate limits, the checks (including the required terms and privacy notice versions, and the patterns for where a lead came from) and the keep-alive count. `090_app_sign_in_support` covers consent wordings, push tokens, `ensure_guest`, `update_consent` and merge tickets. `100_app_scan_and_home` covers `resolve_qr_code` (normalizing, what it hides, scan counting), `get_my_restaurants` and the media bucket. `110_app_releases` covers who may read and add builds, the checks, and which build is the latest. `120_restaurant_page_theme` covers the page colors column, reading it through both functions, and that no client may write it.
 - `pnpm db:types` regenerates `packages/shared/src/db/database.types.ts`; CI fails when it is out of date.
 - `packages/shared/src/db/schema-sync.test.ts` fails when the shared constants (tag codes, badges, code alphabet, features, order transitions, enum lists) drift from the migrations.
 
 ## Demo data
 
-`supabase/seed.sql` is fictional: five restaurants matching the canvas themes (Bella Casa with a full menu, Verde Kitchen, Harbour, Noir and Petal), a demo owner (`owner@example.com`) and manager, staff with PIN 1234, tables and QR codes, offers and automations, three guests with rewards, points and consent history, and two of today's orders at Bella Casa. Phone numbers are in the 555-01xx fiction range.
+`supabase/seed.sql` is fictional: five restaurants matching the canvas themes (Bella Casa with a full menu, Verde Kitchen, Harbour, Noir with dark page colors, and Petal), a demo owner (`owner@example.com`) and manager, staff with PIN 1234, tables and QR codes, offers and automations, three guests with rewards, points and consent history, and two of today's orders at Bella Casa. Phone numbers are in the 555-01xx fiction range.
 
 ## Reference
 
@@ -1262,6 +1270,7 @@ One row per restaurant. Diners see live and paused restaurants only, through get
 | `created_by`         | uuid                     | yes  |                                |
 | `created_at`         | timestamp with time zone | no   | `now()`                        |
 | `updated_at`         | timestamp with time zone | no   | `now()`                        |
+| `page_theme`         | jsonb                    | yes  |                                |
 
 Indexes: `restaurants_pkey`, `restaurants_slug_key`, `restaurants_status_idx`
 

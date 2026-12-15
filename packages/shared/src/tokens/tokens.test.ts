@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { contrastRatio, isHexColor } from '../theme/contrast';
+import { pageColorIssues } from '../theme/page';
 import {
+  abarPage,
   buildTokensCss,
   colors,
   cssVarName,
@@ -11,10 +13,15 @@ import {
   elevation,
   layout,
   motion,
+  PAGE_COLOR_KEYS,
+  PAGE_SCHEMES,
+  pageStatusColors,
+  pageToCssVariables,
   radius,
   shadowToCss,
   space,
   spacing,
+  STATUS_COLOR_KEYS,
   THEME_COLOR_KEYS,
   themeToCssVariables,
   toKebabCase,
@@ -89,6 +96,63 @@ describe('restaurant themes', () => {
     it('onPrimary is white or ink', () => {
       expect([colors.surface, colors.ink]).toContain(theme.onPrimary);
     });
+  });
+});
+
+describe('page colors', () => {
+  it("the light status colors are Abar's own", () => {
+    for (const key of STATUS_COLOR_KEYS) {
+      expect(pageStatusColors.light[key], key).toBe(colors[key]);
+    }
+  });
+
+  describe.each(PAGE_SCHEMES)('the %s status colors', (scheme) => {
+    const status = pageStatusColors[scheme];
+
+    it('are valid hex values', () => {
+      for (const key of STATUS_COLOR_KEYS) {
+        expect(isHexColor(status[key]), key).toBe(true);
+      }
+    });
+
+    it.each([
+      ['onSuccess', 'success'],
+      ['success', 'successSoft'],
+      ['onReward', 'reward'],
+      ['onDanger', 'danger'],
+      ['danger', 'dangerSoft'],
+    ] as const)('%s on %s passes 4.5:1', (fg, bg) => {
+      expect(contrastRatio(status[fg], status[bg])).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  it("Abar's light page passes every page check, with each demo theme", () => {
+    for (const id of DEMO_THEME_IDS) {
+      const theme = demoThemes[id].colors;
+      expect(pageColorIssues(abarPage(theme.primarySoft)), id).toEqual([]);
+    }
+  });
+
+  it('every demo page passes every check with its own primary', () => {
+    const withPages = DEMO_THEME_IDS.filter((id) => demoThemes[id].page);
+    expect(withPages).toEqual(['noir']);
+    for (const id of withPages) {
+      const { colors: theme, page } = demoThemes[id];
+      expect(page && pageColorIssues(page, theme.primary), id).toEqual([]);
+    }
+  });
+
+  it("maps a page to its seven colors and its scheme's status colors", () => {
+    const page = demoThemes.noir.page;
+    expect(page).toBeDefined();
+    if (!page) return;
+    const vars = pageToCssVariables(page);
+    expect(Object.keys(vars)).toHaveLength(PAGE_COLOR_KEYS.length + STATUS_COLOR_KEYS.length);
+    expect(vars['--abar-bg']).toBe('#141210');
+    expect(vars['--abar-primary-soft']).toBe('#3A3020');
+    expect(vars['--abar-success']).toBe(pageStatusColors.dark.success);
+    expect(vars['--abar-focus']).toBe(colors.bg);
+    expect(vars['--abar-scrim']).toBe('#000000A3');
   });
 });
 
@@ -212,5 +276,20 @@ describe('CSS output', () => {
     for (const id of DEMO_THEME_IDS) {
       expect(css).toContain(`[data-abar-theme='${id}'] {`);
     }
+  });
+
+  it('gives every demo theme its whole page and color scheme in tokens.css', () => {
+    const blocks = buildTokensCss().split('\n\n');
+    const noir = blocks.find((b) => b.startsWith("[data-abar-theme='noir']")) ?? '';
+    expect(noir).toContain('  color-scheme: dark;');
+    expect(noir).toContain('  --abar-bg: #141210;');
+    expect(noir).toContain('  --abar-primary-soft: #3A3020;');
+    expect(noir).not.toContain('--abar-primary-soft: #F6EDD6;');
+    // A theme without a page sets Abar's light page, so it holds inside a dark one.
+    const verde = blocks.find((b) => b.startsWith("[data-abar-theme='verde']")) ?? '';
+    expect(verde).toContain('  color-scheme: light;');
+    expect(verde).toContain(`  --abar-bg: ${colors.bg};`);
+    expect(verde).toContain(`  --abar-primary-soft: ${demoThemes.verde.colors.primarySoft};`);
+    expect(verde).toContain(`  --abar-success: ${colors.success};`);
   });
 });

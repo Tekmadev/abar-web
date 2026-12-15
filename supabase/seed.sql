@@ -103,6 +103,11 @@ insert into public.restaurants (
   'abar_screen', null, 'none', null, '{}', pg_temp.sid('owner')
 );
 
+-- Noir's whole page is black and gold (demoThemes.noir.page in packages/shared).
+update public.restaurants
+set page_theme = '{"scheme":"dark","bg":"#141210","surface":"#211E1A","sunken":"#0B0A09","ink":"#F5EFE6","muted":"#B3AA9E","line":"#3A342C","primarySoft":"#3A3020"}'
+where id = pg_temp.sid('noir');
+
 insert into public.restaurant_members (restaurant_id, user_id, role)
 select pg_temp.sid(r), pg_temp.sid('owner'), 'owner'
 from unnest(array['bella-casa', 'verde', 'harbour', 'noir', 'petal']) r;
