@@ -1,7 +1,7 @@
 /**
- * Fixed Abar colors (design brief section 5.2 and the "Abar app design" canvas stylesheet).
- * These never change per restaurant. Restaurant themes only change the five
- * theme colors in `themes.ts`.
+ * Abar colors (design brief section 5.2 and the "Abar app design" canvas stylesheet): Abar's own
+ * screens and Abar's light page. A restaurant changes its five theme colors (`themes.ts`) and,
+ * with page colors (`page.ts`), its page and the status colors for that page's scheme.
  *
  * Contrast notes (WCAG 2.x, verified in tokens.test.ts):
  * - ink on bg 15.9:1, muted on bg 5.55:1, muted on surface 5.97:1

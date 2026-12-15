@@ -1,28 +1,42 @@
 import { expect, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
-import { DEMO_THEME_IDS, demoThemes } from '@tekmadev/abar-shared/theme';
+import { abarPage, DEMO_THEME_IDS, demoThemes } from '@tekmadev/abar-shared/theme';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/dev/components');
 });
 
-test('switching themes changes only the theme colors', async ({ page }) => {
+test('switching themes changes only the theme and page colors', async ({ page }) => {
   const scope = page.locator('[data-abar-theme]').first();
   const read = () =>
     scope.evaluate((element) => {
       const style = getComputedStyle(element);
+      const value = (name: string) => style.getPropertyValue(name).trim().toLowerCase();
       return {
-        primary: style.getPropertyValue('--abar-primary').trim(),
-        ink: style.getPropertyValue('--abar-ink').trim(),
+        primary: value('--abar-primary'),
+        bg: value('--abar-bg'),
+        ink: value('--abar-ink'),
+        primarySoft: value('--abar-primary-soft'),
+        radiusCard: value('--abar-radius-card'),
+        buttonHeight: value('--abar-button-height'),
+        fontFamily: style.fontFamily,
       };
     });
   const before = await read();
   for (const themeId of DEMO_THEME_IDS) {
-    await page.getByRole('button', { name: demoThemes[themeId].name, exact: true }).click();
+    const theme = demoThemes[themeId];
+    // A theme with page colors (Noir) changes the whole page; the others keep Abar's light page.
+    const expectedPage = theme.page ?? abarPage(theme.colors.primarySoft);
+    await page.getByRole('button', { name: theme.name, exact: true }).click();
     await expect(scope).toHaveAttribute('data-abar-theme', themeId);
     const now = await read();
-    expect(now.primary.toLowerCase()).toBe(demoThemes[themeId].colors.primary.toLowerCase());
-    expect(now.ink).toBe(before.ink);
+    expect(now.primary).toBe(theme.colors.primary.toLowerCase());
+    expect(now.bg).toBe(expectedPage.bg.toLowerCase());
+    expect(now.ink).toBe(expectedPage.ink.toLowerCase());
+    expect(now.primarySoft).toBe(expectedPage.primarySoft.toLowerCase());
+    expect(now.radiusCard).toBe(before.radiusCard);
+    expect(now.buttonHeight).toBe(before.buttonHeight);
+    expect(now.fontFamily).toBe(before.fontFamily);
   }
 });
 

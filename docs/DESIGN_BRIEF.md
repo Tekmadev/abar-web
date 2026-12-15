@@ -118,10 +118,12 @@ Goal: when a diner opens a restaurant, the **header, primary buttons and reward 
 
 - **Inputs:** logo (required), optional brand color override, restaurant name.
 - **AI step at signup:** extract a dominant brand color from the logo and propose a theme. Show a live preview. Owner can accept, pick from 3 alternates, or type a hex.
-- **Generated tokens:** `primary`, `onPrimary`, `primarySoft`, `headerBg`, `onHeader`. The rest (`bg`, `surface`, `ink`, `muted`, `success`, `reward`, `danger`) stay fixed.
+- **Generated tokens:** `primary`, `onPrimary`, `primarySoft`, `headerBg`, `onHeader`.
+- **Page colors (Shajeed, 2026-12-14):** the **whole restaurant page** takes the restaurant's colors, not only the header and buttons. A restaurant may also have page colors: `scheme` (light or dark), `bg`, `surface`, `sunken`, `ink`, `muted`, `line` and `primarySoft` (chips and dish tiles on that page). They are stored apart from the theme (`restaurants.page_theme`), so app builds that only know the five theme colors keep working. Without page colors the page is Abar's light page. Status colors (`success`, `reward`, `danger`, their soft and "on" variants, `focus`, `scrim`) are fixed per scheme: Abar's for light pages, a tuned set for dark pages (`pageStatusColors` in the shared tokens).
 - **Guardrails (must be designed and shown to the owner):**
   - `onPrimary` text must meet **4.5:1** contrast. The engine picks white or ink automatically and darkens or lightens the primary until it passes.
   - If the logo is very light, near-white or low-chroma, fall back to the Abar default with a gentle prompt to choose a color.
+  - Page colors: `ink` and `muted` must meet **4.5:1** on `bg`, `surface`, `sunken` and `primarySoft`; the theme's `primary` must meet **3:1** on `bg` and `surface`; the scheme's status and focus colors must hold on the page too. Page colors that fail are not used: the page falls back to Abar's light page (`pageColorIssues` and `restaurantPageColors` in the shared package). Only server code writes page colors, after the same check.
   - Never let a theme change layout, font or spacing.
 - **Design deliverable:** show the same Restaurant Page and Reward card in at least **5 contrasting themes** (for example red, green, deep navy, black and gold, pastel) to prove the system holds.
 
@@ -175,7 +177,7 @@ Light impact on add-to-cart and button confirms, success notification on reward 
 - Support dynamic type and Reduce Motion.
 
 ### 5.10 Dark mode
-Not in MVP. Design light mode only. Keep tokens structured so a dark theme can be added later.
+Not in MVP as a diner setting: Abar's own screens are light only. A restaurant page can still be dark when the restaurant's own page colors are dark (5.3); those pages use the dark status colors.
 
 ---
 

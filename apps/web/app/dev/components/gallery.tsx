@@ -110,8 +110,9 @@ export function Gallery() {
 
       <main id="main" className="mx-auto flex max-w-3xl flex-col gap-10 px-screen py-8">
         <p className="text-body text-muted">
-          Theme: <span className="font-semibold text-ink">{theme.name}</span>. Only the five theme
-          colors change between themes; layout, type and the fixed colors stay the same.
+          Theme: <span className="font-semibold text-ink">{theme.name}</span>. Only colors change
+          between themes: the five theme colors, and the whole page for a theme with its own page
+          colors. Layout and type stay the same.
         </p>
 
         <BrandSection />

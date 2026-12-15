@@ -3,6 +3,13 @@ import { elevation, type ShadowLayer } from './elevation';
 import { layout, radius } from './layout';
 import { motion } from './motion';
 import {
+  abarPage,
+  PAGE_COLOR_KEYS,
+  type PageColors,
+  pageStatusColors,
+  STATUS_COLOR_KEYS,
+} from './page';
+import {
   defaultTheme,
   DEMO_THEME_IDS,
   demoThemes,
@@ -52,6 +59,23 @@ export function themeToCssVariables(theme: ThemeColors): Record<`--abar-${string
   return vars;
 }
 
+/**
+ * CSS variables for a restaurant's page: its seven page colors (its `primarySoft` replaces the
+ * theme's) and the status colors for its scheme. Set `color-scheme` to `page.scheme` on the same
+ * element, so form controls and scrollbars match. Check the page with `pageColorIssues` first.
+ */
+export function pageToCssVariables(page: PageColors): Record<`--abar-${string}`, string> {
+  const vars: Record<`--abar-${string}`, string> = {};
+  for (const key of PAGE_COLOR_KEYS) {
+    vars[cssVarName(key)] = page[key];
+  }
+  const status = pageStatusColors[page.scheme];
+  for (const key of STATUS_COLOR_KEYS) {
+    vars[cssVarName(key)] = status[key];
+  }
+  return vars;
+}
+
 /** All fixed tokens as CSS variables (colors, radii, shadows, motion, type sizes). */
 export function tokensToCssVariables(): Record<`--abar-${string}`, string> {
   const vars: Record<`--abar-${string}`, string> = {};
@@ -92,13 +116,19 @@ function block(selector: string, vars: Record<string, string>): string {
 
 /**
  * The `tokens.css` file shipped in the package: fixed tokens on `:root`, plus one
- * `[data-abar-theme="<id>"]` block per demo theme.
+ * `[data-abar-theme="<id>"]` block per demo theme. Each block sets its whole page (its own page
+ * colors, or Abar's light page), so a theme shown inside another theme's page keeps its own.
  */
 export function buildTokensCss(): string {
   const header = '/* @tekmadev/abar-shared tokens. Generated from src/tokens: do not edit. */\n';
   const root = block(':root', tokensToCssVariables());
-  const themes = DEMO_THEME_IDS.map((id) =>
-    block(`[data-abar-theme='${id}']`, themeToCssVariables(demoThemes[id].colors)),
-  ).join('\n');
+  const themes = DEMO_THEME_IDS.map((id) => {
+    const { colors: themeColors, page = abarPage(themeColors.primarySoft) } = demoThemes[id];
+    return block(`[data-abar-theme='${id}']`, {
+      'color-scheme': page.scheme,
+      ...themeToCssVariables(themeColors),
+      ...pageToCssVariables(page),
+    });
+  }).join('\n');
   return `${header}${root}\n${themes}`;
 }

@@ -1,9 +1,11 @@
 import { colors } from './colors';
+import type { PageColors } from './page';
 
 /**
- * The five colors a restaurant theme may change (design brief section 5.3).
- * Everything else (bg, surface, ink, muted, line, success, reward, danger) is fixed.
- * Themes never change layout, fonts or spacing.
+ * The five theme colors of a restaurant (design brief section 5.3). The rest of its page
+ * (bg, surface, sunken, ink, muted, line and a page tint of primarySoft) comes from its page
+ * colors (`PageColors` in `page.ts`), or Abar's light page when it has none. Themes never change
+ * layout, fonts or spacing.
  */
 export interface ThemeColors {
   /** Primary buttons, links, progress, key accents. */
@@ -39,6 +41,8 @@ export interface DemoTheme {
   readonly id: DemoThemeId;
   readonly name: string;
   readonly colors: ThemeColors;
+  /** The page colors, for a theme whose whole page takes its brand. Others get Abar's page. */
+  readonly page?: PageColors;
 }
 
 export const DEMO_THEME_IDS = ['abar', 'bella-casa', 'verde', 'harbour', 'noir', 'petal'] as const;
@@ -46,7 +50,7 @@ export type DemoThemeId = (typeof DEMO_THEME_IDS)[number];
 
 /**
  * The six themes from the "Abar app design" canvas (theme proof). Used by the component
- * galleries, the demo seed data and the theme engine tests.
+ * galleries, the demo seed data and the theme engine tests. Noir also has a dark page.
  */
 export const demoThemes: Readonly<Record<DemoThemeId, DemoTheme>> = {
   abar: { id: 'abar', name: 'Abar', colors: defaultTheme },
@@ -92,6 +96,17 @@ export const demoThemes: Readonly<Record<DemoThemeId, DemoTheme>> = {
       primarySoft: '#F6EDD6',
       headerBg: '#141210',
       onHeader: '#E9CF8E',
+    },
+    // Black and gold all the way down: the demo of a dark page.
+    page: {
+      scheme: 'dark',
+      bg: '#141210',
+      surface: '#211E1A',
+      sunken: '#0B0A09',
+      ink: '#F5EFE6',
+      muted: '#B3AA9E',
+      line: '#3A342C',
+      primarySoft: '#3A3020',
     },
   },
   petal: {

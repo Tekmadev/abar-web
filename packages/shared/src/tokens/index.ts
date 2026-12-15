@@ -4,6 +4,7 @@ export {
   buildTokensCss,
   CSS_VAR_PREFIX,
   cssVarName,
+  pageToCssVariables,
   shadowToCss,
   themeToCssVariables,
   toKebabCase,
@@ -13,6 +14,16 @@ export { elevation, type ElevationToken, type ShadowLayer } from './elevation';
 export { buildTokensJson } from './json';
 export { layout, radius, type RadiusToken, space, type SpaceToken, spacing } from './layout';
 export { type DurationToken, type EasingToken, motion } from './motion';
+export {
+  abarPage,
+  PAGE_COLOR_KEYS,
+  PAGE_SCHEMES,
+  type PageColors,
+  type PageScheme,
+  pageStatusColors,
+  STATUS_COLOR_KEYS,
+  type StatusColors,
+} from './page';
 export {
   defaultTheme,
   DEMO_THEME_IDS,

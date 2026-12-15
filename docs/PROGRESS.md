@@ -2,6 +2,28 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Restaurant page colors, between W1 and W2 (branch `feat/restaurant-page-colors`)
+
+Shajeed decided on 2026-12-14 that a restaurant's whole page takes its brand colors, not only the header and buttons (design brief 5.3), after seeing a dark-header restaurant on Abar's light page in the app. The app thread asked for the shape.
+
+### Shipped
+
+- **Migration** (`supabase/migrations/20261215030000_restaurant_page_theme.sql`): `restaurants.page_theme`, nullable, a JSON object; `get_restaurant_profile` and `get_my_restaurants` return it after `theme`. It sits apart from `theme`, whose strict schema older app builds read. No client may write it (Q51).
+- **pgTAP** (`120_restaurant_page_theme`): the column and its check, reading it through both functions as anon and a guest, the rest of the profile unchanged, writes refused for owners, guests and strangers, and the grants.
+- **Shared package 0.2.4:** page tokens (`PageColors`, `PAGE_SCHEMES`, `abarPage`), status colors per scheme (`pageStatusColors`: success, reward, danger with soft and "on" variants, focus and scrim, tuned for dark pages), `pageToCssVariables`; `pageColorIssues` and `restaurantPageColors` (the page only when it passes, with the theme's primary, otherwise Abar's light page); the `PageTheme` and `RestaurantAppearance` schemas; `page_theme` in `RestaurantProfile` and `MyRestaurant`, read as null when it is not valid. The demo Noir has dark page colors.
+- **Web:** `ThemeScope` takes page colors and sets the whole page (background, text, status colors, `color-scheme`) in every scope, so a light theme inside a dark one keeps its own page. Each demo theme in `tokens.css` carries its page. The e2e accessibility check now covers `/r/noir`.
+- **Docs:** design brief 5.3 and 5.10, the data model (Restaurant page colors), Q51.
+
+### Changed from the plan
+
+- The brief kept `bg`, `surface`, `ink` and `muted` fixed; they now follow the restaurant when it has page colors.
+- Filling in the test restaurant's page colors on `abar-dev` waits for the merge and the deploy (the column does not exist there before).
+
+### Known issues
+
+- Owners cannot set page colors until the theme picker (W2, Q51).
+- Without page colors, a pale theme primary is not checked against Abar's cream page (Q51).
+
 ## App update prompts, between W1 and W2 (branch `feat/app-update-check`)
 
 At the app thread's request, for Shajeed's ask that the app check for new versions and offer them: the copy for the prompts, and a record of the newest build for installs that over-the-air updates cannot reach.

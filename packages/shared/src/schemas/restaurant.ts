@@ -2,7 +2,10 @@ import { z } from 'zod';
 
 import { MAX_REWARD_EXPIRY_DAYS } from '../constants';
 import { CONTRAST_AA_TEXT, contrastRatio } from '../theme/contrast';
+import { type PageColorIssue, pageColorIssues } from '../theme/page';
 import { colors } from '../tokens/colors';
+import { PAGE_SCHEMES } from '../tokens/page';
+import { defaultTheme } from '../tokens/themes';
 import {
   Cents,
   CurrencyCode,
@@ -72,6 +75,65 @@ export const RestaurantTheme = z
   });
 export type RestaurantTheme = z.infer<typeof RestaurantTheme>;
 
+function pageIssueMessage(issue: PageColorIssue): string {
+  return `${issue.color} on ${issue.on} is ${issue.ratio.toFixed(2)}:1, below ${String(issue.minimum)}:1.`;
+}
+
+/**
+ * `restaurants.page_theme`: the colors of the restaurant's whole page (design brief 5.3, changed
+ * by Shajeed on 2026-12-14). Null means Abar's light page. A column of its own, not part of
+ * `theme`, because app builds that read `theme` strictly would refuse an unknown key.
+ * Checked for contrast on its own here; `RestaurantAppearance` also checks the theme's primary.
+ */
+export const PageTheme = z
+  .strictObject({
+    scheme: z.enum(PAGE_SCHEMES),
+    bg: HexColor,
+    surface: HexColor,
+    sunken: HexColor,
+    ink: HexColor,
+    muted: HexColor,
+    line: HexColor,
+    primarySoft: HexColor,
+  })
+  .superRefine((page, ctx) => {
+    for (const issue of pageColorIssues(page)) {
+      ctx.addIssue({ code: 'custom', path: [issue.key], message: pageIssueMessage(issue) });
+    }
+  });
+export type PageTheme = z.infer<typeof PageTheme>;
+
+/**
+ * A restaurant's theme and page colors together, as server code saves them: both checked, and
+ * the theme's primary at least 3:1 on the page's bg and surface. A missing theme is Abar's
+ * default theme.
+ */
+export const RestaurantAppearance = z
+  .strictObject({
+    theme: RestaurantTheme.nullable(),
+    page_theme: PageTheme.nullable(),
+  })
+  .superRefine(({ theme, page_theme }, ctx) => {
+    if (!page_theme) return;
+    const primary = (theme?.colors ?? defaultTheme).primary;
+    for (const issue of pageColorIssues(page_theme, primary)) {
+      if (issue.color === 'primary') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['page_theme', issue.key],
+          message: pageIssueMessage(issue),
+        });
+      }
+    }
+  });
+export type RestaurantAppearance = z.infer<typeof RestaurantAppearance>;
+
+/**
+ * `page_theme` as diners read it: one the app cannot read becomes null (Abar's light page)
+ * instead of hiding the whole restaurant. Draw the page with `restaurantPageColors`.
+ */
+const ReadPageTheme = PageTheme.nullable().catch(null);
+
 /**
  * `restaurants.hours`: when the restaurant is open, in its own time zone. A `close` earlier
  * than `open` means it closes after midnight. A day may have up to three periods.
@@ -127,6 +189,7 @@ export const RestaurantProfile = z.object({
   cuisine: z.string().nullable(),
   logo_path: z.string().nullable(),
   theme: RestaurantTheme.nullable(),
+  page_theme: ReadPageTheme,
   hours: OpeningHours,
   timezone: TimeZoneName,
   city: z.string().nullable(),
@@ -158,6 +221,7 @@ export const MyRestaurant = z.object({
   name: z.string(),
   logo_path: z.string().nullable(),
   theme: RestaurantTheme.nullable(),
+  page_theme: ReadPageTheme,
   status: z.enum(RESTAURANT_STATUSES),
   visit_count: z.int().min(0),
   last_visit_at: Timestamp.nullable(),

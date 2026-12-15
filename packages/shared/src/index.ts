@@ -9,4 +9,5 @@ export * from './legal';
 export * from './phone';
 export * from './rules';
 export * from './theme/contrast';
+export * from './theme/page';
 export * from './tokens';
