@@ -16,13 +16,12 @@ import type {
   RestaurantProfile,
 } from '@tekmadev/abar-shared/schemas';
 import { ExternalLink, MapPin, Search, Share2, Utensils } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Banner } from '@/components/ui/banner';
 import { Button, IconButton } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Modal } from '@/components/ui/modal';
 import { SearchInput } from '@/components/ui/search-input';
 import { Tag } from '@/components/ui/tag';
 import { useToast } from '@/components/ui/toast';
@@ -35,12 +34,34 @@ import {
   useCart,
 } from '@/lib/restaurants/cart';
 import { formatMoney, mediaUrl, restaurantSubtitle, servedBetween } from '@/lib/restaurants/labels';
+import { orderLines, orderSubtotalCents } from '@/lib/restaurants/order-lines';
 
-import { ItemSheet } from './item-sheet';
 import { MenuRow } from './menu-row';
-import { orderLines, OrderSheet, orderSubtotalCents } from './order-sheet';
 import { AllergenNotice, PhotoTile } from './parts';
 import { useNow, useOnline } from './use-clock';
+
+// The dish sheet, the order sheet and the modal (Radix Dialog) load when the diner first
+// reaches for them, so the menu itself stays inside the diner JavaScript budget (170 KB).
+// Pointing at or focusing the menu or the order bar starts the download, so a sheet is usually
+// ready by the time the diner taps.
+const loadItemSheet = () => import('./item-sheet');
+const loadOrderSheet = () => import('./order-sheet');
+const loadModal = () => import('@/components/ui/modal');
+const ItemSheet = lazy(() => loadItemSheet().then((module) => ({ default: module.ItemSheet })));
+const OrderSheet = lazy(() => loadOrderSheet().then((module) => ({ default: module.OrderSheet })));
+const Modal = lazy(() => loadModal().then((module) => ({ default: module.Modal })));
+
+function preloadSheets() {
+  void loadItemSheet();
+  void loadOrderSheet();
+}
+
+/** True from the first time `value` is true: a lazy part stays mounted so it can animate out. */
+function useOnceTrue(value: boolean): boolean {
+  const [seen, setSeen] = useState(value);
+  if (value && !seen) setSeen(true);
+  return seen || value;
+}
 
 export interface RestaurantViewProps {
   profile: RestaurantProfile;
@@ -81,6 +102,19 @@ export function RestaurantView({ profile, menu, renderedAt, table }: RestaurantV
   );
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
 
+  // Pointing at or focusing anything in the menu starts loading the sheets (see above).
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const main = mainRef.current;
+    if (main === null) return;
+    main.addEventListener('pointerover', preloadSheets, { once: true });
+    main.addEventListener('focusin', preloadSheets, { once: true });
+    return () => {
+      main.removeEventListener('pointerover', preloadSheets);
+      main.removeEventListener('focusin', preloadSheets);
+    };
+  }, []);
+
   const viewed = useRef(false);
   useEffect(() => {
     if (viewed.current) return;
@@ -89,6 +123,9 @@ export function RestaurantView({ profile, menu, renderedAt, table }: RestaurantV
   }, [profile.slug, table]);
 
   const openView = findView(model, openItemId);
+  const itemSheetUsed = useOnceTrue(openView !== null);
+  const orderSheetUsed = useOnceTrue(orderOpen);
+  const modalUsed = useOnceTrue(pending !== null);
 
   const commit = (line: CartLineInput) => {
     addToCart({ slug: profile.slug, name: profile.name }, line);
@@ -138,7 +175,7 @@ export function RestaurantView({ profile, menu, renderedAt, table }: RestaurantV
         }
       />
 
-      <main id="main" className="mx-auto flex w-full max-w-phone flex-1 flex-col">
+      <main ref={mainRef} id="main" className="mx-auto flex w-full max-w-phone flex-1 flex-col">
         <Notices profile={profile} online={online} />
 
         {!hasMenu ? (
@@ -217,65 +254,76 @@ export function RestaurantView({ profile, menu, renderedAt, table }: RestaurantV
         />
       ) : null}
 
-      <ItemSheet
-        view={openView}
-        currency={currency}
-        canOrder={canOrder}
-        pausedNotice={
-          profile.status === 'paused'
-            ? t('app.restaurant.paused', { restaurant: profile.name })
-            : null
-        }
-        onClose={() => {
-          setOpenItemId(null);
-        }}
-        onAdd={(_item, line) => {
-          add(line);
-        }}
-      />
-
-      <OrderSheet
-        open={orderOpen}
-        onOpenChange={setOrderOpen}
-        views={views}
-        currency={currency}
-        onChangeQuantity={setLineQuantity}
-        onClear={() => {
-          clearCart();
-          setOrderOpen(false);
-        }}
-      />
-
-      <Modal
-        open={pending !== null}
-        onOpenChange={(open) => {
-          if (!open) setPending(null);
-        }}
-        title={t('app.restaurant.cartOtherRestaurantTitle')}
-        description={t('app.restaurant.cartOtherRestaurantBody', {
-          restaurant: cart?.restaurantName ?? '',
-        })}
-        actions={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setPending(null);
-              }}
-            >
-              {t('common.cancel')}
-            </Button>
-            <Button
-              onClick={() => {
-                if (pending !== null) commit(pending);
-                setPending(null);
-              }}
-            >
-              {t('app.restaurant.cartOtherRestaurantConfirm')}
-            </Button>
-          </>
-        }
-      />
+      {/* Each part has its own boundary, so one loading never hides another that is open. */}
+      <Suspense fallback={null}>
+        {itemSheetUsed ? (
+          <ItemSheet
+            view={openView}
+            currency={currency}
+            canOrder={canOrder}
+            pausedNotice={
+              profile.status === 'paused'
+                ? t('app.restaurant.paused', { restaurant: profile.name })
+                : null
+            }
+            onClose={() => {
+              setOpenItemId(null);
+            }}
+            onAdd={(_item, line) => {
+              add(line);
+            }}
+          />
+        ) : null}
+      </Suspense>
+      <Suspense fallback={null}>
+        {orderSheetUsed ? (
+          <OrderSheet
+            open={orderOpen}
+            onOpenChange={setOrderOpen}
+            views={views}
+            currency={currency}
+            onChangeQuantity={setLineQuantity}
+            onClear={() => {
+              clearCart();
+              setOrderOpen(false);
+            }}
+          />
+        ) : null}
+      </Suspense>
+      <Suspense fallback={null}>
+        {modalUsed ? (
+          <Modal
+            open={pending !== null}
+            onOpenChange={(open) => {
+              if (!open) setPending(null);
+            }}
+            title={t('app.restaurant.cartOtherRestaurantTitle')}
+            description={t('app.restaurant.cartOtherRestaurantBody', {
+              restaurant: cart?.restaurantName ?? '',
+            })}
+            actions={
+              <>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setPending(null);
+                  }}
+                >
+                  {t('common.cancel')}
+                </Button>
+                <Button
+                  onClick={() => {
+                    if (pending !== null) commit(pending);
+                    setPending(null);
+                  }}
+                >
+                  {t('app.restaurant.cartOtherRestaurantConfirm')}
+                </Button>
+              </>
+            }
+          />
+        ) : null}
+      </Suspense>
     </div>
   );
 }
@@ -525,6 +573,8 @@ function OrderBar({ count, total, onOpen }: { count: number; total: string; onOp
       <button
         type="button"
         onClick={onOpen}
+        onPointerOver={preloadSheets}
+        onFocus={preloadSheets}
         // The words on the button come first and in order (WCAG 2.5.3), then the count, which
         // the badge only shows as a number.
         aria-label={`${t('cart.viewOrder')}, ${total}, ${items}`}

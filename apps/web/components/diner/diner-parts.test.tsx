@@ -4,10 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { lineKey } from '@/lib/restaurants/cart';
+import { orderLines, orderSubtotalCents } from '@/lib/restaurants/order-lines';
 import { seedMenu } from '@/test/restaurant-fixture';
 
 import { MenuLoadError } from './menu-load-error';
-import { orderLines, OrderSheet, orderSubtotalCents } from './order-sheet';
+import { OrderSheet } from './order-sheet';
 import { PhotoTile } from './parts';
 import { RestaurantSkeleton } from './restaurant-skeleton';
 import { MENU_CLOCK_MS, useNow } from './use-clock';
