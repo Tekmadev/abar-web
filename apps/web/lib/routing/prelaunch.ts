@@ -16,6 +16,12 @@ export const PRIVACY_PATH = '/privacy';
 export const TERMS_PATH = '/terms';
 
 /**
+ * Route of team access (lib/access): the Abar team enters a code there to see the whole site
+ * before launch. Linked from nowhere and not indexed.
+ */
+export const ACCESS_PATH = '/access';
+
+/**
  * Route of the lead form's daily keep-alive job (app/api/cron/keep-alive), called by the Vercel
  * cron job in apps/web/vercel.json. Vercel's cron does not follow redirects, so a redirect to `/`
  * would stop the job without any error.
@@ -24,14 +30,15 @@ export const KEEP_ALIVE_PATH = '/api/cron/keep-alive';
 
 /**
  * Paths the opening-soon page itself needs: the page, the privacy notice, the terms of use and
- * error reporting, plus the keep-alive job. proxy.ts never sees `/api/` (its matcher), nor the
- * page's logo, icons and images (files with an extension); the job is listed anyway, so a
- * change to the matcher cannot silently redirect it.
+ * error reporting, plus team access and the keep-alive job. proxy.ts never sees `/api/` (its
+ * matcher), nor the page's logo, icons and images (files with an extension); the job is listed
+ * anyway, so a change to the matcher cannot silently redirect it.
  */
 const OPEN_PATHS = [
   OPENING_SOON_PATH,
   PRIVACY_PATH,
   TERMS_PATH,
+  ACCESS_PATH,
   '/sentry-tunnel',
   KEEP_ALIVE_PATH,
 ] as const;
@@ -52,7 +59,8 @@ function isOpenPath(pathname: string): boolean {
 }
 
 /**
- * Routing while the opening-soon page is up:
+ * Routing while the opening-soon page is up, for everyone without team access (proxy.ts checks
+ * that first):
  * - `/` shows the page (a rewrite, so the address stays `abar.food`);
  * - the page's own assets load as usual;
  * - every other address goes to `/` with a temporary redirect, so nothing is cached for

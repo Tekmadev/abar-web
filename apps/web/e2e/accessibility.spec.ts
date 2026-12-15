@@ -1,24 +1,11 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 import { DEMO_THEME_IDS } from '@tekmadev/abar-shared/theme';
 
-// WCAG 2.2 AA (build plan section 14). Every page and every theme must be clean.
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+import { expectNoViolations } from './axe';
 
-async function expectNoViolations(page: Page) {
-  // Let open and close animations finish: half-faded text would fail the contrast check.
-  // Looping animations (spinners, skeleton shimmer) never finish, so they are left out.
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
-      .every((animation) => animation.playState !== 'running'),
-  );
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  expect(results.violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
-}
-
+// WCAG 2.2 AA (build plan section 14), checked by expectNoViolations (axe.ts). Team access and
+// the opening-soon page as abar.food shows it before launch: team-access.spec.ts.
 for (const path of [
   '/',
   '/dashboard',

@@ -108,8 +108,40 @@ Consumers install with an `.npmrc` that maps the scope: `@tekmadev:registry=http
 - Project setup (once): in Vercel, Add New, Project, import `Tekmadev/abar-web`, set Root Directory to `apps/web`, keep "Include files outside the root directory" on, and deploy. Vercel reads the pnpm version from `packageManager` and Node 26 from `engines` in `package.json`; `apps/web/vercel.json` sets the install command and the build command (the shared package, then the app). Production domain: `abar.food`, with `www.abar.food` redirecting to it (the app also sends `www` to the apex, so the redirect must never point the other way).
 - Environment variables go in the Vercel project settings, never in the repo. See `.env.example`.
 - Dev pages (`/dev/components`, and `/dev/opening-soon` with the lead form on and fictional business details) are on for previews and off in production. Where they are on, `/privacy` and `/terms` show in full; production shows them only while the lead form or `ABAR_LEGAL_PAGES` is on (below).
-- **Before launch, abar.food shows only the opening-soon page**; previews show the real app. To preview the page locally: `ABAR_PRELAUNCH=1 pnpm --filter @abar/web exec next start` after a build. To launch: add `ABAR_PRELAUNCH=0` to the Vercel production environment and redeploy production. Then delete `app/opening-soon` and `lib/routing/prelaunch.ts` in a follow-up PR. Move the restaurant lead form (below) to its new home first if it is still on, and keep its keep-alive path (`/api/cron/keep-alive`) reachable without a redirect: Vercel's cron does not follow redirects.
+- **Before launch, abar.food shows only the opening-soon page**; previews show the real app, and the Abar team can see the real app on abar.food too with a team code (Team access before launch, below). To preview the page locally: `ABAR_PRELAUNCH=1 pnpm --filter @abar/web exec next start` after a build. To launch: add `ABAR_PRELAUNCH=0` to the Vercel production environment and redeploy production. Then delete `app/opening-soon` and `lib/routing/prelaunch.ts` in a follow-up PR, together with team access (below). Move the restaurant lead form (below) to its new home first if it is still on, and keep its keep-alive path (`/api/cron/keep-alive`) reachable without a redirect: Vercel's cron does not follow redirects.
 - `apps/web/vercel.json` also holds the lead form's daily cron job (`crons`). Vercel runs cron jobs on the production deployment only.
+
+### Team access before launch
+
+While abar.food shows only the opening-soon page, the Abar team can open the whole site there: enter the team code once at `abar.food/access` and that browser sees the real app, on `abar.food` and its `dashboard.` and `orders.` addresses, for 30 days. Everyone else still sees the opening-soon page. The page is linked from nowhere and asks search engines not to index it. It shows only what the real app shows after launch: it gives no access to data, sign-ins or the Supabase project. Vercel's own Password Protection is not on Hobby, and Vercel Authentication on production would hide the opening-soon page from everyone else too, so the app checks the code itself (Q52).
+
+**Turning it on** (once):
+
+1. Make the code and the signing secret on your own computer, and keep both in your password manager:
+
+   ```bash
+   openssl rand -hex 10
+   ```
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+   The first is the team code (20 characters; at least 16 are needed). The second is `ABAR_TEAM_ACCESS_SECRET` (at least 32 characters, never the same as the code).
+
+2. In the Vercel project, Settings, Environment Variables: add `ABAR_TEAM_ACCESS_CODE` and `ABAR_TEAM_ACCESS_SECRET` for **Production only**, marked **Sensitive**. Never put them in the repo, an issue, a pull request or a chat. Previews do not need them: they already show the real app.
+3. Redeploy production (Deployments, the latest production deployment, Redeploy). Vercel gives new values only to new deployments. The build stops with a message if only one of the two is set.
+4. Open `abar.food/access`, enter the code and choose **Open the site**. The home page now shows the real app. `abar.food/access` again shows that access is on and has **Sign out on this device**.
+
+**Each device** (phone, laptop, another browser) needs the code once. After 30 days the browser shows the opening-soon page again; enter the code again at `/access`. Private windows forget it when closed. The page needs JavaScript.
+
+**Wrong codes:** each IP address gets 5 tries in 15 minutes, and each running copy of the app 60 tries an hour; after that the page says to wait. The counts live in the app's memory, so they reset when Vercel starts a new copy: the length of the code is the real protection, the limit only slows guessing down.
+
+**Taking access away:** change `ABAR_TEAM_ACCESS_SECRET` (or the code) in Vercel and redeploy production. Every device is signed out at once and needs the new code. Do this when someone should no longer have access, or if the code may have been shared further.
+
+**Turning it off:** remove both variables and redeploy production. `/access` then says team access is off, and old cookies no longer open anything.
+
+**At launch:** with `ABAR_PRELAUNCH=0` everyone sees the real app and the code does nothing. Remove both variables, and delete `app/access`, `components/access`, `lib/access` and `lib/env/team-access.ts` (with their tests, `e2e/team-access.spec.ts` and the second server in `playwright.config.ts`) in the same follow-up PR that removes the opening-soon page.
 
 ### At release: Vercel Pro and a private repo
 

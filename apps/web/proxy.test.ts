@@ -2,12 +2,18 @@
 import { NextRequest } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { newTeamAccess, TEAM_ACCESS_COOKIE } from './lib/access/token';
 import { config, proxy } from './proxy';
 
-function request(url: string): NextRequest {
+function request(url: string, cookie?: string): NextRequest {
   const parsed = new URL(url);
-  return new NextRequest(url, { headers: { host: parsed.host } });
+  return new NextRequest(url, {
+    headers: { host: parsed.host, ...(cookie === undefined ? {} : { cookie }) },
+  });
 }
+
+// Fictional values: never a real code or secret in this public repo.
+const team = { code: 'example-team-code', secret: 'x'.repeat(32) };
 
 describe('proxy', () => {
   it('passes local requests through', () => {
@@ -74,6 +80,56 @@ describe('proxy before launch', () => {
     }
   });
 
+  it('shows the whole site to a browser with team access', () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('ABAR_TEAM_ACCESS_CODE', team.code);
+    vi.stubEnv('ABAR_TEAM_ACCESS_SECRET', team.secret);
+    const cookie = `${TEAM_ACCESS_COOKIE}=${newTeamAccess(team, Date.now())}`;
+
+    const restaurant = proxy(request('https://abar.food/r/bella-casa', cookie));
+    expect(restaurant.headers.get('x-middleware-next')).toBe('1');
+    // The home page itself, not the opening-soon page.
+    const home = proxy(request('https://abar.food/', cookie));
+    expect(home.headers.get('x-middleware-next')).toBe('1');
+    // The other hosts route as they will after launch.
+    const dashboard = proxy(request('https://dashboard.abar.food/menu', cookie));
+    expect(new URL(dashboard.headers.get('x-middleware-rewrite') ?? '').pathname).toBe(
+      '/dashboard/menu',
+    );
+  });
+
+  it('keeps the opening-soon page for a missing, expired or forged team cookie', () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('ABAR_TEAM_ACCESS_CODE', team.code);
+    vi.stubEnv('ABAR_TEAM_ACCESS_SECRET', team.secret);
+    const expired = newTeamAccess(team, Date.now() - 31 * 24 * 60 * 60 * 1000);
+    const forged = newTeamAccess({ ...team, secret: 'y'.repeat(32) }, Date.now());
+    for (const cookie of [
+      undefined,
+      `${TEAM_ACCESS_COOKIE}=${expired}`,
+      `${TEAM_ACCESS_COOKIE}=${forged}`,
+      `${TEAM_ACCESS_COOKIE}=yes`,
+      `other_cookie=${newTeamAccess(team, Date.now())}`,
+    ]) {
+      const response = proxy(request('https://abar.food/r/bella-casa', cookie));
+      expect(response.status).toBe(307);
+      expect(response.headers.get('location')).toBe('https://abar.food/');
+    }
+  });
+
+  it('ignores a team cookie while team access is off', () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    const cookie = `${TEAM_ACCESS_COOKIE}=${newTeamAccess(team, Date.now())}`;
+    const response = proxy(request('https://abar.food/r/bella-casa', cookie));
+    expect(response.status).toBe(307);
+  });
+
+  it('serves team access to everyone, so the team can enter its code', () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    const response = proxy(request('https://abar.food/access'));
+    expect(response.headers.get('x-middleware-next')).toBe('1');
+  });
+
   it('stays off on previews', () => {
     vi.stubEnv('VERCEL_ENV', 'preview');
     const response = proxy(request('https://abar-web-git-x.vercel.app/r/bella-casa'));
@@ -106,7 +162,7 @@ describe('proxy matcher', () => {
   });
 
   it('sees pages', () => {
-    for (const path of ['/', '/opening-soon', '/r/bella-casa', '/dashboard']) {
+    for (const path of ['/', '/opening-soon', '/access', '/r/bella-casa', '/dashboard']) {
       expect(matches(path)).toBe(true);
     }
   });

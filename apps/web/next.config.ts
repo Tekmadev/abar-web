@@ -5,9 +5,11 @@ import type { NextConfig } from 'next';
 import { assertLeadFormReady } from './lib/env/lead-form';
 import { assertLegalPagesReady } from './lib/env/legal-pages';
 import { parseEnv, publicEnvSchema, serverEnvSchema } from './lib/env/schema';
+import { assertTeamAccessReady } from './lib/env/team-access';
 
 // Stop the build (or dev server) on a bad environment variable, before any page can use it,
-// and on a lead form or legal pages switched on without everything they need.
+// on a lead form or legal pages switched on without everything they need, and on team access
+// half set up.
 const buildServerEnv = parseEnv(serverEnvSchema, process.env, 'server');
 assertLeadFormReady({
   public: parseEnv(publicEnvSchema, process.env, 'public'),
@@ -15,6 +17,7 @@ assertLeadFormReady({
   missingDetails: missingBusinessDetails(),
 });
 assertLegalPagesReady({ server: buildServerEnv, missingDetails: missingBusinessDetails() });
+assertTeamAccessReady({ server: buildServerEnv });
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },

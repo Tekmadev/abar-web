@@ -3,6 +3,14 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.5 (web copy: team access)
+
+Copy for the web's team access page (`/access`) only, which the Abar team uses before launch. Nothing was removed or renamed.
+
+- New `access.*`: `metaTitle`, `title`, `body` (`{days}`), `codeLabel`, `submit`, `wrong`, `rateLimitedTitle`, `rateLimitedBody`, `off`, `granted`, `grantedHint` (`{days}`), `open` and `signOut`.
+
+**App action:** none.
+
 ## 0.2.4 (restaurant page colors)
 
 A restaurant's whole page now takes its colors, not only the header and buttons (Shajeed, 2026-12-14; design brief 5.3). Page colors live in a new field next to `theme`, so older app builds, whose `RestaurantTheme` schema is strict, keep reading profiles. Only additions.

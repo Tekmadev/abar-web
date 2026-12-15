@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { type RouteDecision } from './areas';
 import {
+  ACCESS_PATH,
   isPrelaunch,
   KEEP_ALIVE_PATH,
   OPENING_SOON_PATH,
@@ -45,6 +46,25 @@ describe('resolvePrelaunchRoute', () => {
     for (const path of [OPENING_SOON_PATH, PRIVACY_PATH, TERMS_PATH, '/sentry-tunnel']) {
       expect(route('abar.food', path)).toEqual({ kind: 'next' });
       expect(route('abar-web.vercel.app', path)).toEqual({ kind: 'next' });
+    }
+  });
+
+  it('serves team access, where the team enters its code, on every host', () => {
+    expect(ACCESS_PATH).toBe('/access');
+    for (const host of [
+      'abar.food',
+      'www.abar.food',
+      'dashboard.abar.food',
+      'abar-web.vercel.app',
+    ]) {
+      expect(route(host, ACCESS_PATH)).toEqual({ kind: 'next' });
+    }
+    for (const path of ['/accessories', '/access-old']) {
+      expect(route('abar.food', path)).toEqual({
+        kind: 'redirect',
+        pathname: '/',
+        temporary: true,
+      });
     }
   });
 

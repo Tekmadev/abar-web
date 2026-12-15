@@ -49,7 +49,7 @@ One Next.js app serves three areas. `proxy.ts` maps the host to an area and rewr
 
 In development and on Vercel previews there is only one host, so the areas are reached by path (`/dashboard`, `/orders`). In production, a path that belongs to another area is redirected to that area's host in one 308 hop (never a chain), keeping the query string.
 
-**Before launch** (`lib/routing/prelaunch.ts`), production shows only the opening-soon page: `abar.food/` renders `app/opening-soon`, its icons load as usual, and every other address on any host goes to `abar.food/` with a temporary 307 redirect, so browsers cache nothing that would outlive the launch. Previews and development keep the full app. `ABAR_PRELAUNCH` overrides the default (see `.env.example`).
+**Before launch** (`lib/routing/prelaunch.ts`), production shows only the opening-soon page: `abar.food/` renders `app/opening-soon`, its icons load as usual, and every other address on any host goes to `abar.food/` with a temporary 307 redirect, so browsers cache nothing that would outlive the launch. Previews and development keep the full app. `ABAR_PRELAUNCH` overrides the default (see `.env.example`). The gate leaves `/access` open: there the Abar team enters a code from the Vercel production settings and gets a signed, httpOnly cookie (`lib/access`) that `proxy.ts` checks before the gate, so that browser sees the full app on every host for 30 days (RUNBOOK, Team access before launch; Q52).
 
 ## Rendering
 
