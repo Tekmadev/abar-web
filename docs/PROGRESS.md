@@ -24,12 +24,12 @@ Shajeed asked on 2026-12-15 for the welcome gift on the web after the menu: clai
 
 - The returning diner skips the details step and lands on their reward (Q63).
 - The reward's Lighthouse check runs on `/dev/reward`, the same page for a fictional reward, since a real one needs a signed-in diner.
+- The welcome gift's sign-up page (`/r/<slug>/welcome`) has the 200 KB script budget of a restaurant's pages, not 170 KB (Q58, Shajeed). The offers box wording is approved by Shajeed (Q60).
 
 ### Known issues
 
-- The sign-up page loads 192 KB of scripts against a 170 KB budget, so CI's Lighthouse check fails on it until Shajeed decides its budget (Q58). The menu is at 199 KB of its 200 KB.
+- The sign-up page loads 192 KB of scripts and the menu 199 KB, against the 200 KB budget for a restaurant's pages (Q57, Q58): W6 needs room made first.
 - WebKit e2e projects were not run locally (see W5a); CI runs them.
-- The offers box wording waits for Shajeed's approval (Q60).
 
 ## W5a. Diner web menu (branch `phase/W5a-diner-menu`)
 

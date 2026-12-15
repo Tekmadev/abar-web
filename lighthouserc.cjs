@@ -1,9 +1,10 @@
 // Lighthouse CI on diner pages and the opening-soon page abar.food shows before launch
 // (build plan section 13, Performance row):
 // LCP under 2.5 s on a simulated mid-range phone, and under 170 KB of gzipped JavaScript.
-// Menu and ordering pages (/r/<slug>) may load up to 200 KB: Next.js, React and the code every
-// page carries already take about 160 KB, and the interactive menu needs more (Q57, decided by
-// Shajeed on 2026-12-15). Slimming them back toward 170 KB is part of the W10 performance pass.
+// A restaurant's pages (/r/<slug>: menu, ordering, welcome gift sign-up) may load up to 200 KB:
+// Next.js, React and the code every page carries already take about 160 KB, and these pages need
+// more (Q57 and Q58, decided by Shajeed on 2026-12-15). Slimming them back toward 170 KB is part
+// of the W10 performance pass.
 // Runs against a local production build (`next build && next start`), not a Vercel preview,
 // so results do not depend on preview protection or network noise.
 // Build with ABAR_ENABLE_DEV_PAGES=1 (CI does): /dev/opening-soon is the opening-soon page with
@@ -62,10 +63,11 @@ module.exports = {
     },
     assert: {
       assertMatrix: [
-        // Menu and ordering pages: 200 KB of scripts (Q57).
-        { matchingUrlPattern: '/r/[^/?#]+([?#].*)?$', assertions: assertions(200) },
-        // Every other page, the welcome gift's included: 170 KB.
-        { matchingUrlPattern: '^(?!.*/r/[^/?#]+([?#].*)?$)', assertions: assertions(170) },
+        // A restaurant's pages: its menu and ordering (Q57) and its welcome gift's sign-up
+        // (/r/<slug>/welcome, Q58): 200 KB of scripts.
+        { matchingUrlPattern: '/r/[^/?#]+', assertions: assertions(200) },
+        // Every other page, a diner's reward included: 170 KB.
+        { matchingUrlPattern: '^(?!.*/r/[^/?#]+)', assertions: assertions(170) },
       ],
     },
     upload: {
