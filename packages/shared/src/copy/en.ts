@@ -348,15 +348,21 @@ export const en = {
       'Sign in with the number you used to claim it, or scan the QR code on your table.',
   },
   /**
-   * The welcome gift on the web: the offer (A1), signing up to claim it (A2). A diner signs up
-   * with a mobile number confirmed by a texted code (the `signIn` steps), or with Google and
-   * then the number; then an email, which is required, and a birthday, which is optional. The
-   * terms box is required; the offers box (`consent.promo`) is optional and starts unticked.
+   * The welcome gift on the web: the offer (A1), signing up to claim it (A2). A diner confirms a
+   * mobile number with a texted code (the `signIn` steps), or signs in with Google and then
+   * confirms the number. The last step asks for the first name, an email (required), a birthday
+   * (optional), the terms box (required) and the offers box (`consent.promo`, optional, starts
+   * unticked).
    */
   welcome: {
     badge: 'Welcome gift',
     offerTitle: 'A gift before you order',
     claim: 'Claim my gift',
+    /** Under the offer: how long the reward lasts once claimed. */
+    validFor: {
+      one: 'Use it within {count} day of claiming it.',
+      other: 'Use it within {count} days of claiming it.',
+    },
     /** The bar on the menu that opens the offer again. `{offer}` is the offer's title. */
     menuBar: 'Your welcome gift: {offer}',
     signUpTitle: 'Claim your gift',
@@ -371,8 +377,8 @@ export const en = {
       privacy: 'Privacy Notice',
     },
     termsRequired: 'Please agree to the Terms and Privacy Notice to continue.',
-    detailsTitle: 'Almost done, {name}',
-    detailsBody: 'Add your email to finish your account.',
+    detailsTitle: 'Almost done',
+    detailsBody: 'A few details for your account.',
     email: 'Email',
     emailHint: 'For your account. We never sell it.',
     emailInvalid: 'Please enter an email address, like name@example.com.',

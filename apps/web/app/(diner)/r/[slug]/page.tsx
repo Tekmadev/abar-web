@@ -8,9 +8,17 @@ import { MenuLoadError } from '@/components/diner/menu-load-error';
 import { RestaurantSkeleton } from '@/components/diner/restaurant-skeleton';
 import { RestaurantView } from '@/components/diner/restaurant-view';
 import { ThemeScope } from '@/components/theme/theme-scope';
+import { AppBanner } from '@/components/welcome/app-banner';
 import { reportServerError } from '@/lib/report-server-error';
 import { getPublishedMenu, getRestaurantProfile } from '@/lib/restaurants/api';
 import { isValidSlug } from '@/lib/slug';
+import {
+  appBannerDismissed,
+  findWelcomeReward,
+  signedInRewards,
+  welcomeOfferView,
+} from '@/lib/welcome/server';
+import { appBannerText } from '@/lib/welcome/text';
 
 /** Longest table label (`dining_tables.label`), as in the shared link rules. */
 const MAX_TABLE_LABEL_LENGTH = 30;
@@ -44,6 +52,7 @@ async function Restaurant({
   if (!isValidSlug(slug)) notFound();
 
   let data: Awaited<ReturnType<typeof load>>;
+  const rewards = signedInRewards();
   try {
     data = await load(slug);
   } catch (error) {
@@ -51,6 +60,8 @@ async function Restaurant({
     return <MenuLoadError />;
   }
   if (data.profile === null) notFound();
+  const welcome = welcomeOfferView(data.profile, findWelcomeReward(await rewards, slug));
+  const bannerHidden = await appBannerDismissed();
 
   // Opening hours and sold-out times are read against this moment, here and in the browser.
   await connection();
@@ -63,11 +74,13 @@ async function Restaurant({
       page={data.profile.page_theme}
       className="min-h-dvh bg-bg"
     >
+      {bannerHidden ? null : <AppBanner text={appBannerText()} />}
       <RestaurantView
         profile={data.profile}
         menu={data.menu}
         renderedAt={renderedAt}
         table={table}
+        welcome={welcome}
       />
     </ThemeScope>
   );

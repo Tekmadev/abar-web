@@ -1,0 +1,181 @@
+import 'server-only';
+
+import { LEGAL_VERSIONS } from '@tekmadev/abar-shared/legal';
+import {
+  ClaimWelcomeResult,
+  MyReward,
+  type SignUpDetailsInput,
+  type WelcomeClaimInput,
+} from '@tekmadev/abar-shared/schemas';
+import { z } from 'zod';
+
+import { publicEnv } from '@/lib/env/public';
+
+/**
+ * The diner's own data, read and written as the signed-in diner: PostgREST with the publishable
+ * key and the diner's access token, so Postgres applies the same checks as for the app (row
+ * level security and the functions' own rules). Answers are checked against the shared schemas
+ * here, on the server.
+ */
+
+/** Why a call failed: the session is not accepted, an argument was refused, or anything else. */
+export type UserApiFailure = 'signed_out' | 'refused' | 'unavailable';
+
+export class UserApiError extends Error {
+  constructor(
+    readonly failure: UserApiFailure,
+    message: string,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
+    this.name = 'UserApiError';
+  }
+}
+
+export const USER_API_TIMEOUT_MS = 8000;
+
+async function request(
+  path: string,
+  accessToken: string,
+  init: { method: 'GET' | 'POST'; body?: unknown },
+): Promise<unknown> {
+  const url = publicEnv.NEXT_PUBLIC_SUPABASE_URL;
+  const key = publicEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (url === undefined || key === undefined) {
+    throw new UserApiError('unavailable', 'Supabase is not configured for this build.');
+  }
+  let response: Response;
+  try {
+    response = await fetch(`${url.replace(/\/+$/, '')}/rest/v1/${path}`, {
+      method: init.method,
+      headers: {
+        apikey: key,
+        authorization: `Bearer ${accessToken}`,
+        accept: 'application/json',
+        ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
+      },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(USER_API_TIMEOUT_MS),
+    });
+  } catch (error) {
+    throw new UserApiError('unavailable', `${path} could not be reached.`, { cause: error });
+  }
+  if (!response.ok) {
+    let code = '';
+    try {
+      const body: unknown = await response.json();
+      if (typeof body === 'object' && body !== null && 'code' in body) {
+        code = String(body.code);
+      }
+    } catch {
+      // No JSON body: the status decides.
+    }
+    // 42501: not allowed (no confirmed phone, an anonymous session); PGRST30x: the token.
+    const failure: UserApiFailure =
+      response.status === 401 || code === '42501' || code.startsWith('PGRST30')
+        ? 'signed_out'
+        : code === '22023'
+          ? 'refused'
+          : 'unavailable';
+    throw new UserApiError(failure, `${path} answered ${String(response.status)} ${code}.`);
+  }
+  try {
+    return await response.json();
+  } catch (error) {
+    throw new UserApiError('unavailable', `${path} did not answer with JSON.`, { cause: error });
+  }
+}
+
+function parse<T extends z.ZodType>(schema: T, value: unknown, name: string): z.infer<T> {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) {
+    throw new UserApiError('unavailable', `${name} did not match the shared schema.`, {
+      cause: parsed.error,
+    });
+  }
+  return parsed.data;
+}
+
+const ProfileRow = z.object({
+  first_name: z.string(),
+  email: z.string().nullable(),
+  birthday_month: z.int().nullable(),
+  birthday_day: z.int().nullable(),
+});
+
+/** What sign-up already knows about the diner, to fill in its last step. */
+export interface MyProfile {
+  firstName: string;
+  email: string | null;
+  birthday: { month: number; day: number } | null;
+  /** Has an email and accepted the terms: `claim_welcome` will not ask for sign-up. */
+  signedUp: boolean;
+}
+
+/** The diner's profile, or null before they have one (a new account, or Google alone). */
+export async function getMyProfile(accessToken: string): Promise<MyProfile | null> {
+  const [guests, acceptances] = await Promise.all([
+    request('guests?select=first_name,email,birthday_month,birthday_day&limit=1', accessToken, {
+      method: 'GET',
+    }),
+    request('legal_acceptances?select=id&limit=1', accessToken, { method: 'GET' }),
+  ]);
+  const rows = parse(z.array(ProfileRow).max(1), guests, 'guests');
+  const row = rows[0];
+  if (row === undefined) return null;
+  const accepted = parse(z.array(z.unknown()), acceptances, 'legal_acceptances').length > 0;
+  return {
+    firstName: row.first_name,
+    email: row.email,
+    birthday:
+      row.birthday_month === null || row.birthday_day === null
+        ? null
+        : { month: row.birthday_month, day: row.birthday_day },
+    signedUp: row.email !== null && accepted,
+  };
+}
+
+/** Saves the last step of sign-up and records the accepted terms and privacy notice. */
+export async function completeSignUp(
+  accessToken: string,
+  details: SignUpDetailsInput,
+): Promise<void> {
+  await request('rpc/complete_sign_up', accessToken, {
+    method: 'POST',
+    body: {
+      p_first_name: details.firstName,
+      p_email: details.email,
+      p_terms_version: LEGAL_VERSIONS.terms,
+      p_privacy_version: LEGAL_VERSIONS.privacy,
+      p_source: 'web_sign_up',
+      p_birthday_month: details.birthday?.month ?? null,
+      p_birthday_day: details.birthday?.day ?? null,
+    },
+  });
+}
+
+/** Claims the restaurant's welcome gift (see `claim_welcome` in docs/DATA_MODEL.md). */
+export async function claimWelcome(
+  accessToken: string,
+  claim: WelcomeClaimInput,
+  promoVersions: readonly string[],
+): Promise<ClaimWelcomeResult> {
+  const answer = await request('rpc/claim_welcome', accessToken, {
+    method: 'POST',
+    body: {
+      p_slug: claim.restaurantSlug,
+      p_source: 'web_claim',
+      p_promo_wording_versions: claim.promoConsent ? promoVersions : [],
+      p_qr_code: claim.qrCode,
+    },
+  });
+  const row = Array.isArray(answer) ? (answer[0] as unknown) : answer;
+  return parse(ClaimWelcomeResult, row, 'claim_welcome');
+}
+
+/** Every reward of the diner's, active ones first. */
+export async function getMyRewards(accessToken: string): Promise<MyReward[]> {
+  const answer = await request('rpc/get_my_rewards', accessToken, { method: 'POST', body: {} });
+  return parse(z.array(MyReward), answer, 'get_my_rewards');
+}

@@ -90,6 +90,14 @@ The lines it prints are where `abar-dev` differs from the copy. The phone provid
 
 **Never run `supabase config push` with the repo config.** It sends every setting in the file to the hosted project, so it could turn the phone provider off and overwrite the Twilio Verify credentials, along with other hosted auth settings. Change hosted auth settings in the dashboard.
 
+### Diner sign-up on the web
+
+The welcome gift's sign-up (`/r/<slug>/welcome`) signs diners in on the server: the site calls Supabase Auth itself and keeps the session in an httpOnly cookie (`abar_session`, 30 days, refreshed by `proxy.ts`). It uses the phone settings above; nothing else is needed for texted codes.
+
+- **Diner's address for Supabase's limits (optional).** Supabase counts code requests by the address that calls it, which is Vercel's. To count each diner instead, set `ABAR_AUTH_FORWARD_IP=1` in Vercel; the site then sends the diner's address in `sb-forwarded-for`, which Supabase accepts only with the secret key (`SUPABASE_SECRET_KEY`, server only; the build stops if it is missing). In the Supabase dashboard, check that rate limits use the forwarded address. The site's own limits (Q61) apply either way.
+- **Google sign-up (optional, off by default).** Shajeed turns on the Google provider in the Supabase dashboard (Sign In / Providers, Google) with the Google OAuth client he creates; the client ID and secret go only in that panel, never in the repo, a build session or a chat. Add these redirect URLs under URL Configuration: `https://abar.food/auth/callback`, and for previews `https://abar-web-*-tekmadev-8959s-projects.vercel.app/auth/callback` (the `*` covers each preview's branch or build part). Then set `ABAR_GOOGLE_SIGN_IN=1` in Vercel (production, and previews to test there first). Without the flag, `/auth/google` and `/auth/callback` answer 404 and the button is hidden. Google fills in the name and email; the diner still confirms a mobile number by text before the gift.
+- **Turning it off.** Remove `ABAR_GOOGLE_SIGN_IN` (Google button gone at once) or turn off the provider in Supabase. Signed-in diners stay signed in until their session ends.
+
 ## Releasing the shared package
 
 1. Bump `packages/shared/package.json` and add a `CHANGELOG.md` entry that tells the app what to update.

@@ -109,6 +109,19 @@ export const serverEnvSchema = z.object({
    * and the terms they accepted stay published, even while the form is off (lib/legal/page-view.ts).
    */
   ABAR_LEGAL_PAGES: flag,
+  /**
+   * "Continue with Google" when claiming a welcome gift. Off unless `1` or `true`. Turn it on only
+   * once Google is set up in Supabase Auth and the site's `/auth/callback` is in its redirect URLs
+   * (docs/RUNBOOK.md, "Diner sign-up on the web").
+   */
+  ABAR_GOOGLE_SIGN_IN: flag,
+  /**
+   * Passes the diner's IP address to Supabase Auth when the web asks for or checks a texted
+   * code, so Supabase's limits count each diner, not the web server. Off unless `1` or `true`.
+   * Needs SUPABASE_SECRET_KEY (Supabase only takes the address with a secret key) and IP
+   * forwarding turned on in the Supabase dashboard (docs/RUNBOOK.md, "Diner sign-up on the web").
+   */
+  ABAR_AUTH_FORWARD_IP: flag,
   /** Supabase secret key (`sb_secret_...`) of the project that stores leads. Server only. */
   SUPABASE_SECRET_KEY: z.preprocess(
     blankToUndefined,

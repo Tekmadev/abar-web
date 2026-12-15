@@ -1,0 +1,134 @@
+import 'server-only';
+
+import { createHmac, randomBytes } from 'node:crypto';
+
+import type { AuthEnv } from '@/lib/env/auth';
+import { hashIpKey, ipRateKey } from '@/lib/leads/ip';
+import { createWindowLimiter, type WindowLimiter, type WindowLimits } from '@/lib/rate-limit';
+
+import {
+  type AuthCallOptions,
+  type AuthResult,
+  requestPhoneChange,
+  sendPhoneCode,
+  verifyPhoneCode,
+} from './gotrue';
+import type { Session } from './session';
+
+const MINUTE = 60_000;
+
+/**
+ * Asking for texted codes and checking them, with the web's own limits in front of Supabase's.
+ * Supabase limits codes per number (one a minute) and, per IP address, sign-ins and checks; but
+ * the web asks from its server, so without IP forwarding (below) Supabase sees one address for
+ * every diner. These limits count each diner's address and number on this server instance
+ * (lib/rate-limit.ts): a real but partial limit, as for the lead form.
+ *
+ * Texts cost money and can be abused to message strangers, so sending is limited more tightly
+ * than checking. Addresses and numbers are counted only as HMACs with a key that lives in this
+ * process's memory.
+ */
+export const SEND_CODE_LIMITS = {
+  perIp: {
+    perKey: { max: 5, windowMs: 15 * MINUTE },
+    instance: [{ max: 300, windowMs: 60 * MINUTE }],
+  },
+  perPhone: { perKey: { max: 3, windowMs: 15 * MINUTE }, instance: [] },
+} as const satisfies Record<string, WindowLimits>;
+
+export const CHECK_CODE_LIMITS = {
+  perIp: { perKey: { max: 15, windowMs: 15 * MINUTE }, instance: [] },
+  perPhone: { perKey: { max: 6, windowMs: 15 * MINUTE }, instance: [] },
+} as const satisfies Record<string, WindowLimits>;
+
+export interface CodeLimiters {
+  sendIp: WindowLimiter;
+  sendPhone: WindowLimiter;
+  checkIp: WindowLimiter;
+  checkPhone: WindowLimiter;
+}
+
+export function createCodeLimiters(): CodeLimiters {
+  return {
+    sendIp: createWindowLimiter(SEND_CODE_LIMITS.perIp),
+    sendPhone: createWindowLimiter(SEND_CODE_LIMITS.perPhone),
+    checkIp: createWindowLimiter(CHECK_CODE_LIMITS.perIp),
+    checkPhone: createWindowLimiter(CHECK_CODE_LIMITS.perPhone),
+  };
+}
+
+const memoryKey = randomBytes(32).toString('hex');
+
+function phoneKey(phone: string): string {
+  return createHmac('sha256', memoryKey).update(`phone:${phone}`).digest('hex');
+}
+
+export interface CodeRequestContext {
+  env: AuthEnv;
+  /** The diner's address when the platform gives a trustworthy one (`x-real-ip` on Vercel). */
+  ip: string | undefined;
+  limiters: CodeLimiters;
+  now: number;
+}
+
+/** Both limits: a phone number and an address each have their own. */
+function take(
+  ipLimiter: WindowLimiter,
+  phoneLimiter: WindowLimiter,
+  phone: string,
+  context: CodeRequestContext,
+) {
+  const key = ipRateKey(context.ip);
+  const ipKey = key === undefined ? undefined : hashIpKey(key, memoryKey);
+  return ipLimiter.take(ipKey, context.now) && phoneLimiter.take(phoneKey(phone), context.now);
+}
+
+/**
+ * With IP forwarding on (ABAR_AUTH_FORWARD_IP), Supabase counts the diner's own address: the call
+ * carries it in `Sb-Forwarded-For` and uses the secret key, which Supabase requires for that.
+ */
+export function authCallOptions(context: Pick<CodeRequestContext, 'env' | 'ip'>): AuthCallOptions {
+  const { env, ip } = context;
+  if (!env.ABAR_AUTH_FORWARD_IP || env.SUPABASE_SECRET_KEY === undefined || ip === undefined) {
+    return {};
+  }
+  return { apiKey: env.SUPABASE_SECRET_KEY, forwardedFor: ip };
+}
+
+/**
+ * Texts a code to `phone`. With a session that has no phone yet (Google), the code adds the
+ * number to that account; otherwise it signs in, or up, with the number.
+ */
+export async function sendCode(
+  phone: string,
+  addToAccount: Session | null,
+  context: CodeRequestContext,
+): Promise<AuthResult<null>> {
+  const { limiters } = context;
+  if (!take(limiters.sendIp, limiters.sendPhone, phone, context)) {
+    return { ok: false, error: 'too_many_attempts' };
+  }
+  const options = authCallOptions(context);
+  return addToAccount === null
+    ? sendPhoneCode(phone, options)
+    : requestPhoneChange(addToAccount.accessToken, phone, options);
+}
+
+/** Checks the texted code; answers with the diner's new session. */
+export async function checkCode(
+  phone: string,
+  code: string,
+  addingToAccount: boolean,
+  context: CodeRequestContext,
+): Promise<AuthResult<Session>> {
+  const { limiters } = context;
+  if (!take(limiters.checkIp, limiters.checkPhone, phone, context)) {
+    return { ok: false, error: 'too_many_attempts' };
+  }
+  return verifyPhoneCode(
+    phone,
+    code,
+    addingToAccount ? 'phone_change' : 'sms',
+    authCallOptions(context),
+  );
+}

@@ -10,3 +10,14 @@ configure({ asyncUtilTimeout: 5000 });
 afterEach(() => {
   cleanup();
 });
+
+// Radix measures some controls with ResizeObserver (a checkbox inside a form), which jsdom
+// does not have. Nothing is drawn, so there is never a size to report.
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  const nothingToMeasure = () => undefined;
+  globalThis.ResizeObserver = class {
+    observe = nothingToMeasure;
+    unobserve = nothingToMeasure;
+    disconnect = nothingToMeasure;
+  };
+}

@@ -10,10 +10,12 @@
 // the restaurant lead form on, closed behind its "I'm interested" button, whose code loads
 // while the page starts, so the budget also holds for the page as it will be once the form is
 // switched on.
-// /r/bella-casa reads a stand-in for Supabase with the seed's fictional restaurants
-// (apps/web/e2e/supabase-mock.ts), started here with the site: build with
+// /r/bella-casa and its welcome gift claim page read a stand-in for Supabase with the seed's
+// fictional restaurants (apps/web/e2e/supabase-mock.ts), started here with the site: build with
 // NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3199 and
 // NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e_mock, as CI does.
+// A reward (/rewards/<id>) needs a signed-in diner; /dev/reward is the same page for a
+// fictional reward, so its budget is checked without signing in.
 
 const port = process.env.LHCI_PORT ?? '3200';
 const base = `http://localhost:${port}`;
@@ -42,7 +44,14 @@ module.exports = {
       startServerCommand: `node apps/web/e2e/supabase-mock.ts & pnpm --filter @abar/web exec next start --port ${port}`,
       startServerReadyPattern: 'Ready',
       startServerReadyTimeout: 60000,
-      url: [`${base}/r/bella-casa`, `${base}/`, `${base}/opening-soon`, `${base}/dev/opening-soon`],
+      url: [
+        `${base}/r/bella-casa`,
+        `${base}/r/bella-casa/welcome`,
+        `${base}/dev/reward`,
+        `${base}/`,
+        `${base}/opening-soon`,
+        `${base}/dev/opening-soon`,
+      ],
       numberOfRuns: 3,
       settings: {
         // Lighthouse's default mobile profile: Moto G Power class phone on slow 4G.
@@ -54,9 +63,9 @@ module.exports = {
     assert: {
       assertMatrix: [
         // Menu and ordering pages: 200 KB of scripts (Q57).
-        { matchingUrlPattern: '/r/[^/?#]+', assertions: assertions(200) },
-        // Every other page: 170 KB.
-        { matchingUrlPattern: '^(?!.*/r/[^/?#]+)', assertions: assertions(170) },
+        { matchingUrlPattern: '/r/[^/?#]+([?#].*)?$', assertions: assertions(200) },
+        // Every other page, the welcome gift's included: 170 KB.
+        { matchingUrlPattern: '^(?!.*/r/[^/?#]+([?#].*)?$)', assertions: assertions(170) },
       ],
     },
     upload: {
