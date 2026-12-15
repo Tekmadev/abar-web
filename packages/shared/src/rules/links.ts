@@ -4,6 +4,9 @@ import { normalizeQrCode } from './codes';
 /** The diner site. Links in QR codes, texts, emails and shares all start here. */
 export const ABAR_SITE_URL = 'https://abar.food';
 
+/** Abar on Instagram (@abar.food). The site links to it at the foot of its pages. */
+export const ABAR_INSTAGRAM_URL = 'https://www.instagram.com/abar.food';
+
 /** The app's own scheme, for links that only the app opens (`abar://q/<code>`). */
 export const ABAR_APP_SCHEME = 'abar';
 

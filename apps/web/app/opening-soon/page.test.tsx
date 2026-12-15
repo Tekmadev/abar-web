@@ -1,5 +1,6 @@
 import { leadConsentWording } from '@tekmadev/abar-shared/consent';
 import { en, t } from '@tekmadev/abar-shared/copy';
+import { ABAR_INSTAGRAM_URL } from '@tekmadev/abar-shared/rules';
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -191,6 +192,7 @@ describe('opening-soon page', () => {
         link.getAttribute('href'),
       ]),
     ).toEqual([
+      [t('social.instagram'), ABAR_INSTAGRAM_URL],
       [t('legal.privacyLink'), '/privacy'],
       [t('legal.termsLink'), '/terms'],
     ]);
@@ -218,7 +220,10 @@ describe('opening-soon page', () => {
   it('has no legal links where the pages are not published yet', () => {
     // The public site before go-live: the pages say they are being finalised.
     render(<OpeningSoonPage />);
-    expect(screen.queryByRole('contentinfo')).toBeNull();
+    const footer = screen.getByRole('contentinfo');
+    expect([...footer.querySelectorAll('a')].map((link) => link.textContent)).toEqual([
+      t('social.instagram'),
+    ]);
     expect(screen.queryByText(/All rights reserved/)).toBeNull();
     expect(screen.queryByRole('link', { name: t('legal.privacyLink') })).toBeNull();
     expect(screen.queryByRole('link', { name: t('legal.termsLink') })).toBeNull();

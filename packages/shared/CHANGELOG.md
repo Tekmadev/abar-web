@@ -3,6 +3,12 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.8 (Abar on Instagram)
+
+- `ABAR_INSTAGRAM_URL` (`https://www.instagram.com/abar.food`) and the copy `social.instagram` ("@abar.food on Instagram"). The site links to it at the foot of the opening-soon page.
+
+**App action:** none needed. Use both if the app links to Abar's Instagram, for example on the profile screen.
+
 ## 0.2.7 (sign-up and the welcome gift)
 
 Everything the web's welcome gift (W4) uses, and the app will too: finishing sign-up with an email and the terms, claiming a restaurant's welcome gift once per phone number, the optional offers box, reading your rewards, and the copy for those screens. Only additions; the old claim schema stays until 0.3.0.

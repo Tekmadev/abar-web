@@ -602,6 +602,10 @@ export const en = {
     },
   },
   /** Shared by the legal pages, /privacy and /terms. */
+  /** Abar's own accounts elsewhere (`ABAR_INSTAGRAM_URL`), linked at the foot of the site. */
+  social: {
+    instagram: '@abar.food on Instagram',
+  },
   legal: {
     /** Stands in for a missing business detail, in the drafts that only previews show. */
     missing: '[missing: {field}]',
