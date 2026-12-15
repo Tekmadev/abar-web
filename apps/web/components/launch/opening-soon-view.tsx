@@ -24,7 +24,7 @@ import { PRIVACY_PATH, TERMS_PATH } from '@/lib/routing/prelaunch';
  * page links to both at its foot, where every visitor can find them, whether or not they
  * open the form. Plain links: they add no JavaScript. Below them, `copyright` names the company
  * behind Abar (lib/legal/copyright.ts); the form itself names Abar. The foot always links to
- * Abar on Instagram (Shajeed, 2026-12-15).
+ * Abar on Instagram, with the icon alone (Shajeed, 2026-12-15); its label names the account.
  */
 const FOOTER_LINK =
   'inline-flex min-h-touch items-center rounded-checkbox text-small text-muted underline underline-offset-2 hover:text-ink focus-visible:focus-ring';
@@ -91,9 +91,13 @@ export function OpeningSoonView({
       </main>
 
       <footer className="mx-auto flex w-full max-w-5xl flex-col gap-2 px-screen pb-8">
-        <a href={ABAR_INSTAGRAM_URL} className={`${FOOTER_LINK} gap-2 self-start`}>
-          <InstagramGlyph className="size-4 shrink-0" />
-          {t('social.instagram')}
+        <a
+          href={ABAR_INSTAGRAM_URL}
+          aria-label={t('social.instagram')}
+          title={t('social.instagram')}
+          className="-ml-3 inline-flex size-touch items-center justify-center self-start rounded-pill text-muted hover:text-ink focus-visible:focus-ring"
+        >
+          <InstagramGlyph className="size-6" />
         </a>
         {legalLinks ? (
           <ul className="flex flex-wrap gap-x-6">

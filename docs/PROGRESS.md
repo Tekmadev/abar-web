@@ -8,7 +8,7 @@ Shajeed asked on 2026-12-15 for Abar's Instagram (@abar.food) on the site.
 
 ### Shipped
 
-- **Opening-soon page:** its foot always links to https://www.instagram.com/abar.food ("@abar.food on Instagram", with Instagram's glyph in the text colour), above the privacy and terms links. A plain link, no script.
+- **Opening-soon page:** its foot always links to https://www.instagram.com/abar.food with Instagram's icon alone (Shajeed asked for no text), labelled "@abar.food on Instagram" for screen readers, above the privacy and terms links. A plain link, no script.
 - **Shared 0.2.8:** `ABAR_INSTAGRAM_URL` and the copy `social.instagram`, for the app too.
 
 ### Known issues

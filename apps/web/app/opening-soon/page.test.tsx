@@ -7,6 +7,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { brandOgImage } from '@/lib/brand/metadata';
 import type { LeadFormSetup } from '@/lib/leads/config';
 
+/** A footer link's name: its label where it has one (the Instagram icon), else its text. */
+const linkName = (link: HTMLElement) => link.getAttribute('aria-label') ?? link.textContent;
+
 const leadFormSetup = vi.fn<() => LeadFormSetup | undefined>(() => undefined);
 vi.mock('@/lib/leads/config', () => ({ leadFormSetup }));
 vi.mock('@/lib/leads/action', () => ({ submitLeadAction: vi.fn() }));
@@ -187,10 +190,9 @@ describe('opening-soon page', () => {
     await renderPage();
     const footer = screen.getByRole('contentinfo');
     expect(
-      [...footer.querySelectorAll('a')].map((link) => [
-        link.textContent,
-        link.getAttribute('href'),
-      ]),
+      within(footer)
+        .getAllByRole('link')
+        .map((link) => [linkName(link), link.getAttribute('href')]),
     ).toEqual([
       [t('social.instagram'), ABAR_INSTAGRAM_URL],
       [t('legal.privacyLink'), '/privacy'],
@@ -217,13 +219,23 @@ describe('opening-soon page', () => {
     );
   });
 
+  it('links to Abar on Instagram with the icon alone, named for screen readers', () => {
+    render(<OpeningSoonPage />);
+    const link = screen.getByRole('link', { name: t('social.instagram') });
+    expect(link).toHaveAttribute('href', ABAR_INSTAGRAM_URL);
+    expect(link.textContent).toBe('');
+    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('has no legal links where the pages are not published yet', () => {
     // The public site before go-live: the pages say they are being finalised.
     render(<OpeningSoonPage />);
     const footer = screen.getByRole('contentinfo');
-    expect([...footer.querySelectorAll('a')].map((link) => link.textContent)).toEqual([
-      t('social.instagram'),
-    ]);
+    expect(
+      within(footer)
+        .getAllByRole('link')
+        .map((link) => linkName(link)),
+    ).toEqual([t('social.instagram')]);
     expect(screen.queryByText(/All rights reserved/)).toBeNull();
     expect(screen.queryByRole('link', { name: t('legal.privacyLink') })).toBeNull();
     expect(screen.queryByRole('link', { name: t('legal.termsLink') })).toBeNull();
