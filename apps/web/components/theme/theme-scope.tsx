@@ -7,6 +7,7 @@ import {
 import { pageToCssVariables, themeToCssVariables } from '@tekmadev/abar-shared/tokens';
 import type { CSSProperties, ReactNode } from 'react';
 
+import { PortalHost } from '@/components/ui/portal-host';
 import { cn } from '@/lib/cn';
 
 type ThemeScopeProps = {
@@ -33,7 +34,8 @@ type ThemeScopeProps = {
  * restaurant has page colors, its whole page (canvas, cards, text, lines, chips) with the status
  * colors that read on it. Layout and type never change. A page that fails the contrast checks
  * with this theme's primary is left out, so the page falls back to Abar's light page. Text
- * inside takes the scope's own `ink`, since body text outside it keeps Abar's.
+ * inside takes the scope's own `ink`, since body text outside it keeps Abar's. Sheets and
+ * modals opened inside open at the end of the scope (`PortalHost`), so they keep its colors.
  */
 export function ThemeScope({ children, className, ...props }: ThemeScopeProps) {
   if (props.theme) {
@@ -46,13 +48,13 @@ export function ThemeScope({ children, className, ...props }: ThemeScopeProps) {
     };
     return (
       <div className={cn('text-ink', className)} style={style}>
-        {children}
+        <PortalHost>{children}</PortalHost>
       </div>
     );
   }
   return (
     <div className={cn('text-ink', className)} data-abar-theme={props.themeId}>
-      {children}
+      <PortalHost>{children}</PortalHost>
     </div>
   );
 }

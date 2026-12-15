@@ -13,7 +13,8 @@ Shajeed asked on 2026-12-15 for the diner web menu first, then the welcome gift 
 - **Order list on the phone:** dishes without choices go in from their "+" (a − 1 + stepper after that); others through the sheet. The list is kept in the browser (`localStorage`), across reloads and for one restaurant at a time (asks before starting over at another). "View order" bar with count and total, order sheet with each line's choices and price now, Clear order, and "Show this list to your server" until ordering opens (W6). Prices are shown with the shared rules; the server will price orders itself.
 - **`/q/<code>`:** a table, counter or flyer QR code opens the restaurant's menu, with the table (`?t=12`), counting the scan. Unknown codes get a 404 page (`/q/unknown-code`); a failed lookup gets a page that offers to try again (`/q/unavailable`). Never indexed.
 - **Shared package 0.2.6:** the app's menu, dish-choice and opening-hours rules (`buildMenuModel`, `dinerTags`, `checkSelection`, `openingStatus` and others, with their tests), and the copy the app asked for M4 (cart, order status, menu questions).
-- **UI kit:** `QuantityStepper` and `ChoiceRow`, in the gallery; sheets and modals now give focus back to what opened them, also without a trigger; toasts sit above a fixed bottom bar (`--abar-toast-offset`).
+- **UI kit:** `QuantityStepper` and `ChoiceRow`, in the gallery; sheets and modals now give focus back to what opened them, also without a trigger, and open inside the nearest `ThemeScope` (`PortalHost`), so a restaurant's sheets take its colors and dark page; toasts sit above a fixed bottom bar (`--abar-toast-offset`).
+- **Page weight:** the dish sheet, order sheet and modal load the first time the diner reaches for them (pointing at or focusing the menu starts the download). The menu page loads 191 KB of gzipped JavaScript, over the plan's 170 KB (Q57).
 - **Analytics:** `restaurant_viewed` and `item_added` (docs/ANALYTICS.md).
 - **Tests:** unit tests for the data calls, labels, prices, hours, order list and QR paths; component tests for the page, dish sheet, order sheet, stepper and choice rows; e2e for the QR codes, adding dishes, the order list, keyboard use, search, chips and every state, with axe on each restaurant and state. e2e and Lighthouse read a Supabase stand-in with the seed's fictional restaurants (Q56).
 
@@ -24,7 +25,8 @@ Shajeed asked on 2026-12-15 for the diner web menu first, then the welcome gift 
 
 ### Known issues
 
-- WebKit e2e projects were not run locally (CI runs all four).
+- WebKit e2e projects were not run locally: on this Mac every WebKit test that opens a page times out, including pages this branch does not change (CI runs all four projects on Linux).
+- The menu page is over the 170 KB script budget until Q57 is decided, so Lighthouse CI fails on `/r/bella-casa`; every page still scores 100 for performance.
 - A dish no longer on the menu shows "This item is no longer on the menu" without its old name, since the list keeps ids only.
 
 ## Team access before launch, between W1 and W2 (branch `claude/project-thread-swl1i1`)

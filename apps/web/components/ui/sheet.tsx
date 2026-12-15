@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 import { CloseButton, Overlay, useReturnFocus } from './dialog-parts';
+import { usePortalContainer } from './portal-host';
 
 export interface SheetProps {
   open?: boolean;
@@ -33,10 +34,11 @@ export function Sheet({
   className,
 }: SheetProps) {
   const returnFocus = useReturnFocus();
+  const container = usePortalContainer();
   return (
     <Dialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
-      <Dialog.Portal>
+      <Dialog.Portal container={container ?? undefined}>
         <Overlay />
         <Dialog.Content
           {...returnFocus}
