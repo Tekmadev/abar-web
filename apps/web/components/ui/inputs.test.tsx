@@ -1,12 +1,16 @@
-import { render, screen } from '@testing-library/react';
+import { t } from '@tekmadev/abar-shared/copy';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { type ReactElement, useState } from 'react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 import { CodeInput } from './code-input';
 import { PhoneInput } from './phone-input';
 import { SearchInput } from './search-input';
 import { TextInput } from './text-input';
+import { usePageLive } from './typed-before-hydration';
 
 describe('TextInput', () => {
   it('links the label, hint and error to the input', () => {
@@ -119,5 +123,83 @@ describe('SearchInput', () => {
     expect(input).toHaveValue('');
     expect(input).toHaveFocus();
     expect(onValueChange).toHaveBeenLastCalledWith('');
+  });
+});
+
+describe('text typed before the page is live', () => {
+  // Server-renders a field, types into it as a diner would while the scripts load, then lets
+  // React take over the page.
+  async function typeBeforeHydration(element: ReactElement, typed: string) {
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(element);
+    document.body.append(container);
+    const input = container.querySelector('input');
+    if (input === null) throw new Error('no input rendered');
+    input.value = typed;
+    let root: Root | undefined;
+    await act(async () => {
+      root = hydrateRoot(container, element);
+      await Promise.resolve();
+    });
+    return {
+      input,
+      cleanup: () => {
+        act(() => root?.unmount());
+        container.remove();
+      },
+    };
+  }
+
+  it('reaches the search state, so the menu filters', async () => {
+    const onValueChange = vi.fn();
+    const { input, cleanup } = await typeBeforeHydration(
+      <SearchInput label="Search the menu" onValueChange={onValueChange} />,
+      'gnocchi',
+    );
+    expect(onValueChange).toHaveBeenCalledWith('gnocchi');
+    expect(input).toHaveValue('gnocchi');
+    expect(screen.getByRole('button', { name: t('fields.clearSearch') })).toBeInTheDocument();
+    cleanup();
+  });
+
+  it('reaches the phone state, formatted, with its E.164 number', async () => {
+    const onValueChange = vi.fn();
+    const { input, cleanup } = await typeBeforeHydration(
+      <PhoneInput onValueChange={onValueChange} />,
+      '4165550123',
+    );
+    expect(onValueChange).toHaveBeenCalledWith('4165550123', '+14165550123');
+    expect(input).toHaveValue('(416) 555-0123');
+    cleanup();
+  });
+
+  it('is not live on the server, and is live once React takes over', async () => {
+    function SendButton() {
+      return (
+        <button type="button" disabled={!usePageLive()}>
+          Send code
+        </button>
+      );
+    }
+    expect(renderToString(<SendButton />)).toContain('disabled');
+    const { cleanup } = await typeBeforeHydration(
+      <>
+        <PhoneInput />
+        <SendButton />
+      </>,
+      '4165550123',
+    );
+    expect(screen.getByRole('button', { name: 'Send code' })).toBeEnabled();
+    cleanup();
+  });
+
+  it('changes nothing when nothing was typed', async () => {
+    const onValueChange = vi.fn();
+    const { cleanup } = await typeBeforeHydration(
+      <SearchInput label="Search the menu" defaultValue="pasta" onValueChange={onValueChange} />,
+      'pasta',
+    );
+    expect(onValueChange).not.toHaveBeenCalled();
+    cleanup();
   });
 });

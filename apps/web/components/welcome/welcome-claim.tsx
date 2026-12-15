@@ -21,6 +21,7 @@ import { CodeInput } from '@/components/ui/code-input';
 import { controlClasses, FieldError, fieldIds } from '@/components/ui/field-base';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { TextInput } from '@/components/ui/text-input';
+import { usePageLive } from '@/components/ui/typed-before-hydration';
 import { track } from '@/lib/analytics/client';
 import type { AuthError } from '@/lib/auth/gotrue';
 import type { TextPart } from '@/lib/linked-text';
@@ -242,6 +243,10 @@ function PhoneStep({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  // The form works only once the page's scripts run. Until then "Send code" waits, so an early
+  // tap does not reload the page and lose the number; the number typed meanwhile is kept
+  // (PhoneInput takes it over as the page goes live).
+  const live = usePageLive();
 
   const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -287,7 +292,7 @@ function PhoneStep({
           autoComplete="tel-national"
           required
         />
-        <Button type="submit" size="lg" fullWidth loading={busy}>
+        <Button type="submit" size="lg" fullWidth loading={busy} disabled={!live || busy}>
           {t('signIn.sendCode')}
         </Button>
       </form>

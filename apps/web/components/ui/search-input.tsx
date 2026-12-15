@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 
 import { IconButton } from './button';
 import { controlClasses, Field } from './field';
+import { useTypedBeforeHydration } from './typed-before-hydration';
 
 export type SearchInputProps = Omit<
   ComponentPropsWithRef<'input'>,
@@ -43,6 +44,7 @@ export function SearchInput({
     if (value === undefined) setInner(next);
     onValueChange?.(next);
   };
+  useTypedBeforeHydration(inputId, update);
 
   return (
     <Field label={label} htmlFor={inputId} hideLabel={!showLabel} className={className}>

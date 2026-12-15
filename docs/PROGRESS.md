@@ -16,6 +16,7 @@ Shajeed asked on 2026-12-15 for the welcome gift on the web after the menu: clai
 - **A3, the reward (`/rewards/<id>`):** the gift card in the restaurant's colors with the code in large type, its QR code (drawn on the server, dark on light in every theme), days or hours left and the expiry date, the conditions, "See the menu" and "Save to the app" (coming soon). Used, expired and cancelled gifts say so and hide the code. Never indexed.
 - **A10, "Get the app" bar:** on the menu, claim and reward pages; Get opens a "coming soon" sheet while there are no store links; dismissed for 7 days.
 - **`/q/<code>`:** keeps the scanned code for 2 hours, so the claim records where the diner came from.
+- **Typing before the page is live:** text typed into the menu search or the phone field while a page's scripts are still loading now counts once they run (it was shown but ignored, which CI caught on Safari), and "Send code" waits until the page is live instead of reloading it.
 - **Analytics:** the claim funnel, `reward_viewed` and the app bar (docs/ANALYTICS.md).
 - **Tests:** unit tests for the session cookie, Supabase Auth calls, limits, Google routes, profile and claim calls, flow and labels, and the server actions; component tests for the offer, bar, claim steps and reward; e2e for the whole claim from a table's QR code at 360 and 390 px, a second claim landing on the same reward, a wrong code, an unsent text, the bar, with axe on each page. The Supabase stand-in now plays Supabase Auth and the diner's data (Q56). Gallery: every state of the new screens.
 
