@@ -1,7 +1,9 @@
 import { t } from '@tekmadev/abar-shared/copy';
+import { ABAR_INSTAGRAM_URL } from '@tekmadev/abar-shared/rules';
 
 import { AbarLogo } from '@/components/brand/abar-logo';
 import { TableSunArt } from '@/components/brand/table-sun-art';
+import { InstagramGlyph } from '@/components/launch/instagram-glyph';
 import { WhyAbarForGuests, WhyAbarForRestaurants } from '@/components/launch/why-abar';
 import { LeadFormLoader } from '@/components/leads/lead-form-loader';
 import type { LeadFormSetup } from '@/lib/leads/config';
@@ -21,8 +23,12 @@ import { PRIVACY_PATH, TERMS_PATH } from '@/lib/routing/prelaunch';
  * `legalLinks`: this build publishes /privacy and /terms (lib/legal/page-view.ts), so the
  * page links to both at its foot, where every visitor can find them, whether or not they
  * open the form. Plain links: they add no JavaScript. Below them, `copyright` names the company
- * behind Abar (lib/legal/copyright.ts); the form itself names Abar.
+ * behind Abar (lib/legal/copyright.ts); the form itself names Abar. The foot always links to
+ * Abar on Instagram (Shajeed, 2026-12-15).
  */
+const FOOTER_LINK =
+  'inline-flex min-h-touch items-center rounded-checkbox text-small text-muted underline underline-offset-2 hover:text-ink focus-visible:focus-ring';
+
 export function OpeningSoonView({
   leadForm,
   legalLinks = false,
@@ -84,28 +90,29 @@ export function OpeningSoonView({
         <WhyAbarForGuests className="md:order-5 md:col-span-2" />
       </main>
 
-      {legalLinks ? (
-        <footer className="mx-auto flex w-full max-w-5xl flex-col gap-2 px-screen pb-8">
+      <footer className="mx-auto flex w-full max-w-5xl flex-col gap-2 px-screen pb-8">
+        <a href={ABAR_INSTAGRAM_URL} className={`${FOOTER_LINK} gap-2 self-start`}>
+          <InstagramGlyph className="size-4 shrink-0" />
+          {t('social.instagram')}
+        </a>
+        {legalLinks ? (
           <ul className="flex flex-wrap gap-x-6">
             {[
               { href: PRIVACY_PATH, label: t('legal.privacyLink') },
               { href: TERMS_PATH, label: t('legal.termsLink') },
             ].map(({ href, label }) => (
               <li key={href}>
-                <a
-                  href={href}
-                  className="inline-flex min-h-touch items-center rounded-checkbox text-small text-muted underline underline-offset-2 hover:text-ink focus-visible:focus-ring"
-                >
+                <a href={href} className={FOOTER_LINK}>
                   {label}
                 </a>
               </li>
             ))}
           </ul>
-          {copyright ? (
-            <p className="text-small text-muted">{t('legal.copyright', copyright)}</p>
-          ) : null}
-        </footer>
-      ) : null}
+        ) : null}
+        {legalLinks && copyright ? (
+          <p className="text-small text-muted">{t('legal.copyright', copyright)}</p>
+        ) : null}
+      </footer>
     </div>
   );
 }

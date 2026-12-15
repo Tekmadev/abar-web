@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
+import { ABAR_INSTAGRAM_URL } from '@tekmadev/abar-shared/rules';
 
 // /dev/opening-soon is the opening-soon page with the restaurant lead form on, with fictional
 // business details. This build leaves the real switch (ABAR_LEAD_FORM) off, so the server
@@ -173,6 +174,7 @@ test.describe('restaurant lead form', () => {
     await expect(details).toHaveJSProperty('open', false);
     const footer = page.getByRole('contentinfo');
     for (const [name, href] of [
+      [t('social.instagram'), ABAR_INSTAGRAM_URL],
       [t('legal.privacyLink'), '/privacy'],
       [t('legal.termsLink'), '/terms'],
     ] as const) {

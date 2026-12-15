@@ -2,6 +2,19 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Abar on Instagram, after W4 (branch `feat/instagram-link`)
+
+Shajeed asked on 2026-12-15 for Abar's Instagram (@abar.food) on the site.
+
+### Shipped
+
+- **Opening-soon page:** its foot always links to https://www.instagram.com/abar.food ("@abar.food on Instagram", with Instagram's glyph in the text colour), above the privacy and terms links. A plain link, no script.
+- **Shared 0.2.8:** `ABAR_INSTAGRAM_URL` and the copy `social.instagram`, for the app too.
+
+### Known issues
+
+- Only the opening-soon page links to it for now; the diner pages have no Abar footer (they show the restaurant's own page).
+
 ## W4. Welcome gift with sign-up (branch `phase/W4-welcome-gift`)
 
 Shajeed asked on 2026-12-15 for the welcome gift on the web after the menu: claiming it makes an account (phone confirmed by a texted code, then an email; Google sign-up still confirms the phone).
