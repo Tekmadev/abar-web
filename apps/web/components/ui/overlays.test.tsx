@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Modal, ModalClose } from './modal';
@@ -49,6 +50,37 @@ describe('Sheet', () => {
     );
     await userEvent.keyboard('{Escape}');
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('gives focus back to what opened it, without a trigger (a menu row)', async () => {
+    function Row() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            Margherita, $18
+          </button>
+          <Sheet open={open} onOpenChange={setOpen} title="Margherita">
+            <button type="button">Classic</button>
+          </Sheet>
+        </>
+      );
+    }
+    render(<Row />);
+    const row = screen.getByRole('button', { name: 'Margherita, $18' });
+    row.focus();
+    await userEvent.keyboard('{Enter}');
+    const dialog = screen.getByRole('dialog', { name: 'Margherita' });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(row).toHaveFocus();
+    });
   });
 });
 

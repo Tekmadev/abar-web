@@ -1,73 +1,85 @@
-import { t } from '@tekmadev/abar-shared/copy';
-import { DEMO_THEME_IDS, type DemoThemeId, demoThemes } from '@tekmadev/abar-shared/theme';
-import { Gift } from 'lucide-react';
+import { defaultTheme } from '@tekmadev/abar-shared/theme';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 
+import { MenuLoadError } from '@/components/diner/menu-load-error';
+import { RestaurantSkeleton } from '@/components/diner/restaurant-skeleton';
+import { RestaurantView } from '@/components/diner/restaurant-view';
 import { ThemeScope } from '@/components/theme/theme-scope';
-import { Card } from '@/components/ui/card';
-import { Skeleton, SkeletonGroup, SkeletonText } from '@/components/ui/skeleton';
-import { isValidSlug, slugToName } from '@/lib/slug';
+import { reportServerError } from '@/lib/report-server-error';
+import { getPublishedMenu, getRestaurantProfile } from '@/lib/restaurants/api';
+import { isValidSlug } from '@/lib/slug';
 
-function isDemoTheme(slug: string): slug is DemoThemeId {
-  return (DEMO_THEME_IDS as readonly string[]).includes(slug);
+/** Longest table label (`dining_tables.label`), as in the shared link rules. */
+const MAX_TABLE_LABEL_LENGTH = 30;
+
+export async function generateMetadata({ params }: PageProps<'/r/[slug]'>): Promise<Metadata> {
+  const { slug } = await params;
+  if (!isValidSlug(slug)) return {};
+  try {
+    const profile = await getRestaurantProfile(slug);
+    return profile === null ? {} : { title: profile.name };
+  } catch {
+    // The page shows the problem; the title just stays Abar's.
+    return {};
+  }
 }
 
-/** Placeholder for the diner QR flow (A1 to A10), built in W4 and W5. */
-export default function RestaurantPage({ params }: PageProps<'/r/[slug]'>) {
+/** A4: a restaurant's menu for diners on the web, opened from a table's QR code or a link. */
+export default function RestaurantPage({ params, searchParams }: PageProps<'/r/[slug]'>) {
   return (
     <Suspense fallback={<RestaurantSkeleton />}>
-      <Restaurant params={params} />
+      <Restaurant params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Restaurant({ params }: Pick<PageProps<'/r/[slug]'>, 'params'>) {
+async function Restaurant({
+  params,
+  searchParams,
+}: Pick<PageProps<'/r/[slug]'>, 'params' | 'searchParams'>) {
   const { slug } = await params;
   if (!isValidSlug(slug)) notFound();
 
-  const themeId: DemoThemeId = isDemoTheme(slug) ? slug : 'abar';
-  const name = isDemoTheme(slug) && slug !== 'abar' ? demoThemes[slug].name : slugToName(slug);
+  let data: Awaited<ReturnType<typeof load>>;
+  try {
+    data = await load(slug);
+  } catch (error) {
+    await reportServerError(error, 'restaurant-page');
+    return <MenuLoadError />;
+  }
+  if (data.profile === null) notFound();
+
+  // Opening hours and sold-out times are read against this moment, here and in the browser.
+  await connection();
+  const renderedAt = new Date().toISOString();
+  const table = tableLabel((await searchParams).t);
 
   return (
-    <ThemeScope themeId={themeId} className="min-h-dvh bg-bg">
-      <header className="flex h-16 items-center gap-2.5 bg-header-bg px-screen text-on-header">
-        <span
-          aria-hidden="true"
-          className="flex size-8 items-center justify-center rounded-logo bg-surface font-heading text-h3 text-ink"
-        >
-          {name.charAt(0)}
-        </span>
-        <span className="font-heading text-h3">{name}</span>
-      </header>
-      <main id="main" className="mx-auto flex max-w-phone flex-col gap-5 px-screen py-6">
-        <h1 className="font-heading text-h1 text-ink">
-          {t('areas.diner.title', { restaurant: name })}
-        </h1>
-        <Card className="flex items-center gap-3 bg-reward-soft ring-0">
-          <span
-            aria-hidden="true"
-            className="flex size-10 shrink-0 items-center justify-center rounded-thumb bg-reward text-on-reward"
-          >
-            <Gift className="size-5" />
-          </span>
-          <p className="text-small text-ink">{t('areas.diner.comingSoon')}</p>
-        </Card>
-        <p className="text-small text-muted">{t('brand.poweredBy')}</p>
-      </main>
+    <ThemeScope
+      theme={data.profile.theme?.colors ?? defaultTheme}
+      page={data.profile.page_theme}
+      className="min-h-dvh bg-bg"
+    >
+      <RestaurantView
+        profile={data.profile}
+        menu={data.menu}
+        renderedAt={renderedAt}
+        table={table}
+      />
     </ThemeScope>
   );
 }
 
-function RestaurantSkeleton() {
-  return (
-    <SkeletonGroup className="min-h-dvh bg-bg">
-      <Skeleton className="h-16 w-full rounded-none" />
-      <div className="mx-auto flex max-w-phone flex-col gap-5 px-screen py-6">
-        <Skeleton className="h-8 w-3/4" />
-        <Skeleton className="h-16 w-full rounded-card" />
-        <SkeletonText lines={2} />
-      </div>
-    </SkeletonGroup>
-  );
+async function load(slug: string) {
+  const [profile, menu] = await Promise.all([getRestaurantProfile(slug), getPublishedMenu(slug)]);
+  return { profile, menu };
+}
+
+/** The table from `?t=12`: shown as "Table 12". Anything empty or too long is ignored. */
+function tableLabel(value: string | string[] | undefined): string | null {
+  const label = (Array.isArray(value) ? value[0] : value)?.trim() ?? '';
+  return label === '' || label.length > MAX_TABLE_LABEL_LENGTH ? null : label;
 }

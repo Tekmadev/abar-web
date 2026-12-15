@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/cn';
 
-import { CloseButton, Overlay } from './dialog-parts';
+import { CloseButton, Overlay, useReturnFocus } from './dialog-parts';
 
 export interface SheetProps {
   open?: boolean;
@@ -32,12 +32,14 @@ export function Sheet({
   footer,
   className,
 }: SheetProps) {
+  const returnFocus = useReturnFocus();
   return (
     <Dialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
       <Dialog.Portal>
         <Overlay />
         <Dialog.Content
+          {...returnFocus}
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={cn(
             'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-phone flex-col',

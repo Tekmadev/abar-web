@@ -3,6 +3,23 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.6 (menu rules, cart, order and chat copy)
+
+The rules a restaurant's page uses to show its menu move here from the app, so the web menu (W5a) and the app draw the same thing; and the copy the app asked for its cart, order status and menu questions (M4). Only additions.
+
+- Rules (`/rules`, also in the root entry), the app's own `menu-model.ts`, `item-selection.ts` and `opening-hours.ts` with their tests:
+  - Menu: `buildMenuModel(menu, now, query?)` (sections with the state of each dish now, popular dishes first under `POPULAR_SECTION_ID`, search over names, descriptions and section names), `dinerTags(item)` (warnings first; a dish whose allergens are not all confirmed loses every "free of" and diet tag and gets "Ask staff"), `priceLabel`, `itemState`, `isServing`, `searchText`, `findItem`, and the types `DinerTag`, `PriceLabel`, `ItemState`, `SectionView`, `ItemView`, `MenuRow` and `MenuModel`.
+  - Dish choices: `initialSelection`, `selectVariant`, `toggleOption`, `canPick`, `pickedIn`, `isSingleChoice`, `setQuantity`, `checkSelection`, `groupIssue`, `toCartLine`, and the types `ItemSelection` and `SelectionCheck`.
+  - Opening hours: `openingStatus(hours, moment)` (open until, opens at, opens on a later day, closed), `formatTimeOfDay(minutes, locale)` and `weekdayName(day, locale)`.
+- New copy keys:
+  - `cart.*` (B8): `title`, `table` (`{table}`), `noTable`, `tableLabel`, `change`, `notesLabel`, `notesPlaceholder`, `allergyHint`, `subtotal`, `priceNote`, `payAtTable`, `payAtTableBody`, `placeOrder` (`{price}`), `sending`, `lineRemoved` (`{item}`, shown with `common.undo`), `editLine`, `lineChoices` (`{choices}`), `clear`, `emptyBody`, `emptyAction`, `itemsChanged`, `failed`, `orderingNotOpen`.
+  - `order.*` (A7, B9): `statusDetail.{received, preparing, ready, served, cancelled}`, `placedTitle`, `placedBody` (`{number}`), `number` (`{number}`), `activeTitle` (`{restaurant}`; its button is `cart.viewOrder`).
+  - `chat.*` (B7): `title`, `open`, `prompts.{popular, vegetarian, notSpicy, noNuts}`, `placeholder`, `send`, `talkToStaff`, `preferences`, `limitReached`, `error`. Answers about allergens or diets end with `safety.allergenDisclaimer` and `safety.confirmWithServer`.
+  - `menu.*` (web only): `sections`, `linkCopied`.
+  - English only: French comes with 0.3.0.
+
+**App action:** update to 0.2.6. Replace `src/features/restaurant/menu-model.ts`, `item-selection.ts` and `opening-hours.ts` with the shared rules (same behavior; their tests now live here), and use the new `cart.*`, `order.*` and `chat.*` keys for M4.
+
 ## 0.2.5 (web copy: team access)
 
 Copy for the web's team access page (`/access`) only, which the Abar team uses before launch. Nothing was removed or renamed.

@@ -7,6 +7,10 @@
 // the restaurant lead form on, closed behind its "I'm interested" button, whose code loads
 // while the page starts, so the budget also holds for the page as it will be once the form is
 // switched on.
+// /r/bella-casa reads a stand-in for Supabase with the seed's fictional restaurants
+// (apps/web/e2e/supabase-mock.ts), started here with the site: build with
+// NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3199 and
+// NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e_mock, as CI does.
 
 const port = process.env.LHCI_PORT ?? '3200';
 const base = `http://localhost:${port}`;
@@ -15,7 +19,7 @@ const base = `http://localhost:${port}`;
 module.exports = {
   ci: {
     collect: {
-      startServerCommand: `pnpm --filter @abar/web exec next start --port ${port}`,
+      startServerCommand: `node apps/web/e2e/supabase-mock.ts & pnpm --filter @abar/web exec next start --port ${port}`,
       startServerReadyPattern: 'Ready',
       startServerReadyTimeout: 60000,
       url: [`${base}/r/bella-casa`, `${base}/`, `${base}/opening-soon`, `${base}/dev/opening-soon`],

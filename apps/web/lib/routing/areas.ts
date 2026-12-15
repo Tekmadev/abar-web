@@ -1,7 +1,7 @@
 /**
  * Host-based routing for the one Next.js app that serves three sites:
  *
- * - `abar.food`            diner pages (`/r/[slug]`) and the home page
+ * - `abar.food`            diner pages (`/r/[slug]`, `/q/[code]`) and the home page
  * - `dashboard.abar.food`  owner dashboard, served from the `/dashboard` route group
  * - `orders.abar.food`     Orders screen and staff redeem, served from `/orders`
  *
@@ -61,8 +61,9 @@ function subdomainAreaForPath(pathname: string): SubdomainArea | undefined {
   );
 }
 
+/** Restaurant pages (`/r/<slug>`) and table QR codes (`/q/<code>`) belong to abar.food. */
 function isDinerPath(pathname: string): boolean {
-  return hasPrefix(pathname, '/r');
+  return hasPrefix(pathname, '/r') || hasPrefix(pathname, '/q');
 }
 
 /** Which area a production host belongs to, or `undefined` for hosts that use path prefixes. */

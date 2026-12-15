@@ -3,11 +3,34 @@
 import { t } from '@tekmadev/abar-shared/copy';
 import { X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
-import type { ComponentPropsWithRef } from 'react';
+import { type ComponentPropsWithRef, useRef } from 'react';
 
 import { cn } from '@/lib/cn';
 
 import { IconButton } from './button';
+
+/**
+ * Gives focus back to whatever had it when the dialog opened (a dish's row, a "+"), as Radix
+ * does only for its own trigger. Spread on `Dialog.Content`.
+ */
+export function useReturnFocus() {
+  const opener = useRef<HTMLElement | null>(null);
+  return {
+    // Runs before focus moves into the dialog, so the opener still has it.
+    onOpenAutoFocus: () => {
+      const active = document.activeElement;
+      opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    },
+    onCloseAutoFocus: (event: Event) => {
+      const target = opener.current;
+      opener.current = null;
+      if (target?.isConnected) {
+        event.preventDefault();
+        target.focus();
+      }
+    },
+  };
+}
 
 /** Dimmed backdrop shared by Modal and Sheet. */
 export function Overlay({ className, ...props }: ComponentPropsWithRef<typeof Dialog.Overlay>) {

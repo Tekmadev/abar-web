@@ -1,16 +1,24 @@
 import { defineConfig, devices } from '@playwright/test';
 
 import { E2E_TEAM_ACCESS, PRELAUNCH_PORT } from './e2e/prelaunch-server';
+import { SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './e2e/supabase-mock';
 
 // End-to-end tests run against a production build (`pnpm build` first). Build with
 // ABAR_ENABLE_DEV_PAGES=1 so the dev pages (/dev/components, /dev/opening-soon) exist; CI does
 // this in the e2e job. The server below gets the flag too: pages rendered on request, such as
 // /dev/opening-soon after its form is sent without JavaScript, check it again. A second server
 // runs the same build as abar.food before launch, with team access (e2e/prelaunch-server.ts).
+// Restaurant pages read a stand-in for Supabase (e2e/supabase-mock.ts) with the seed's fictional
+// restaurants: build with NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY set to
+// its address and key, as CI does.
 const port = Number(process.env.PLAYWRIGHT_PORT ?? '3100');
 const externalBaseUrl = process.env.PLAYWRIGHT_BASE_URL;
 const baseURL = externalBaseUrl ?? `http://localhost:${String(port)}`;
 const isCI = Boolean(process.env.CI);
+const supabaseMockEnv = {
+  NEXT_PUBLIC_SUPABASE_URL: SUPABASE_MOCK_URL,
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: SUPABASE_MOCK_KEY,
+};
 
 export default defineConfig({
   testDir: './e2e',
@@ -40,8 +48,14 @@ export default defineConfig({
     ? undefined
     : [
         {
+          command: 'node e2e/supabase-mock.ts',
+          url: `${SUPABASE_MOCK_URL}/health`,
+          reuseExistingServer: !isCI,
+          timeout: 10_000,
+        },
+        {
           command: `pnpm exec next start --port ${String(port)}`,
-          env: { ABAR_ENABLE_DEV_PAGES: '1' },
+          env: { ABAR_ENABLE_DEV_PAGES: '1', ...supabaseMockEnv },
           url: `${baseURL}/api/health`,
           reuseExistingServer: !isCI,
           timeout: 60_000,
@@ -50,6 +64,7 @@ export default defineConfig({
           command: `pnpm exec next start --port ${String(PRELAUNCH_PORT)}`,
           env: {
             ABAR_ENABLE_DEV_PAGES: '1',
+            ...supabaseMockEnv,
             ABAR_PRELAUNCH: '1',
             ABAR_TEAM_ACCESS_CODE: E2E_TEAM_ACCESS.code,
             ABAR_TEAM_ACCESS_SECRET: E2E_TEAM_ACCESS.secret,
