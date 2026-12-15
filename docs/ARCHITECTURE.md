@@ -61,7 +61,7 @@ Each restaurant has a theme: five color roles (`primary`, `onPrimary`, `primaryS
 
 ## Performance budget
 
-Diner pages must stay under 170 KB of gzipped JavaScript, menu and ordering pages (`/r/<slug>`) under 200 KB (Q57), and every page needs an LCP under 2.5 s on a mid-range phone. Lighthouse CI enforces both on every pull request. Heavy or rarely used client code (the toast viewport, error views, Sentry, PostHog) loads on demand.
+Diner pages must stay under 170 KB of gzipped JavaScript, a restaurant's pages (`/r/<slug>`: menu, ordering and the welcome gift's sign-up) under 200 KB (Q57, Q58), and every page needs an LCP under 2.5 s on a mid-range phone. Lighthouse CI enforces both on every pull request. Heavy or rarely used client code (the toast viewport, error views, Sentry, PostHog) loads on demand.
 
 ## Observability
 

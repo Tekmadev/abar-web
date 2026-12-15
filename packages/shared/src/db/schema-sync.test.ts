@@ -28,10 +28,13 @@ import { FEATURES } from '../features';
 import { LEGAL_TEXT_SHA256, LEGAL_VERSIONS } from '../legal';
 import { ORDER_TRANSITIONS } from '../rules/orders';
 import type { CartIssueCode } from '../rules/pricing';
+import { rewardRulesFromOffer } from '../rules/rewards';
 import {
   APP_PLATFORMS,
   APP_VARIANTS,
   AUTOMATION_KINDS,
+  CLAIM_WELCOME_RESULTS,
+  LEGAL_ACCEPTANCE_SOURCES,
   OFFER_KINDS,
   ORDER_CHANNELS,
   ORDER_STATUSES,
@@ -144,6 +147,7 @@ describe('enum lists match the generated types', () => {
     ['qr_kind', QR_CODE_KINDS],
     ['app_variant', APP_VARIANTS],
     ['app_platform', APP_PLATFORMS],
+    ['legal_acceptance_source', LEGAL_ACCEPTANCE_SOURCES],
   ] as const)('%s', (name, values) => {
     expect(enums[name]).toEqual(values);
   });
@@ -302,6 +306,61 @@ describe('consent wordings match public.consent_wordings', () => {
 
   it('the app push primer is a consent source', () => {
     expect(enums.consent_source).toContain('app_push_primer');
+  });
+
+  it('the offers box records its wordings as web and app claims', () => {
+    expect(enums.consent_source).toEqual(expect.arrayContaining(['web_claim', 'app_claim']));
+  });
+});
+
+describe('sign-up and the welcome gift', () => {
+  it('public.legal_versions holds every published legal version with its hash', () => {
+    const rows = [
+      ...between('insert into public.legal_versions', ';').matchAll(
+        /\('([a-z0-9-]+)', '([a-z]+)', '([0-9a-f]{64})'\)/g,
+      ),
+    ].map(([, version, document, hash]) => ({ version, document, hash }));
+    const expected = (['terms', 'privacy'] as const).flatMap((document) =>
+      Object.entries(LEGAL_TEXT_SHA256[document]).map(([version, hash]) => ({
+        version,
+        document,
+        hash,
+      })),
+    );
+    expect(rows).toEqual(expect.arrayContaining(expected));
+    expect(rows).toHaveLength(expected.length);
+    for (const document of ['terms', 'privacy'] as const) {
+      expect(rows.map((row) => row.version)).toContain(LEGAL_VERSIONS[document]);
+    }
+  });
+
+  it('claim_welcome answers with exactly the results the shared package knows', () => {
+    const body = between('create function public.claim_welcome(', '$$;');
+    const answered = [...body.matchAll(/select '([a-z_]+)'::text/g)].map((match) => match[1]);
+    expect(new Set(answered)).toEqual(new Set(CLAIM_WELCOME_RESULTS));
+    for (const result of CLAIM_WELCOME_RESULTS.slice(2)) {
+      expect(Object.keys(en.welcome.results).concat('sign_up_needed')).toContain(result);
+    }
+  });
+
+  it('claim_welcome copies an offer into the RewardRules keys rewardRulesFromOffer() builds', () => {
+    const body = between('create function public.claim_welcome(', '$$;');
+    const snapshot = body.slice(body.indexOf("'kind', v_offer.kind"), body.indexOf("'expiryDays'"));
+    const keys = [...snapshot.matchAll(/^\s*'([a-zA-Z]+)', /gm)].map((match) => match[1]);
+    const rules = rewardRulesFromOffer({
+      kind: 'welcome',
+      min_spend_cents: null,
+      dine_in_only: false,
+      valid_days: null,
+      valid_start_time: null,
+      valid_end_time: null,
+      expiry_days: 14,
+    });
+    const windowKeys = ['start', 'end'];
+    expect([...keys.filter((key) => !windowKeys.includes(key ?? '')), 'expiryDays']).toEqual(
+      Object.keys(rules),
+    );
+    expect(keys.filter((key) => windowKeys.includes(key ?? ''))).toEqual(windowKeys);
   });
 });
 

@@ -25,6 +25,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { SearchInput } from '@/components/ui/search-input';
 import { Tag } from '@/components/ui/tag';
 import { useToast } from '@/components/ui/toast';
+import { WelcomeOffer, type WelcomeOfferView } from '@/components/welcome/welcome-offer';
 import { track } from '@/lib/analytics/client';
 import {
   addToCart,
@@ -71,10 +72,18 @@ export interface RestaurantViewProps {
   renderedAt: string;
   /** The table from the QR code (`?t=12`), or null. */
   table: string | null;
+  /** The restaurant's welcome gift (A1), or null when it has none to give. */
+  welcome?: WelcomeOfferView | null;
 }
 
 /** A4: a restaurant's page for diners on the web, in the restaurant's own colors. */
-export function RestaurantView({ profile, menu, renderedAt, table }: RestaurantViewProps) {
+export function RestaurantView({
+  profile,
+  menu,
+  renderedAt,
+  table,
+  welcome = null,
+}: RestaurantViewProps) {
   const now = useNow(renderedAt);
   const online = useOnline();
   const { toast } = useToast();
@@ -176,6 +185,11 @@ export function RestaurantView({ profile, menu, renderedAt, table }: RestaurantV
       />
 
       <main ref={mainRef} id="main" className="mx-auto flex w-full max-w-phone flex-1 flex-col">
+        {welcome === null ? null : (
+          <div className="px-screen pt-4 pb-2">
+            <WelcomeOffer offer={welcome} restaurant={profile.slug} />
+          </div>
+        )}
         <Notices profile={profile} online={online} />
 
         {!hasMenu ? (

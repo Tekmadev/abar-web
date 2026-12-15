@@ -5,6 +5,7 @@ import { clsx } from 'clsx';
 import { type ComponentPropsWithRef, useId, useState } from 'react';
 
 import { describedBy, FieldBase, fieldClasses } from './field-base';
+import { useTypedBeforeHydration } from './typed-before-hydration';
 
 // PhoneInput without the copy catalogue or tailwind-merge (see field-base.tsx): the caller
 // passes every string, and `className` replaces the field wrapper's classes.
@@ -50,6 +51,13 @@ export function PhoneInputBase({
   const [inner, setInner] = useState(() => nanpDigits(defaultValue));
   const digits = value === undefined ? inner : nanpDigits(value);
 
+  const change = (typed: string) => {
+    const next = nanpDigits(typed);
+    if (value === undefined) setInner(next);
+    onValueChange?.(next, toE164(next));
+  };
+  useTypedBeforeHydration(inputId, change);
+
   return (
     <FieldBase
       label={label}
@@ -83,9 +91,7 @@ export function PhoneInputBase({
           className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-muted disabled:cursor-not-allowed disabled:text-muted"
           value={formatNanp(digits)}
           onChange={(event) => {
-            const next = nanpDigits(event.target.value);
-            if (value === undefined) setInner(next);
-            onValueChange?.(next, toE164(next));
+            change(event.target.value);
           }}
           {...props}
         />

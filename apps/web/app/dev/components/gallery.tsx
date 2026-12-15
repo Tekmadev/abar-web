@@ -51,6 +51,7 @@ import { cn } from '@/lib/cn';
 import { leadFormText } from '@/lib/leads/text';
 
 import { EXAMPLE_BUSINESS } from '../example-business';
+import { WelcomeSection } from './welcome-section';
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -127,6 +128,7 @@ export function Gallery() {
         <OverlaysSection />
         <FeedbackSection />
         <LeadFormSection />
+        <WelcomeSection Section={Section} />
         <ProgressSection />
         <TypographySection />
         <AllThemesSection />

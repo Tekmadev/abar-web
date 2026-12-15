@@ -12,6 +12,7 @@ import {
 } from '../constants';
 import {
   DaysOfWeek,
+  E164Phone,
   ExpoPushToken,
   FirstName,
   MergeTicketToken,
@@ -81,17 +82,75 @@ export const ConsentChoice = z.strictObject({
 export type ConsentChoice = z.infer<typeof ConsentChoice>;
 
 /**
- * Claiming a welcome gift (A2). The phone number comes from the verified sign-in, never
- * from this payload. The SMS checkbox starts unchecked; `granted: false` is a valid answer.
+ * Claiming a welcome gift (A2), once signed up (`SignUpDetailsInput`): `claim_welcome()`. The
+ * phone number comes from the confirmed account, never from this payload. The offers box starts
+ * unticked; ticked, the claim records `PROMO_CONSENT_VERSIONS`, one wording for each channel it
+ * covers.
+ */
+export const WelcomeClaimInput = z.strictObject({
+  restaurantSlug: Slug,
+  promoConsent: z.boolean(),
+  /** The QR code the guest scanned to get here, for attribution. */
+  qrCode: QrCode.nullable(),
+});
+export type WelcomeClaimInput = z.infer<typeof WelcomeClaimInput>;
+
+/**
+ * Not used since 0.2.7: the first draft of the claim, before sign-up needed an email and the
+ * terms; nothing sends it. Use `SignUpDetailsInput`, then `WelcomeClaimInput`. Goes in 0.3.0.
  */
 export const ClaimWelcomeInput = z.strictObject({
   restaurantSlug: Slug,
   firstName: text(60),
   smsConsent: ConsentChoice,
-  /** The QR code the guest scanned to get here, for attribution. */
   qrCode: QrCode.nullable(),
 });
+/** Not used since 0.2.7; see `ClaimWelcomeInput`. */
 export type ClaimWelcomeInput = z.infer<typeof ClaimWelcomeInput>;
+
+/** A mobile number to text a sign-in code to. Canada and the US for now (+1). */
+export const PhoneCodeRequestInput = z.strictObject({
+  phone: E164Phone.refine((phone) => phone.startsWith('+1') && phone.length === 12, {
+    error: 'A 10-digit Canadian or US number.',
+  }),
+});
+export type PhoneCodeRequestInput = z.infer<typeof PhoneCodeRequestInput>;
+
+/** The code texted to a number. Supabase sends 6 digits unless set to more. */
+export const PhoneCodeVerifyInput = z.strictObject({
+  phone: PhoneCodeRequestInput.shape.phone,
+  code: z.string().regex(/^\d{6,10}$/, { error: 'The digits of the texted code.' }),
+});
+export type PhoneCodeVerifyInput = z.infer<typeof PhoneCodeVerifyInput>;
+
+/** A birthday as sign-up asks it: month and day, no year. February 29 is allowed. */
+export const BirthdayMonthDay = z
+  .strictObject({
+    month: z.int().min(1).max(12),
+    day: z.int().min(1).max(31),
+  })
+  .refine(({ month, day }) => day <= new Date(Date.UTC(2000, month, 0)).getUTCDate(), {
+    error: 'That day is not in that month.',
+    path: ['day'],
+  });
+export type BirthdayMonthDay = z.infer<typeof BirthdayMonthDay>;
+
+/** Where the terms were accepted (the `legal_acceptance_source` enum). */
+export const LEGAL_ACCEPTANCE_SOURCES = ['web_sign_up', 'app_sign_up'] as const;
+
+/**
+ * Finishing sign-up, right after the phone is confirmed: `complete_sign_up()`. The email is
+ * required, the birthday optional, and the terms box must be ticked. The client sends the
+ * versions of the terms and privacy notice it showed (`LEGAL_VERSIONS`); the database checks
+ * that they were published.
+ */
+export const SignUpDetailsInput = z.strictObject({
+  firstName: FirstName,
+  email: z.email().max(254),
+  birthday: BirthdayMonthDay.nullable(),
+  acceptTerms: z.literal(true, { error: 'The terms must be accepted.' }),
+});
+export type SignUpDetailsInput = z.infer<typeof SignUpDetailsInput>;
 
 /** What a consent covers (the `consent_channel` enum). */
 export const CONSENT_CHANNELS = ['sms', 'push', 'email'] as const;

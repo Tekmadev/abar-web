@@ -2,6 +2,35 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W4. Welcome gift with sign-up (branch `phase/W4-welcome-gift`)
+
+Shajeed asked on 2026-12-15 for the welcome gift on the web after the menu: claiming it makes an account (phone confirmed by a texted code, then an email; Google sign-up still confirms the phone).
+
+### Shipped
+
+- **Database:** `complete_sign_up` (name, email, optional birthday, acceptance of the current terms and privacy versions, recorded in `legal_acceptances`), `claim_welcome` (one welcome gift per phone number per restaurant; a second claim answers with the same reward; the scanned QR code is recorded) and `get_my_rewards`, with the offers box recorded as consent per channel. pgTAP for allowed and denied cases.
+- **Shared package 0.2.7:** the sign-up and claim inputs and results, `MyReward`, the offers box wording (`promoConsentText`), and the copy for the offer, sign-up, reward, "Get the app" bar and the app's two new keys (`app.item.updateOrder`, `cart.cleared`).
+- **Sign-in on the server:** the site talks to Supabase Auth itself (no supabase-js in the browser) and keeps the session in an httpOnly cookie, refreshed by `proxy.ts` within a minute of expiry. Code requests and tries are limited per number and per address (Q61). Google sign-up is behind `ABAR_GOOGLE_SIGN_IN` (PKCE; RUNBOOK, "Diner sign-up on the web").
+- **A1, the offer on the menu:** a card at the top of `/r/<slug>` with the gift, its conditions and how long it lasts, "Claim my gift" and "Maybe later" (folds it into a bar). A diner who has the gift sees a bar to it instead.
+- **A2, the claim (`/r/<slug>/welcome`):** mobile number, the texted code (fills in from the text, resend after 60 seconds), then first name, email, optional birthday, the required terms box and the optional offers box, both unticked. Errors say what to do. Focus moves to each step's heading. Signed in, "Not you? Sign out".
+- **A3, the reward (`/rewards/<id>`):** the gift card in the restaurant's colors with the code in large type, its QR code (drawn on the server, dark on light in every theme), days or hours left and the expiry date, the conditions, "See the menu" and "Save to the app" (coming soon). Used, expired and cancelled gifts say so and hide the code. Never indexed.
+- **A10, "Get the app" bar:** on the menu, claim and reward pages; Get opens a "coming soon" sheet while there are no store links; dismissed for 7 days.
+- **`/q/<code>`:** keeps the scanned code for 2 hours, so the claim records where the diner came from.
+- **Typing before the page is live:** text typed into the menu search or the phone field while a page's scripts are still loading now counts once they run (it was shown but ignored, which CI caught on Safari), and "Send code" waits until the page is live instead of reloading it.
+- **Analytics:** the claim funnel, `reward_viewed` and the app bar (docs/ANALYTICS.md).
+- **Tests:** unit tests for the session cookie, Supabase Auth calls, limits, Google routes, profile and claim calls, flow and labels, and the server actions; component tests for the offer, bar, claim steps and reward; e2e for the whole claim from a table's QR code at 360 and 390 px, a second claim landing on the same reward, a wrong code, an unsent text, the bar, with axe on each page. The Supabase stand-in now plays Supabase Auth and the diner's data (Q56). Gallery: every state of the new screens.
+
+### Changed from the plan
+
+- The returning diner skips the details step and lands on their reward (Q63).
+- The reward's Lighthouse check runs on `/dev/reward`, the same page for a fictional reward, since a real one needs a signed-in diner.
+- The welcome gift's sign-up page (`/r/<slug>/welcome`) has the 200 KB script budget of a restaurant's pages, not 170 KB (Q58, Shajeed). The offers box wording is approved by Shajeed (Q60).
+
+### Known issues
+
+- The sign-up page loads 192 KB of scripts and the menu 199 KB, against the 200 KB budget for a restaurant's pages (Q57, Q58): W6 needs room made first.
+- WebKit e2e projects were not run locally (see W5a); CI runs them.
+
 ## W5a. Diner web menu (branch `phase/W5a-diner-menu`)
 
 Shajeed asked on 2026-12-15 for the diner web menu first, then the welcome gift with sign-up, then ordering (Q53). The web pages work like the app's restaurant screen (canvas B6, A5).

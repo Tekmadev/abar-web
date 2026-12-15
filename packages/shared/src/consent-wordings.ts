@@ -19,6 +19,23 @@ export const CONSENT_WORDINGS = {
     locale: 'en',
     sha256: '550dffc47bcfc62cff829a7e1f8e2f8eba0d9b6ac7ccaca6ba1b7ca9c450e9f9',
   },
+  /**
+   * The optional offers box when claiming a welcome gift, for texts. The same statement covers
+   * emails (`promoEmail`): one box, one text, a version for each channel it records.
+   */
+  promoSms: {
+    version: 'promo-sms-2026-12',
+    channel: 'sms',
+    locale: 'en',
+    sha256: '3d38449da41a707d8047a8c108eb2f0b99c6bcd025f3884f51838985f50e1b01',
+  },
+  /** The offers box, for emails. See `promoSms`. */
+  promoEmail: {
+    version: 'promo-email-2026-12',
+    channel: 'email',
+    locale: 'en',
+    sha256: '3d38449da41a707d8047a8c108eb2f0b99c6bcd025f3884f51838985f50e1b01',
+  },
 } as const;
 
 export type ConsentWordingPurpose = keyof typeof CONSENT_WORDINGS;
@@ -28,10 +45,14 @@ export const CONSENT_WORDING_VERSIONS: {
   readonly [P in ConsentWordingPurpose]: (typeof CONSENT_WORDINGS)[P]['version'];
 } = {
   push: CONSENT_WORDINGS.push.version,
+  promoSms: CONSENT_WORDINGS.promoSms.version,
+  promoEmail: CONSENT_WORDINGS.promoEmail.version,
 };
 
 const TEXT: Readonly<Record<ConsentWordingPurpose, string>> = {
   push: en.consent.push,
+  promoSms: en.consent.promo,
+  promoEmail: en.consent.promo,
 };
 
 export interface ConsentWording {
@@ -39,7 +60,10 @@ export interface ConsentWording {
   version: string;
   channel: 'sms' | 'push' | 'email';
   locale: string;
-  /** The exact text to show; the database holds the same text for this version. */
+  /**
+   * The exact text the database holds for this version. A statement with a `{restaurant}`
+   * placeholder is shown with the restaurant's name in it (`promoConsentText`).
+   */
   text: string;
   /** SHA-256 of `text` (UTF-8, lowercase hex), as the database records it. */
   sha256: string;
@@ -56,4 +80,19 @@ export function consentWording(purpose: ConsentWordingPurpose): ConsentWording {
     text: TEXT[purpose],
     sha256: entry.sha256,
   };
+}
+
+/**
+ * The versions `claim_welcome()` records when the offers box is ticked: one for each channel the
+ * statement covers.
+ */
+export const PROMO_CONSENT_VERSIONS: readonly string[] = [
+  CONSENT_WORDINGS.promoSms.version,
+  CONSENT_WORDINGS.promoEmail.version,
+];
+
+/** The offers box as a diner sees it, with the restaurant's name in place. */
+export function promoConsentText(restaurantName: string): string {
+  // A function, so a name with `$&` or `$1` in it is put in as written.
+  return en.consent.promo.replaceAll('{restaurant}', () => restaurantName);
 }

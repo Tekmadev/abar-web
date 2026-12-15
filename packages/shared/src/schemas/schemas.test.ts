@@ -9,22 +9,28 @@ import {
   AppRelease,
   AutomationConfigs,
   Birthday,
+  CLAIM_WELCOME_RESULTS,
   ClaimWelcomeInput,
+  ClaimWelcomeResult,
   CLIENT_CONSENT_SOURCES,
   CONSENT_CHANNELS,
   EnsureGuestInput,
   HexColor,
   LatestAppReleaseInput,
+  LEGAL_ACCEPTANCE_SOURCES,
   MenuImportResult,
   MenuItemExtras,
   ModifierSnapshot,
   MyRestaurant,
+  MyReward,
   OfferInput,
   OpeningHours,
   optionalText,
   OrderLineRecord,
   PageTheme,
   parseAutomationConfig,
+  PhoneCodeRequestInput,
+  PhoneCodeVerifyInput,
   PlaceOrderInput,
   PublishedMenu,
   PUSH_PLATFORMS,
@@ -38,6 +44,7 @@ import {
   RestaurantSettings,
   RestaurantTheme,
   RewardRules,
+  SignUpDetailsInput,
   SubmitRatingInput,
   text,
   ThemeColorsSchema,
@@ -46,6 +53,7 @@ import {
   UpdateConsentInput,
   UpdateGuestProfileInput,
   UpdateOrderStatusInput,
+  WelcomeClaimInput,
 } from '.';
 import fixture from './fixtures/seed-public-api.json';
 
@@ -468,7 +476,18 @@ describe('inputs', () => {
     expect(UpdateOrderStatusInput.safeParse({ orderId: id(1), status: 'new' }).success).toBe(false);
   });
 
-  it('ClaimWelcomeInput needs a name and an explicit consent answer', () => {
+  it('WelcomeClaimInput takes the restaurant, the offers box and the QR code, never a phone', () => {
+    const claim = { restaurantSlug: 'bella-casa', promoConsent: false, qrCode: 'BCASA234' };
+    expect(WelcomeClaimInput.parse(claim)).toEqual(claim);
+    expect(WelcomeClaimInput.safeParse({ ...claim, qrCode: null }).success).toBe(true);
+    expect(WelcomeClaimInput.safeParse({ ...claim, promoConsent: 'yes' }).success).toBe(false);
+    expect(WelcomeClaimInput.safeParse({ ...claim, restaurantSlug: 'Bella Casa' }).success).toBe(
+      false,
+    );
+    expect(WelcomeClaimInput.safeParse({ ...claim, phone: '+14165550100' }).success).toBe(false);
+  });
+
+  it('the deprecated ClaimWelcomeInput keeps its shape until 0.3.0', () => {
     const claim = {
       restaurantSlug: 'bella-casa',
       firstName: ' Priya ',
@@ -476,11 +495,89 @@ describe('inputs', () => {
       qrCode: 'BCASA234',
     };
     expect(ClaimWelcomeInput.parse(claim).firstName).toBe('Priya');
-    expect(ClaimWelcomeInput.safeParse({ ...claim, firstName: '  ' }).success).toBe(false);
-    expect(ClaimWelcomeInput.safeParse({ ...claim, smsConsent: { granted: true } }).success).toBe(
+  });
+
+  it('phone code inputs take a +1 number and the texted digits', () => {
+    expect(PhoneCodeRequestInput.safeParse({ phone: '+14165550100' }).success).toBe(true);
+    expect(PhoneCodeRequestInput.safeParse({ phone: '+4402079460000' }).success).toBe(false);
+    expect(PhoneCodeRequestInput.safeParse({ phone: '4165550100' }).success).toBe(false);
+    expect(PhoneCodeRequestInput.safeParse({ phone: '+1416555010' }).success).toBe(false);
+    const verify = { phone: '+14165550100', code: '123456' };
+    expect(PhoneCodeVerifyInput.safeParse(verify).success).toBe(true);
+    expect(PhoneCodeVerifyInput.safeParse({ ...verify, code: '12345' }).success).toBe(false);
+    expect(PhoneCodeVerifyInput.safeParse({ ...verify, code: '12345a' }).success).toBe(false);
+  });
+
+  it('SignUpDetailsInput needs a name, an email and the terms box; the birthday is optional', () => {
+    const details = {
+      firstName: ' Priya ',
+      email: 'priya@example.test',
+      birthday: null,
+      acceptTerms: true,
+    };
+    expect(SignUpDetailsInput.parse(details).firstName).toBe('Priya');
+    expect(SignUpDetailsInput.safeParse({ ...details, email: '' }).success).toBe(false);
+    expect(SignUpDetailsInput.safeParse({ ...details, email: 'priya' }).success).toBe(false);
+    expect(SignUpDetailsInput.safeParse({ ...details, acceptTerms: false }).success).toBe(false);
+    expect(SignUpDetailsInput.safeParse({ ...details, firstName: '  ' }).success).toBe(false);
+    expect(
+      SignUpDetailsInput.safeParse({ ...details, birthday: { month: 2, day: 29 } }).success,
+    ).toBe(true);
+    expect(
+      SignUpDetailsInput.safeParse({ ...details, birthday: { month: 4, day: 31 } }).success,
+    ).toBe(false);
+    expect(
+      SignUpDetailsInput.safeParse({ ...details, birthday: { month: 4, day: 3, year: 1990 } })
+        .success,
+    ).toBe(false);
+    expect(LEGAL_ACCEPTANCE_SOURCES).toEqual(['web_sign_up', 'app_sign_up']);
+  });
+
+  it('ClaimWelcomeResult has a reward id exactly when there is a reward', () => {
+    expect(ClaimWelcomeResult.safeParse({ result: 'claimed', reward_id: id(1) }).success).toBe(
+      true,
+    );
+    expect(
+      ClaimWelcomeResult.safeParse({ result: 'already_claimed', reward_id: id(1) }).success,
+    ).toBe(true);
+    expect(ClaimWelcomeResult.safeParse({ result: 'claimed', reward_id: null }).success).toBe(
       false,
     );
-    expect(ClaimWelcomeInput.safeParse({ ...claim, phone: '+14165550100' }).success).toBe(false);
+    for (const result of CLAIM_WELCOME_RESULTS.slice(2)) {
+      expect(ClaimWelcomeResult.safeParse({ result, reward_id: null }).success).toBe(true);
+      expect(ClaimWelcomeResult.safeParse({ result, reward_id: id(1) }).success).toBe(false);
+    }
+    expect(ClaimWelcomeResult.safeParse({ result: 'maybe', reward_id: null }).success).toBe(false);
+  });
+
+  it('MyReward reads a row of get_my_rewards', () => {
+    const row = {
+      id: id(1),
+      code: 'K7M3QP',
+      status: 'active',
+      issued_at: '2026-12-15T12:00:00+00:00',
+      expires_at: '2026-12-29T12:00:00+00:00',
+      redeemed_at: null,
+      rules_snapshot: {
+        kind: 'welcome',
+        minSpendCents: 2000,
+        dineInOnly: true,
+        validDays: null,
+        validTime: null,
+        expiryDays: 14,
+      },
+      title: 'Welcome to Bella Casa',
+      reward_description: 'A free tiramisu with your first meal.',
+      restaurant_slug: 'bella-casa',
+      restaurant_name: 'Bella Casa',
+      logo_path: null,
+      theme: null,
+      page_theme: null,
+      first_name: 'Priya',
+    };
+    expect(MyReward.parse(row).code).toBe('K7M3QP');
+    expect(MyReward.safeParse({ ...row, code: 'K7M-3QP' }).success).toBe(false);
+    expect(MyReward.safeParse({ ...row, rules_snapshot: {} }).success).toBe(false);
   });
 
   it('UpdateConsentInput covers every channel and the sources a client may send', () => {

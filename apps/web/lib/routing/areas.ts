@@ -1,7 +1,8 @@
 /**
  * Host-based routing for the one Next.js app that serves three sites:
  *
- * - `abar.food`            diner pages (`/r/[slug]`, `/q/[code]`) and the home page
+ * - `abar.food`            diner pages (`/r/[slug]`, `/q/[code]`, `/rewards/[id]`, `/auth/...`)
+ *                          and the home page
  * - `dashboard.abar.food`  owner dashboard, served from the `/dashboard` route group
  * - `orders.abar.food`     Orders screen and staff redeem, served from `/orders`
  *

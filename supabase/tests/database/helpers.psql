@@ -297,6 +297,11 @@ insert into public.referrals (referrer_guest_id, restaurant_id) values
   (tests.uid('guest_g'), tests.uid('rest_a')),
   (tests.uid('guest_h'), tests.uid('rest_b'));
 
+-- Each guest accepted the terms of use and the privacy notice once (complete_sign_up writes these).
+insert into public.legal_acceptances (guest_id, terms_version, privacy_version, source)
+select tests.uid(g), 'terms-2026-12', 'privacy-2026-12', 'web_sign_up'
+from unnest(array['guest_g', 'guest_h']) g;
+
 -- One order each: G at A (signed in), H at B.
 insert into public.orders (id, restaurant_id, guest_id, user_id, table_id, table_label, channel,
   subtotal_cents, currency, idempotency_key)

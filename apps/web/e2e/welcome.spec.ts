@@ -1,0 +1,181 @@
+import { expect, type Page, test, type TestInfo } from '@playwright/test';
+import { t } from '@tekmadev/abar-shared/copy';
+
+import { expectNoViolations } from './axe';
+import { MOCK } from './supabase-mock';
+
+// The welcome gift on the web (W4): from a table's QR code to the reward, against the Supabase
+// stand-in (supabase-mock.ts), which plays Supabase Auth and the database. Its texted code is
+// always MOCK.smsCode, and it keeps one welcome gift per number per restaurant, as the
+// database does. The full claim runs at the two phone sizes, 390 and 360 px.
+
+/**
+ * A fictional 555-01xx number of the test's own: each project and retry gets another, so
+ * runs never share a gift, and the per-number code limits never carry over.
+ */
+function dinerNumber(testInfo: TestInfo, test: number): string {
+  const projects = testInfo.config.projects.map((project) => project.name);
+  const slot = projects.indexOf(testInfo.project.name) * 20 + testInfo.retry * 5 + test;
+  return `416555${String(100 + slot).padStart(4, '0')}`;
+}
+
+const offerCard = (page: Page) => page.getByRole('region', { name: t('welcome.offerTitle') });
+
+/** Signs in with the number and the texted code, from the claim page's first step. */
+async function signIn(page: Page, number: string) {
+  await expect(page.getByRole('heading', { name: t('welcome.signUpTitle') })).toBeVisible();
+  await page.getByRole('textbox', { name: t('fields.mobileNumber'), exact: true }).fill(number);
+  await page.getByRole('button', { name: t('signIn.sendCode') }).click();
+  await expect(page.getByRole('heading', { name: t('signIn.codeTitle') })).toBeVisible();
+  // A full code checks itself, as when the phone fills it in from the text.
+  await page.getByRole('textbox', { name: t('fields.code'), exact: true }).fill(MOCK.smsCode);
+}
+
+const termsBox = (page: Page) =>
+  page.getByRole('checkbox', {
+    name: t('welcome.acceptTerms.label', {
+      terms: t('welcome.acceptTerms.terms'),
+      privacy: t('welcome.acceptTerms.privacy'),
+    }),
+  });
+
+// Next.js keeps pages already seen in the document, hidden, for going back: look only at
+// what shows.
+const rewardCode = (page: Page) => page.locator('p.font-mono').filter({ visible: true });
+const shown = (page: Page, text: string) => page.getByText(text).filter({ visible: true });
+
+test.describe('welcome gift', () => {
+  test.skip(
+    ({ isMobile }) => !isMobile,
+    'The full claim runs on the phone projects (390 and 360 px).',
+  );
+
+  test('a diner claims the gift from their table, and claiming again opens the same reward', async ({
+    page,
+  }, testInfo) => {
+    const number = dinerNumber(testInfo, 0);
+
+    // A1: the table's code opens the menu, with the offer at the top.
+    await page.goto(`/q/${MOCK.tableCode}`);
+    await expect(page).toHaveURL(/\/r\/bella-casa\?t=12$/);
+    await expect(offerCard(page)).toContainText('Welcome to Bella Casa');
+    await expect(offerCard(page)).toContainText('A free tiramisu with your first meal.');
+    await expectNoViolations(page);
+    await offerCard(page)
+      .getByRole('link', { name: t('welcome.claim') })
+      .click();
+
+    // A2: number, code, details. Both boxes start unticked; only the terms are required.
+    await expect(page).toHaveURL(/\/r\/bella-casa\/welcome$/);
+    await expectNoViolations(page);
+    await signIn(page, number);
+    await expect(page.getByRole('heading', { name: t('welcome.detailsTitle') })).toBeVisible();
+    await expect(termsBox(page)).not.toBeChecked();
+    await expect(page.getByRole('checkbox', { name: /may send me/ })).not.toBeChecked();
+    await expectNoViolations(page);
+    await page.getByRole('textbox', { name: t('fields.firstName'), exact: true }).fill('Sam');
+    await page
+      .getByRole('textbox', { name: t('welcome.email'), exact: true })
+      .fill('sam@example.com');
+    await page.getByRole('button', { name: t('welcome.getReward') }).click();
+    await expect(shown(page, t('welcome.termsRequired'))).toBeVisible();
+    await termsBox(page).check();
+    await page.getByRole('button', { name: t('welcome.getReward') }).click();
+
+    // A3: the reward, with its code, its QR code and the days left.
+    await expect(page).toHaveURL(/\/rewards\/[0-9a-f-]{36}\?new=1$/);
+    const rewardUrl = new URL(page.url()).pathname;
+    await expect(
+      page.getByRole('heading', { level: 1, name: t('reward.readyTitle') }),
+    ).toBeVisible();
+    await expect(rewardCode(page)).toHaveText(/^[2-9A-HJ-NP-TV-Z]{3}-[2-9A-HJ-NP-TV-Z]{3}$/);
+    const code = await rewardCode(page).textContent();
+    await expect(
+      page.getByRole('img', { name: t('qr.label', { label: 'Welcome to Bella Casa' }) }),
+    ).toBeVisible();
+    await expect(shown(page, '14 days left')).toBeVisible();
+    await expect(shown(page, 'When you spend $20 or more')).toBeVisible();
+    await expect(shown(page, t('reward.forName', { name: 'Sam' }))).toBeVisible();
+    await expectNoViolations(page);
+
+    // "Save to the app" says the app is coming.
+    await page.getByRole('button', { name: t('reward.saveToApp') }).click();
+    await expect(page.getByRole('dialog', { name: t('appSoon.title') })).toBeVisible();
+    await page.getByRole('button', { name: t('common.done') }).click();
+
+    // Signed in, the menu opens the reward and the claim page goes straight to it.
+    await page.getByRole('link', { name: t('reward.seeMenu') }).click();
+    await expect(page).toHaveURL(/\/r\/bella-casa$/);
+    await expect(offerCard(page)).toHaveCount(0);
+    await page.goto('/r/bella-casa/welcome');
+    await expect(page).toHaveURL(new RegExp(`${rewardUrl}\\?again=1$`));
+    await expect(
+      page.getByRole('heading', { level: 1, name: t('reward.alreadyTitle') }),
+    ).toBeVisible();
+
+    // Signed out, the same number signs in again: straight to the same reward, same code.
+    await page
+      .getByRole('button', { name: `${t('welcome.notYou')} ${t('welcome.signOut')}` })
+      .click();
+    await expect(page).toHaveURL(/\/r\/bella-casa$/);
+    await offerCard(page)
+      .getByRole('link', { name: t('welcome.claim') })
+      .click();
+    await signIn(page, number);
+    await expect(page).toHaveURL(new RegExp(`${rewardUrl}\\?again=1$`));
+    await expect(
+      page.getByRole('heading', { level: 1, name: t('reward.alreadyTitle') }),
+    ).toBeVisible();
+    await expect(rewardCode(page)).toHaveText(code ?? '');
+  });
+
+  test('a wrong code and an unsent text say what happened', async ({ page }, testInfo) => {
+    await page.goto('/r/bella-casa/welcome');
+    await page
+      .getByRole('textbox', { name: t('fields.mobileNumber'), exact: true })
+      .fill(MOCK.smsFailingPhone.slice(2));
+    await page.getByRole('button', { name: t('signIn.sendCode') }).click();
+    await expect(page.getByText(t('signInError.sms_failed'))).toBeVisible();
+
+    await page
+      .getByRole('textbox', { name: t('fields.mobileNumber'), exact: true })
+      .fill(dinerNumber(testInfo, 1));
+    await page.getByRole('button', { name: t('signIn.sendCode') }).click();
+    await page.getByRole('textbox', { name: t('fields.code'), exact: true }).fill('000000');
+    await expect(page.getByText(t('signInError.invalid_code'))).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test('a reward that is not yours, or no longer there, is not found', async ({ page }) => {
+    const response = await page.goto('/rewards/00000000-0000-4000-8000-000000000001');
+    expect(response?.status()).toBe(200);
+    await expect(
+      page.getByRole('heading', { level: 1, name: t('reward.notFoundTitle') }),
+    ).toBeVisible();
+    await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+  });
+});
+
+test.describe('"Get the app" bar', () => {
+  test('says the app is coming, and stays hidden for a week once dismissed', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/r/bella-casa');
+    const bar = page.getByText(t('appBanner.text'));
+    await expect(bar).toBeVisible();
+    await page.getByRole('button', { name: t('appBanner.cta'), exact: true }).click();
+    await expect(page.getByRole('dialog', { name: t('appSoon.title') })).toBeVisible();
+    await page.getByRole('button', { name: t('common.done') }).click();
+
+    await page.getByRole('button', { name: t('appBanner.dismiss') }).click();
+    await expect(bar).toHaveCount(0);
+    const cookie = (await context.cookies()).find(({ name }) => name === 'abar_app_banner');
+    expect(cookie?.value).toBe('1');
+    // Seven days, give or take the test's own run time.
+    expect((cookie?.expires ?? 0) - Date.now() / 1000).toBeGreaterThan(7 * 24 * 3600 - 300);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Bella Casa' })).toBeVisible();
+    await expect(bar).toHaveCount(0);
+  });
+});

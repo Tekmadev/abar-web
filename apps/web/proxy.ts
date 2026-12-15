@@ -2,6 +2,12 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { teamAccessConfig } from '@/lib/access/config';
 import { TEAM_ACCESS_COOKIE, verifyTeamAccess } from '@/lib/access/token';
+import {
+  SESSION_COOKIE,
+  type SessionCookieChange,
+  sessionCookieChange,
+} from '@/lib/auth/proxy-refresh';
+import { sessionCookieOptions } from '@/lib/auth/session';
 import { readProxyEnv } from '@/lib/env/proxy';
 import { publicEnv } from '@/lib/env/public';
 import { resolveRoute } from '@/lib/routing/areas';
@@ -12,8 +18,9 @@ import { isPrelaunch, resolvePrelaunchRoute } from '@/lib/routing/prelaunch';
  * they stay optimistic here and are always re-checked on the server.
  * Before launch, the public site shows only the opening-soon page (see lib/routing/prelaunch.ts),
  * except to a browser with a valid team access cookie (lib/access), which gets the whole site.
+ * A diner's session about to expire is refreshed here, before the page reads it (lib/auth).
  */
-export function proxy(request: NextRequest): NextResponse {
+export async function proxy(request: NextRequest): Promise<NextResponse> {
   const env = readProxyEnv();
   const input = {
     host: request.headers.get('host') ?? request.nextUrl.host,
@@ -27,11 +34,25 @@ export function proxy(request: NextRequest): NextResponse {
 
   switch (decision.kind) {
     case 'next':
-      return NextResponse.next();
     case 'rewrite': {
-      const url = request.nextUrl.clone();
-      url.pathname = decision.pathname;
-      return NextResponse.rewrite(url);
+      const change = await sessionCookieChange(
+        request.cookies.get(SESSION_COOKIE)?.value,
+        Date.now(),
+      );
+      // The page reads the request's cookies: give it the refreshed session, or none.
+      if (change.kind === 'set') request.cookies.set(SESSION_COOKIE, change.value);
+      if (change.kind === 'clear') request.cookies.delete(SESSION_COOKIE);
+      const forward = { request: { headers: request.headers } };
+      let response: NextResponse;
+      if (decision.kind === 'next') {
+        response = NextResponse.next(forward);
+      } else {
+        const url = request.nextUrl.clone();
+        url.pathname = decision.pathname;
+        response = NextResponse.rewrite(url, forward);
+      }
+      saveSessionCookie(response, change, input.host);
+      return response;
     }
     case 'redirect': {
       const url = request.nextUrl.clone();
@@ -43,6 +64,15 @@ export function proxy(request: NextRequest): NextResponse {
       url.pathname = decision.pathname;
       return NextResponse.redirect(url, decision.temporary ? 307 : 308);
     }
+  }
+}
+
+/** Saves a refreshed session in the browser, or removes one that has ended. */
+function saveSessionCookie(response: NextResponse, change: SessionCookieChange, host: string) {
+  if (change.kind === 'set') {
+    response.cookies.set(SESSION_COOKIE, change.value, sessionCookieOptions(host));
+  } else if (change.kind === 'clear') {
+    response.cookies.set(SESSION_COOKIE, '', sessionCookieOptions(host, 0));
   }
 }
 

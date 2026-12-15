@@ -2,6 +2,7 @@ import { withSentryConfig } from '@sentry/nextjs/config';
 import { missingBusinessDetails } from '@tekmadev/abar-shared/business';
 import type { NextConfig } from 'next';
 
+import { assertAuthReady } from './lib/env/auth';
 import { assertLeadFormReady } from './lib/env/lead-form';
 import { assertLegalPagesReady } from './lib/env/legal-pages';
 import { parseEnv, publicEnvSchema, serverEnvSchema } from './lib/env/schema';
@@ -18,6 +19,7 @@ assertLeadFormReady({
 });
 assertLegalPagesReady({ server: buildServerEnv, missingDetails: missingBusinessDetails() });
 assertTeamAccessReady({ server: buildServerEnv });
+assertAuthReady(buildServerEnv);
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },

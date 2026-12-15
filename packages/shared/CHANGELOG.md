@@ -3,6 +3,33 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.7 (sign-up and the welcome gift)
+
+Everything the web's welcome gift (W4) uses, and the app will too: finishing sign-up with an email and the terms, claiming a restaurant's welcome gift once per phone number, the optional offers box, reading your rewards, and the copy for those screens. Only additions; the old claim schema stays until 0.3.0.
+
+- New database functions, in `Database['public']['Functions']` from `/db` (they reach `abar-dev` when the migration deploy is approved). Each acts for the signed-in caller, a real account with a confirmed phone (not an anonymous session); errors carry `42501` (not allowed) or `22023` (bad argument).
+  - `complete_sign_up({ p_first_name, p_email, p_terms_version, p_privacy_version, p_source, p_birthday_month?, p_birthday_day? })` returns the guest id. Creates the guest profile if needed (from the confirmed number), sets the first name and the email (trimmed, lowercased, at most 254 characters), sets the birthday when both month and day are given (February 29 allowed; leaving them out keeps a saved birthday), and records that the caller accepted these versions of the terms and the privacy notice. `p_source` is `web_sign_up` or `app_sign_up`. Send `LEGAL_VERSIONS.terms` and `LEGAL_VERSIONS.privacy`; the database refuses versions it does not know (`public.legal_versions`). Safe to call again: it updates the details and records the acceptance again.
+  - `claim_welcome({ p_slug, p_source, p_promo_wording_versions?, p_qr_code? })` returns one row `{ result, reward_id }`; parse it with `ClaimWelcomeResult`. `p_source` is `web_claim` or `app_claim`. Pass `PROMO_CONSENT_VERSIONS` when the offers box is ticked, and nothing (or `[]`) when it is not. `p_qr_code` is the code the diner scanned, if any; one from another restaurant is ignored. The results (`CLAIM_WELCOME_RESULTS`):
+    - `claimed`: a new reward, valid for the offer's `expiry_days`; its rules are copied from the offer.
+    - `already_claimed`: this number already has this restaurant's welcome gift (active, used or expired); `reward_id` is that reward. Calling twice is safe.
+    - `claimed_on_another_account`: this number's gift went to another account (an older guest profile with the same number). Nothing is written.
+    - `no_offer`: the restaurant has no active welcome gift right now. `unavailable`: no live restaurant at that address.
+    - `sign_up_needed`: call `complete_sign_up` first (no email or no accepted terms yet).
+  - `get_my_rewards()` returns the caller's rewards with their offer and restaurant, active and unexpired first, then newest; parse each row with `MyReward`. A reward past `expires_at` may still say `active`: use `effectiveRewardStatus`.
+  - New tables `legal_versions` (no client access) and `legal_acceptances` (a diner reads their own). New enum `legal_acceptance_source`.
+- Consent (`/consent-wordings`, also in the root entry): `CONSENT_WORDINGS.promoSms` (`promo-sms-2026-12`) and `promoEmail` (`promo-email-2026-12`), one statement for both channels; `PROMO_CONSENT_VERSIONS`, and `promoConsentText(restaurantName)` to show it with the restaurant's name in place. **The wording is a draft until Shajeed approves it**; it is not final before 0.2.7 itself is published.
+- Schemas (`/schemas`): `SignUpDetailsInput` (`firstName`, `email`, `birthday` as `BirthdayMonthDay` or null, `acceptTerms: true`), `WelcomeClaimInput` (`restaurantSlug`, `promoConsent`, `qrCode`), `PhoneCodeRequestInput` and `PhoneCodeVerifyInput` (a +1 number and the texted digits), `CLAIM_WELCOME_RESULTS` with `ClaimWelcomeResult`, `MyReward`, `LEGAL_ACCEPTANCE_SOURCES`, and `ReadPageTheme` (now exported).
+- Deprecated: `ClaimWelcomeInput` (the first draft, with `firstName` and `smsConsent`; nothing sends it). It goes in 0.3.0.
+- New copy keys:
+  - `welcome.*` (A1, A2): `badge`, `offerTitle`, `claim`, `validFor` (counted), `menuBar` (`{offer}`), `signUpTitle`, `signUpBody`, `google`, `or`, `googleFailed`, `acceptTerms.{label, terms, privacy}` (`{terms}` and `{privacy}` are links), `termsRequired`, `detailsTitle`, `detailsBody`, `email`, `emailHint`, `emailInvalid`, `birthday`, `birthdayHint`, `birthdayMonth`, `birthdayDay`, `birthdayInvalid`, `getReward`, `gettingReward`, `phoneTitle`, `phoneBody`, `numberHasAccount`, `useNumber`, `signedInAs` (`{name}`), `notYou`, `signOut`, and `results.{claimed_on_another_account, no_offer, unavailable}`.
+  - `reward.*` (A3): `metaTitle` (`{restaurant}`), `readyTitle`, `alreadyTitle`, `forName` (`{name}`), `showServer`, `seeMenu`, `saveToApp`, `rules.{minSpend, dineIn, days, hours}`, `redeemed` (`{date}`), `expired` (`{date}`), `void`, `notFoundTitle`, `notFoundBody`. `reward.ready` and `reward.stamps` are unchanged.
+  - `appSoon.{title, body}`: shown where the app would open, until it is in the stores.
+  - Asked for by the app: `app.item.updateOrder` (`{price}`), the dish sheet's button when changing a dish already in the order, and `cart.cleared`, the toast after `cart.clear`, shown with `common.undo`.
+  - `consent.promo`: the offers statement, with `{restaurant}`.
+  - English only: French comes with 0.3.0.
+
+**App action:** none needed to keep working. Use `app.item.updateOrder` in place of `common.save` when editing a line, and `cart.cleared` in place of `cartIssue.cart_empty` after clearing the order. For sign-up (M2 follow-up): after the phone code, ask for the email (required), an optional birthday, and the terms box (required), then call `complete_sign_up` with `p_source: 'app_sign_up'`. Before 0.2.7 is final this is a prerelease (`0.2.7-next.N`, under the `next` tag): try it, but pin the final version once it is out.
+
 ## 0.2.6 (menu rules, cart, order and chat copy)
 
 The rules a restaurant's page uses to show its menu move here from the app, so the web menu (W5a) and the app draw the same thing; and the copy the app asked for its cart, order status and menu questions (M4). Only additions.

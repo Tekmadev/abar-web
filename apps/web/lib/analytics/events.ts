@@ -24,6 +24,26 @@ export interface AnalyticsEvents {
   restaurant_viewed: { restaurant: string; has_table: boolean };
   /** A dish went into the diner's order, from the menu or the dish sheet. Same as in the app. */
   item_added: { restaurant: string; quantity: number; has_options: boolean };
+  /** "Claim my gift" on a restaurant's welcome offer (A1). `restaurant` is its slug. */
+  welcome_claim_started: { restaurant: string };
+  /** A sign-up code was texted (A2). `add_phone`: to add a number after Google. */
+  welcome_code_sent: { restaurant: string; add_phone: boolean };
+  /** The texted code was accepted; the diner is signed in (A2). */
+  welcome_code_verified: { restaurant: string; add_phone: boolean };
+  /** A sign-up step failed. `error` is the reason's code, never what the diner typed. */
+  welcome_failed: {
+    restaurant: string;
+    step: 'send_code' | 'verify_code' | 'finish';
+    error: string;
+  };
+  /** The last step gave a gift. `result`: a new one, or the one the diner already had. */
+  welcome_claimed: { restaurant: string; result: 'claimed' | 'already_claimed'; promo: boolean };
+  /** A reward page opened (A3). `fresh`: right after claiming it. */
+  reward_viewed: { restaurant: string; status: string; fresh: boolean };
+  /** "Get" on the "Get the app" banner, or "Save to the app" on a reward (A10). */
+  app_banner_opened: { place: 'banner' | 'reward' };
+  /** The "Get the app" banner was dismissed for 7 days. */
+  app_banner_dismissed: Record<string, never>;
 }
 
 export type AnalyticsEventName = keyof AnalyticsEvents;
