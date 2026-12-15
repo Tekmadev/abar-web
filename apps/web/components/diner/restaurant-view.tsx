@@ -41,7 +41,7 @@ import { AllergenNotice, PhotoTile } from './parts';
 import { useNow, useOnline } from './use-clock';
 
 // The dish sheet, the order sheet and the modal (Radix Dialog) load when the diner first
-// reaches for them, so the menu itself stays inside the diner JavaScript budget (170 KB).
+// reaches for them, so the menu itself stays inside its JavaScript budget (200 KB, Q57).
 // Pointing at or focusing the menu or the order bar starts the download, so a sheet is usually
 // ready by the time the diner taps.
 const loadItemSheet = () => import('./item-sheet');
