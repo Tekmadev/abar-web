@@ -2,6 +2,17 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## A table link on the team start page, after W6 (branch `fix/team-table-link`)
+
+Shajeed asked, while testing, for the link that opens the test restaurant the way a table's QR code does, and for it to be on the team page.
+
+### Shipped
+
+- **Web:** `/access` also lists **Table QR code** when `ABAR_TEAM_TABLE_CODE` is set in Vercel (one of the test restaurant's table codes, a setting for the same reason as the slug). It links to `/q/<code>`, which counts the scan and opens the menu with the table set. The build refuses a value that is not a QR code; case, spaces and dashes are allowed, as printed.
+- **Shared:** `staffEn.access.start.table`, unreleased until the next version (web reads it from the workspace).
+- **Tests:** unit tests for the link list and the setting; e2e follows the link on the prelaunch server to Bella Casa's table 12.
+- **Docs:** RUNBOOK, "Team access before launch", step 6; `.env.example`.
+
 ## A start page for team access, after W6 (branch `fix/team-start-page`)
 
 Shajeed entered the team code on abar.food and "Open the site" took him to the home page, which is still a placeholder, with no way to the parts that are built.

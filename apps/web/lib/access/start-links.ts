@@ -2,7 +2,7 @@ import { areaForHost, normalizeHost } from '@/lib/routing/areas';
 import { OPENING_SOON_PATH } from '@/lib/routing/prelaunch';
 
 /** The parts of the site the team can test before launch, in the order the page lists them. */
-export type TeamStartLinkKey = 'restaurant' | 'welcome' | 'orders' | 'openingSoon';
+export type TeamStartLinkKey = 'restaurant' | 'table' | 'welcome' | 'orders' | 'openingSoon';
 
 export interface TeamStartLink {
   key: TeamStartLinkKey;
@@ -17,6 +17,8 @@ export interface TeamStartInput {
   rootDomain: string;
   /** ABAR_TEAM_RESTAURANT_SLUG: the restaurant the team tests with, if set. */
   restaurantSlug: string | undefined;
+  /** ABAR_TEAM_TABLE_CODE: one of its table QR codes, if set. */
+  tableCode: string | undefined;
 }
 
 function isLocalHost(name: string): boolean {
@@ -40,25 +42,32 @@ export function teamStartOrigin(host: string, rootDomain: string): string {
 
 /**
  * The /access page's start list once team access is on: the test restaurant's page and welcome
- * gift (when ABAR_TEAM_RESTAURANT_SLUG is set), the Orders screen, and the opening-soon page as
- * everyone else sees it. Only parts that are built: the dashboard, staff redeem and the leads list
- * join when they exist.
+ * gift (when ABAR_TEAM_RESTAURANT_SLUG is set), a table's QR code link (`/q/<code>`, when
+ * ABAR_TEAM_TABLE_CODE is set: the menu with the table set, as after a scan), the Orders screen,
+ * and the opening-soon page as everyone else sees it. Only parts that are built: the dashboard,
+ * staff redeem and the leads list join when they exist.
  */
 export function teamStartLinks({
   host,
   rootDomain,
   restaurantSlug,
+  tableCode,
 }: TeamStartInput): TeamStartLink[] {
   const origin = teamStartOrigin(host, rootDomain);
-  const restaurant: TeamStartLink[] =
+  const page: TeamStartLink[] =
     restaurantSlug === undefined
       ? []
-      : [
-          { key: 'restaurant', href: `${origin}/r/${restaurantSlug}` },
-          { key: 'welcome', href: `${origin}/r/${restaurantSlug}/welcome` },
-        ];
+      : [{ key: 'restaurant', href: `${origin}/r/${restaurantSlug}` }];
+  const table: TeamStartLink[] =
+    tableCode === undefined ? [] : [{ key: 'table', href: `${origin}/q/${tableCode}` }];
+  const welcome: TeamStartLink[] =
+    restaurantSlug === undefined
+      ? []
+      : [{ key: 'welcome', href: `${origin}/r/${restaurantSlug}/welcome` }];
   return [
-    ...restaurant,
+    ...page,
+    ...table,
+    ...welcome,
     { key: 'orders', href: `${origin}/orders` },
     { key: 'openingSoon', href: `${origin}${OPENING_SOON_PATH}` },
   ];
