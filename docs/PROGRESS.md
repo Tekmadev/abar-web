@@ -2,6 +2,24 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## The app's account screen, after W6 (branch `feat/account-settings`)
+
+At the app's request: its "Your account" screen (details, Google, offers, notifications, orders) needs one read, a rule for the email, and a list of orders.
+
+### Shipped
+
+- **Database** (migration `20261216200000_account_settings`, pgTAP in `170_account_settings`): `get_my_account()` and `get_my_orders()`; the account email rule, enforced by triggers so the web and the app cannot differ (Google's verified email wins, a new email counts after its link, disconnecting Google keeps it, a typed email never replaces a confirmed one), with `guests.email_confirmed_at`; a confirmed number change moves the profile's number; diners no longer write `guests.email` directly; `update_consent` refuses a restaurant's offers wording without a restaurant.
+- **Shared 0.2.19:** `MyAccount`, `MyOrders` and their parts; `UpdateGuestProfileInput` without `email`; a new copy entry, `@tekmadev/abar-shared/copy/app` (`tApp()`), for words only the app shows, starting with `account.*`.
+
+### Changed from the plan
+
+- The app's plan listed an email change, a number change, offers switches and security notices as proposals. The first three are built as proposed and wait for Shajeed's yes (OPEN_QUESTIONS Q75, Q76, Q78). Security notices need custom SMTP and a dashboard switch (Q77). Deleting an account waits for its own decisions and pull request (Q80); the proposed text said orders are deleted, and they are not.
+
+### Known issues
+
+- pgTAP runs only in CI here (no Docker on the build machine), so the database tests and the generated types were first checked there.
+- Push for order updates needs a wording of its own before W8 sends one (Q79).
+
 ## A start page for team access, after W6 (branch `fix/team-start-page`)
 
 Shajeed entered the team code on abar.food and "Open the site" took him to the home page, which is still a placeholder, with no way to the parts that are built.
