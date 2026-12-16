@@ -215,7 +215,10 @@ describe('placing an order (A6)', () => {
     expect(screen.getByText(t('cartIssue.item_sold_out'))).toBeInTheDocument();
     const table = screen.getByRole('textbox', { name: t('cart.tableLabel') });
     expect(table).toHaveAccessibleDescription(t('cartIssue.table_not_found'));
-    expect(table).toHaveFocus();
+    // Once the sheet takes input again, the diner is put in the field.
+    await waitFor(() => {
+      expect(table).toHaveFocus();
+    });
     expect(mocks.push).not.toHaveBeenCalled();
     expect(mocks.clearCart).not.toHaveBeenCalled();
     expect(mocks.track).toHaveBeenCalledWith('order_failed', {
@@ -243,6 +246,10 @@ describe('placing an order (A6)', () => {
       issues: [],
     });
 
+    // The button comes back once the first try has ended.
+    await waitFor(() => {
+      expect(placeButton()).toBeEnabled();
+    });
     await user.click(placeButton());
     await waitFor(() => {
       expect(mocks.push).toHaveBeenCalled();
