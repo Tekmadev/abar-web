@@ -106,6 +106,21 @@ test.describe('the menu', () => {
     await expect(dish).toBeFocused();
   });
 
+  test('the browser draws the same menu as the server', async ({ page }) => {
+    // Words that differ in the browser (Safari writes "10 PM" for "10 p.m.") make React redraw
+    // the page after it loads, dropping what the diner typed or focused.
+    const errors: string[] = [];
+    page.on('pageerror', (error) => {
+      errors.push(error.message);
+    });
+    await page.goto('/r/bella-casa');
+    await page.waitForLoadState('networkidle');
+    const search = page.getByRole('searchbox', { name: t('fields.searchMenu') });
+    await search.fill('gnocchi');
+    await expect(page.getByRole('button', { name: /(^|, )Tiramisu, / })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test('search finds dishes and says when nothing matches', async ({ page }) => {
     await page.goto('/r/bella-casa');
     const search = page.getByRole('searchbox', { name: t('fields.searchMenu') });

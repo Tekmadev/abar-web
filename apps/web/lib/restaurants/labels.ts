@@ -2,7 +2,6 @@ import { t, tPlural } from '@tekmadev/abar-shared/copy';
 import {
   type CartIssue,
   type DinerTag,
-  formatTimeOfDay,
   type ItemSelection,
   type ItemState,
   localMoment,
@@ -184,20 +183,34 @@ export function mediaUrl(path: string | null | undefined, size: MediaSize): stri
   return base === undefined ? null : restaurantMediaUrl(base, path, size);
 }
 
+/**
+ * "10 p.m.", "11:30 a.m.", "12 p.m.": a time of day, in minutes after midnight, in the copy's
+ * words. Not `Intl`: browsers ship different data for Canadian English (Safari writes "10 PM",
+ * the server "10 p.m."), and a page whose words differ in the browser from the server's is
+ * redrawn after it loads, which drops what the diner typed or focused.
+ */
+export function timeOfDay(minutes: number): string {
+  const hours = Math.floor(minutes / 60) % 24;
+  const rest = minutes % 60;
+  const hour = String(hours % 12 === 0 ? 12 : hours % 12);
+  const time = rest === 0 ? hour : `${hour}:${String(rest).padStart(2, '0')}`;
+  return t(hours < 12 ? 'timeOfDay.am' : 'timeOfDay.pm', { time });
+}
+
 /** "Open until 10 p.m.", "Closed now · Opens Tuesday at 11 a.m.", or null without hours. */
 export function openingLine(profile: RestaurantProfile, now: Date): string | null {
   const status = openingStatus(profile.hours, localMoment(now, profile.timezone));
   switch (status.kind) {
     case 'open':
-      return t('app.restaurant.openUntil', { time: formatTimeOfDay(status.closes, DINER_LOCALE) });
+      return t('app.restaurant.openUntil', { time: timeOfDay(status.closes) });
     case 'opensToday':
       return `${t('app.restaurant.closedNow')} · ${t('app.restaurant.opensAt', {
-        time: formatTimeOfDay(status.opens, DINER_LOCALE),
+        time: timeOfDay(status.opens),
       })}`;
     case 'opensOn':
       return `${t('app.restaurant.closedNow')} · ${t('app.restaurant.opensOn', {
         day: weekdayName(status.day, DINER_LOCALE),
-        time: formatTimeOfDay(status.opens, DINER_LOCALE),
+        time: timeOfDay(status.opens),
       })}`;
     case 'alwaysOpen':
     case 'noHours':
@@ -219,8 +232,8 @@ export function restaurantSubtitle(profile: RestaurantProfile, now: Date): strin
 /** "Served 11:30 a.m. to 3 p.m." for a section served only part of the day. */
 export function servedBetween(start: string, end: string): string {
   return t('app.restaurant.servedBetween', {
-    start: formatTimeOfDay(minutesOf(start), DINER_LOCALE),
-    end: formatTimeOfDay(minutesOf(end), DINER_LOCALE),
+    start: timeOfDay(minutesOf(start)),
+    end: timeOfDay(minutesOf(end)),
   });
 }
 

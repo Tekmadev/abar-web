@@ -26,6 +26,7 @@ import {
   restaurantSubtitle,
   servedBetween,
   stateText,
+  timeOfDay,
 } from './labels';
 
 // Settable per test: the Supabase URL can be missing.
@@ -252,6 +253,22 @@ describe('opening hours', () => {
         now,
       ),
     ).toBe('');
+  });
+
+  it('writes times from the copy, the same in every browser', () => {
+    expect(timeOfDay(0)).toBe('12 a.m.');
+    expect(timeOfDay(9 * 60 + 5)).toBe('9:05 a.m.');
+    expect(timeOfDay(11 * 60 + 30)).toBe('11:30 a.m.');
+    expect(timeOfDay(12 * 60)).toBe('12 p.m.');
+    expect(timeOfDay(22 * 60)).toBe('10 p.m.');
+    expect(timeOfDay(23 * 60 + 59)).toBe('11:59 p.m.');
+    // Midnight at the end of the day, as hours can say.
+    expect(timeOfDay(24 * 60)).toBe('12 a.m.');
+    // Not the engine's locale data, which Safari writes as "10 PM".
+    const toLocale = vi.spyOn(Intl, 'DateTimeFormat');
+    timeOfDay(22 * 60);
+    expect(toLocale).not.toHaveBeenCalled();
+    toLocale.mockRestore();
   });
 
   it('writes when a section is served', () => {
