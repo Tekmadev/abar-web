@@ -17,6 +17,10 @@ export const buttonVariants = cva(
         secondary: 'bg-surface text-ink ring-line-strong hover:bg-sunken',
         tertiary: 'bg-transparent text-ink hover:bg-sunken',
         destructive: 'bg-danger text-on-danger hover:opacity-90',
+        /** A step forward that starts work, such as Accept on the Orders screen. */
+        success: 'bg-success text-on-success hover:opacity-90',
+        /** A strong step that is not the brand's, such as Mark ready on the Orders screen. */
+        ink: 'bg-ink text-surface hover:opacity-90',
       },
       size: {
         sm: 'h-touch px-4 text-small',

@@ -1,0 +1,399 @@
+'use client';
+
+import { t } from '@tekmadev/abar-shared/copy';
+import type { OrdersBoard, PlacedOrder } from '@tekmadev/abar-shared/schemas';
+import { defaultTheme } from '@tekmadev/abar-shared/theme';
+import { ClipboardList, Volume2, VolumeOff } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { PhotoTile } from '@/components/diner/parts';
+import { ThemeScope } from '@/components/theme/theme-scope';
+import { Banner } from '@/components/ui/banner';
+import { Button, IconButton } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Modal } from '@/components/ui/modal';
+import {
+  SegmentedTab,
+  SegmentedTabs,
+  SegmentedTabsContent,
+  SegmentedTabsList,
+} from '@/components/ui/segmented-tabs';
+import { TextButton } from '@/components/ui/text-button';
+import { useToast } from '@/components/ui/toast';
+import { track } from '@/lib/analytics/client';
+import {
+  leaveScreenAction,
+  loadBoardAction,
+  setOrderStatusAction,
+} from '@/lib/orders-screen/actions';
+import { boardClock, ticketTable } from '@/lib/orders-screen/labels';
+
+import { CancelOrderModal, type CancelReasonKey } from './cancel-order-modal';
+import { OrderTicket } from './order-ticket';
+import { ScreenSignedOut } from './screen-signed-out';
+import { useKitchenSound } from './use-kitchen-sound';
+import { useOrdersLive } from './use-orders-live';
+import { useWakeLock } from './use-wake-lock';
+
+/** While an order waits as New, the chime plays again this often. */
+export const REMINDER_MS = 60_000;
+/** The clock and the orders' ages move on this often. */
+const TICK_MS = 15_000;
+
+type Tab = 'active' | 'done';
+
+export interface OrdersBoardViewProps {
+  initialBoard: OrdersBoard;
+  /** Supabase's address and publishable key for Realtime; null where this build has none. */
+  realtime: { url: string; key: string } | null;
+  /** The restaurant's logo, or null for its initial. */
+  logo: string | null;
+}
+
+/** Moves an order on the board at once, before the board is read again. */
+function withOrder(board: OrdersBoard, order: PlacedOrder): OrdersBoard {
+  const done = order.status === 'served' || order.status === 'cancelled';
+  const wasActive = board.active.some((item) => item.id === order.id);
+  if (!done) {
+    return {
+      ...board,
+      active: board.active.map((item) => (item.id === order.id ? order : item)),
+    };
+  }
+  return {
+    ...board,
+    active: board.active.filter((item) => item.id !== order.id),
+    done: [order, ...board.done.filter((item) => item.id !== order.id)],
+    done_count: board.done_count + (wasActive ? 1 : 0),
+  };
+}
+
+/**
+ * D1: the restaurant's Orders screen, made for a tablet in landscape at the pass. New orders
+ * arrive live with a chime and stay outlined until accepted; each order has one next step.
+ * "Done today" lists what was served or cancelled since the restaurant's midnight.
+ */
+export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardViewProps) {
+  const { toast } = useToast();
+  const [board, setBoard] = useState(initialBoard);
+  // The board's clock: the database's time when the board was read, moved on in the browser.
+  const [now, setNow] = useState(() => Date.parse(initialBoard.server_time));
+  const [tab, setTab] = useState<Tab>('active');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<PlacedOrder | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
+  const sound = useKitchenSound();
+  useWakeLock();
+
+  const skew = useRef(0);
+  const seen = useRef(
+    new Set(initialBoard.active.filter((order) => order.status === 'new').map((o) => o.id)),
+  );
+  const loading = useRef(false);
+  // Reads asked for so far: one asked for while another runs makes one more read after it.
+  const asked = useRef(0);
+  const { chime } = sound;
+
+  const apply = useCallback(
+    (next: OrdersBoard) => {
+      skew.current = Date.parse(next.server_time) - Date.now();
+      const arrived = next.active.filter(
+        (order) => order.status === 'new' && !seen.current.has(order.id),
+      );
+      for (const order of arrived) seen.current.add(order.id);
+      if (arrived.length > 0) {
+        chime();
+        setAnnouncement(
+          arrived
+            .map((order) =>
+              t('ordersScreen.newOrderAnnounced', {
+                table: ticketTable(order),
+                number: order.daily_number,
+              }),
+            )
+            .join(' '),
+        );
+      }
+      setBoard(next);
+      setNow(Date.now() + skew.current);
+    },
+    [chime],
+  );
+
+  /** Reads the board again; calls that come in meanwhile make one more read after it. */
+  const load = useCallback(async () => {
+    asked.current += 1;
+    if (loading.current) return;
+    loading.current = true;
+    try {
+      let done = 0;
+      while (done < asked.current) {
+        done = asked.current;
+        const result = await loadBoardAction();
+        if (result.ok) apply(result.board);
+        else if (result.error === 'signed_out') setSignedOut(true);
+      }
+    } catch {
+      // Offline: the banner says so, and the next read tries again.
+    } finally {
+      loading.current = false;
+    }
+  }, [apply]);
+
+  const markSignedOut = useCallback(() => {
+    setSignedOut(true);
+  }, []);
+
+  const live = useOrdersLive({
+    realtime,
+    restaurantId: initialBoard.restaurant.id,
+    onChange: () => {
+      void load();
+    },
+    onSignedOut: markSignedOut,
+  });
+
+  useEffect(() => {
+    skew.current = Date.parse(initialBoard.server_time) - Date.now();
+    const timer = window.setInterval(() => {
+      setNow(Date.now() + skew.current);
+    }, TICK_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [initialBoard.server_time]);
+
+  const waiting = board.active.some((order) => order.status === 'new');
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(chime, REMINDER_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [waiting, chime]);
+
+  const move = async (
+    order: PlacedOrder,
+    to: PlacedOrder['status'],
+    cancel?: { reason: string; key: CancelReasonKey },
+  ) => {
+    setBusy(order.id);
+    try {
+      const result = await setOrderStatusAction({
+        orderId: order.id,
+        from: order.status,
+        to,
+        reason: cancel?.reason,
+      });
+      if (result.ok) {
+        setBoard((current) => withOrder(current, result.order));
+        setCancelling(null);
+        track('order_status_changed', {
+          restaurant: board.restaurant.slug,
+          to,
+          ...(cancel === undefined ? {} : { reason: cancel.key }),
+        });
+      } else if (result.error === 'signed_out') {
+        setSignedOut(true);
+      } else if (result.error === 'changed' || result.error === 'not_allowed') {
+        if (result.error === 'changed' && 'order' in result && result.order !== undefined) {
+          setBoard((current) => withOrder(current, result.order as PlacedOrder));
+        }
+        setCancelling(null);
+        toast({ title: t('ordersScreen.errors.changed'), tone: 'info' });
+      } else if (result.error === 'not_found') {
+        setCancelling(null);
+        toast({ title: t('ordersScreen.errors.notFound'), tone: 'info' });
+      } else {
+        toast({ title: t('ordersScreen.errors.failed'), tone: 'danger' });
+      }
+    } catch {
+      toast({ title: t('ordersScreen.errors.failed'), tone: 'danger' });
+    } finally {
+      setBusy(null);
+      void load();
+    }
+  };
+
+  if (signedOut) return <ScreenSignedOut />;
+
+  const { restaurant } = board;
+  const status = [
+    boardClock(now, restaurant.timezone),
+    sound.wanted ? t('ordersScreen.soundOn') : t('ordersScreen.soundOff'),
+  ].join(' · ');
+  const list = tab === 'active' ? board.active : board.done;
+
+  return (
+    <ThemeScope
+      theme={restaurant.theme?.colors ?? defaultTheme}
+      className="flex min-h-dvh flex-col bg-bg"
+    >
+      <SegmentedTabs
+        value={tab}
+        onValueChange={(value) => {
+          setTab(value as Tab);
+        }}
+        className="flex flex-1 flex-col"
+      >
+        <header className="bg-header-bg text-on-header">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-screen py-3">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              {logo === null ? (
+                <span
+                  aria-hidden="true"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-logo bg-surface font-heading text-h3 text-ink"
+                >
+                  {restaurant.name.charAt(0)}
+                </span>
+              ) : (
+                <PhotoTile src={logo} className="size-11 shrink-0 rounded-logo bg-surface" />
+              )}
+              <div className="flex min-w-0 flex-col">
+                <h1 className="truncate font-heading text-h3">
+                  {t('ordersScreen.title', { restaurant: restaurant.name })}
+                </h1>
+                <p className="text-caption tabular-nums">{status}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <SegmentedTabsList label={t('ordersScreen.tabs.label')} tone="header">
+                <SegmentedTab value="active" tone="header">
+                  {t('ordersScreen.tabs.active', { count: board.active.length })}
+                </SegmentedTab>
+                <SegmentedTab value="done" tone="header">
+                  {t('ordersScreen.tabs.done', { count: board.done_count })}
+                </SegmentedTab>
+              </SegmentedTabsList>
+              <IconButton
+                label={
+                  sound.wanted ? t('ordersScreen.turnSoundOff') : t('ordersScreen.turnSoundOn')
+                }
+                icon={sound.wanted ? <Volume2 /> : <VolumeOff />}
+                onClick={sound.wanted ? sound.turnOff : sound.turnOn}
+                className="hover:bg-on-header/10"
+              />
+            </div>
+          </div>
+        </header>
+
+        <div className="flex flex-col gap-3 px-screen pt-4 empty:hidden">
+          {live === 'reconnecting' ? (
+            <Banner tone="warning" title={t('connection.reconnecting')} />
+          ) : null}
+          {sound.wanted && !sound.ready ? (
+            <Banner
+              tone="info"
+              title={t('ordersScreen.soundPrompt')}
+              action={
+                <Button size="sm" variant="secondary" onClick={sound.turnOn}>
+                  {t('ordersScreen.turnSoundOn')}
+                </Button>
+              }
+            />
+          ) : null}
+        </div>
+
+        <main id="main" className="flex flex-1 flex-col px-screen py-4">
+          {(['active', 'done'] as const).map((value) => (
+            <SegmentedTabsContent key={value} value={value} className="flex flex-1 flex-col">
+              {tab !== value ? null : list.length === 0 ? (
+                <EmptyState
+                  icon={<ClipboardList />}
+                  title={t(
+                    value === 'active'
+                      ? 'ordersScreen.emptyActive.title'
+                      : 'ordersScreen.emptyDone.title',
+                  )}
+                  body={t(
+                    value === 'active'
+                      ? 'ordersScreen.emptyActive.body'
+                      : 'ordersScreen.emptyDone.body',
+                  )}
+                  className="my-auto"
+                />
+              ) : (
+                <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                  {list.map((order) => (
+                    <li key={order.id} className="flex">
+                      <OrderTicket
+                        order={order}
+                        nowMs={now}
+                        busy={busy === order.id}
+                        onStep={(item, to) => {
+                          void move(item, to);
+                        }}
+                        onCancel={setCancelling}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </SegmentedTabsContent>
+          ))}
+        </main>
+
+        <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-screen pb-4">
+          <p className="text-caption text-muted">{t('ordersScreen.footer')}</p>
+          <TextButton
+            size="touch"
+            className="text-muted"
+            onClick={() => {
+              setLeaving(true);
+            }}
+          >
+            {t('ordersScreen.leave.open')}
+          </TextButton>
+        </footer>
+      </SegmentedTabs>
+
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+
+      <CancelOrderModal
+        order={cancelling}
+        busy={cancelling !== null && busy === cancelling.id}
+        onClose={() => {
+          setCancelling(null);
+        }}
+        onConfirm={(order, reason, key) => {
+          void move(order, 'cancelled', { reason, key });
+        }}
+      />
+
+      <Modal
+        open={leaving}
+        onOpenChange={setLeaving}
+        title={t('ordersScreen.leave.title')}
+        description={t('ordersScreen.leave.body')}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setLeaving(false);
+              }}
+            >
+              {t('ordersScreen.leave.keep')}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                void leaveScreenAction().then(() => {
+                  track('orders_screen_left', { restaurant: restaurant.slug });
+                  setLeaving(false);
+                  setSignedOut(true);
+                });
+              }}
+            >
+              {t('ordersScreen.leave.confirm')}
+            </Button>
+          </>
+        }
+      />
+    </ThemeScope>
+  );
+}

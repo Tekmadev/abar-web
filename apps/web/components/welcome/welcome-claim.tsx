@@ -1,6 +1,5 @@
 'use client';
 
-import { SMS_RESEND_WAIT_SECONDS } from '@tekmadev/abar-shared/constants';
 import { t, tPlural } from '@tekmadev/abar-shared/copy';
 import { formatNanp } from '@tekmadev/abar-shared/phone';
 import { useRouter } from 'next/navigation';
@@ -25,6 +24,7 @@ import { PhoneInput } from '@/components/ui/phone-input';
 import { TextButton } from '@/components/ui/text-button';
 import { TextInput } from '@/components/ui/text-input';
 import { usePageLive } from '@/components/ui/typed-before-hydration';
+import { useResendWait } from '@/components/ui/use-resend-wait';
 import { track } from '@/lib/analytics/client';
 import type { AuthError } from '@/lib/auth/gotrue';
 import type { TextPart } from '@/lib/linked-text';
@@ -333,33 +333,6 @@ function PhoneStep({
       {footer}
     </section>
   );
-}
-
-/**
- * Seconds until a new code may be asked for, from when the step first shows or `restart`
- * runs. The clock is read only in the browser, never while the page is rendered on the server.
- */
-function useResendWait(): { secondsLeft: number; restart: () => void } {
-  const [secondsLeft, setSecondsLeft] = useState(SMS_RESEND_WAIT_SECONDS);
-  const [round, setRound] = useState(0);
-  useEffect(() => {
-    const until = Date.now() + SMS_RESEND_WAIT_SECONDS * 1000;
-    const timer = window.setInterval(() => {
-      const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-      setSecondsLeft(left);
-      if (left === 0) window.clearInterval(timer);
-    }, 1000);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [round]);
-  return {
-    secondsLeft,
-    restart: () => {
-      setSecondsLeft(SMS_RESEND_WAIT_SECONDS);
-      setRound((value) => value + 1);
-    },
-  };
 }
 
 /**

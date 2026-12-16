@@ -158,6 +158,10 @@ export const en = {
   ordersScreen: {
     /** The browser tab and the header: "Bella Casa · Orders". */
     title: '{restaurant} · Orders',
+    /** The installed screen's name on a tablet's home screen: "Abar Orders". */
+    appName: '{brand} Orders',
+    /** The header's clock, in the restaurant's time zone: "Friday 8:16 p.m.". */
+    clock: '{day} {time}',
     soundOn: 'Sound on',
     soundOff: 'Sound off',
     turnSoundOn: 'Turn sound on',
@@ -166,8 +170,8 @@ export const en = {
     soundPrompt: 'Tap to hear a sound when an order comes in.',
     tabs: {
       label: 'Orders',
-      active: 'Active',
-      done: 'Done today',
+      active: 'Active · {count}',
+      done: 'Done today · {count}',
     },
     /** The status on an order card. Accepted orders are being prepared. */
     stage: {
