@@ -3,11 +3,17 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
-## 0.2.11 (one word for the welcome gift)
+## 0.2.13 (one word for the welcome gift)
 
 - Copy: the welcome gift sign-up's last button says "Claim my gift" (`welcome.getReward`), and "Claiming your gift..." while it works (`welcome.gettingReward`), the same words as the menu's "Claim my gift". Wording only; the keys are unchanged.
 
 **App action:** none; the app does not show these keys.
+
+## 0.2.11 (the app's Rewards tab)
+
+- New copy keys under `app.rewards` for the app's rewards wallet (M5): `tabs.active`, `tabs.used`, `tabs.expired`, `emptyUsed`, `emptyExpired`, `showToStaff`, `showingToStaff`, `howItWorks`, `howItWorksSteps.order`, `howItWorksSteps.show`, `howItWorksSteps.takeOff` (show the three steps in that order), `savedOffline`, `loadFailed` and `updatedAt` (`{time}`). English only: French comes for every key at once in 0.3.0.
+
+**App action:** use them on the Rewards tab. Only additions.
 
 ## 0.2.10 (times of day, the same in every browser)
 

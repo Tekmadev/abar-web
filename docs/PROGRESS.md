@@ -9,7 +9,7 @@ Shajeed made Impeccable Abar's design language on 2026-12-16 and asked for all s
 ### Shipped
 
 - **Menu:** a dish reads as words, not a row of tags: price, a badge, confirmed diet claims, spice and notes on one line, allergens as one quiet sentence ("Contains gluten, wheat and egg"), and "Ask staff" for anything not confirmed (`dishFacts`, `DishFactsLine`). Spice is said once; the Popular section no longer repeats "Popular". No empty photo tiles. Adding a dish no longer shows a toast over the order bar: the "+" becomes a count, the bar's count pops and screen readers hear it from the page's status line. The dish sheet's stepper is quiet beside the main button. The gift card on the menu lost its pill; the gift icon sits in its heading.
-- **Gift claim and reward:** the gift as a ticket with a notched tear line (`GiftTicket`): on the claim page the stub holds the gift's rules; on the reward the stub holds the code, the QR code and the time left, on Abar's light paper. The code step no longer repeats its heading under the boxes, and "Send a new code" and "Change number" line up as text buttons. "Claim my gift" everywhere (shared 0.2.11). Birthday month and day use the kit's `NativeSelect`.
+- **Gift claim and reward:** the gift as a ticket with a notched tear line (`GiftTicket`): on the claim page the stub holds the gift's rules; on the reward the stub holds the code, the QR code and the time left, on Abar's light paper. The code step no longer repeats its heading under the boxes, and "Send a new code" and "Change number" line up as text buttons. "Claim my gift" everywhere (shared 0.2.13). Birthday month and day use the kit's `NativeSelect`.
 - **Kit:** `TextButton`, `NativeSelect`, the `quiet` icon button and the `quiet` stepper, all in the gallery; the "Get the app" bar draws its buttons from the kit's classes.
 - **docs/DESIGN.md:** the system as built (colour roles, type, space, motion, the kit and the patterns above).
 
@@ -21,6 +21,14 @@ Shajeed made Impeccable Abar's design language on 2026-12-16 and asked for all s
 ### Known issues
 
 - The menu is at 199.9 of its 200 KB: W6 slims it first.
+
+## The app's Rewards tab wording, during W6 (straight to `main`)
+
+Copy only, at the app's request for its rewards wallet (M5).
+
+### Shipped
+
+- **Shared 0.2.11:** `app.rewards.*` for the Rewards tab (tabs, empty states, "Show to staff", how it works, offline and load errors). English only; French comes for every key at once in 0.3.0.
 
 ## Same opening times in Safari, before W6 (branch `fix/safari-time-words`)
 

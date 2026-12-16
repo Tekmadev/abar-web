@@ -876,6 +876,29 @@ export const en = {
       body: 'Rewards are saved to your mobile number, so they follow you to any phone.',
       cta: 'Sign in',
     },
+    /** The Rewards tab: the diner's wallet of rewards, and a reward shown to staff. */
+    rewards: {
+      tabs: {
+        active: 'Active',
+        used: 'Used',
+        expired: 'Expired',
+      },
+      emptyUsed: 'Rewards you use show up here.',
+      emptyExpired: 'Rewards that run out show up here.',
+      showToStaff: 'Show to staff',
+      /** While a reward is open full screen for staff to scan. */
+      showingToStaff: 'Brightness is up so staff can scan the code.',
+      howItWorks: 'How it works',
+      /** Under `howItWorks`, in this order. */
+      howItWorksSteps: {
+        order: 'Order as usual.',
+        show: 'Show this code or QR to your server before you pay.',
+        takeOff: 'Staff scan it or type the code, and the reward comes off your bill.',
+      },
+      savedOffline: 'Saved on this phone, so it works without internet.',
+      loadFailed: "We couldn't load your rewards. Pull down to try again.",
+      updatedAt: 'Updated {time}',
+    },
     /** The Scan tab: the camera, and what it says while it opens a menu. */
     scan: {
       hint: 'Point at the QR code on your table.',
