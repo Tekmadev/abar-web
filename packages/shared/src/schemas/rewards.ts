@@ -1,7 +1,17 @@
 import { z } from 'zod';
 
 import { MAX_REWARD_EXPIRY_DAYS } from '../constants';
-import { Cents, DaysOfWeek, RewardCode, Slug, TimeOfDay, Timestamp, Uuid } from './common';
+import {
+  Cents,
+  CurrencyCode,
+  DaysOfWeek,
+  RewardCode,
+  Slug,
+  TimeOfDay,
+  Timestamp,
+  TimeZoneName,
+  Uuid,
+} from './common';
 import { ReadPageTheme, RestaurantTheme } from './restaurant';
 
 export const OFFER_KINDS = ['welcome', 'birthday', 'winback', 'referral', 'custom'] as const;
@@ -100,5 +110,11 @@ export const MyReward = z.object({
   theme: RestaurantTheme.nullable(),
   page_theme: ReadPageTheme,
   first_name: z.string(),
+  /**
+   * The restaurant's currency and time zone, for showing a reward offline (its minimum spend,
+   * and its dates in the restaurant's time). Missing from a database before shared 0.2.17.
+   */
+  currency: CurrencyCode.optional(),
+  timezone: TimeZoneName.optional(),
 });
 export type MyReward = z.infer<typeof MyReward>;

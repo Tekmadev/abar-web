@@ -56,6 +56,8 @@ export function fakeReward(overrides: Partial<MyReward> = {}): MyReward {
     theme: null,
     page_theme: null,
     first_name: 'Sam',
+    currency: 'CAD',
+    timezone: 'America/Toronto',
     ...overrides,
   };
 }

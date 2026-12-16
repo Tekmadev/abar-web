@@ -3,6 +3,13 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.17 (rewards carry their restaurant's currency and time zone)
+
+- Database (reaches `abar-dev` when the migration deploy is approved): `get_my_rewards()` also returns the restaurant's `currency` (such as `CAD`) and `timezone` (such as `America/Toronto`), named as `get_restaurant_profile()` and the published menu name them. The other columns are unchanged.
+- Schemas (`/schemas`): `MyReward` has `currency` and `timezone`, both optional, so rows from a database before this migration still read.
+
+**App action:** show a reward's minimum spend in `currency` and its dates in `timezone` when offline; fall back to the cached restaurant profile when they are missing.
+
 ## 0.2.16 (staff copy apart from diner copy)
 
 - Copy: the Orders screen's words moved from `en.ordersScreen` to `staffEn.ordersScreen` in a new entry point, `@tekmadev/abar-shared/copy/staff`, read with `tStaff()` and `tStaffPlural()` (types `StaffCopyKey`, `StaffPluralKey`, `StaffCopyVars`, `StaffPluralVars`). `en` is one object, so every web page that uses `t()` in the browser downloaded the kitchen's words too, which put a diner page over its script budget. `@tekmadev/abar-shared/copy` does not import the staff entry, so diner pages never load it. Staff redeem (W7) and dashboard copy go in `staffEn` as well.

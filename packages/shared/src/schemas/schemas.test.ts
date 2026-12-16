@@ -598,6 +598,37 @@ describe('inputs', () => {
     expect(MyReward.safeParse({ ...row, rules_snapshot: {} }).success).toBe(false);
   });
 
+  it("MyReward reads the restaurant's currency and time zone, and rows from before them", () => {
+    const row = {
+      id: id(2),
+      code: 'K7M3QR',
+      status: 'active',
+      issued_at: '2026-12-15T12:00:00+00:00',
+      expires_at: '2026-12-29T12:00:00+00:00',
+      redeemed_at: null,
+      rules_snapshot: {
+        kind: 'welcome',
+        minSpendCents: null,
+        dineInOnly: false,
+        validDays: null,
+        validTime: null,
+        expiryDays: 14,
+      },
+      title: 'Welcome to Bella Casa',
+      reward_description: 'A free tiramisu with your first meal.',
+      restaurant_slug: 'bella-casa',
+      restaurant_name: 'Bella Casa',
+      logo_path: null,
+      theme: null,
+      page_theme: null,
+      first_name: 'Priya',
+    };
+    const withPlace = MyReward.parse({ ...row, currency: 'CAD', timezone: 'America/Toronto' });
+    expect([withPlace.currency, withPlace.timezone]).toEqual(['CAD', 'America/Toronto']);
+    expect(MyReward.parse(row).currency).toBeUndefined();
+    expect(MyReward.safeParse({ ...row, currency: 'cad' }).success).toBe(false);
+  });
+
   it('UpdateConsentInput covers every channel and the sources a client may send', () => {
     const change = {
       restaurantId: null,

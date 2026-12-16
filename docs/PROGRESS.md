@@ -2,6 +2,19 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Rewards with their restaurant's currency and time zone, after W6 (branch `feat/my-rewards-currency`)
+
+At the app's request: its rewards wallet (M5) shows rewards offline, so it needs the restaurant's currency for a minimum spend and its time zone for dates.
+
+### Shipped
+
+- **Database:** `get_my_rewards()` also returns `currency` and `timezone` (migration `20261216152500_my_rewards_currency`, pgTAP in `130_welcome_claim`).
+- **Shared 0.2.17:** `MyReward.currency` and `MyReward.timezone`, optional so rows from an older database still read.
+
+### Changed from the plan
+
+- The app asked for `time_zone`; the column is `timezone`, the name the restaurant profile and the published menu already use.
+
 ## W6b. The Orders screen (branch `phase/W6b-orders-screen`)
 
 A tablet at the pass becomes the restaurant's Orders screen (D1, `orders.abar.food`): new orders arrive within 2 seconds with a chime, and staff accept, ready, serve or cancel them. Printing (CloudPRNT) comes next.

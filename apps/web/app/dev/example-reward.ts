@@ -31,4 +31,6 @@ export const EXAMPLE_REWARD: MyReward = {
   theme: { colors: demoThemes['bella-casa'].colors, source: 'owner_pick' },
   page_theme: null,
   first_name: 'Sam',
+  currency: 'CAD',
+  timezone: 'America/Toronto',
 };
