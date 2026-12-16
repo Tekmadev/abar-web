@@ -2,6 +2,16 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## A scan before the team code goes on after it, after W6 (branch `fix/team-return-path`)
+
+Shajeed scanned a test table's QR code on a phone without team access and got the opening-soon page; after entering the code the address was lost.
+
+### Shipped
+
+- **Web:** when the opening-soon page stops a browser on its way to a restaurant, a QR code, a reward, the Orders screen or the dashboard, proxy.ts keeps that path for an hour in the httpOnly `abar_team_return` cookie (only while team access is set up; never sign-in addresses, prefetches or form posts). Entering the code at `/access` then goes there instead of the list, once. A QR code is opened by the action itself (`openQrCode`, now shared with the `/q/<code>` route), since a redirect from an action cannot follow the route. The public page is unchanged and says nothing about team access.
+- **Tests:** unit tests for the kept paths (only paths on this site), the proxy and the action; e2e scans Bella Casa's table 12 without access, enters the code and lands on its menu with the table.
+- **Docs:** RUNBOOK, "Team access before launch".
+
 ## The app's account screen, after W6 (branch `feat/account-settings`)
 
 At the app's request: its "Your account" screen (details, Google, offers, notifications, orders) needs one read, a rule for the email, and a list of orders.

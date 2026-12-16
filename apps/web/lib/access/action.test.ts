@@ -1,6 +1,9 @@
 /** @vitest-environment node */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { QR_SOURCE_COOKIE, QR_SOURCE_SECONDS } from '@/lib/welcome/cookies';
+
+import { TEAM_RETURN_COOKIE } from './return-to';
 import { TEAM_ACCESS_FIELD, TEAM_ACCESS_IDLE } from './state';
 import { TEAM_ACCESS_COOKIE, verifyTeamAccess } from './token';
 
@@ -12,10 +15,19 @@ vi.mock('next/server', () => ({
 }));
 
 let requestHeaders = new Headers();
+let requestCookies = new Map<string, string>();
 const cookieSet = vi.fn();
 vi.mock('next/headers', () => ({
   headers: () => Promise.resolve(requestHeaders),
-  cookies: () => Promise.resolve({ set: cookieSet }),
+  cookies: () =>
+    Promise.resolve({
+      set: cookieSet,
+      get: (name: string) => {
+        const value = requestCookies.get(name);
+        return value === undefined ? undefined : { name, value };
+      },
+      has: (name: string) => requestCookies.has(name),
+    }),
 }));
 
 class Redirected extends Error {
@@ -33,6 +45,9 @@ const reportServerError = vi.fn<(error: unknown, area: string) => Promise<void>>
   Promise.resolve(),
 );
 vi.mock('@/lib/report-server-error', () => ({ reportServerError }));
+
+const openQrCode = vi.fn<(code: string) => Promise<{ path: string; keep: string | null }>>();
+vi.mock('@/lib/restaurants/open-qr', () => ({ openQrCode }));
 
 const { enterTeamAccessAction, signOutTeamAccessAction } = await import('./action');
 
@@ -57,6 +72,7 @@ async function redirectOf(promise: Promise<unknown>): Promise<string> {
 
 beforeEach(() => {
   requestHeaders = new Headers({ host: 'abar.food', 'x-real-ip': '203.0.113.7' });
+  requestCookies = new Map();
   vi.stubEnv('ABAR_TEAM_ACCESS_CODE', code);
   vi.stubEnv('ABAR_TEAM_ACCESS_SECRET', secret);
   vi.stubEnv('VERCEL', '1');
@@ -82,6 +98,67 @@ describe('enterTeamAccessAction', () => {
       maxAge: 30 * 24 * 60 * 60,
       domain: 'abar.food',
     });
+  });
+
+  it('goes back to where the opening-soon page stopped this browser, once', async () => {
+    // Each test here tries from its own address: every try counts towards the limit.
+    requestHeaders.set('x-real-ip', '192.0.2.71');
+    requestCookies.set(TEAM_RETURN_COOKIE, '/r/bella-casa?t=12');
+    expect(await redirectOf(enterTeamAccessAction(TEAM_ACCESS_IDLE, form(code)))).toBe(
+      '/r/bella-casa?t=12',
+    );
+    expect(cookieSet).toHaveBeenCalledTimes(2);
+    expect(cookieSet).toHaveBeenLastCalledWith(TEAM_RETURN_COOKIE, '', {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 0,
+      domain: 'abar.food',
+    });
+  });
+
+  it("opens a kept QR code where the action is, since a redirect cannot follow the code's route", async () => {
+    requestHeaders.set('x-real-ip', '192.0.2.74');
+    requestCookies.set(TEAM_RETURN_COOKIE, '/q/7KQ2MXPA');
+    openQrCode.mockResolvedValueOnce({ path: '/r/bella-casa?t=12', keep: '7KQ2MXPA' });
+    expect(await redirectOf(enterTeamAccessAction(TEAM_ACCESS_IDLE, form(code)))).toBe(
+      '/r/bella-casa?t=12',
+    );
+    expect(openQrCode).toHaveBeenCalledWith('7KQ2MXPA');
+    // The code is kept for a welcome gift claimed from that menu, as after a scan.
+    expect(cookieSet).toHaveBeenLastCalledWith(QR_SOURCE_COOKIE, '7KQ2MXPA', {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: QR_SOURCE_SECONDS,
+    });
+
+    requestCookies.set(TEAM_RETURN_COOKIE, '/q/ZZZZZZZZ');
+    openQrCode.mockResolvedValueOnce({ path: '/q/unknown-code', keep: null });
+    expect(await redirectOf(enterTeamAccessAction(TEAM_ACCESS_IDLE, form(code)))).toBe(
+      '/q/unknown-code',
+    );
+    expect(cookieSet).not.toHaveBeenCalledWith(QR_SOURCE_COOKIE, 'ZZZZZZZZ', expect.anything());
+  });
+
+  it('ignores a kept address that is not a page of this site, and clears it', async () => {
+    requestHeaders.set('x-real-ip', '192.0.2.72');
+    for (const value of ['https://example.test/', '//example.test', '/auth/callback?code=x']) {
+      requestCookies.set(TEAM_RETURN_COOKIE, value);
+      expect(await redirectOf(enterTeamAccessAction(TEAM_ACCESS_IDLE, form(code)))).toBe('/access');
+      expect(cookieSet).toHaveBeenLastCalledWith(TEAM_RETURN_COOKIE, '', expect.anything());
+    }
+  });
+
+  it('keeps the kept address for a wrong code', async () => {
+    requestHeaders.set('x-real-ip', '192.0.2.73');
+    requestCookies.set(TEAM_RETURN_COOKIE, '/q/7KQ2MXPA');
+    expect(await enterTeamAccessAction(TEAM_ACCESS_IDLE, form('not-the-code'))).toEqual({
+      status: 'wrong',
+    });
+    expect(cookieSet).not.toHaveBeenCalled();
   });
 
   it('answers with the form state and sets nothing for a wrong code', async () => {
