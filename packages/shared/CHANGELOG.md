@@ -3,6 +3,12 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.10 (times of day, the same in every browser)
+
+- New copy keys `timeOfDay.am` and `timeOfDay.pm` (`{time}`): "10 p.m.", "11:30 a.m.". The web writes opening hours and reward hours from them instead of the browser's locale data, which differs between engines (Safari writes "10 PM", the server "10 p.m.") and made React redraw the menu after it loaded.
+
+**App action:** none needed. The app can use them if its times should match the web's wording.
+
 ## 0.2.9 (linking Google to a phone account)
 
 A diner who signed up with their number can add Google to that account instead of getting a second one (docs/DATA_MODEL.md, "Linking Google to a phone account"). Only additions.
