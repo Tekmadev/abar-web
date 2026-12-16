@@ -8,6 +8,8 @@ export default defineConfig({
     'copy/index': 'src/copy/index.ts',
     // Staff screens only; diner pages must never import it (see src/copy/staff-en.ts).
     'copy/staff': 'src/copy/staff.ts',
+    // React Native app only; web pages never import it (see src/copy/app-en.ts).
+    'copy/app': 'src/copy/app.ts',
     business: 'src/business.ts',
     consent: 'src/consent.ts',
     legal: 'src/legal.ts',

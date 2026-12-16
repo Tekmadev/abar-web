@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
+import { type AppCopyKey, appEn, tApp } from './app';
 import * as dinerCopy from './index';
 import {
   type CopyKey,
@@ -22,8 +23,8 @@ function leaves(node: unknown, path: string[] = []): [string, string][] {
   );
 }
 
-// Diner and app copy (`en`) and staff copy (`staffEn`) follow the same rules.
-const all = [...leaves(en), ...leaves(staffEn)];
+// Diner copy (`en`), staff copy (`staffEn`) and app-only copy (`appEn`) follow the same rules.
+const all = [...leaves(en), ...leaves(staffEn), ...leaves(appEn)];
 
 describe('copy catalog', () => {
   it('has strings', () => {
@@ -100,7 +101,7 @@ function pluralNodes(node: unknown, path: string[] = []): [string, Record<string
 }
 
 describe('counted phrases', () => {
-  const plurals = [...pluralNodes(en), ...pluralNodes(staffEn)];
+  const plurals = [...pluralNodes(en), ...pluralNodes(staffEn), ...pluralNodes(appEn)];
 
   it('exist', () => {
     expect(plurals.map(([key]) => key)).toContain('cart.itemCount');
@@ -399,5 +400,35 @@ describe('staff copy', () => {
     // Bypass the types on purpose: keys can arrive as plain strings at runtime.
     const loose = tStaff as (key: string) => string;
     expect(() => loose('ordersScreen.nope')).toThrow(/Missing staff copy key: ordersScreen.nope/);
+  });
+});
+
+describe('app copy', () => {
+  it('stays out of the diner copy module, which every diner page downloads', () => {
+    expect(Object.keys(dinerCopy)).not.toContain('appEn');
+    expect(Object.keys(dinerCopy)).not.toContain('tApp');
+  });
+
+  it('keeps its sections apart from en and staffEn, so a key never means two things', () => {
+    for (const section of Object.keys(appEn)) {
+      expect(Object.keys(en), section).not.toContain(section);
+      expect(Object.keys(staffEn), section).not.toContain(section);
+    }
+  });
+
+  it('looks up keys and fills placeholders with tApp()', () => {
+    expect(tApp('account.title')).toBe('Your account');
+    expect(tApp('account.google.connected', { email: 'nora@example.test' })).toBe(
+      'Connected as nora@example.test',
+    );
+  });
+
+  it('type-checks keys and placeholders', () => {
+    expectTypeOf<'account.title'>().toExtend<AppCopyKey>();
+    expectTypeOf<'account.title'>().not.toExtend<CopyKey>();
+    // @ts-expect-error a missing placeholder value is a type error
+    expect(() => tApp('account.email.pending')).not.toThrow();
+    // @ts-expect-error diner copy is read with t(), so tApp() refuses it at compile time
+    expect(() => tApp('common.close')).toThrow(/Missing app copy key/);
   });
 });

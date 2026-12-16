@@ -3,6 +3,21 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.19 (the app's account screen)
+
+Everything the app's "Your account" screen reads and the rules behind it. Additions, and two changes below.
+
+- Database (reaches `abar-dev` when the migration deploy is approved):
+  - `get_my_account()` (signed in, not anonymous): the screen in one call, `MyAccount`, or null before the guest profile exists.
+  - `get_my_orders(p_limit, p_before, p_active_only)` (anonymous sessions too): the caller's orders, newest first, each a `PlacedOrder` with its restaurant's `name`, `slug` and `timezone` (`MyOrders`). `p_limit` 1 to 50, default 20; for the next page pass the last order's `created_at` as `p_before`; `p_active_only` keeps new, accepted, preparing and ready orders, for Home.
+  - The account email rule (DATA_MODEL, "The account email"): Google's verified email replaces a typed one; a new email counts once its link is opened; disconnecting Google keeps the email; a typed email never replaces a confirmed one. `guests.email_confirmed_at` is new. A confirmed number change (`updateUser({ phone })`, then `verifyOtp` with type `phone_change`) moves `guests.phone_e164` too.
+  - `update_consent` refuses a restaurant's offers wording (`promo-sms-2026-12`, `promo-email-2026-12`) without a restaurant (22023). Offers are per restaurant.
+  - **Changed:** diners can no longer update `guests.email` directly; change it with Supabase Auth's `updateUser({ email }, { emailRedirectTo })`. Nothing wrote it directly (checked the app and the web).
+- Schemas (`/schemas`): `MyAccount`, `MyConsent`, `MyRestaurantConsents`, `MyOrder`, `MyOrders`, `ACTIVE_ORDER_STATUSES`, `MAX_MY_ORDERS_PAGE` (50). **Changed:** `UpdateGuestProfileInput` no longer takes `email`, for the same reason. Nothing sends it, so this stays a patch release and 0.3.0 stays the French release.
+- Copy: a new entry point, `@tekmadev/abar-shared/copy/app`, for words only the app shows, read with `tApp()` and `tAppPlural()` (types `AppCopyKey`, `AppPluralKey`, `AppCopyVars`, `AppPluralVars`). Web pages never import it, so its words stay off the diner pages' script budget. It holds `account.*` for the account screen. English only.
+
+**App action:** build the account screen on `get_my_account` and `get_my_orders`, with words from `tApp('account.…')`. Change the email with `updateUser({ email })` and show `account.email.pending` (and `account.email.pendingCurrent` while `email_pending_current_link` is true); change the number with `updateUser({ phone })` and `verifyOtp({ type: 'phone_change' })`; disconnect Google with `unlinkIdentity` only when `google.can_disconnect`. Offers switches call `update_consent` with the restaurant's id and the `promo-*` wording. Read the profile again after any change. No delete button yet, and no "We email you when…" line until security notices are on (OPEN_QUESTIONS Q77, Q80).
+
 ## 0.2.18 (the team access page's words move to staff copy)
 
 - Copy: the team access page's words (`abar.food/access`, before launch) moved from `en.access` to `staffEn.access` (`@tekmadev/abar-shared/copy/staff`, read with `tStaff()`), so diner pages no longer download them. `access.open` is gone; `access.start.*` is new: once a browser has team access, the page lists what there is to test, each with its full address.

@@ -514,6 +514,7 @@ export type Database = {
           created_at: string;
           dietary_prefs: string[];
           email: string | null;
+          email_confirmed_at: string | null;
           first_name: string;
           id: string;
           locale: string;
@@ -529,6 +530,7 @@ export type Database = {
           created_at?: string;
           dietary_prefs?: string[];
           email?: string | null;
+          email_confirmed_at?: string | null;
           first_name: string;
           id?: string;
           locale?: string;
@@ -543,6 +545,7 @@ export type Database = {
           created_at?: string;
           dietary_prefs?: string[];
           email?: string | null;
+          email_confirmed_at?: string | null;
           first_name?: string;
           id?: string;
           locale?: string;
@@ -2365,7 +2368,12 @@ export type Database = {
         }[];
       };
       get_managed_restaurants: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_my_account: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_order: { Args: { p_order_id: string }; Returns: Json };
+      get_my_orders: {
+        Args: { p_active_only?: boolean; p_before?: string; p_limit?: number };
+        Returns: Json;
+      };
       get_my_restaurants: {
         Args: Record<PropertyKey, never>;
         Returns: {

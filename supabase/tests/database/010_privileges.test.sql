@@ -7,7 +7,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(29);
+select plan(30);
 
 -- ---------------------------------------------------------------------------------------------
 -- Every table has row level security on, and only the tables meant to have none lack policies
@@ -102,8 +102,8 @@ select is(
    where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')),
   array[
     'claim_welcome', 'complete_device_pairing', 'complete_sign_up', 'create_merge_ticket',
-    'ensure_guest', 'get_latest_app_release', 'get_managed_restaurants', 'get_my_order',
-    'get_my_restaurants', 'get_my_rewards', 'get_orders_board', 'get_published_menu',
+    'ensure_guest', 'get_latest_app_release', 'get_managed_restaurants', 'get_my_account',
+    'get_my_order', 'get_my_orders', 'get_my_restaurants', 'get_my_rewards', 'get_orders_board', 'get_published_menu',
     'get_restaurant_profile', 'leave_orders_screen', 'place_order', 'redeem_merge_ticket',
     'register_push_token', 'resolve_qr_code', 'set_order_status', 'start_device_pairing',
     'unregister_push_token', 'update_consent'
@@ -188,6 +188,10 @@ select ok(
 select ok(
   not has_column_privilege('authenticated', 'public.guests', 'phone_e164', 'update'),
   'a guest''s phone number changes only through a new SMS verification'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.guests', 'email', 'update'),
+  'a guest''s email changes only through Supabase Auth and its confirmation link'
 );
 select ok(
   not has_column_privilege('authenticated', 'public.item_tags', 'confirmed_by', 'update'),

@@ -3,6 +3,7 @@
  * writing, and both apps use the inferred types. Import from `@tekmadev/abar-shared/schemas`
  * so diner pages that do not validate anything do not load zod.
  */
+export * from './account';
 export * from './app';
 export * from './common';
 export * from './inputs';
