@@ -3,6 +3,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
+  areaBasePath,
   areaForHost,
   areaForPath,
   hasPrefix,
@@ -218,5 +219,16 @@ describe('resolveRoute redirect chains', () => {
       host: 'dashboard.abar.food',
       pathname: '/',
     });
+  });
+});
+
+describe('areaBasePath', () => {
+  it("is empty on the area's own subdomain and the prefix elsewhere", () => {
+    expect(areaBasePath('orders', 'orders.abar.food', root)).toBe('');
+    expect(areaBasePath('orders', 'Orders.Abar.Food:443', root)).toBe('');
+    expect(areaBasePath('orders', 'localhost:3000', root)).toBe('/orders');
+    expect(areaBasePath('orders', 'abar-git-x.vercel.app', root)).toBe('/orders');
+    expect(areaBasePath('orders', 'dashboard.abar.food', root)).toBe('/orders');
+    expect(areaBasePath('dashboard', 'dashboard.abar.food', root)).toBe('');
   });
 });

@@ -77,6 +77,18 @@ export function areaForHost(host: string, rootDomain: string): Area | undefined 
   return undefined;
 }
 
+/**
+ * Where an area's pages start on this host: nothing on its own subdomain (`orders.abar.food/`),
+ * its prefix everywhere else (`localhost:3000/orders`). For links and addresses inside the area.
+ */
+export function areaBasePath(
+  area: SubdomainArea,
+  host: string,
+  rootDomain: string,
+): '' | `/${string}` {
+  return areaForHost(host, rootDomain) === area ? '' : SUBDOMAIN_AREAS[area];
+}
+
 /** The area a path belongs to on hosts that route by prefix (localhost and previews). */
 export function areaForPath(pathname: string): Area {
   return subdomainAreaForPath(pathname) ?? 'diner';
