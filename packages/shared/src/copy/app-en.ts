@@ -1,0 +1,69 @@
+/**
+ * English copy only the React Native app shows: the account screen now. Diner words the web shows
+ * too stay in `en` (`./en`), and staff words in `staffEn` (`./staff-en`).
+ *
+ * It lives apart because `en` is one object: every web page that calls `t()` in the browser
+ * downloads all of it, and diner pages have a script budget. Read it with `tApp()` and
+ * `tAppPlural()` from `@tekmadev/abar-shared/copy/app`, which web pages never import.
+ * The same rules as `en`: `{name}` placeholders, counted phrases as `{ one, other }`, plain words.
+ */
+export const appEn = {
+  /**
+   * "Your account" (get_my_account). Email and number changes go through Supabase Auth: a link for
+   * a new email (`email.pendingCurrent` too while `email_pending_current_link` is true), a texted
+   * code for a new number. Offers are per restaurant, so the offers section
+   * lists the restaurants the diner joined, each with an email and a text switch; turning one on
+   * shows that restaurant's offers wording (consent.promo in `en`) first.
+   */
+  account: {
+    title: 'Your account',
+    details: 'Your details',
+    name: { label: 'First name' },
+    email: {
+      label: 'Email',
+      confirmed: 'Confirmed',
+      notConfirmed: 'Not confirmed',
+      fromGoogle: 'From your Google account',
+      pending: 'We sent a link to {email}. Open it to use this address.',
+      pendingCurrent: 'We also sent a link to your current email. Open both to make the change.',
+      change: 'Change email',
+      changeBody:
+        "We'll send a link to confirm the new address. Your email changes after you open it.",
+      send: 'Send link',
+      inUse: 'This email is already used by another Abar account.',
+    },
+    phone: {
+      label: 'Mobile number',
+      change: 'Change number',
+      changeBody: "We'll text a code to the new number. Your rewards stay with your account.",
+      changed: 'Number changed',
+      inUse: 'This number already has an Abar account.',
+    },
+    birthday: { add: 'Add your birthday' },
+    google: {
+      title: 'Google',
+      connected: 'Connected as {email}',
+      connect: 'Connect Google',
+      disconnect: 'Disconnect Google',
+      disconnectBody: "You'll sign in with your mobile number. Your email stays on your account.",
+    },
+    promos: {
+      title: 'Offers by email and text',
+      body: 'Restaurants you visit can send you offers through Abar. Turn them off any time. Emails about your account always arrive.',
+      email: 'Email offers',
+      sms: 'Text offers',
+      restaurantsEmpty: 'Offers from restaurants you join show here.',
+    },
+    notifications: {
+      title: 'Notifications',
+      openSettings: 'Open phone settings',
+    },
+    orders: {
+      title: 'Your orders',
+      empty: 'Orders you place with Abar show here.',
+    },
+    help: 'Help',
+    saved: 'Saved',
+    saveFailed: "We couldn't save that. Try again.",
+  },
+} as const;

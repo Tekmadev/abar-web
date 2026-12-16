@@ -2,6 +2,24 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## The app's account screen, after W6 (branch `feat/account-settings`)
+
+At the app's request: its "Your account" screen (details, Google, offers, notifications, orders) needs one read, a rule for the email, and a list of orders.
+
+### Shipped
+
+- **Database** (migration `20261216200000_account_settings`, pgTAP in `170_account_settings`): `get_my_account()` and `get_my_orders()`; the account email rule, enforced by triggers so the web and the app cannot differ (Google's verified email wins, a new email counts after its link, disconnecting Google keeps it, a typed email never replaces a confirmed one), with `guests.email_confirmed_at`; a confirmed number change moves the profile's number; diners no longer write `guests.email` directly; `update_consent` refuses a restaurant's offers wording without a restaurant.
+- **Shared 0.2.19:** `MyAccount`, `MyOrders` and their parts; `UpdateGuestProfileInput` without `email`; a new copy entry, `@tekmadev/abar-shared/copy/app` (`tApp()`), for words only the app shows, starting with `account.*`.
+
+### Changed from the plan
+
+- The app's plan listed an email change, a number change, offers switches and security notices as proposals. The first three are built as proposed and wait for Shajeed's yes (OPEN_QUESTIONS Q75, Q76, Q78). Security notices need custom SMTP and a dashboard switch (Q77). Deleting an account waits for its own decisions and pull request (Q80); the proposed text said orders are deleted, and they are not.
+
+### Known issues
+
+- pgTAP runs only in CI here (no Docker on the build machine), so the database tests and the generated types were first checked there.
+- Push for order updates needs a wording of its own before W8 sends one (Q79).
+
 ## A table link on the team start page, after W6 (branch `fix/team-table-link`)
 
 Shajeed asked, while testing, for the link that opens the test restaurant the way a table's QR code does, and for it to be on the team page.
@@ -9,7 +27,7 @@ Shajeed asked, while testing, for the link that opens the test restaurant the wa
 ### Shipped
 
 - **Web:** `/access` also lists **Table QR code** when `ABAR_TEAM_TABLE_CODE` is set in Vercel (one of the test restaurant's table codes, a setting for the same reason as the slug). It links to `/q/<code>`, which counts the scan and opens the menu with the table set. The build refuses a value that is not a QR code; case, spaces and dashes are allowed, as printed.
-- **Shared:** `staffEn.access.start.table`, unreleased until the next version (web reads it from the workspace).
+- **Shared:** `staffEn.access.start.table`, released with 0.2.19 (web reads it from the workspace).
 - **Tests:** unit tests for the link list and the setting; e2e follows the link on the prelaunch server to Bella Casa's table 12.
 - **Docs:** RUNBOOK, "Team access before launch", step 6; `.env.example`.
 

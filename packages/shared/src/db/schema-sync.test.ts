@@ -34,6 +34,7 @@ import { ORDER_TRANSITIONS } from '../rules/orders';
 import type { CartIssueCode } from '../rules/pricing';
 import { rewardRulesFromOffer } from '../rules/rewards';
 import {
+  ACTIVE_ORDER_STATUSES,
   APP_PLATFORMS,
   APP_VARIANTS,
   AUTOMATION_KINDS,
@@ -41,6 +42,7 @@ import {
   CLAIM_WELCOME_RESULTS,
   DEVICE_PAIRING_ERRORS,
   LEGAL_ACCEPTANCE_SOURCES,
+  MAX_MY_ORDERS_PAGE,
   MEMBER_ROLES,
   OFFER_KINDS,
   ORDER_CHANNELS,
@@ -210,6 +212,16 @@ it('place_order() limits orders as ORDER_RATE_LIMIT says', () => {
   );
   expect(body).toContain(`interval '${ORDER_RATE_LIMIT.minutes} minutes'`);
   expect(body).toContain(`) >= ${ORDER_RATE_LIMIT.orders} then`);
+});
+
+it('get_my_orders() keeps the active statuses and page size the package knows', () => {
+  const body = between(
+    'create function public.get_my_orders(',
+    'comment on function public.get_my_orders(',
+  );
+  const active = /o\.status in \(([^)]*)\)/.exec(body)?.[1] ?? '';
+  expect([...active.matchAll(/'([a-z]+)'/g)].map((m) => m[1])).toEqual([...ACTIVE_ORDER_STATUSES]);
+  expect(body).toContain(`least(greatest(coalesce(p_limit, 20), 1), ${MAX_MY_ORDERS_PAGE})`);
 });
 
 /**
