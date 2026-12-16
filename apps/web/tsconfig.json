@@ -2,6 +2,7 @@
   "extends": "@abar/config/tsconfig/nextjs.json",
   "compilerOptions": {
     "types": ["node"],
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": ["./*"]
     }

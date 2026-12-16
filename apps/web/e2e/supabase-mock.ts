@@ -22,6 +22,14 @@
  * none. A test moves an order along as the kitchen would with `POST /mock/orders/<id>` and
  * `{ "status": "preparing" }` (with the key), and orders follow an anonymous diner who signs in.
  *
+ * And the restaurant's Orders screen (W6b): each of `MOCK.ownerPhones` runs Bella Casa (owner) and
+ * Harbour (manager), so signing in with one lists them (`get_managed_restaurants`); pairing a screen
+ * (`start_device_pairing`, `complete_device_pairing`), the board (`get_orders_board`), moving an
+ * order (`set_order_status`, with the database's steps) and signing a screen out
+ * (`leave_orders_screen`). Realtime (realtime-mock.ts) lets a screen join its restaurant's
+ * private topic, and every order placed or moved is broadcast there, as the database's trigger
+ * does. `POST /mock/realtime/drop` closes every Realtime socket, as a dropped connection does.
+ *
  * Run it with `node e2e/supabase-mock.ts` (from apps/web), then build and start the site with
  * NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3199 and
  * NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e_mock. Nothing here is a real key.
@@ -30,8 +38,17 @@ import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
-import { priceCart } from '@tekmadev/abar-shared/rules';
-import type { CartLineInput, PlacedOrder, PublishedMenu } from '@tekmadev/abar-shared/schemas';
+import { canTransition, priceCart } from '@tekmadev/abar-shared/rules';
+import {
+  type CartLineInput,
+  type OrderBroadcast,
+  type PlacedOrder,
+  type PublishedMenu,
+  restaurantOrdersTopic,
+} from '@tekmadev/abar-shared/schemas';
+
+// With its extension: Node runs this file as it is (type stripping), without a bundler.
+import { attachRealtime, type RealtimeMock } from './realtime-mock.ts';
 
 export const SUPABASE_MOCK_PORT = Number(process.env.SUPABASE_MOCK_PORT ?? '3199');
 export const SUPABASE_MOCK_URL = `http://127.0.0.1:${String(SUPABASE_MOCK_PORT)}`;
@@ -60,7 +77,21 @@ export const MOCK = {
   googleCookie: 'mock_google_account',
   /** Bella Casa's tables; the other restaurants have none and take any typed number. */
   bellaTables: ['12', '14'],
+  /**
+   * Each runs Bella Casa (owner) and Harbour (manager), to set up an Orders screen: one for each
+   * test project, as each number may ask for only three codes in 15 minutes. From the 555-01xx
+   * numbers no other test uses.
+   */
+  ownerPhones: ['+14165550181', '+14165550183', '+14165550184', '+14165550186'],
 } as const;
+
+/** The restaurants each of `MOCK.ownerPhones` runs, and as what. */
+const MANAGED: readonly { slug: string; role: 'owner' | 'manager' }[] = [
+  { slug: 'bella-casa', role: 'owner' },
+  { slug: 'harbour', role: 'manager' },
+];
+const PAIRING_MS = 10 * 60 * 1000;
+const MAX_DONE_ON_BOARD = 100;
 
 interface SeedAnswers {
   profiles: Record<string, Record<string, unknown>>;
@@ -182,6 +213,14 @@ interface StoredOrder {
   order: PlacedOrder;
 }
 
+/** A session that is a restaurant's Orders screen. */
+interface Screen {
+  id: string;
+  label: string;
+  slug: string;
+  active: boolean;
+}
+
 /** What diners did, until the stand-in stops. */
 interface DinerState {
   diners: Map<string, Diner>;
@@ -200,6 +239,12 @@ interface DinerState {
   orderKeys: Map<string, string>;
   /** The last daily number given, per restaurant. */
   dailyNumbers: Map<string, number>;
+  /** Keyed by the screen session's user id. */
+  screens: Map<string, Screen>;
+  /** One-time pairing codes and what they are for. */
+  pairings: Map<string, { slug: string; label: string; expiresAt: number }>;
+  /** Set once the server listens: broadcasts go through it. */
+  realtime: RealtimeMock | null;
 }
 
 function newState(): DinerState {
@@ -215,6 +260,9 @@ function newState(): DinerState {
     orders: new Map(),
     orderKeys: new Map(),
     dailyNumbers: new Map(),
+    screens: new Map(),
+    pairings: new Map(),
+    realtime: null,
   };
 }
 
@@ -454,7 +502,7 @@ async function answerDiner(
   url: URL,
 ): Promise<boolean> {
   const name =
-    /^\/rest\/v1\/(guests|legal_acceptances|rpc\/(?:complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order))$/.exec(
+    /^\/rest\/v1\/(guests|legal_acceptances|rpc\/(?:complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|leave_orders_screen))$/.exec(
       url.pathname,
     )?.[1];
   if (name === undefined) return false;
@@ -578,6 +626,16 @@ async function answerDiner(
       send(response, 200, stored?.dinerId === diner.id ? stored.order : null);
       return true;
     }
+    case 'rpc/get_managed_restaurants':
+    case 'rpc/start_device_pairing':
+    case 'rpc/complete_device_pairing':
+    case 'rpc/get_orders_board':
+    case 'rpc/set_order_status':
+    case 'rpc/leave_orders_screen': {
+      const [status, body] = answerScreen(state, seed, diner, name, args);
+      send(response, status, body);
+      return true;
+    }
     case 'rpc/claim_welcome': {
       if (diner.phone === null) {
         send(response, 403, { code: '42501', message: 'A confirmed phone is needed' });
@@ -657,6 +715,7 @@ function placeOrder(
   };
   state.orders.set(order.id, { dinerId: diner.id, slug, order });
   state.orderKeys.set(key, order.id);
+  broadcastOrder(state, 'INSERT', order);
   return { ok: true, replayed: false, order };
 }
 
@@ -680,7 +739,164 @@ async function moveOrder(
     cancel_reason: typeof body.cancel_reason === 'string' ? body.cancel_reason : null,
     updated_at: new Date().toISOString(),
   };
+  broadcastOrder(state, 'UPDATE', stored.order);
   send(response, 200, stored.order);
+}
+
+/** What the database's trigger sends on `orders:<restaurant id>` when an order is placed or moves. */
+function broadcastOrder(state: DinerState, operation: 'INSERT' | 'UPDATE', order: PlacedOrder) {
+  const payload: OrderBroadcast = {
+    operation,
+    record: {
+      id: order.id,
+      restaurant_id: order.restaurant_id,
+      daily_number: order.daily_number,
+      status: order.status,
+      subtotal_cents: order.subtotal_cents,
+      currency: order.currency,
+      table_label: order.table_label,
+      cancel_reason: order.cancel_reason,
+      created_at: order.created_at,
+      updated_at: order.updated_at,
+    },
+  };
+  state.realtime?.broadcast(restaurantOrdersTopic(order.restaurant_id), operation, payload);
+}
+
+const refused = [403, { code: '42501', message: 'permission denied' }] as const;
+
+/** The Orders screen's functions (DATA_MODEL, "Orders screens"), as the caller. */
+function answerScreen(
+  state: DinerState,
+  seed: SeedAnswers,
+  diner: Diner,
+  name: string,
+  args: Record<string, unknown>,
+): readonly [number, unknown] {
+  const managed =
+    diner.anonymous || !(MOCK.ownerPhones as readonly (string | null)[]).includes(diner.phone)
+      ? []
+      : MANAGED.flatMap(({ slug, role }) => {
+          const profile = seed.profiles[slug];
+          return profile === undefined ? [] : [{ profile, role }];
+        });
+  const screen = state.screens.get(diner.id);
+  const active = screen?.active === true ? screen : undefined;
+  switch (name) {
+    case 'rpc/get_managed_restaurants': {
+      return [
+        200,
+        managed
+          .map(({ profile, role }) => ({
+            id: profile.id,
+            slug: profile.slug,
+            name: profile.name,
+            status: profile.status,
+            logo_path: profile.logo_path,
+            role,
+          }))
+          .sort((a, b) => String(a.name).localeCompare(String(b.name))),
+      ];
+    }
+    case 'rpc/start_device_pairing': {
+      const target = managed.find(({ profile }) => profile.id === args.p_restaurant_id);
+      const label = typeof args.p_label === 'string' ? args.p_label.trim() : '';
+      if (target === undefined) return refused;
+      if (label === '' || label.length > 60) {
+        return [400, { code: '22023', message: 'Invalid screen name' }];
+      }
+      const code = randomBytes(32).toString('hex');
+      state.pairings.set(code, {
+        slug: String(target.profile.slug),
+        label,
+        expiresAt: Date.now() + PAIRING_MS,
+      });
+      return [200, code];
+    }
+    case 'rpc/complete_device_pairing': {
+      if (!diner.anonymous) return [200, { ok: false, error: 'not_anonymous' }];
+      if (screen !== undefined) return [200, { ok: false, error: 'already_paired' }];
+      const code = typeof args.p_code === 'string' ? args.p_code : '';
+      const pairing = state.pairings.get(code);
+      state.pairings.delete(code);
+      const profile = pairing === undefined ? undefined : seed.profiles[pairing.slug];
+      if (pairing === undefined || pairing.expiresAt < Date.now() || profile === undefined) {
+        return [200, { ok: false, error: 'expired' }];
+      }
+      const added: Screen = {
+        id: randomUUID(),
+        label: pairing.label,
+        slug: pairing.slug,
+        active: true,
+      };
+      state.screens.set(diner.id, added);
+      return [
+        200,
+        { ok: true, device: { id: added.id, label: added.label, restaurant_id: profile.id } },
+      ];
+    }
+    case 'rpc/get_orders_board': {
+      const profile = active === undefined ? undefined : seed.profiles[active.slug];
+      if (active === undefined || profile === undefined) return [200, null];
+      const orders = [...state.orders.values()]
+        .filter((stored) => stored.slug === active.slug)
+        .map((stored) => stored.order);
+      const finished = (order: PlacedOrder) =>
+        order.status === 'served' || order.status === 'cancelled';
+      const done = orders.filter(finished).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+      return [
+        200,
+        {
+          restaurant: {
+            id: profile.id,
+            slug: profile.slug,
+            name: profile.name,
+            logo_path: profile.logo_path,
+            theme: profile.theme,
+            timezone: profile.timezone,
+            currency: profile.currency,
+          },
+          device: { id: active.id, label: active.label },
+          active: orders
+            .filter((order) => !finished(order))
+            .sort((a, b) => a.created_at.localeCompare(b.created_at)),
+          done: done.slice(0, MAX_DONE_ON_BOARD),
+          done_count: done.length,
+          server_time: new Date().toISOString(),
+        },
+      ];
+    }
+    case 'rpc/set_order_status': {
+      if (active === undefined) return refused;
+      const stored = state.orders.get(typeof args.p_order_id === 'string' ? args.p_order_id : '');
+      if (stored?.slug !== active.slug) {
+        return [200, { ok: false, error: 'not_found' }];
+      }
+      const from = args.p_from as PlacedOrder['status'];
+      const to = args.p_to as PlacedOrder['status'];
+      if (stored.order.status !== from) {
+        return [200, { ok: false, error: 'changed', order: stored.order }];
+      }
+      if (!canTransition(from, to)) return [200, { ok: false, error: 'not_allowed' }];
+      const reason = typeof args.p_reason === 'string' ? args.p_reason.trim() : '';
+      if (to === 'cancelled' && reason === '')
+        return [200, { ok: false, error: 'reason_required' }];
+      stored.order = {
+        ...stored.order,
+        status: to,
+        cancel_reason: to === 'cancelled' ? reason : stored.order.cancel_reason,
+        updated_at: new Date().toISOString(),
+      };
+      broadcastOrder(state, 'UPDATE', stored.order);
+      return [200, { ok: true, order: stored.order }];
+    }
+    default: {
+      // rpc/leave_orders_screen
+      if (screen === undefined) return [200, false];
+      screen.active = false;
+      return [200, true];
+    }
+  }
 }
 
 /** `claim_welcome`: one welcome gift per phone number per restaurant. */
@@ -755,7 +971,7 @@ export const calls: Record<string, number> = {};
 export function createSupabaseMock(): Server {
   const seed = loadSeed();
   const state = newState();
-  return createServer((request, response) => {
+  const server = createServer((request, response) => {
     void (async () => {
       const url = new URL(request.url ?? '/', SUPABASE_MOCK_URL);
       if (url.pathname === '/health') {
@@ -773,6 +989,11 @@ export function createSupabaseMock(): Server {
         return;
       }
       if (await answerDiner(state, seed, request, response, url)) return;
+      if (request.method === 'POST' && url.pathname === '/mock/realtime/drop') {
+        state.realtime?.dropAll();
+        send(response, 200, { ok: true });
+        return;
+      }
       const moving = /^\/mock\/orders\/([0-9a-f-]{36})$/.exec(url.pathname)?.[1];
       if (request.method === 'POST' && moving !== undefined) {
         await moveOrder(state, request, response, moving);
@@ -822,6 +1043,17 @@ export function createSupabaseMock(): Server {
       }
     })();
   });
+  // A screen joins its own restaurant's topic, while it is a screen.
+  state.realtime = attachRealtime(server, {
+    key: SUPABASE_MOCK_KEY,
+    mayJoin: (topic, accessToken) => {
+      const id = state.accessTokens.get(accessToken);
+      const screen = id === undefined ? undefined : state.screens.get(id);
+      const profile = screen?.active === true ? seed.profiles[screen.slug] : undefined;
+      return profile !== undefined && topic === restaurantOrdersTopic(String(profile.id));
+    },
+  });
+  return server;
 }
 
 if (import.meta.main) {
