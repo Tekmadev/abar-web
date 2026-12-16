@@ -2,6 +2,14 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## The app's Rewards tab wording, during W6 (straight to `main`)
+
+Copy only, at the app's request for its rewards wallet (M5).
+
+### Shipped
+
+- **Shared 0.2.11:** `app.rewards.*` for the Rewards tab (tabs, empty states, "Show to staff", how it works, offline and load errors). English only; French comes for every key at once in 0.3.0.
+
 ## Same opening times in Safari, before W6 (branch `fix/safari-time-words`)
 
 The first design pass's audit found that Safari (WebKit) writes Canadian English times as "10 PM" where the server writes "10 p.m.". React then threw away the server's menu and drew it again once it loaded (React error 418), dropping text typed into the search box and focus on a dish; two menu e2e tests were flaky on WebKit because of it.

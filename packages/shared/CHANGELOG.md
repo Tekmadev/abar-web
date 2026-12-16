@@ -3,6 +3,12 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.11 (the app's Rewards tab)
+
+- New copy keys under `app.rewards` for the app's rewards wallet (M5): `tabs.active`, `tabs.used`, `tabs.expired`, `emptyUsed`, `emptyExpired`, `showToStaff`, `showingToStaff`, `howItWorks`, `howItWorksSteps.order`, `howItWorksSteps.show`, `howItWorksSteps.takeOff` (show the three steps in that order), `savedOffline`, `loadFailed` and `updatedAt` (`{time}`). English only: French comes for every key at once in 0.3.0.
+
+**App action:** use them on the Rewards tab. Only additions.
+
 ## 0.2.10 (times of day, the same in every browser)
 
 - New copy keys `timeOfDay.am` and `timeOfDay.pm` (`{time}`): "10 p.m.", "11:30 a.m.". The web writes opening hours and reward hours from them instead of the browser's locale data, which differs between engines (Safari writes "10 PM", the server "10 p.m.") and made React redraw the menu after it loaded.
