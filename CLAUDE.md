@@ -11,6 +11,7 @@
 - Service role key only in server code. Dev keys only.
 - Migrations are append-only after merge.
 - Tokens only: no hard-coded colors, sizes or fonts. All strings from packages/shared/src/copy.
+- Design language: Impeccable (Shajeed, 2026-12-16: Abar must not look like another AI-generated app). Every UI change loads the Impeccable design skill and follows it inside the Abar brand kit, docs/DESIGN_BRIEF.md and the tokens, which it never overrides. Fixes go into tokens and `components/ui`, not one-off markup. Before a UI pull request is ready: `critique` and `audit` on the rendered screens at 360, 390 and 1280 px, every P0 and P1 fixed, scores in the PR. Big visual changes wait for Shajeed's yes with before and after screenshots. Details: docs/BUILD_PLAN.md, "Design language".
 - Allergen data shown to diners only when owner-confirmed; otherwise "Ask staff".
 - Claude API only from server code, with the model the build plan names for each feature (section 9).
 - Commands: pnpm i | pnpm dev | pnpm typecheck | pnpm lint | pnpm test | pnpm test:db | pnpm e2e
