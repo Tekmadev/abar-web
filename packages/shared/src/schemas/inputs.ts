@@ -59,7 +59,8 @@ export const PlaceOrderInput = z.strictObject({
   tableId: Uuid.nullable(),
   /**
    * The table number the guest typed when there was no QR table. The server matches it to one
-   * of the restaurant's active tables, ignoring case and spaces at the ends.
+   * of the restaurant's active tables, ignoring case and spaces at the ends; a restaurant with
+   * no tables set up keeps it as typed.
    */
   tableLabel: optionalText(MAX_TABLE_LABEL_LENGTH),
   channel: z.enum(ORDER_CHANNELS),

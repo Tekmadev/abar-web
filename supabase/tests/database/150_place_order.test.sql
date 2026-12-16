@@ -6,7 +6,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(84);
+select plan(87);
 
 -- ---------------------------------------------------------------------------------------------
 -- Test helpers: a cart line and a whole order, from the names of things in the world
@@ -580,6 +580,38 @@ select is(
 select tests.as_postgres();
 update public.item_variants set price_cents = 1800 where id = tests.uid('variant_a_published_full');
 update public.modifier_options set price_delta_cents = 200 where id = tests.uid('option_a_cream');
+
+-- ---------------------------------------------------------------------------------------------
+-- A restaurant that has not set up its tables
+-- ---------------------------------------------------------------------------------------------
+
+update public.dining_tables set active = false where restaurant_id = tests.uid('rest_a');
+select tests.authenticate_as('stranger');
+create temporary table untabled as
+select public.place_order(tests.order_input(
+  'test-a', jsonb_build_array((select l from cream_line)), 'key-s-typed', null, ' Bar 3 '
+)) as answer;
+create temporary table untabled_none as
+select public.place_order(tests.order_input(
+  'test-a', jsonb_build_array((select l from cream_line)), 'key-s-no-table'
+)) as answer;
+select is(
+  (select (answer ->> 'ok') || ' ' || (answer #>> '{order,table_label}') from untabled),
+  'true Bar 3',
+  'a restaurant without tables keeps the table number as the diner typed it'
+);
+select is(
+  (select (answer ->> 'ok') || ' ' || coalesce(answer #>> '{order,table_label}', 'no table') from untabled_none),
+  'true no table',
+  'and takes an order without one'
+);
+select tests.as_postgres();
+select is(
+  (select o.table_id from public.orders o where o.id = (select (answer #>> '{order,id}')::uuid from untabled)),
+  null,
+  'a typed table number points at no table'
+);
+update public.dining_tables set active = true where restaurant_id = tests.uid('rest_a');
 
 -- ---------------------------------------------------------------------------------------------
 -- get_my_order

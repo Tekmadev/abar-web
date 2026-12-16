@@ -217,6 +217,7 @@ declare
   v_table_id uuid;
   v_table_label text;
   v_table public.dining_tables;
+  v_has_tables boolean;
   v_lines jsonb;
   v_line jsonb;
   v_index int;
@@ -357,11 +358,13 @@ begin
     order by t.position, t.label
     limit 1;
   end if;
-  if (v_table_id is not null or v_table_label is not null) and v_table.id is null then
-    v_issues := v_issues || jsonb_build_object('line', -1, 'code', 'table_not_found');
-  elsif v_table.id is null and exists (
+  -- A restaurant that has not set up its tables takes the number as the diner typed it.
+  v_has_tables := exists (
     select 1 from public.dining_tables t where t.restaurant_id = v_restaurant.id and t.active
-  ) then
+  );
+  if v_table.id is null and (v_table_id is not null or (v_table_label is not null and v_has_tables)) then
+    v_issues := v_issues || jsonb_build_object('line', -1, 'code', 'table_not_found');
+  elsif v_table.id is null and v_table_label is null and v_has_tables then
     v_issues := v_issues || jsonb_build_object('line', -1, 'code', 'table_required');
   end if;
 
@@ -568,7 +571,8 @@ begin
   ) values (
     v_restaurant.id,
     (select g.id from public.guests g where g.user_id = v_user_id),
-    v_user_id, v_table.id, v_table.label, v_channel, v_notes, v_subtotal, v_restaurant.currency,
+    v_user_id, v_table.id, coalesce(v_table.label, v_table_label), v_channel, v_notes, v_subtotal,
+    v_restaurant.currency,
     v_key
   )
   returning id into v_order_id;
