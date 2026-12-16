@@ -31,7 +31,10 @@ import {
   signOutAction,
   verifyCodeAction,
 } from '@/lib/welcome/actions';
-import type { DetailsDefaults, FinishError, WelcomeStart } from '@/lib/welcome/flow';
+import type { DetailsDefaults, FinishError, VerifyResult, WelcomeStart } from '@/lib/welcome/flow';
+
+/** What checking a code sent while linking Google says (flow.ts). */
+type VerifiedLink = NonNullable<Extract<VerifyResult, { ok: true }>['link']>;
 
 type Step = 'phone' | 'add_phone' | 'code' | 'details';
 
@@ -85,6 +88,9 @@ export function WelcomeClaim(props: WelcomeClaimProps) {
   const [addPhone, setAddPhone] = useState(start.step === 'add_phone');
   const [phone, setPhone] = useState<{ digits: string; e164?: string }>({ digits: '' });
   const [notice, setNotice] = useState<string | null>(null);
+  // After Google, the number had an account: its code signs in there and connects Google.
+  const [linking, setLinking] = useState(false);
+  const [linkResult, setLinkResult] = useState<boolean | null>(null);
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstStep = useRef(true);
@@ -105,6 +111,8 @@ export function WelcomeClaim(props: WelcomeClaimProps) {
     setAddPhone(false);
     setPhone({ digits: '' });
     setNotice(null);
+    setLinking(false);
+    setLinkResult(null);
     setStep('phone');
   };
 
@@ -138,8 +146,13 @@ export function WelcomeClaim(props: WelcomeClaimProps) {
           onDigits={(digits, e164) => {
             setPhone({ digits, e164 });
           }}
-          onSent={() => {
-            track('welcome_code_sent', { restaurant: restaurant.slug, add_phone: addPhone });
+          onSent={(linkingNow) => {
+            track('welcome_code_sent', {
+              restaurant: restaurant.slug,
+              add_phone: addPhone,
+              linking: linkingNow,
+            });
+            setLinking(linkingNow);
             setNotice(null);
             setStep('code');
           }}
@@ -156,12 +169,21 @@ export function WelcomeClaim(props: WelcomeClaimProps) {
           phone={phone.e164}
           digits={phone.digits}
           addPhone={addPhone}
+          linking={linking}
           restaurant={restaurant.slug}
           onBack={() => {
             setStep(addPhone ? 'add_phone' : 'phone');
           }}
-          onVerified={(next) => {
+          onVerified={(next, link) => {
             track('welcome_code_verified', { restaurant: restaurant.slug, add_phone: addPhone });
+            if (link !== undefined) {
+              track('welcome_google_linked', {
+                restaurant: restaurant.slug,
+                linked: link.googleLinked,
+              });
+              setSignedInAs(link.signedInAs);
+              setLinkResult(link.googleLinked);
+            }
             setDefaults(next);
             setStep('details');
           }}
@@ -174,6 +196,14 @@ export function WelcomeClaim(props: WelcomeClaimProps) {
           termsParts={props.termsParts}
           promoText={props.promoText}
           restaurant={restaurant.slug}
+          notice={
+            linkResult === null ? null : (
+              <Banner
+                tone={linkResult ? 'success' : 'info'}
+                title={linkResult ? t('welcome.googleLinked') : t('welcome.googleNotLinked')}
+              />
+            )
+          }
           footer={signedInLine}
           onDone={(path) => {
             router.push(path);
@@ -181,6 +211,8 @@ export function WelcomeClaim(props: WelcomeClaimProps) {
           onSignedOut={() => {
             setSignedInAs(null);
             setAddPhone(false);
+            setLinking(false);
+            setLinkResult(null);
             setNotice(t('signInError.session_expired'));
             setStep('phone');
           }}
@@ -237,7 +269,8 @@ function PhoneStep({
   digits: string;
   e164: string | undefined;
   onDigits: (digits: string, e164: string | undefined) => void;
-  onSent: () => void;
+  /** `linking`: the number has an account of its own, which the code signs in to. */
+  onSent: (linking: boolean) => void;
   onFailed: (error: AuthError) => void;
   footer: ReactNode;
 }) {
@@ -259,7 +292,7 @@ function PhoneStep({
     const result = await sendCodeAction({ phone: e164 });
     setBusy(false);
     if (result.ok) {
-      onSent();
+      onSent(result.linking === true);
       return;
     }
     onFailed(result.error);
@@ -339,6 +372,7 @@ function CodeStep({
   phone,
   digits,
   addPhone,
+  linking = false,
   restaurant,
   onBack,
   onVerified,
@@ -348,9 +382,11 @@ function CodeStep({
   phone: string;
   digits: string;
   addPhone: boolean;
+  /** After Google, the number has an account: the code signs in to it and connects Google. */
+  linking?: boolean;
   restaurant: string;
   onBack: () => void;
-  onVerified: (defaults: DetailsDefaults) => void;
+  onVerified: (defaults: DetailsDefaults, link?: VerifiedLink) => void;
   /** Moves focus to the code as the step shows; off where it shows with the page (the gallery). */
   focusOnShow?: boolean;
 }) {
@@ -370,7 +406,7 @@ function CodeStep({
     setError(undefined);
     const result = await verifyCodeAction({ phone, code: value });
     if (result.ok) {
-      onVerified(result.defaults);
+      onVerified(result.defaults, result.link);
       return;
     }
     setBusy(false);
@@ -385,7 +421,11 @@ function CodeStep({
     if (result.ok) {
       restartWait();
       setStatus(t('signIn.codeResent'));
-      track('welcome_code_sent', { restaurant, add_phone: addPhone });
+      track('welcome_code_sent', {
+        restaurant,
+        add_phone: addPhone,
+        linking: result.linking === true,
+      });
       return;
     }
     track('welcome_failed', { restaurant, step: 'send_code', error: result.error });
@@ -397,7 +437,11 @@ function CodeStep({
       <StepHeading
         headingRef={headingRef}
         title={t('signIn.codeTitle')}
-        body={t('signIn.codeSentTo', { phone: `+1 ${formatNanp(digits)}` })}
+        body={
+          linking
+            ? t('welcome.linkCodeBody', { phone: `+1 ${formatNanp(digits)}` })
+            : t('signIn.codeSentTo', { phone: `+1 ${formatNanp(digits)}` })
+        }
       />
       <form
         noValidate
@@ -454,6 +498,7 @@ function DetailsStep({
   termsParts,
   promoText,
   restaurant,
+  notice = null,
   footer,
   onDone,
   onSignedOut,
@@ -463,6 +508,8 @@ function DetailsStep({
   termsParts: TextPart[];
   promoText: string;
   restaurant: string;
+  /** Shown under the heading: whether Google was connected, after linking. */
+  notice?: ReactNode;
   footer: ReactNode;
   onDone: (path: string) => void;
   onSignedOut: () => void;
@@ -547,6 +594,7 @@ function DetailsStep({
         title={t('welcome.detailsTitle')}
         body={t('welcome.detailsBody')}
       />
+      {notice}
       {failure === null ? null : <Banner tone="danger" title={failure} />}
       <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
         <TextInput

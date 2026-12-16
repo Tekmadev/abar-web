@@ -114,6 +114,18 @@ export async function sendCode(
     : requestPhoneChange(addToAccount.accessToken, phone, options);
 }
 
+/**
+ * Texts a sign-in code to `phone` without counting it again: for a request `sendCode` already
+ * counted that texted nothing, when adding the number to a Google account found it has an account
+ * of its own (lib/auth/link.ts).
+ */
+export async function sendSignInCode(
+  phone: string,
+  context: CodeRequestContext,
+): Promise<AuthResult<null>> {
+  return sendPhoneCode(phone, authCallOptions(context));
+}
+
 /** Checks the texted code; answers with the diner's new session. */
 export async function checkCode(
   phone: string,

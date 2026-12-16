@@ -3,7 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeReward } from '@/test/auth-fixture';
 
-import { claimWelcome, completeSignUp, getMyProfile, getMyRewards, UserApiError } from './user-api';
+import {
+  claimWelcome,
+  completeSignUp,
+  createMergeTicket,
+  getMyProfile,
+  getMyRewards,
+  redeemMergeTicket,
+  UserApiError,
+} from './user-api';
 
 const env = vi.hoisted(() => ({
   NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:3199',
@@ -143,5 +151,38 @@ describe('signing up and claiming', () => {
     });
     await claimWelcome('t', { ...claim, promoConsent: false }, ['promo-sms']);
     expect(call().body).toMatchObject({ p_promo_wording_versions: [] });
+  });
+});
+
+describe('merge tickets (connecting Google to a phone account)', () => {
+  const token = 'b'.repeat(64);
+
+  it('makes a ticket as the Google account', async () => {
+    respond(token);
+    await expect(createMergeTicket('google-token')).resolves.toBe(token);
+    expect(call().url).toBe('http://127.0.0.1:3199/rest/v1/rpc/create_merge_ticket');
+    expect(call().headers.get('authorization')).toBe('Bearer google-token');
+    respond('not a token');
+    expect(await failureOf(createMergeTicket('google-token'))).toBe('unavailable');
+  });
+
+  it('reads an account that may not make one as signed out', async () => {
+    respond({ code: '42501', message: 'Only an anonymous session can do this' }, 403);
+    expect(await failureOf(createMergeTicket('member-token'))).toBe('signed_out');
+  });
+
+  it('redeems it as the phone account and says whether Google is connected', async () => {
+    const moved = {
+      orders_moved: 0,
+      orders_skipped: 0,
+      push_tokens_moved: 1,
+      chat_sessions_moved: 0,
+      google_linked: true,
+    };
+    respond(moved);
+    await expect(redeemMergeTicket('phone-token', token)).resolves.toEqual(moved);
+    expect(call().url).toBe('http://127.0.0.1:3199/rest/v1/rpc/redeem_merge_ticket');
+    expect(call().headers.get('authorization')).toBe('Bearer phone-token');
+    expect(call().body).toEqual({ p_token: token });
   });
 });

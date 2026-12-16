@@ -3,6 +3,18 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.9 (linking Google to a phone account)
+
+A diner who signed up with their number can add Google to that account instead of getting a second one (docs/DATA_MODEL.md, "Linking Google to a phone account"). Only additions.
+
+- Database (reaches `abar-dev` when the migration deploy is approved): `create_merge_ticket()` also works for an account that signed in only with Google (no confirmed phone, only Google identities, no guest profile, no restaurant role). `redeem_merge_ticket(token)` from such a ticket, by a caller with a confirmed phone, also moves the Google sign-in to the caller, deletes the empty Google-only account, and gives the caller Google's verified email as its confirmed sign-in email when it has none. It now also answers `google_linked`: true when Google moved, false otherwise (anonymous tickets, a caller without a phone, an unconfirmed email of the caller's own, or Google's email used by another account). Several tickets can be redeemed in a row by the same caller, such as an anonymous session's and then the Google account's.
+- Schemas (`/schemas`): `RedeemMergeTicketResult` has `google_linked` (boolean; read as false from a database without it).
+- New copy keys:
+  - `app.profile.google.*`: `title`, `connect`, `connectedAs` (`{email}`), `disconnect`, `disconnectTitle`, `disconnectBody`, `connected`, `disconnected`, `alreadyUsed`, `failed`, `linkedAfterSignIn`.
+  - `welcome.linkCodeBody` (`{phone}`), `welcome.googleLinked`, `welcome.googleNotLinked` (the web's claim page).
+
+**App action:** after redeeming a ticket from a Google-only session, show `app.profile.google.linkedAfterSignIn` when `google_linked` is true. Profile's "Connect Google" can use Supabase's `linkIdentity` ("Allow manual linking" is on for abar-dev): Supabase itself sets a missing email from Google and refreshes the providers, and refuses with `identity_already_exists` when that Google account is already its own Abar account, where the ticket path above joins them.
+
 ## 0.2.8 (Abar on Instagram)
 
 - `ABAR_INSTAGRAM_URL` (`https://www.instagram.com/abar.food`) and the copy `social.instagram` ("@abar.food on Instagram"). The site links to it at the foot of the opening-soon page.

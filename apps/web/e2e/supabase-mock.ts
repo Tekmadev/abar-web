@@ -10,11 +10,17 @@
  * diners do in memory until it stops, with the database's rule of one welcome gift per phone
  * number per restaurant. Tests use fictional 555-01xx numbers.
  *
+ * And Google, played by the stand-in itself: its authorize page signs in at once as the Google
+ * account named in its `MOCK.googleCookie` cookie (the test sets it, as a diner picks an account
+ * at Google), then the PKCE exchange, adding a number to that account, and the merge tickets
+ * that connect Google to the account a number already has (`create_merge_ticket`,
+ * `redeem_merge_ticket`).
+ *
  * Run it with `node e2e/supabase-mock.ts` (from apps/web), then build and start the site with
  * NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3199 and
  * NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e_mock. Nothing here is a real key.
  */
-import { randomInt, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
@@ -41,6 +47,8 @@ export const MOCK = {
   smsCode: '123456',
   /** A number whose code can never be sent, for the "couldn't send" state. */
   smsFailingPhone: '+14165550199',
+  /** On the stand-in's own address: the Google account its authorize page signs in as. */
+  googleCookie: 'mock_google_account',
 } as const;
 
 interface SeedAnswers {
@@ -132,8 +140,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Diner {
   id: string;
-  /** E.164, with the plus. */
-  phone: string;
+  /** E.164, with the plus; null for an account that signed in only with Google. */
+  phone: string | null;
+  /** A number asked for with `PUT /user`, until its code confirms it. */
+  pendingPhone: string | null;
+  /** The Google account that signs in here, if any. */
+  google: string | null;
+  /** The sign-in email Supabase Auth keeps (Google's), apart from the profile's. */
+  authEmail: string | null;
   firstName: string | null;
   email: string | null;
   birthday: { month: number; day: number } | null;
@@ -153,6 +167,11 @@ interface StoredReward {
 interface DinerState {
   diners: Map<string, Diner>;
   dinerByPhone: Map<string, string>;
+  dinerByGoogle: Map<string, string>;
+  /** Google sign-ins on their way back: the code, its Google account and PKCE challenge. */
+  googleCodes: Map<string, { account: string; challenge: string }>;
+  /** Merge tickets: the token and the account that made it. */
+  mergeTickets: Map<string, string>;
   accessTokens: Map<string, string>;
   refreshTokens: Map<string, string>;
   /** Keyed by phone and restaurant: one welcome gift each. */
@@ -163,6 +182,9 @@ function newState(): DinerState {
   return {
     diners: new Map(),
     dinerByPhone: new Map(),
+    dinerByGoogle: new Map(),
+    googleCodes: new Map(),
+    mergeTickets: new Map(),
     accessTokens: new Map(),
     refreshTokens: new Map(),
     rewards: new Map(),
@@ -176,10 +198,10 @@ function accessTokenFor(diner: Diner, expiresAt: number): string {
   const claims = {
     sub: diner.id,
     role: 'authenticated',
-    phone: diner.phone.slice(1),
-    email: diner.email ?? '',
+    phone: diner.phone?.slice(1) ?? '',
+    email: diner.authEmail ?? '',
     is_anonymous: false,
-    user_metadata: {},
+    user_metadata: diner.google === null ? {} : { full_name: 'Sam Example' },
     exp: expiresAt,
     // Makes every token unique, as Supabase's session ids do.
     session_id: randomUUID(),
@@ -199,7 +221,7 @@ function newSession(state: DinerState, diner: Diner) {
     token_type: 'bearer',
     expires_in: SESSION_SECONDS,
     expires_at: expiresAt,
-    user: { id: diner.id, phone: diner.phone.slice(1) },
+    user: { id: diner.id, phone: diner.phone?.slice(1) ?? '' },
   };
 }
 
@@ -219,6 +241,41 @@ function rewardCode(): string {
 
 const E164 = /^\+[1-9]\d{7,14}$/;
 
+function newDiner(state: DinerState, fields: Partial<Diner>): Diner {
+  const diner: Diner = {
+    id: randomUUID(),
+    phone: null,
+    pendingPhone: null,
+    google: null,
+    authEmail: null,
+    firstName: null,
+    email: null,
+    birthday: null,
+    signedUp: false,
+    ...fields,
+  };
+  state.diners.set(diner.id, diner);
+  if (diner.phone !== null) state.dinerByPhone.set(diner.phone, diner.id);
+  if (diner.google !== null) state.dinerByGoogle.set(diner.google, diner.id);
+  return diner;
+}
+
+/** Signs out every session of an account, as deleting it does. */
+function forgetSessions(state: DinerState, id: string): void {
+  for (const tokens of [state.accessTokens, state.refreshTokens]) {
+    for (const [token, owner] of tokens) if (owner === id) tokens.delete(token);
+  }
+}
+
+/** The cookie the test set on the stand-in's address, as a diner picks an account at Google. */
+function cookieValue(request: IncomingMessage, name: string): string | undefined {
+  for (const part of (request.headers.cookie ?? '').split(';')) {
+    const [key, ...value] = part.trim().split('=');
+    if (key === name) return decodeURIComponent(value.join('='));
+  }
+  return undefined;
+}
+
 /** Supabase Auth (`/auth/v1/...`): texted codes and sessions. */
 async function answerAuth(
   state: DinerState,
@@ -227,6 +284,25 @@ async function answerAuth(
   url: URL,
 ): Promise<void> {
   const route = `${request.method ?? ''} ${url.pathname}`;
+  if (route === 'GET /auth/v1/authorize') {
+    // Google, played here: back at once with a code for the account the test picked.
+    const back = new URL(url.searchParams.get('redirect_to') ?? '');
+    const account = cookieValue(request, MOCK.googleCookie);
+    const challenge = url.searchParams.get('code_challenge') ?? '';
+    if (
+      url.searchParams.get('provider') !== 'google' ||
+      account === undefined ||
+      challenge === ''
+    ) {
+      back.searchParams.set('error', 'access_denied');
+    } else {
+      const code = randomUUID();
+      state.googleCodes.set(code, { account, challenge });
+      back.searchParams.set('code', code);
+    }
+    response.writeHead(303, { location: back.toString() }).end();
+    return;
+  }
   if (route === 'POST /auth/v1/logout') {
     const header = request.headers.authorization ?? '';
     state.accessTokens.delete(header.replace(/^Bearer /, ''));
@@ -248,29 +324,74 @@ async function answerAuth(
     }
     case 'POST /auth/v1/verify': {
       const phone = typeof body.phone === 'string' ? body.phone : '';
-      if (body.type !== 'sms' || !E164.test(phone) || body.token !== MOCK.smsCode) {
+      const expired = () => {
         send(response, 403, { error_code: 'otp_expired', msg: 'Token has expired or is invalid' });
+      };
+      if (!E164.test(phone) || body.token !== MOCK.smsCode) {
+        expired();
         return;
       }
-      let id = state.dinerByPhone.get(phone);
-      if (id === undefined) {
-        id = randomUUID();
-        state.dinerByPhone.set(phone, id);
-        state.diners.set(id, {
-          id,
-          phone,
-          firstName: null,
-          email: null,
-          birthday: null,
-          signedUp: false,
-        });
+      if (body.type === 'phone_change') {
+        // Confirms the number a signed-in account (Google) asked to add.
+        const diner = [...state.diners.values()].find((each) => each.pendingPhone === phone);
+        if (diner === undefined || state.dinerByPhone.has(phone)) {
+          expired();
+          return;
+        }
+        Object.assign(diner, { phone, pendingPhone: null });
+        state.dinerByPhone.set(phone, diner.id);
+        send(response, 200, newSession(state, diner));
+        return;
       }
-      const diner = state.diners.get(id);
-      if (diner === undefined) throw new Error('A diner went missing.');
+      if (body.type !== 'sms') {
+        expired();
+        return;
+      }
+      const id = state.dinerByPhone.get(phone);
+      const diner =
+        (id === undefined ? undefined : state.diners.get(id)) ?? newDiner(state, { phone });
       send(response, 200, newSession(state, diner));
       return;
     }
+    case 'PUT /auth/v1/user': {
+      const diner = bearerDiner(state, request);
+      const phone = typeof body.phone === 'string' ? body.phone : '';
+      if (diner === undefined) {
+        send(response, 401, { error_code: 'bad_jwt', msg: 'Invalid JWT' });
+      } else if (!E164.test(phone)) {
+        send(response, 400, { error_code: 'validation_failed', msg: 'Invalid phone number' });
+      } else if (state.dinerByPhone.has(phone)) {
+        send(response, 422, {
+          error_code: 'phone_exists',
+          msg: 'A user with this phone number has already been registered',
+        });
+      } else {
+        diner.pendingPhone = phone;
+        send(response, 200, { id: diner.id });
+      }
+      return;
+    }
     case 'POST /auth/v1/token': {
+      if (url.searchParams.get('grant_type') === 'pkce') {
+        const code = typeof body.auth_code === 'string' ? body.auth_code : '';
+        const verifier = typeof body.code_verifier === 'string' ? body.code_verifier : '';
+        const pending = state.googleCodes.get(code);
+        state.googleCodes.delete(code);
+        const challenge = createHash('sha256').update(verifier).digest('base64url');
+        if (pending?.challenge !== challenge) {
+          send(response, 400, { error_code: 'flow_state_not_found', msg: 'Invalid flow state' });
+          return;
+        }
+        const id = state.dinerByGoogle.get(pending.account);
+        const diner =
+          (id === undefined ? undefined : state.diners.get(id)) ??
+          newDiner(state, {
+            google: pending.account,
+            authEmail: `${pending.account}@example.com`,
+          });
+        send(response, 200, newSession(state, diner));
+        return;
+      }
       const token = typeof body.refresh_token === 'string' ? body.refresh_token : '';
       const id = state.refreshTokens.get(token);
       const diner = id === undefined ? undefined : state.diners.get(id);
@@ -300,7 +421,7 @@ async function answerDiner(
   url: URL,
 ): Promise<boolean> {
   const name =
-    /^\/rest\/v1\/(guests|legal_acceptances|rpc\/(?:complete_sign_up|claim_welcome|get_my_rewards))$/.exec(
+    /^\/rest\/v1\/(guests|legal_acceptances|rpc\/(?:complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket))$/.exec(
       url.pathname,
     )?.[1];
   if (name === undefined) return false;
@@ -350,7 +471,53 @@ async function answerDiner(
       send(response, 200, diner.id);
       return true;
     }
+    case 'rpc/create_merge_ticket': {
+      // As the database: an account that signed in only with Google, with nothing else yet.
+      if (diner.phone !== null || diner.google === null || diner.firstName !== null) {
+        send(response, 403, { code: '42501', message: 'Only an anonymous session can do this' });
+        return true;
+      }
+      const token = randomBytes(32).toString('hex');
+      state.mergeTickets.set(token, diner.id);
+      send(response, 200, token);
+      return true;
+    }
+    case 'rpc/redeem_merge_ticket': {
+      const token = typeof args.p_token === 'string' ? args.p_token : '';
+      const fromId = state.mergeTickets.get(token);
+      const from = fromId === undefined ? undefined : state.diners.get(fromId);
+      if (diner.phone === null) {
+        send(response, 403, { code: '42501', message: 'Sign in with a confirmed phone first' });
+        return true;
+      }
+      if (from === undefined || from.id === diner.id) {
+        send(response, 400, { code: '22023', message: 'Unknown merge ticket' });
+        return true;
+      }
+      state.mergeTickets.delete(token);
+      // Google moves to the phone account, which takes its email when it has none; the empty
+      // Google-only account goes.
+      const google = from.google;
+      if (google !== null && diner.google === null) {
+        Object.assign(diner, { google, authEmail: diner.authEmail ?? from.authEmail });
+        state.dinerByGoogle.set(google, diner.id);
+        state.diners.delete(from.id);
+        forgetSessions(state, from.id);
+      }
+      send(response, 200, {
+        orders_moved: 0,
+        orders_skipped: 0,
+        push_tokens_moved: 0,
+        chat_sessions_moved: 0,
+        google_linked: google !== null && diner.google === google,
+      });
+      return true;
+    }
     case 'rpc/claim_welcome': {
+      if (diner.phone === null) {
+        send(response, 403, { code: '42501', message: 'A confirmed phone is needed' });
+        return true;
+      }
       const slug = typeof args.p_slug === 'string' ? args.p_slug : '';
       const [result, rewardId] = claimWelcome(state, seed, diner, slug);
       send(response, 200, [{ result, reward_id: rewardId }]);
@@ -379,7 +546,7 @@ function claimWelcome(
   if (profile?.status !== 'live') return ['unavailable', null];
   const offer = profile.welcome_offer as { expiry_days: number } | null;
   if (offer === null) return ['no_offer', null];
-  const key = `${diner.phone} ${slug}`;
+  const key = `${diner.phone ?? ''} ${slug}`;
   const existing = state.rewards.get(key);
   if (existing !== undefined) {
     // The number's gift belongs to another account (one made with Google, say).
@@ -446,7 +613,9 @@ export function createSupabaseMock(): Server {
         send(response, 200, { ok: true });
         return;
       }
-      if (request.headers.apikey !== SUPABASE_MOCK_KEY) {
+      // The browser itself opens the authorize page, without the key, as with Supabase.
+      const authorizing = request.method === 'GET' && url.pathname === '/auth/v1/authorize';
+      if (!authorizing && request.headers.apikey !== SUPABASE_MOCK_KEY) {
         send(response, 401, { message: 'Invalid API key' });
         return;
       }

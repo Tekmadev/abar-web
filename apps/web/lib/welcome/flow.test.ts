@@ -70,6 +70,9 @@ describe('what a claim means for the screen', () => {
       isNew: false,
     });
     expect(rewardPath(id, null)).toBe(`/rewards/${id}`);
+    expect(rewardPath(id, 'again', true)).toBe(`/rewards/${id}?again=1&google=linked`);
+    expect(rewardPath(id, 'again', false)).toBe(`/rewards/${id}?again=1&google=not_linked`);
+    expect(rewardPath(id, null, true)).toBe(`/rewards/${id}?google=linked`);
   });
 
   it('says why there is no gift', () => {

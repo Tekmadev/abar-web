@@ -6,6 +6,7 @@ import { Clock, Gift } from 'lucide-react';
 import Link from 'next/link';
 
 import { ThemeScope } from '@/components/theme/theme-scope';
+import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Tag } from '@/components/ui/tag';
 import { mediaUrl } from '@/lib/restaurants/labels';
@@ -25,6 +26,8 @@ export interface RewardViewProps {
   currency: string;
   /** How the diner got here (lib/welcome/flow.ts, `rewardPath`). */
   note: 'new' | 'again' | null;
+  /** Right after connecting Google to this account: whether it worked; else null. */
+  googleLinked?: boolean | null;
 }
 
 /**
@@ -33,7 +36,14 @@ export interface RewardViewProps {
  * An active reward shows its code, QR and time left; a used, expired or cancelled one says so
  * and hides them.
  */
-export function RewardView({ reward, now, timeZone, currency, note }: RewardViewProps) {
+export function RewardView({
+  reward,
+  now,
+  timeZone,
+  currency,
+  note,
+  googleLinked = null,
+}: RewardViewProps) {
   const status = effectiveRewardStatus(reward, now);
   const active = status === 'active';
   const logo = mediaUrl(reward.logo_path, 'logo');
@@ -57,6 +67,12 @@ export function RewardView({ reward, now, timeZone, currency, note }: RewardView
     <main id="main" className="mx-auto flex w-full max-w-phone flex-col gap-6 px-screen pt-6 pb-12">
       <RewardViewed restaurant={reward.restaurant_slug} status={status} fresh={note === 'new'} />
       <h1 className="font-heading text-h1">{title}</h1>
+      {googleLinked === null ? null : (
+        <Banner
+          tone={googleLinked ? 'success' : 'info'}
+          title={googleLinked ? t('welcome.googleLinked') : t('welcome.googleNotLinked')}
+        />
+      )}
 
       <section
         aria-label={reward.title}

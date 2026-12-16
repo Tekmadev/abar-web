@@ -26,10 +26,18 @@ export interface AnalyticsEvents {
   item_added: { restaurant: string; quantity: number; has_options: boolean };
   /** "Claim my gift" on a restaurant's welcome offer (A1). `restaurant` is its slug. */
   welcome_claim_started: { restaurant: string };
-  /** A sign-up code was texted (A2). `add_phone`: to add a number after Google. */
-  welcome_code_sent: { restaurant: string; add_phone: boolean };
+  /**
+   * A sign-up code was texted (A2). `add_phone`: to add a number after Google. `linking`: after
+   * Google, to sign in to the number's own account and connect Google to it.
+   */
+  welcome_code_sent: { restaurant: string; add_phone: boolean; linking: boolean };
   /** The texted code was accepted; the diner is signed in (A2). */
   welcome_code_verified: { restaurant: string; add_phone: boolean };
+  /**
+   * A code sent while `linking` was accepted: the diner is in the number's account. `linked`:
+   * Google now opens it too (false: Google stayed a separate account).
+   */
+  welcome_google_linked: { restaurant: string; linked: boolean };
   /** A sign-up step failed. `error` is the reason's code, never what the diner typed. */
   welcome_failed: {
     restaurant: string;

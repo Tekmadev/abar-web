@@ -17,7 +17,7 @@ import { Tag } from '@/components/ui/tag';
 import { AppBanner } from '@/components/welcome/app-banner';
 import { WelcomeClaim } from '@/components/welcome/welcome-claim';
 import { claimPagePath } from '@/lib/auth/google';
-import { readSession } from '@/lib/auth/server';
+import { readLinked, readSession } from '@/lib/auth/server';
 import { sessionClaims } from '@/lib/auth/session';
 import { getMyProfile, getMyRewards, type MyProfile } from '@/lib/auth/user-api';
 import { readAuthEnv } from '@/lib/env/auth';
@@ -80,7 +80,8 @@ async function Welcome({
     ]);
   }
   const existing = findWelcomeReward(rewards, slug);
-  if (existing !== null) redirect(rewardPath(existing.id, 'again'));
+  // Right after connecting Google, the reward page says whether it worked.
+  if (existing !== null) redirect(rewardPath(existing.id, 'again', await readLinked()));
 
   const offer = welcomeOfferView(profile, null);
   const bannerHidden = await appBannerDismissed();

@@ -3,7 +3,9 @@ import 'server-only';
 import { LEGAL_VERSIONS } from '@tekmadev/abar-shared/legal';
 import {
   ClaimWelcomeResult,
+  MergeTicketToken,
   MyReward,
+  RedeemMergeTicketResult,
   type SignUpDetailsInput,
   type WelcomeClaimInput,
 } from '@tekmadev/abar-shared/schemas';
@@ -178,4 +180,33 @@ export async function claimWelcome(
 export async function getMyRewards(accessToken: string): Promise<MyReward[]> {
   const answer = await request('rpc/get_my_rewards', accessToken, { method: 'POST', body: {} });
   return parse(z.array(MyReward), answer, 'get_my_rewards');
+}
+
+/**
+ * A single-use token, valid for 10 minutes, that lets the account the diner signs in to next take
+ * over this one: an account that signed in only with Google (or an anonymous session). See
+ * `create_merge_ticket` in docs/DATA_MODEL.md; any other account is refused (`signed_out`).
+ */
+export async function createMergeTicket(accessToken: string): Promise<string> {
+  const answer = await request('rpc/create_merge_ticket', accessToken, {
+    method: 'POST',
+    body: {},
+  });
+  return parse(MergeTicketToken, answer, 'create_merge_ticket');
+}
+
+/**
+ * Redeems a merge ticket as the account the diner just signed in to: it takes over the ticket's
+ * orders, push tokens and menu chats, and the ticket's Google sign-in when that account had only
+ * Google (`google_linked`).
+ */
+export async function redeemMergeTicket(
+  accessToken: string,
+  token: string,
+): Promise<RedeemMergeTicketResult> {
+  const answer = await request('rpc/redeem_merge_ticket', accessToken, {
+    method: 'POST',
+    body: { p_token: token },
+  });
+  return parse(RedeemMergeTicketResult, answer, 'redeem_merge_ticket');
 }

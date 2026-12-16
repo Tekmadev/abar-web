@@ -1,8 +1,9 @@
 import { expect, type Page, test, type TestInfo } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
+import { formatNanp } from '@tekmadev/abar-shared/phone';
 
 import { expectNoViolations } from './axe';
-import { MOCK } from './supabase-mock';
+import { MOCK, SUPABASE_MOCK_URL } from './supabase-mock';
 
 // The welcome gift on the web (W4): from a table's QR code to the reward, against the Supabase
 // stand-in (supabase-mock.ts), which plays Supabase Auth and the database. Its texted code is
@@ -67,6 +68,8 @@ test.describe('welcome gift', () => {
 
     // A2: number, code, details. Both boxes start unticked; only the terms are required.
     await expect(page).toHaveURL(/\/r\/bella-casa\/welcome$/);
+    // The address changes before the new page has arrived; its title comes with it.
+    await expect(page).toHaveTitle(`${t('welcome.signUpTitle')} · ${t('brand.name')}`);
     await expectNoViolations(page);
     await signIn(page, number);
     await expect(page.getByRole('heading', { name: t('welcome.detailsTitle') })).toBeVisible();
@@ -144,6 +147,93 @@ test.describe('welcome gift', () => {
     await page.getByRole('textbox', { name: t('fields.code'), exact: true }).fill('000000');
     await expect(page.getByText(t('signInError.invalid_code'))).toBeVisible();
     await expectNoViolations(page);
+  });
+
+  test('a diner who signed up with their number connects Google to that account', async ({
+    page,
+    context,
+  }, testInfo) => {
+    const number = dinerNumber(testInfo, 2);
+    // The Google account the stand-in signs in as, as if picked at Google; one per run.
+    const googleAccount = `google-${number}`;
+    await context.addCookies([
+      { name: MOCK.googleCookie, value: googleAccount, url: SUPABASE_MOCK_URL },
+    ]);
+
+    // First, the number signs up and claims the gift.
+    await page.goto('/r/bella-casa/welcome');
+    await signIn(page, number);
+    await page.getByRole('textbox', { name: t('fields.firstName'), exact: true }).fill('Sam');
+    await page
+      .getByRole('textbox', { name: t('welcome.email'), exact: true })
+      .fill('sam@example.com');
+    await termsBox(page).check();
+    await page.getByRole('button', { name: t('welcome.getReward') }).click();
+    await expect(page).toHaveURL(/\/rewards\/[0-9a-f-]{36}\?new=1$/);
+    const rewardUrl = new URL(page.url()).pathname;
+    const code = await rewardCode(page).textContent();
+    await page
+      .getByRole('button', { name: `${t('welcome.notYou')} ${t('welcome.signOut')}` })
+      .click();
+    await expect(page).toHaveURL(/\/r\/bella-casa$/);
+
+    // Later, Google: a new Google-only account, which asks for the number.
+    await page.goto('/r/bella-casa/welcome');
+    await page.getByRole('link', { name: t('welcome.google') }).click();
+    await expect(page.getByRole('heading', { name: t('welcome.phoneTitle') })).toBeVisible();
+    await page.getByRole('textbox', { name: t('fields.mobileNumber'), exact: true }).fill(number);
+    await page.getByRole('button', { name: t('signIn.sendCode') }).click();
+
+    // The number has an account: its code signs in there and connects Google. That account has
+    // this gift already, so the claim page goes straight to it, and says Google is connected.
+    const formatted = `+1 ${formatNanp(number)}`;
+    await expect(shown(page, t('welcome.linkCodeBody', { phone: formatted }))).toBeVisible();
+    await expectNoViolations(page);
+    await page.getByRole('textbox', { name: t('fields.code'), exact: true }).fill(MOCK.smsCode);
+    await expect(page).toHaveURL(new RegExp(`${rewardUrl}\\?again=1&google=linked$`));
+    await expect(shown(page, t('welcome.googleLinked'))).toBeVisible();
+    await expect(rewardCode(page)).toHaveText(code ?? '');
+    await expectNoViolations(page);
+
+    // Signed out, Google alone now opens the same account and its gift.
+    await page
+      .getByRole('button', { name: `${t('welcome.notYou')} ${t('welcome.signOut')}` })
+      .click();
+    await expect(page).toHaveURL(/\/r\/bella-casa$/);
+    await page.goto('/r/bella-casa/welcome');
+    await page.getByRole('link', { name: t('welcome.google') }).click();
+    await expect(page).toHaveURL(new RegExp(`${rewardUrl}\\?again=1$`));
+  });
+
+  test('Google connected before the first gift: the claim goes on from the details', async ({
+    page,
+    context,
+  }, testInfo) => {
+    const number = dinerNumber(testInfo, 3);
+    await context.addCookies([
+      { name: MOCK.googleCookie, value: `google-${number}`, url: SUPABASE_MOCK_URL },
+    ]);
+    // The number has an account (signed in once), with no gift yet.
+    await page.goto('/r/bella-casa/welcome');
+    await signIn(page, number);
+    await expect(page.getByRole('heading', { name: t('welcome.detailsTitle') })).toBeVisible();
+    await page.context().clearCookies({ name: 'abar_session' });
+
+    await page.goto('/r/bella-casa/welcome');
+    await page.getByRole('link', { name: t('welcome.google') }).click();
+    await page.getByRole('textbox', { name: t('fields.mobileNumber'), exact: true }).fill(number);
+    await page.getByRole('button', { name: t('signIn.sendCode') }).click();
+    await page.getByRole('textbox', { name: t('fields.code'), exact: true }).fill(MOCK.smsCode);
+    await expect(page.getByRole('heading', { name: t('welcome.detailsTitle') })).toBeVisible();
+    await expect(shown(page, t('welcome.googleLinked'))).toBeVisible();
+    await expectNoViolations(page);
+    await page.getByRole('textbox', { name: t('fields.firstName'), exact: true }).fill('Sam');
+    await page
+      .getByRole('textbox', { name: t('welcome.email'), exact: true })
+      .fill('sam@example.com');
+    await termsBox(page).check();
+    await page.getByRole('button', { name: t('welcome.getReward') }).click();
+    await expect(page).toHaveURL(/\/rewards\/[0-9a-f-]{36}\?new=1$/);
   });
 
   test('a reward that is not yours, or no longer there, is not found', async ({ page }) => {
