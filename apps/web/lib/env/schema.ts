@@ -1,3 +1,4 @@
+import { Slug } from '@tekmadev/abar-shared/schemas';
 import { z } from 'zod';
 
 /** Empty strings (common in CI and dashboards) count as "not set", so defaults still apply. */
@@ -88,6 +89,15 @@ export const serverEnvSchema = z.object({
   ABAR_TEAM_ACCESS_SECRET: z.preprocess(
     blankToUndefined,
     z.string().min(16, 'Must be at least 16 characters').optional(),
+  ),
+  /**
+   * The restaurant the team tests with, by its slug (`bella-casa` in `abar.food/r/bella-casa`):
+   * the /access page links to its page and welcome gift while team access is on. Optional. A
+   * setting rather than code, so no real restaurant's name sits in this public repo.
+   */
+  ABAR_TEAM_RESTAURANT_SLUG: z.preprocess(
+    blankToUndefined,
+    z.string().trim().pipe(Slug).optional(),
   ),
   SENTRY_DSN: optionalUrl,
   /** Vercel sets `VERCEL=1` on its builds and functions. Only then is `x-real-ip` trusted. */

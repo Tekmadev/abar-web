@@ -59,6 +59,17 @@ describe('readTeamAccessEnv', () => {
     vi.unstubAllEnvs();
   });
 
+  it('reads the test restaurant, trimmed, and refuses anything but a slug', () => {
+    vi.stubEnv('ABAR_TEAM_RESTAURANT_SLUG', ' bella-casa ');
+    expect(readTeamAccessEnv().ABAR_TEAM_RESTAURANT_SLUG).toBe('bella-casa');
+    vi.stubEnv('ABAR_TEAM_RESTAURANT_SLUG', '');
+    expect(readTeamAccessEnv().ABAR_TEAM_RESTAURANT_SLUG).toBeUndefined();
+    for (const wrong of ['Bella Casa', 'https://abar.food/r/bella-casa', '/r/bella-casa']) {
+      vi.stubEnv('ABAR_TEAM_RESTAURANT_SLUG', wrong);
+      expect(() => readTeamAccessEnv()).toThrow(/ABAR_TEAM_RESTAURANT_SLUG/);
+    }
+  });
+
   it('reads the running server, trimming the code', () => {
     vi.stubEnv('ABAR_TEAM_ACCESS_CODE', `  ${code} `);
     vi.stubEnv('ABAR_TEAM_ACCESS_SECRET', secret);

@@ -2,6 +2,20 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## A start page for team access, after W6 (branch `fix/team-start-page`)
+
+Shajeed entered the team code on abar.food and "Open the site" took him to the home page, which is still a placeholder, with no way to the parts that are built.
+
+### Shipped
+
+- **Web:** with team access, `/access` lists what there is to test, each with its full address: the test restaurant's page and welcome gift (from `ABAR_TEAM_RESTAURANT_SLUG`, a Vercel setting, so no real restaurant's name is in this repo), the Orders screen and the opening-soon page. The code now lands there. With team access, abar.food also opens every area by path (`abar.food/orders`, `abar.food/dashboard`; `resolveTeamAccessRoute`), so the Orders screen can be tested before `orders.abar.food` points at the site (Q21).
+- **Shared 0.2.18:** the access page's words move from `en` to `staffEn`, so diner pages no longer download them.
+- **Tests:** `start-links` unit tests, routing and proxy tests for the root domain with and without team access, the setting's parsing, and the e2e start list on the prelaunch server.
+
+### Known issues
+
+- The dashboard, staff redeem and the leads list join the list when they are built.
+
 ## Rewards with their restaurant's currency and time zone, after W6 (branch `feat/my-rewards-currency`)
 
 At the app's request: its rewards wallet (M5) shows rewards offline, so it needs the restaurant's currency for a minimum spend and its time zone for dates.

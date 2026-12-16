@@ -1,6 +1,7 @@
 'use client';
 
 import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import { useActionState, useEffect, useRef } from 'react';
 
 import { Banner } from '@/components/ui/banner';
@@ -36,26 +37,26 @@ export function TeamAccessFormView({ state, pending = false, action }: TeamAcces
 
   const fieldError =
     state.status === 'wrong'
-      ? t('access.wrong')
+      ? tStaff('access.wrong')
       : state.status === 'empty'
         ? t('errors.required')
         : undefined;
 
   return (
     <form action={action} className="flex flex-col gap-5">
-      <p className="text-body text-muted">{t('access.body', { days: TEAM_ACCESS_DAYS })}</p>
+      <p className="text-body text-muted">{tStaff('access.body', { days: TEAM_ACCESS_DAYS })}</p>
       {state.status === 'rate_limited' ? (
-        <Banner tone="warning" title={t('access.rateLimitedTitle')}>
-          {t('access.rateLimitedBody')}
+        <Banner tone="warning" title={tStaff('access.rateLimitedTitle')}>
+          {tStaff('access.rateLimitedBody')}
         </Banner>
       ) : null}
-      {state.status === 'off' ? <Banner tone="info" title={t('access.off')} /> : null}
+      {state.status === 'off' ? <Banner tone="info" title={tStaff('access.off')} /> : null}
       {state.status === 'error' ? <Banner tone="danger" title={t('errors.generic')} /> : null}
       <TextInput
         ref={inputRef}
         name={TEAM_ACCESS_FIELD}
         type="password"
-        label={t('access.codeLabel')}
+        label={tStaff('access.codeLabel')}
         autoComplete="current-password"
         autoCapitalize="none"
         autoCorrect="off"
@@ -65,7 +66,7 @@ export function TeamAccessFormView({ state, pending = false, action }: TeamAcces
         error={fieldError}
       />
       <Button type="submit" fullWidth loading={pending}>
-        {t('access.submit')}
+        {tStaff('access.submit')}
       </Button>
     </form>
   );

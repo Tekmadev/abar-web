@@ -10,6 +10,7 @@ import {
   OPENING_SOON_PATH,
   PRIVACY_PATH,
   resolvePrelaunchRoute,
+  resolveTeamAccessRoute,
   TERMS_PATH,
 } from './prelaunch';
 
@@ -137,5 +138,38 @@ describe('resolvePrelaunchRoute', () => {
         }
       }),
     );
+  });
+});
+
+describe('resolveTeamAccessRoute', () => {
+  const teamRoute = (host: string, pathname: string): RouteDecision =>
+    resolveTeamAccessRoute({ host, pathname, rootDomain: root });
+
+  it('opens every area by path on the root domain, as on previews', () => {
+    for (const pathname of [
+      '/',
+      '/orders',
+      '/orders/setup',
+      '/dashboard',
+      '/r/bella-casa',
+      '/access',
+    ]) {
+      expect(teamRoute('abar.food', pathname)).toEqual({ kind: 'next' });
+    }
+    expect(teamRoute('Abar.Food:443', '/orders')).toEqual({ kind: 'next' });
+  });
+
+  it('routes the other hosts as they will after launch', () => {
+    expect(teamRoute('orders.abar.food', '/')).toEqual({ kind: 'rewrite', pathname: '/orders' });
+    expect(teamRoute('dashboard.abar.food', '/menu')).toEqual({
+      kind: 'rewrite',
+      pathname: '/dashboard/menu',
+    });
+    expect(teamRoute('www.abar.food', '/orders')).toMatchObject({ kind: 'redirect' });
+  });
+
+  it('leaves local and preview hosts to route by path', () => {
+    expect(teamRoute('localhost:3101', '/orders')).toEqual({ kind: 'next' });
+    expect(teamRoute('abar-web-git-x.vercel.app', '/dashboard')).toEqual({ kind: 'next' });
   });
 });

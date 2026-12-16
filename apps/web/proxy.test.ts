@@ -99,6 +99,12 @@ describe('proxy before launch', () => {
     // The home page itself, not the opening-soon page.
     const home = await proxy(request('https://abar.food/', cookie));
     expect(home.headers.get('x-middleware-next')).toBe('1');
+    // The Orders screen and the dashboard by path on abar.food, before their own hosts exist.
+    for (const url of ['https://abar.food/orders', 'https://abar.food/dashboard']) {
+      const area = await proxy(request(url, cookie));
+      expect(area.headers.get('x-middleware-next')).toBe('1');
+      expect(area.headers.has('location')).toBe(false);
+    }
     // The other hosts route as they will after launch.
     const dashboard = await proxy(request('https://dashboard.abar.food/menu', cookie));
     expect(new URL(dashboard.headers.get('x-middleware-rewrite') ?? '').pathname).toBe(

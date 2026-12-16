@@ -149,7 +149,7 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 18. **Xcode license.** The Xcode license on the build machine is not accepted, so `/usr/bin/git` and `python3` fail unless `DEVELOPER_DIR=/Library/Developer/CommandLineTools` is set. Fix: Shajeed runs `sudo xcodebuild -license accept` once.
 19. **GitHub settings.** Turn on secret scanning and push protection for `Tekmadev/abar-web` (repo Settings, then Code security). Plan section 12 assigns this to Shajeed in W0.
 20. **Vercel project.** Resolved 2026-12-11: Shajeed created the `abar-web` project in the Tekmadev team and connected `abar.food`. `apps/web/vercel.json` holds the install and build settings.
-21. **Canonical diner domain.** Resolved 2026-12-11: `abar.food` is the primary domain in Vercel and `www.abar.food` redirects to it, matching `proxy.ts`. Still to do before those areas go live: add `dashboard.abar.food` and `orders.abar.food` to the Vercel project.
+21. **Canonical diner domain.** Resolved 2026-12-11: `abar.food` is the primary domain in Vercel and `www.abar.food` redirects to it, matching `proxy.ts`. Still to do before those areas go live: add `dashboard.abar.food` and `orders.abar.food` to the Vercel project, with a CNAME record for each (`dashboard` and `orders`, pointing to `cname.vercel-dns.com`) where abar.food's DNS lives (Namecheap). Until then, a browser with team access opens both by path on abar.food (`abar.food/orders`, `abar.food/dashboard`; RUNBOOK, "Team access before launch").
 
 ## Decided
 

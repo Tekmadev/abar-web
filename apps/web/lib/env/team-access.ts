@@ -3,12 +3,13 @@ import { parseEnv, type ServerEnv, serverEnvSchema } from './schema';
 const teamAccessEnvSchema = serverEnvSchema.pick({
   ABAR_TEAM_ACCESS_CODE: true,
   ABAR_TEAM_ACCESS_SECRET: true,
+  ABAR_TEAM_RESTAURANT_SLUG: true,
   VERCEL: true,
 });
 
 export type TeamAccessEnv = Pick<
   ServerEnv,
-  'ABAR_TEAM_ACCESS_CODE' | 'ABAR_TEAM_ACCESS_SECRET' | 'VERCEL'
+  'ABAR_TEAM_ACCESS_CODE' | 'ABAR_TEAM_ACCESS_SECRET' | 'ABAR_TEAM_RESTAURANT_SLUG' | 'VERCEL'
 >;
 
 /**

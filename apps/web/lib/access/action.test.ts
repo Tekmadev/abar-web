@@ -69,7 +69,7 @@ afterEach(() => {
 
 describe('enterTeamAccessAction', () => {
   it('sets a cookie for the whole production site and goes to the home page', async () => {
-    expect(await redirectOf(enterTeamAccessAction(TEAM_ACCESS_IDLE, form(code)))).toBe('/');
+    expect(await redirectOf(enterTeamAccessAction(TEAM_ACCESS_IDLE, form(code)))).toBe('/access');
     expect(cookieSet).toHaveBeenCalledOnce();
     const [name, value, options] = cookieSet.mock.calls[0] as [string, string, object];
     expect(name).toBe(TEAM_ACCESS_COOKIE);
@@ -109,7 +109,7 @@ describe('enterTeamAccessAction', () => {
     });
     // Off Vercel the header is not trusted, so this address is unknown and not yet limited.
     vi.stubEnv('VERCEL', '');
-    expect(await redirectOf(enterTeamAccessAction(TEAM_ACCESS_IDLE, form(code)))).toBe('/');
+    expect(await redirectOf(enterTeamAccessAction(TEAM_ACCESS_IDLE, form(code)))).toBe('/access');
   });
 
   it('reports a failure without throwing, and without what was typed', async () => {

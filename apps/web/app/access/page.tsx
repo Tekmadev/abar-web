@@ -1,7 +1,7 @@
-import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
+import { ChevronRight } from 'lucide-react';
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
-import Link from 'next/link';
+import { cookies, headers } from 'next/headers';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 
@@ -9,21 +9,26 @@ import { TeamAccessForm } from '@/components/access/team-access-form';
 import { AbarLogo } from '@/components/brand/abar-logo';
 import { BannerBase } from '@/components/ui/banner-base';
 import { buttonVariants } from '@/components/ui/button-variants';
+import { Card } from '@/components/ui/card';
 import { Skeleton, SkeletonGroup } from '@/components/ui/skeleton';
 import { signOutTeamAccessAction } from '@/lib/access/action';
 import { teamAccessStatus } from '@/lib/access/config';
+import { type TeamStartLink, teamStartLinks } from '@/lib/access/start-links';
 import { TEAM_ACCESS_DAYS } from '@/lib/access/state';
 import { TEAM_ACCESS_COOKIE } from '@/lib/access/token';
+import { publicEnv } from '@/lib/env/public';
+import { readTeamAccessEnv } from '@/lib/env/team-access';
 
 export const metadata: Metadata = {
-  title: t('access.metaTitle'),
+  title: tStaff('access.metaTitle'),
   robots: { index: false, follow: false },
 };
 
 /**
  * Team access before launch (lib/access). The Abar team enters a code here and then sees the
- * whole site on abar.food, while everyone else sees the opening-soon page (proxy.ts). Linked from
- * nowhere and not indexed. Reads the settings and the cookie on each request.
+ * whole site on abar.food, while everyone else sees the opening-soon page (proxy.ts). Once in, the
+ * page lists what there is to test, each with its full address. Linked from nowhere and not
+ * indexed. Reads the settings and the cookie on each request.
  */
 export default function AccessPage() {
   return (
@@ -32,7 +37,7 @@ export default function AccessPage() {
       className="mx-auto flex min-h-dvh max-w-phone flex-col justify-center gap-6 px-screen py-12"
     >
       <AbarLogo priority />
-      <h1 className="font-heading text-h1 text-ink">{t('access.title')}</h1>
+      <h1 className="font-heading text-h1 text-ink">{tStaff('access.title')}</h1>
       <Suspense
         fallback={
           <SkeletonGroup className="flex flex-col gap-5">
@@ -47,27 +52,88 @@ export default function AccessPage() {
   );
 }
 
-/** The form, or, with access on this device already, a way into the site and a sign-out. */
+/** The form, or, with access on this device already, what to test and a sign-out. */
 async function AccessPanel() {
   // The cookie's expiry is checked against the clock, so this part renders per request only.
   await connection();
-  const status = teamAccessStatus((await cookies()).get(TEAM_ACCESS_COOKIE)?.value);
-  if (status === 'off') return <BannerBase tone="info" title={t('access.off')} />;
+  const env = readTeamAccessEnv();
+  const status = teamAccessStatus((await cookies()).get(TEAM_ACCESS_COOKIE)?.value, env);
+  if (status === 'off') return <BannerBase tone="info" title={tStaff('access.off')} />;
   if (status === 'none') return <TeamAccessForm />;
 
+  const rootDomain = publicEnv.NEXT_PUBLIC_ROOT_DOMAIN;
+  const links = teamStartLinks({
+    host: (await headers()).get('host') ?? rootDomain,
+    rootDomain,
+    restaurantSlug: env.ABAR_TEAM_RESTAURANT_SLUG,
+  });
+
   return (
-    <div className="flex flex-col gap-5">
-      <BannerBase tone="success" title={t('access.granted')}>
-        {t('access.grantedHint', { days: TEAM_ACCESS_DAYS })}
+    <div className="flex flex-col gap-8">
+      <BannerBase tone="success" title={tStaff('access.granted')}>
+        {tStaff('access.grantedHint', { days: TEAM_ACCESS_DAYS })}
       </BannerBase>
-      <Link href="/" className={buttonVariants({ fullWidth: true })}>
-        {t('access.open')}
-      </Link>
+      <section aria-labelledby="team-start-title" className="flex flex-col gap-3">
+        <h2 id="team-start-title" className="font-heading text-h2 text-balance text-ink">
+          {tStaff('access.start.title')}
+        </h2>
+        <ul className="flex flex-col gap-3">
+          {links.map((link) => (
+            <li key={link.key}>
+              <StartLink link={link} domain={rootDomain} />
+            </li>
+          ))}
+        </ul>
+        {env.ABAR_TEAM_RESTAURANT_SLUG === undefined ? (
+          <p className="text-small text-pretty text-muted">{tStaff('access.start.noRestaurant')}</p>
+        ) : null}
+      </section>
       <form action={signOutTeamAccessAction}>
         <button type="submit" className={buttonVariants({ variant: 'secondary', fullWidth: true })}>
-          {t('access.signOut')}
+          {tStaff('access.signOut')}
         </button>
       </form>
     </div>
   );
 }
+
+/** One part of the site: what it is, what to try there, and its address to copy. */
+function StartLink({ link, domain }: { link: TeamStartLink; domain: string }) {
+  const words = START_WORDS[link.key];
+  return (
+    <Card asChild interactive className="flex items-center gap-3">
+      <a href={link.href}>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="text-body font-semibold text-ink">{words.title}</span>
+          <span className="text-small text-pretty text-muted">{words.body(domain)}</span>
+          <span className="text-small break-all text-ink underline underline-offset-2">
+            {link.href}
+          </span>
+        </span>
+        <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted" />
+      </a>
+    </Card>
+  );
+}
+
+const START_WORDS: Record<
+  TeamStartLink['key'],
+  { title: string; body: (domain: string) => string }
+> = {
+  restaurant: {
+    title: tStaff('access.start.restaurant.title'),
+    body: () => tStaff('access.start.restaurant.body'),
+  },
+  welcome: {
+    title: tStaff('access.start.welcome.title'),
+    body: () => tStaff('access.start.welcome.body'),
+  },
+  orders: {
+    title: tStaff('access.start.orders.title'),
+    body: () => tStaff('access.start.orders.body'),
+  },
+  openingSoon: {
+    title: tStaff('access.start.openingSoon.title'),
+    body: (domain) => tStaff('access.start.openingSoon.body', { domain }),
+  },
+};

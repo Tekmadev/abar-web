@@ -12,13 +12,18 @@ import { readProxyEnv } from '@/lib/env/proxy';
 import { publicEnv } from '@/lib/env/public';
 import { DEVICE_COOKIE, DEVICE_COOKIE_DAYS } from '@/lib/orders-screen/device-session';
 import { resolveRoute } from '@/lib/routing/areas';
-import { isPrelaunch, resolvePrelaunchRoute } from '@/lib/routing/prelaunch';
+import {
+  isPrelaunch,
+  resolvePrelaunchRoute,
+  resolveTeamAccessRoute,
+} from '@/lib/routing/prelaunch';
 
 /**
  * Host-based routing (build plan section 5). Auth guards join this in W2;
  * they stay optimistic here and are always re-checked on the server.
  * Before launch, the public site shows only the opening-soon page (see lib/routing/prelaunch.ts),
- * except to a browser with a valid team access cookie (lib/access), which gets the whole site.
+ * except to a browser with a valid team access cookie (lib/access), which gets the whole site,
+ * every area also by path on abar.food itself (`resolveTeamAccessRoute`).
  * A session about to expire is refreshed here, before the page reads it: a person's (lib/auth)
  * and an Orders screen's (lib/orders-screen).
  */
@@ -29,10 +34,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     pathname: request.nextUrl.pathname,
     rootDomain: publicEnv.NEXT_PUBLIC_ROOT_DOMAIN,
   };
-  const gated =
-    isPrelaunch({ vercelEnv: env.VERCEL_ENV, flag: env.ABAR_PRELAUNCH }) &&
-    !hasTeamAccess(request, env);
-  const decision = gated ? resolvePrelaunchRoute(input) : resolveRoute(input);
+  const prelaunch = isPrelaunch({ vercelEnv: env.VERCEL_ENV, flag: env.ABAR_PRELAUNCH });
+  const decision = !prelaunch
+    ? resolveRoute(input)
+    : hasTeamAccess(request, env)
+      ? resolveTeamAccessRoute(input)
+      : resolvePrelaunchRoute(input);
 
   switch (decision.kind) {
     case 'next':

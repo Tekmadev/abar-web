@@ -1,6 +1,6 @@
 /**
  * English copy for staff screens: the restaurant's Orders screen now, staff redeem (W7) and the
- * dashboard next. Diner and app copy is `en` (`./en`).
+ * dashboard next, and the Abar team's own access page. Diner and app copy is `en` (`./en`).
  *
  * It lives apart because `en` is one object: every web page that calls `t()` in the browser
  * downloads all of it, and diner pages have a script budget. Read it with `tStaff()` and
@@ -8,6 +8,51 @@
  * The same rules as `en`: `{name}` placeholders, counted phrases as `{ one, other }`, plain words.
  */
 export const staffEn = {
+  /**
+   * Team access at abar.food/access (web only): before launch, the Abar team enters a code there
+   * to see the whole site while everyone else sees the opening-soon page. The team sees this,
+   * never diners or restaurants.
+   */
+  access: {
+    metaTitle: 'Team access',
+    title: 'Team access',
+    body: 'Enter the team code to see the whole site before it opens. It works on this device for {days} days.',
+    codeLabel: 'Team code',
+    submit: 'Open the site',
+    wrong: "That code didn't work. Check it and try again.",
+    rateLimitedTitle: 'Too many tries',
+    rateLimitedBody: 'Wait a little while, then try again.',
+    off: 'Team access is off on this site.',
+    granted: 'You can see the whole site on this device.',
+    grantedHint: 'It lasts {days} days from when you entered the code. Then enter it again.',
+    signOut: 'Sign out on this device',
+    /**
+     * Once access is on, the page lists each part of the site there is to test, with its full
+     * address (lib/access/start-links.ts).
+     */
+    start: {
+      title: 'What to test',
+      restaurant: {
+        title: 'Restaurant page',
+        body: 'The menu and ordering, as diners see them.',
+      },
+      welcome: {
+        title: 'Welcome gift',
+        body: 'Claim the gift with a mobile number, then see the reward.',
+      },
+      orders: {
+        title: 'Orders screen',
+        body: "The restaurant's tablet. An owner or manager signs in with their mobile number.",
+      },
+      openingSoon: {
+        title: 'Opening-soon page',
+        body: 'What everyone without the code sees at {domain}.',
+      },
+      /** Shown while ABAR_TEAM_RESTAURANT_SLUG is not set in Vercel. */
+      noRestaurant:
+        'The restaurant page and welcome gift show up here once ABAR_TEAM_RESTAURANT_SLUG is set in Vercel.',
+    },
+  },
   /**
    * The restaurant's Orders screen (orders.abar.food): a tablet or any browser in the kitchen or at
    * the pass, set up once by the owner or a manager.

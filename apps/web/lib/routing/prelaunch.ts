@@ -1,4 +1,10 @@
-import { areaForHost, normalizeHost, type RouteDecision, type RouteInput } from './areas';
+import {
+  areaForHost,
+  normalizeHost,
+  resolveRoute,
+  type RouteDecision,
+  type RouteInput,
+} from './areas';
 
 /**
  * Before launch, the public site shows one opening-soon page while previews keep the real
@@ -76,4 +82,16 @@ export function resolvePrelaunchRoute({ host, pathname, rootDomain }: RouteInput
   if (onSubdomain) return { kind: 'redirect', host: root, pathname: '/', temporary: true };
   if (pathname === '/') return { kind: 'rewrite', pathname: OPENING_SOON_PATH };
   return { kind: 'redirect', pathname: '/', temporary: true };
+}
+
+/**
+ * Routing before launch for a browser with team access (lib/access). On the root domain every
+ * area also works by path, as on previews: `abar.food/orders` is the Orders screen and
+ * `abar.food/dashboard` the dashboard, so the team can test them before `orders.abar.food` and
+ * `dashboard.abar.food` point at the site (Q21). Those hosts, and `www`, route as they will after
+ * launch. At launch the opening-soon page and team access go, and with them this rule.
+ */
+export function resolveTeamAccessRoute(input: RouteInput): RouteDecision {
+  if (normalizeHost(input.host) === normalizeHost(input.rootDomain)) return { kind: 'next' };
+  return resolveRoute(input);
 }

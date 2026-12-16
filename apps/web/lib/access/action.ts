@@ -53,7 +53,7 @@ export async function enterTeamAccessAction(
     result.cookie,
     teamAccessCookieOptions(host, publicEnv.NEXT_PUBLIC_ROOT_DOMAIN),
   );
-  redirect('/');
+  redirect(ACCESS_PATH);
 }
 
 /** Removes team access from this browser, then shows /access again (with the form). */
