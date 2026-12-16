@@ -2,6 +2,33 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W6a. Ordering, the diner side (branch `phase/W6a-diner-ordering`)
+
+A diner orders from the menu on the web and follows the order until it is served (A6, A7). The restaurant's Orders screen (W6b) and printing come next.
+
+### Shipped
+
+- **Database:** `place_order(p_order)` prices every line from the published menu and checks the restaurant (live, ordering on, open by its hours), the table (QR or typed) and 5 orders per account in 10 minutes; it lists every problem at once, and the same idempotency key gets the first order back. `get_my_order(id)` reads one of the caller's orders. New orders and status changes go out on private Realtime topics for the diner and the restaurant's members. Printing restaurants get a kitchen ticket per printer. A restaurant with no tables set up keeps a typed table number as typed (Q69). 87 pgTAP tests in `150_place_order`.
+- **Shared 0.2.14:** the order schemas, issue codes and their words, `ORDER_RATE_LIMIT`, `MAX_TABLE_LABEL_LENGTH`; `priceCart` refuses a unit price past the largest price, as the database does.
+- **Website, ordering:** the order sheet sends the order (`placeOrderAction`): the table from the QR code (with "Change"), or a field for it, notes for the kitchen (the kit's new `TextArea`), "Pay at the table", and "Place order · $28.00". What the restaurant refuses shows where the diner fixes it: under the dish, on the table field (opened and focused), or at the top. A diner who is not signed in orders with an anonymous session from the site's server (60 an hour per address, Q68); signing in later with a number or with Google moves their orders to the account. One idempotency key per checkout attempt, so a retry after a lost connection never doubles an order.
+- **Website, the order page** (`/r/<slug>/order/<id>`): "Order sent!", the number to tell staff, the table, the steps (Received, Preparing, Ready, Served) and one status sentence screen readers hear when it changes, what was ordered and the notes. It asks the server again every 5 seconds while it is on screen and stops once served or cancelled (Q67). Someone else's order, or no session, shows "We couldn't find this order". Not indexed.
+- **Analytics:** `order_placed`, `order_failed`, `order_viewed` (docs/ANALYTICS.md).
+- **Fixed before review:** back on the menu after ordering, the sheet stayed open on "Sending to the kitchen..." and could not place a second order, because Next.js keeps the menu page, with its state, while the order page shows. The sheet now closes and starts afresh with a new idempotency key (unit test with React's `Activity`, and e2e).
+- **Tests:** unit tests for the sheet, the order page, polling, the problems helper, anonymous sessions and the merge, the server action and the Auth and data calls; e2e at four sizes for ordering from a table, following the kitchen, a wrong table number, someone else's order, and orders kept after signing in with a number or with Google. The e2e stand-in prices orders with the shared rules and lets a test move an order along (`POST /mock/orders/<id>`).
+
+### Changed from the plan
+
+- `place_order` is a database function, not a `place-order` Edge Function (Q65).
+- The web follows an order by asking every 5 seconds, not over Realtime, because its session lives in an httpOnly cookie (Q67). The app uses Realtime.
+- The order number is shown as a label and the number ("Order number", "#12") rather than "Order #12" in the reward code's wide letters, which read as a code to spell out.
+
+### Known issues
+
+- `ABAR_AUTH_FORWARD_IP=1` must be on in Vercel before web ordering opens to the public (Q68, RUNBOOK "Ordering on the web").
+- The menu's scripts are close to their 200 KB budget (198 to 200 KB across Lighthouse runs); the order sheet loads only when the diner reaches for it.
+- The order page is not in Lighthouse CI: it needs a session and an order, which Lighthouse cannot make. Its own scripts are the polling and the app bar.
+- Counter service (no table) needs a restaurant setting the dashboard does not have yet (Q69).
+
 ## First design pass (Impeccable), before W6 (branch `design/impeccable-pass-1`)
 
 Shajeed made Impeccable Abar's design language on 2026-12-16 and asked for all six changes from the review (A to F), with before and after pictures.

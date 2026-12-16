@@ -3,6 +3,18 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.14 (placing an order and following it, W6a)
+
+Diners can order from the menu (A6) and follow the order (A7). Only additions, except the one change to `priceCart` below.
+
+- Database (reaches `abar-dev` when the migration deploy is approved): `place_order(p_order jsonb)` takes a `PlaceOrderInput` as JSON and answers a `PlaceOrderResult`. It prices every line again from the published menu, checks the restaurant (live, ordering on, open by its hours; no hours means open), the table and a limit of 5 orders per account in 10 minutes (`ORDER_RATE_LIMIT`), and lists every problem at once. The same `idempotencyKey` again answers the first order with `replayed: true`. `tableId` (from a QR code) wins over `tableLabel` (typed); a typed number must be one of the restaurant's active tables, matched without case or outer spaces, except at a restaurant with no tables set up, which keeps it as typed (Q69). `get_my_order(p_order_id uuid)` reads one of the caller's orders back (`PlacedOrder`, or null). Both need a signed-in caller; anonymous sessions can order. Every new order and status change is broadcast on the private Realtime topics `order:<order id>` (its diner) and `orders:<restaurant id>` (the restaurant's members) as an `OrderBroadcast` (no lines, notes or diner).
+- Schemas (`/schemas`): `PlacedOrder`, `PlacedOrderItem`, `PlaceOrderResult`, `PlaceOrderIssue` (`PLACE_ORDER_ISSUE_CODES`: the cart codes plus `restaurant_unavailable`, `ordering_off`, `restaurant_closed`, `table_not_found`, `table_required`, `too_many_orders`), `OrderBroadcast`, `orderTopic(id)` and `restaurantOrdersTopic(id)`. `PlaceOrderInput.tableLabel` is new (optional, up to `MAX_TABLE_LABEL_LENGTH`, 30).
+- Rules (`/rules`): `priceCart` now refuses a line whose unit price passes `MAX_PRICE_CENTS` (`subtotal_too_large`), as the database does.
+- Constants: `MAX_TABLE_LABEL_LENGTH`, `ORDER_RATE_LIMIT`.
+- Copy: `cartIssue.*` for the six new codes; `order.progress`, `order.liveHint`, `order.backToMenu`, `order.loadError`, `order.notFoundTitle`, `order.notFoundBody`, `order.numberLabel`, `order.numberShort` (`{number}`) and `order.quantity` (`{count}`).
+
+**App action:** place orders with `supabase.rpc('place_order', { p_order })` and parse the answer with `PlaceOrderResult`; keep one `idempotencyKey` per checkout attempt until it succeeds. Show `PlaceOrderIssue`s where the diner fixes them (`line` is the index of the line sent, -1 for the whole order). Follow an order on `supabase.channel(orderTopic(id), { config: { private: true } })` after `supabase.realtime.setAuth()`, and read it again with `get_my_order` on each broadcast and when the app comes back to the front. Orders placed with an anonymous session move to the account with the existing merge ticket (`create_merge_ticket` before sign-in, `redeem_merge_ticket` after; `orders_moved` counts them).
+
 ## 0.2.13 (one word for the welcome gift)
 
 - Copy: the welcome gift sign-up's last button says "Claim my gift" (`welcome.getReward`), and "Claiming your gift..." while it works (`welcome.gettingReward`), the same words as the menu's "Claim my gift". Wording only; the keys are unchanged.

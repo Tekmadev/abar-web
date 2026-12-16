@@ -99,6 +99,14 @@ The welcome gift's sign-up (`/r/<slug>/welcome`) signs diners in on the server: 
 - **Google on an account that signed up with its number.** When a diner continues with Google and types a number that already has an account, the site texts that number's sign-in code and, once it is right, moves Google onto the number's account with a merge ticket (DATA_MODEL, "Linking Google to a phone account"). Nothing to set up for the web. The app's Profile "Connect Google" uses Supabase's manual linking, which needs **Allow manual linking** on in the Supabase dashboard (Authentication, Sign In / Providers): on for abar-dev since 2026-12-15, Shajeed. https://supabase.com/dashboard/project/iycyawpuhjfhrjacftup/auth/providers
 - **Turning it off.** Remove `ABAR_GOOGLE_SIGN_IN` (Google button gone at once) or turn off the provider in Supabase. Signed-in diners stay signed in until their session ends.
 
+### Ordering on the web
+
+A diner who orders without signing in gets an anonymous session from the site's server (Supabase's "Allow anonymous sign-ins", above), kept in the same `abar_session` cookie. Signing in later with a number or Google moves their orders to the account (a merge ticket, as for Google).
+
+- **Before ordering opens to the public:** set `ABAR_AUTH_FORWARD_IP=1` (above), so Supabase's limit on anonymous sign-ins (150 an hour per address) counts each diner's address, not Vercel's (Q68). The site's own limit is 60 an hour per address.
+- **Anonymous sign-ins off:** a diner who is not signed in sees "Your order didn't go through", and Sentry gets "Anonymous sign-in: unavailable" (area `orders`). Signed-in diners can still order.
+- **An order that does not show:** the order page reads the order with the diner's own session, so it says "We couldn't find this order" on another phone or browser, or after the diner signed out. Staff see every order on the Orders screen.
+
 ## Releasing the shared package
 
 1. Bump `packages/shared/package.json` and add a `CHANGELOG.md` entry that tells the app what to update.

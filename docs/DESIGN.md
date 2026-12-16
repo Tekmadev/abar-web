@@ -40,7 +40,7 @@ Every screen is built from the kit, and every kit part shows all its states in t
 - **TextButton**: an action that reads as words ("Not you? Sign out", "Send a new code", "Change number"). `size="touch"` when it stands alone, so it keeps a 48 px target.
 - **IconButton** (`iconButtonVariants`): always labelled; ghost, surface, primary, and `quiet` beside text, such as a bar's close button.
 - **GoogleButton**: "Continue with Google" with Google's own four-colour mark, unchanged, as Google's branding rules ask.
-- **Fields**: `TextInput`, `PhoneInput`, `CodeInput` (its hint can be turned off when the heading already says it), `SearchInput`, `NativeSelect` (a real `<select>` with the kit's look, for short lists such as a birthday), `Checkbox`, `ChoiceRow`, `Toggle`.
+- **Fields**: `TextInput`, `TextArea` (grows with the text; notes for the kitchen), `PhoneInput`, `CodeInput` (its hint can be turned off when the heading already says it), `SearchInput`, `NativeSelect` (a real `<select>` with the kit's look, for short lists such as a birthday), `Checkbox`, `ChoiceRow`, `Toggle`.
 - **QuantityStepper**: `add` (green, floats on a menu row) and `quiet` (outlined, beside the main button in the dish sheet), so two loud controls never sit side by side.
 - **Tag**: a status next to its subject (a table number, Required, "Not served right now"). Never a label above a heading.
 - **Feedback**: `Banner`, `Toast` (for things that happen out of view, such as "Link copied"), `EmptyState`, `Skeleton`, `Spinner`, `Progress`.
@@ -54,6 +54,8 @@ The brand mark shows only through `AbarLogo`, `BrandLoader` and `TableSunArt` (`
 - **No empty photo tiles.** A dish with no photo has no tile; a photo that fails to load falls back to the utensils tile.
 - **Adding a dish** turns its "+" into a count, pops the cart bar's count and tells screen readers through the page's status line. No toast covers the cart bar.
 - **The gift as a ticket** (`GiftTicket`): the restaurant's colours on top (logo, name, gift), a notched tear line, and a stub on Abar's paper. The claim page shows the gift's rules on the stub; the reward page puts the code, its QR code and the time left there.
+- **An order, after it is sent** (A7, `OrderView`): a quiet title ("Order sent!" with the success check popping in once, or "Your order at Bella Casa" later), then one card with the number the diner tells staff (label above, the number in JetBrains Mono), the table as a `Tag`, the kit's `Stepper` (Received, Preparing, Ready, Served) and one status sentence that screen readers hear when it changes. The lines read like a receipt: quantity, name, choices, price in tabular figures. A cancelled order drops the steps and says so in the danger colour, with the restaurant's reason.
+- **Problems where they are fixed.** When the restaurant refuses an order, a dish's problem shows under that dish, a table problem on the table field (which opens and takes focus), and only what concerns the whole order in a banner at the top of the sheet.
 - **No eyebrows.** No small pill or tracked label above a heading. The heading speaks, with an icon in it when that helps.
 - **One word for one thing.** The welcome gift is a gift everywhere: "Claim my gift", "Your gift is ready".
 
