@@ -4,12 +4,17 @@ const teamAccessEnvSchema = serverEnvSchema.pick({
   ABAR_TEAM_ACCESS_CODE: true,
   ABAR_TEAM_ACCESS_SECRET: true,
   ABAR_TEAM_RESTAURANT_SLUG: true,
+  ABAR_TEAM_TABLE_CODE: true,
   VERCEL: true,
 });
 
 export type TeamAccessEnv = Pick<
   ServerEnv,
-  'ABAR_TEAM_ACCESS_CODE' | 'ABAR_TEAM_ACCESS_SECRET' | 'ABAR_TEAM_RESTAURANT_SLUG' | 'VERCEL'
+  | 'ABAR_TEAM_ACCESS_CODE'
+  | 'ABAR_TEAM_ACCESS_SECRET'
+  | 'ABAR_TEAM_RESTAURANT_SLUG'
+  | 'ABAR_TEAM_TABLE_CODE'
+  | 'VERCEL'
 >;
 
 /**

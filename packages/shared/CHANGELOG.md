@@ -3,6 +3,12 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## Unreleased (goes out with the next version)
+
+- Copy: `staffEn.access.start.table` (`title`, `body`), the team access page's link to a table's QR code (`ABAR_TEAM_TABLE_CODE`).
+
+**App action:** none; the app does not show the team access page.
+
 ## 0.2.18 (the team access page's words move to staff copy)
 
 - Copy: the team access page's words (`abar.food/access`, before launch) moved from `en.access` to `staffEn.access` (`@tekmadev/abar-shared/copy/staff`, read with `tStaff()`), so diner pages no longer download them. `access.open` is gone; `access.start.*` is new: once a browser has team access, the page lists what there is to test, each with its full address.
