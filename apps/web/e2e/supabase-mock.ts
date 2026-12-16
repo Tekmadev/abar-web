@@ -16,6 +16,12 @@
  * that connect Google to the account a number already has (`create_merge_ticket`,
  * `redeem_merge_ticket`).
  *
+ * And ordering (W6a): anonymous sessions (`POST /auth/v1/signup`), `place_order`, priced with the
+ * shared rules as the database prices them (opening hours are not checked), and `get_my_order`.
+ * Bella Casa has tables 12 and 14, so another typed number is refused; the other restaurants have
+ * none. A test moves an order along as the kitchen would with `POST /mock/orders/<id>` and
+ * `{ "status": "preparing" }` (with the key), and orders follow an anonymous diner who signs in.
+ *
  * Run it with `node e2e/supabase-mock.ts` (from apps/web), then build and start the site with
  * NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3199 and
  * NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e_mock. Nothing here is a real key.
@@ -23,6 +29,9 @@
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+
+import { priceCart } from '@tekmadev/abar-shared/rules';
+import type { CartLineInput, PlacedOrder, PublishedMenu } from '@tekmadev/abar-shared/schemas';
 
 export const SUPABASE_MOCK_PORT = Number(process.env.SUPABASE_MOCK_PORT ?? '3199');
 export const SUPABASE_MOCK_URL = `http://127.0.0.1:${String(SUPABASE_MOCK_PORT)}`;
@@ -49,6 +58,8 @@ export const MOCK = {
   smsFailingPhone: '+14165550199',
   /** On the stand-in's own address: the Google account its authorize page signs in as. */
   googleCookie: 'mock_google_account',
+  /** Bella Casa's tables; the other restaurants have none and take any typed number. */
+  bellaTables: ['12', '14'],
 } as const;
 
 interface SeedAnswers {
@@ -140,6 +151,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Diner {
   id: string;
+  /** A session with no sign-in yet, as `signInAnonymously` makes: it can only order. */
+  anonymous: boolean;
   /** E.164, with the plus; null for an account that signed in only with Google. */
   phone: string | null;
   /** A number asked for with `PUT /user`, until its code confirms it. */
@@ -163,6 +176,12 @@ interface StoredReward {
   expiresAt: Date;
 }
 
+interface StoredOrder {
+  dinerId: string;
+  slug: string;
+  order: PlacedOrder;
+}
+
 /** What diners did, until the stand-in stops. */
 interface DinerState {
   diners: Map<string, Diner>;
@@ -176,6 +195,11 @@ interface DinerState {
   refreshTokens: Map<string, string>;
   /** Keyed by phone and restaurant: one welcome gift each. */
   rewards: Map<string, StoredReward>;
+  orders: Map<string, StoredOrder>;
+  /** `<diner id> <idempotency key>` to the order it placed. */
+  orderKeys: Map<string, string>;
+  /** The last daily number given, per restaurant. */
+  dailyNumbers: Map<string, number>;
 }
 
 function newState(): DinerState {
@@ -188,6 +212,9 @@ function newState(): DinerState {
     accessTokens: new Map(),
     refreshTokens: new Map(),
     rewards: new Map(),
+    orders: new Map(),
+    orderKeys: new Map(),
+    dailyNumbers: new Map(),
   };
 }
 
@@ -200,7 +227,7 @@ function accessTokenFor(diner: Diner, expiresAt: number): string {
     role: 'authenticated',
     phone: diner.phone?.slice(1) ?? '',
     email: diner.authEmail ?? '',
-    is_anonymous: false,
+    is_anonymous: diner.anonymous,
     user_metadata: diner.google === null ? {} : { full_name: 'Sam Example' },
     exp: expiresAt,
     // Makes every token unique, as Supabase's session ids do.
@@ -221,7 +248,7 @@ function newSession(state: DinerState, diner: Diner) {
     token_type: 'bearer',
     expires_in: SESSION_SECONDS,
     expires_at: expiresAt,
-    user: { id: diner.id, phone: diner.phone?.slice(1) ?? '' },
+    user: { id: diner.id, phone: diner.phone?.slice(1) ?? '', is_anonymous: diner.anonymous },
   };
 }
 
@@ -244,6 +271,7 @@ const E164 = /^\+[1-9]\d{7,14}$/;
 function newDiner(state: DinerState, fields: Partial<Diner>): Diner {
   const diner: Diner = {
     id: randomUUID(),
+    anonymous: false,
     phone: null,
     pendingPhone: null,
     google: null,
@@ -311,6 +339,11 @@ async function answerAuth(
   }
   const body = await readJson(request);
   switch (route) {
+    case 'POST /auth/v1/signup': {
+      // Only anonymous sign-ups come here: the site signs diners up with a texted code.
+      send(response, 200, newSession(state, newDiner(state, { anonymous: true })));
+      return;
+    }
     case 'POST /auth/v1/otp': {
       const phone = typeof body.phone === 'string' ? body.phone : '';
       if (!E164.test(phone)) {
@@ -421,7 +454,7 @@ async function answerDiner(
   url: URL,
 ): Promise<boolean> {
   const name =
-    /^\/rest\/v1\/(guests|legal_acceptances|rpc\/(?:complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket))$/.exec(
+    /^\/rest\/v1\/(guests|legal_acceptances|rpc\/(?:complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order))$/.exec(
       url.pathname,
     )?.[1];
   if (name === undefined) return false;
@@ -472,8 +505,10 @@ async function answerDiner(
       return true;
     }
     case 'rpc/create_merge_ticket': {
-      // As the database: an account that signed in only with Google, with nothing else yet.
-      if (diner.phone !== null || diner.google === null || diner.firstName !== null) {
+      // As the database: an anonymous session, or an account that signed in only with Google,
+      // with nothing else yet.
+      const googleOnly = diner.phone === null && diner.google !== null && diner.firstName === null;
+      if (!diner.anonymous && !googleOnly) {
         send(response, 403, { code: '42501', message: 'Only an anonymous session can do this' });
         return true;
       }
@@ -486,15 +521,35 @@ async function answerDiner(
       const token = typeof args.p_token === 'string' ? args.p_token : '';
       const fromId = state.mergeTickets.get(token);
       const from = fromId === undefined ? undefined : state.diners.get(fromId);
-      if (diner.phone === null) {
-        send(response, 403, { code: '42501', message: 'Sign in with a confirmed phone first' });
+      if (diner.anonymous) {
+        send(response, 403, { code: '42501', message: 'Sign in first' });
         return true;
       }
       if (from === undefined || from.id === diner.id) {
         send(response, 400, { code: '22023', message: 'Unknown merge ticket' });
         return true;
       }
+      // Google moves only to an account with a confirmed phone.
+      if (from.google !== null && diner.phone === null) {
+        send(response, 403, { code: '42501', message: 'Sign in with a confirmed phone first' });
+        return true;
+      }
       state.mergeTickets.delete(token);
+      let ordersMoved = 0;
+      for (const stored of state.orders.values()) {
+        if (stored.dinerId !== from.id) continue;
+        stored.dinerId = diner.id;
+        ordersMoved += 1;
+      }
+      for (const [key, orderId] of [...state.orderKeys]) {
+        if (!key.startsWith(`${from.id} `)) continue;
+        state.orderKeys.delete(key);
+        state.orderKeys.set(`${diner.id} ${key.slice(from.id.length + 1)}`, orderId);
+      }
+      if (from.anonymous) {
+        state.diners.delete(from.id);
+        forgetSessions(state, from.id);
+      }
       // Google moves to the phone account, which takes its email when it has none; the empty
       // Google-only account goes.
       const google = from.google;
@@ -505,12 +560,22 @@ async function answerDiner(
         forgetSessions(state, from.id);
       }
       send(response, 200, {
-        orders_moved: 0,
+        orders_moved: ordersMoved,
         orders_skipped: 0,
         push_tokens_moved: 0,
         chat_sessions_moved: 0,
         google_linked: google !== null && diner.google === google,
       });
+      return true;
+    }
+    case 'rpc/place_order': {
+      const order = (args.p_order ?? {}) as Record<string, unknown>;
+      send(response, 200, placeOrder(state, seed, diner, order));
+      return true;
+    }
+    case 'rpc/get_my_order': {
+      const stored = state.orders.get(typeof args.p_order_id === 'string' ? args.p_order_id : '');
+      send(response, 200, stored?.dinerId === diner.id ? stored.order : null);
       return true;
     }
     case 'rpc/claim_welcome': {
@@ -532,6 +597,90 @@ async function answerDiner(
       return true;
     }
   }
+}
+
+const issue = (line: number, code: string) => ({ ok: false, issues: [{ line, code }] });
+
+/**
+ * `place_order`, as the database places it: the restaurant, the table and every line priced
+ * again from the published menu, and the same order again for a key already used.
+ */
+function placeOrder(
+  state: DinerState,
+  seed: SeedAnswers,
+  diner: Diner,
+  input: Record<string, unknown>,
+): unknown {
+  const key = `${diner.id} ${typeof input.idempotencyKey === 'string' ? input.idempotencyKey : ''}`;
+  const placed = state.orders.get(state.orderKeys.get(key) ?? '');
+  if (placed !== undefined) return { ok: true, replayed: true, order: placed.order };
+
+  const slug = typeof input.restaurantSlug === 'string' ? input.restaurantSlug : '';
+  const profile = seed.profiles[slug];
+  const menu = seed.menus[slug] as PublishedMenu | undefined;
+  if (profile?.status !== 'live' || menu === undefined) return issue(-1, 'restaurant_unavailable');
+  if (profile.ordering_mode === 'loyalty_only') return issue(-1, 'ordering_off');
+
+  const issues: { line: number; code: string }[] = [];
+  const typed = typeof input.tableLabel === 'string' ? input.tableLabel.trim() : '';
+  const tables: readonly string[] = slug === 'bella-casa' ? MOCK.bellaTables : [];
+  const table = tables.find((label) => label.toLowerCase() === typed.toLowerCase());
+  if (tables.length > 0 && typed === '') issues.push({ line: -1, code: 'table_required' });
+  else if (tables.length > 0 && table === undefined) {
+    issues.push({ line: -1, code: 'table_not_found' });
+  }
+
+  const lines = (Array.isArray(input.lines) ? input.lines : []) as CartLineInput[];
+  const priced = priceCart(menu, lines, new Date());
+  if (!priced.ok) issues.unshift(...priced.issues);
+  if (!priced.ok || issues.length > 0) return { ok: false, issues };
+
+  const dailyNumber = (state.dailyNumbers.get(slug) ?? 0) + 1;
+  state.dailyNumbers.set(slug, dailyNumber);
+  const now = new Date().toISOString();
+  const notes =
+    typeof input.notes === 'string' && input.notes.trim() !== '' ? input.notes.trim() : null;
+  const order: PlacedOrder = {
+    id: randomUUID(),
+    restaurant_id: menu.restaurant_id,
+    daily_number: dailyNumber,
+    status: 'new',
+    channel: 'web',
+    table_label: table ?? (typed === '' ? null : typed),
+    notes,
+    subtotal_cents: priced.subtotalCents,
+    currency: priced.currency,
+    cancel_reason: null,
+    created_at: now,
+    updated_at: now,
+    items: priced.lines.map((line) => ({ ...line })),
+  };
+  state.orders.set(order.id, { dinerId: diner.id, slug, order });
+  state.orderKeys.set(key, order.id);
+  return { ok: true, replayed: false, order };
+}
+
+/** `POST /mock/orders/<id>`: moves an order along, as the kitchen does on the Orders screen. */
+async function moveOrder(
+  state: DinerState,
+  request: IncomingMessage,
+  response: ServerResponse,
+  orderId: string,
+): Promise<void> {
+  const stored = state.orders.get(orderId);
+  const body = await readJson(request);
+  const statuses = ['accepted', 'preparing', 'ready', 'served', 'cancelled'];
+  if (stored === undefined || typeof body.status !== 'string' || !statuses.includes(body.status)) {
+    send(response, 404, { message: 'No such order or status' });
+    return;
+  }
+  stored.order = {
+    ...stored.order,
+    status: body.status as PlacedOrder['status'],
+    cancel_reason: typeof body.cancel_reason === 'string' ? body.cancel_reason : null,
+    updated_at: new Date().toISOString(),
+  };
+  send(response, 200, stored.order);
 }
 
 /** `claim_welcome`: one welcome gift per phone number per restaurant. */
@@ -624,6 +773,11 @@ export function createSupabaseMock(): Server {
         return;
       }
       if (await answerDiner(state, seed, request, response, url)) return;
+      const moving = /^\/mock\/orders\/([0-9a-f-]{36})$/.exec(url.pathname)?.[1];
+      if (request.method === 'POST' && moving !== undefined) {
+        await moveOrder(state, request, response, moving);
+        return;
+      }
       const match = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(url.pathname);
       if (request.method !== 'POST' || !match) {
         send(response, 404, { message: 'Not found' });

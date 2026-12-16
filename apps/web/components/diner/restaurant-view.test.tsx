@@ -16,6 +16,7 @@ const env = vi.hoisted(() => ({
 vi.mock('@/lib/env/public', () => ({ publicEnv: env }));
 const track = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/analytics/client', () => ({ track }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 /** Tuesday 15 December 2026, 12:30 in Toronto: Bella Casa is open and serving lunch. */
 const LUNCHTIME = '2026-12-15T17:30:00.000Z';
@@ -141,7 +142,7 @@ describe('RestaurantView', () => {
     });
     await user.click(screen.getByRole('button', { name: /^View order,/ }));
     const order = within(await screen.findByRole('dialog', { name: t('cart.title') }));
-    expect(order.getByText(t('cart.orderingNotOpen'))).toBeInTheDocument();
+    expect(order.getByRole('button', { name: /^Place order · \$/ })).toBeInTheDocument();
     expect(order.getByText('Margherita')).toBeInTheDocument();
     expect(
       order.getByText(/^With Classic, Mushrooms|^With Mushrooms, Classic/),

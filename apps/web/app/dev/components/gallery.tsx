@@ -46,6 +46,7 @@ import { Sheet, SheetClose } from '@/components/ui/sheet';
 import { Skeleton, SkeletonGroup, SkeletonText } from '@/components/ui/skeleton';
 import { Stepper } from '@/components/ui/stepper';
 import { Tag } from '@/components/ui/tag';
+import { TextArea } from '@/components/ui/text-area';
 import { TextButton } from '@/components/ui/text-button';
 import { TextInput } from '@/components/ui/text-input';
 import { useToast } from '@/components/ui/toast';
@@ -206,6 +207,15 @@ function InputsSection() {
         <TextInput label={t('fields.firstName')} error={t('errors.required')} />
         <TextInput label="Birthday" optional hint="We'll send a treat on the day." />
         <TextInput label={t('fields.firstName')} defaultValue="Mary" disabled />
+        <TextArea
+          label={t('cart.notesLabel')}
+          placeholder={t('cart.notesPlaceholder')}
+          hint={t('cart.allergyHint')}
+          optional
+        />
+        <TextArea label={t('cart.notesLabel')} defaultValue="No onions, extra spicy please." />
+        <TextArea label={t('cart.notesLabel')} error={t('errors.required')} />
+        <TextArea label={t('cart.notesLabel')} defaultValue="No onions." disabled />
         <PhoneInput
           hint={t('fields.mobileNumberHint')}
           value={phone}

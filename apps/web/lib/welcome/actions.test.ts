@@ -55,6 +55,7 @@ const mocks = vi.hoisted(() => ({
   getMyProfile: vi.fn(),
   createMergeTicket: vi.fn(),
   redeemMergeTicket: vi.fn(),
+  mergeAnonymousOrders: vi.fn(() => Promise.resolve('skipped')),
   reportServerError: vi.fn(() => Promise.resolve()),
   env: {
     ABAR_GOOGLE_SIGN_IN: false,
@@ -90,6 +91,7 @@ vi.mock('@/lib/auth/user-api', async (original) => ({
 }));
 vi.mock('@/lib/env/auth', () => ({ readAuthEnv: () => mocks.env }));
 vi.mock('@/lib/report-server-error', () => ({ reportServerError: mocks.reportServerError }));
+vi.mock('@/lib/orders/anonymous', () => ({ mergeAnonymousOrders: mocks.mergeAnonymousOrders }));
 
 const { finishClaimAction, sendCodeAction, signOutToMenuAction, verifyCodeAction } =
   await import('./actions');
@@ -197,6 +199,19 @@ describe('checking a code', () => {
     expect(mocks.writeSession).toHaveBeenCalled();
   });
 
+  it('brings along the orders of the anonymous session it replaces', async () => {
+    const anonymous = fakeSession({ phone: '', is_anonymous: true });
+    const session = fakeSession();
+    mocks.currentSession.mockResolvedValue(anonymous);
+    mocks.checkCode.mockResolvedValue({ ok: true, value: session });
+    mocks.getMyProfile.mockResolvedValue(null);
+    const result = await verifyCodeAction({ phone: DINER_PHONE, code: '123456' });
+    expect(result.ok).toBe(true);
+    // An anonymous session signs in to the number's account: the code does not add a number.
+    expect(mocks.checkCode).toHaveBeenCalledWith(DINER_PHONE, '123456', false, expect.anything());
+    expect(mocks.mergeAnonymousOrders).toHaveBeenCalledWith(anonymous, session, 'welcome');
+  });
+
   it('passes on a wrong code', async () => {
     mocks.checkCode.mockResolvedValue({ ok: false, error: 'invalid_code' });
     await expect(verifyCodeAction({ phone: DINER_PHONE, code: '123456' })).resolves.toEqual({
@@ -204,6 +219,7 @@ describe('checking a code', () => {
       error: 'invalid_code',
     });
     expect(mocks.writeSession).not.toHaveBeenCalled();
+    expect(mocks.mergeAnonymousOrders).not.toHaveBeenCalled();
   });
 });
 

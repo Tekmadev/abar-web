@@ -175,6 +175,8 @@ describe('the order list', () => {
         currency="CAD"
         onChangeQuantity={onChangeQuantity}
         onClear={vi.fn()}
+        restaurantSlug="bella-casa"
+        table={null}
       />,
     );
     expect(screen.getByText(t('cartIssue.item_not_found'))).toBeInTheDocument();
@@ -194,6 +196,8 @@ describe('the order list', () => {
         currency="CAD"
         onChangeQuantity={onChangeQuantity}
         onClear={vi.fn()}
+        restaurantSlug="bella-casa"
+        table={null}
       />,
     );
     expect(screen.getByText(t('cartIssue.cart_empty'))).toBeInTheDocument();

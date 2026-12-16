@@ -5,6 +5,9 @@ import {
   ClaimWelcomeResult,
   MergeTicketToken,
   MyReward,
+  PlacedOrder,
+  type PlaceOrderInput,
+  PlaceOrderResult,
   RedeemMergeTicketResult,
   type SignUpDetailsInput,
   type WelcomeClaimInput,
@@ -209,4 +212,32 @@ export async function redeemMergeTicket(
     body: { p_token: token },
   });
   return parse(RedeemMergeTicketResult, answer, 'redeem_merge_ticket');
+}
+
+/**
+ * Places an order as the diner (an anonymous session too): the database prices it from the
+ * published menu and answers with the order, or with every problem found (`place_order` in
+ * docs/DATA_MODEL.md). A malformed order is `refused`.
+ */
+export async function placeOrder(
+  accessToken: string,
+  order: PlaceOrderInput,
+): Promise<PlaceOrderResult> {
+  const answer = await request('rpc/place_order', accessToken, {
+    method: 'POST',
+    body: { p_order: order },
+  });
+  return parse(PlaceOrderResult, answer, 'place_order');
+}
+
+/** One of the diner's own orders with its lines, or null when it is not theirs or not found. */
+export async function getMyOrder(
+  accessToken: string,
+  orderId: string,
+): Promise<PlacedOrder | null> {
+  const answer = await request('rpc/get_my_order', accessToken, {
+    method: 'POST',
+    body: { p_order_id: orderId },
+  });
+  return parse(PlacedOrder.nullable(), answer, 'get_my_order');
 }

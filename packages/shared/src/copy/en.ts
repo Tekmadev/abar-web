@@ -135,8 +135,21 @@ export const en = {
     placedTitle: 'Order sent!',
     placedBody: "Order #{number}. We'll tell you when it's ready.",
     number: 'Order #{number}',
+    /** On the order page, above the number the diner tells staff (`numberShort`). */
+    numberLabel: 'Order number',
+    numberShort: '#{number}',
     /** The card for an order in progress (app Home). Its button is `cart.viewOrder`. */
     activeTitle: 'Your order at {restaurant}',
+    /** Before a dish on a placed order: "2×". */
+    quantity: '{count}×',
+    /** The list of status steps on the order page, for screen readers. */
+    progress: 'Order progress',
+    /** Under the status on the web, where the page asks for news every few seconds. */
+    liveHint: 'This page updates on its own.',
+    backToMenu: 'Back to the menu',
+    loadError: "We couldn't load your order. Check your connection and try again.",
+    notFoundTitle: "We couldn't find this order",
+    notFoundBody: 'It may have been placed on another phone. Your server can help.',
   },
   /** Menu tags; the database's `tags.label_key` points here. */
   tags: {

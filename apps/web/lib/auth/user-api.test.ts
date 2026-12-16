@@ -2,13 +2,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeReward } from '@/test/auth-fixture';
+import { fakeOrder } from '@/test/order-fixture';
 
 import {
   claimWelcome,
   completeSignUp,
   createMergeTicket,
+  getMyOrder,
   getMyProfile,
   getMyRewards,
+  placeOrder,
   redeemMergeTicket,
   UserApiError,
 } from './user-api';
@@ -184,5 +187,56 @@ describe('merge tickets (connecting Google to a phone account)', () => {
     expect(call().url).toBe('http://127.0.0.1:3199/rest/v1/rpc/redeem_merge_ticket');
     expect(call().headers.get('authorization')).toBe('Bearer phone-token');
     expect(call().body).toEqual({ p_token: token });
+  });
+});
+
+describe('orders', () => {
+  const input = {
+    restaurantSlug: 'bella-casa',
+    tableId: null,
+    tableLabel: '12',
+    channel: 'web' as const,
+    lines: [
+      { itemId: fakeOrder().items[1]?.item_id ?? '', variantId: null, optionIds: [], quantity: 2 },
+    ],
+    idempotencyKey: '8b9c0d1e-2f3a-4b4c-8d5e-6f7a8b9c0d1e',
+  };
+
+  it('places one as the diner and reads the answer with the shared schema', async () => {
+    respond({ ok: true, replayed: false, order: fakeOrder() });
+    await expect(placeOrder('access-token', input)).resolves.toEqual({
+      ok: true,
+      replayed: false,
+      order: fakeOrder(),
+    });
+    expect(call().url).toBe('http://127.0.0.1:3199/rest/v1/rpc/place_order');
+    expect(call().headers.get('authorization')).toBe('Bearer access-token');
+    expect(call().body).toEqual({ p_order: input });
+  });
+
+  it('passes on the problems the database found', async () => {
+    respond({ ok: false, issues: [{ line: -1, code: 'table_not_found' }] });
+    await expect(placeOrder('access-token', input)).resolves.toEqual({
+      ok: false,
+      issues: [{ line: -1, code: 'table_not_found' }],
+    });
+  });
+
+  it('reads a malformed order as refused, and an answer it does not know as unavailable', async () => {
+    respond({ code: '22023', message: 'Unknown key in the order' }, 400);
+    await expect(failureOf(placeOrder('access-token', input))).resolves.toBe('refused');
+    respond({ ok: true, order: { id: 'not an order' } });
+    await expect(failureOf(placeOrder('access-token', input))).resolves.toBe('unavailable');
+  });
+
+  it("reads an order back, or none when it is not the diner's", async () => {
+    respond(fakeOrder({ status: 'ready' }));
+    await expect(getMyOrder('access-token', fakeOrder().id)).resolves.toMatchObject({
+      status: 'ready',
+    });
+    expect(call().url).toBe('http://127.0.0.1:3199/rest/v1/rpc/get_my_order');
+    expect(call().body).toEqual({ p_order_id: fakeOrder().id });
+    respond(null);
+    await expect(getMyOrder('access-token', fakeOrder().id)).resolves.toBeNull();
   });
 });

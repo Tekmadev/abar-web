@@ -311,6 +311,8 @@ export function RestaurantView({
               clearCart();
               setOrderOpen(false);
             }}
+            restaurantSlug={profile.slug}
+            table={table}
           />
         ) : null}
       </Suspense>

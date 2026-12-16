@@ -52,7 +52,7 @@ test.describe('table QR codes', () => {
 });
 
 test.describe('the menu', () => {
-  test('a diner adds dishes and shows the list to their server', async ({ page }) => {
+  test('a diner adds dishes to an order and clears it', async ({ page }) => {
     await page.goto('/r/bella-casa?t=12');
     await expect(orderBar(page)).toHaveCount(0);
 
@@ -82,7 +82,7 @@ test.describe('the menu', () => {
 
     await orderBar(page).click();
     const order = page.getByRole('dialog', { name: t('cart.title') });
-    await expect(order.getByText(t('cart.orderingNotOpen'))).toBeVisible();
+    await expect(order.getByRole('button', { name: /^Place order · \$/ })).toBeVisible();
     await expect(order.getByText('Tiramisu')).toBeVisible();
     await expect(order.getByText(/^With (Classic, Mushrooms|Mushrooms, Classic)$/)).toBeVisible();
     await expect(order.getByText(t('cart.subtotal'))).toBeVisible();
