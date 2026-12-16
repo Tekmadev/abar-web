@@ -2,6 +2,7 @@ import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 
+import { TEAM_RETURN_COOKIE } from '../lib/access/return-to';
 import { newTeamAccess, TEAM_ACCESS_COOKIE } from '../lib/access/token';
 import { expectNoViolations } from './axe';
 import { E2E_TEAM_ACCESS, PRELAUNCH_BASE_URL } from './prelaunch-server';
@@ -86,6 +87,25 @@ test('the team enters the code, sees the whole site, then signs out', async ({ p
 
   await page.goto('/r/bella-casa');
   await expect(openingSoonHeading(page)).toBeVisible();
+});
+
+test('a table scanned before the code opens once the code is in', async ({ page, context }) => {
+  // A teammate's phone without team access scans a table's QR code: the opening-soon page.
+  await page.goto(`/q/${MOCK.tableCode}`);
+  await expect(openingSoonHeading(page)).toBeVisible();
+  // Nothing on the public page points at team access.
+  await expect(page.locator('a[href*="/access"]')).toHaveCount(0);
+
+  await page.goto('/access');
+  await codeField(page).fill(E2E_TEAM_ACCESS.code);
+  await submit(page).click();
+  // Straight to the scan's menu, with its table, instead of the list of what to test.
+  await expect(page).toHaveURL(`${String(PRELAUNCH_BASE_URL)}/r/bella-casa?t=${MOCK.tableLabel}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Bella Casa' })).toBeVisible();
+  await expect(page.getByText(t('app.restaurant.table', { table: MOCK.tableLabel }))).toBeVisible();
+
+  // Only once: the next time the code is entered, the page lists what to test.
+  expect((await context.cookies()).map(({ name }) => name)).not.toContain(TEAM_RETURN_COOKIE);
 });
 
 test.describe('with team access', () => {

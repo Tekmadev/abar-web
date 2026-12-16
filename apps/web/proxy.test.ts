@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeSession } from '@/test/auth-fixture';
 
+import { TEAM_RETURN_COOKIE } from './lib/access/return-to';
 import { newTeamAccess, TEAM_ACCESS_COOKIE } from './lib/access/token';
 import type { AuthResult } from './lib/auth/gotrue';
 import { encodeSession, type Session, SESSION_COOKIE } from './lib/auth/session';
@@ -13,10 +14,15 @@ import { config, proxy } from './proxy';
 const refreshSession = vi.hoisted(() => vi.fn<(token: string) => Promise<AuthResult<Session>>>());
 vi.mock('@/lib/auth/gotrue', () => ({ refreshSession }));
 
-function request(url: string, cookie?: string): NextRequest {
+function request(
+  url: string,
+  cookie?: string,
+  init: { method?: string; headers?: Record<string, string> } = {},
+): NextRequest {
   const parsed = new URL(url);
   return new NextRequest(url, {
-    headers: { host: parsed.host, ...(cookie === undefined ? {} : { cookie }) },
+    method: init.method ?? 'GET',
+    headers: { host: parsed.host, ...(cookie === undefined ? {} : { cookie }), ...init.headers },
   });
 }
 
@@ -148,6 +154,54 @@ describe('proxy before launch', () => {
     vi.stubEnv('VERCEL_ENV', 'preview');
     const response = await proxy(request('https://abar-web-git-x.vercel.app/r/bella-casa'));
     expect(response.headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it("keeps where a browser without team access was going, for the team's code", async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('ABAR_TEAM_ACCESS_CODE', team.code);
+    vi.stubEnv('ABAR_TEAM_ACCESS_SECRET', team.secret);
+    for (const path of ['/q/7KQ2MXPA', '/r/bella-casa?t=12', '/orders']) {
+      const response = await proxy(request(`https://abar.food${path}`));
+      // The public page is the same as before: a redirect to the home page.
+      expect(response.status).toBe(307);
+      expect(new URL(response.headers.get('location') ?? '').pathname).toBe('/');
+      expect(response.cookies.get(TEAM_RETURN_COOKIE)).toMatchObject({
+        name: TEAM_RETURN_COOKIE,
+        value: path,
+        httpOnly: true,
+        secure: true,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 60 * 60,
+        domain: 'abar.food',
+      });
+    }
+  });
+
+  it('keeps nothing for sign-in addresses, prefetches, form posts, or with team access off', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('ABAR_TEAM_ACCESS_CODE', team.code);
+    vi.stubEnv('ABAR_TEAM_ACCESS_SECRET', team.secret);
+    const kept = (response: Response) => response.headers.get('set-cookie') ?? '';
+    const signIn = await proxy(request('https://abar.food/auth/callback?code=one-time'));
+    expect(signIn.status).toBe(307);
+    expect(kept(signIn)).not.toContain(TEAM_RETURN_COOKIE);
+    const prefetch = await proxy(
+      request('https://abar.food/r/bella-casa', undefined, {
+        headers: { 'next-router-prefetch': '1' },
+      }),
+    );
+    expect(kept(prefetch)).not.toContain(TEAM_RETURN_COOKIE);
+    const post = await proxy(
+      request('https://abar.food/r/bella-casa', undefined, { method: 'POST' }),
+    );
+    expect(kept(post)).not.toContain(TEAM_RETURN_COOKIE);
+
+    vi.stubEnv('ABAR_TEAM_ACCESS_CODE', '');
+    vi.stubEnv('ABAR_TEAM_ACCESS_SECRET', '');
+    const off = await proxy(request('https://abar.food/q/7KQ2MXPA'));
+    expect(off.status).toBe(307);
+    expect(kept(off)).not.toContain(TEAM_RETURN_COOKIE);
   });
 });
 

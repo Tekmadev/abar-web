@@ -1,7 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
 import { teamAccessConfig } from '@/lib/access/config';
-import { TEAM_ACCESS_COOKIE, verifyTeamAccess } from '@/lib/access/token';
+import { TEAM_RETURN_COOKIE, TEAM_RETURN_SECONDS, teamReturnPath } from '@/lib/access/return-to';
+import { TEAM_ACCESS_COOKIE, teamAccessCookieOptions, verifyTeamAccess } from '@/lib/access/token';
 import {
   SESSION_COOKIE,
   type SessionCookieChange,
@@ -23,7 +24,9 @@ import {
  * they stay optimistic here and are always re-checked on the server.
  * Before launch, the public site shows only the opening-soon page (see lib/routing/prelaunch.ts),
  * except to a browser with a valid team access cookie (lib/access), which gets the whole site,
- * every area also by path on abar.food itself (`resolveTeamAccessRoute`).
+ * every area also by path on abar.food itself (`resolveTeamAccessRoute`). Where a browser without
+ * it was going (a table's QR code, say) is kept for an hour (lib/access/return-to.ts), so that
+ * entering the code at /access goes back there.
  * A session about to expire is refreshed here, before the page reads it: a person's (lib/auth)
  * and an Orders screen's (lib/orders-screen).
  */
@@ -35,11 +38,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     rootDomain: publicEnv.NEXT_PUBLIC_ROOT_DOMAIN,
   };
   const prelaunch = isPrelaunch({ vercelEnv: env.VERCEL_ENV, flag: env.ABAR_PRELAUNCH });
+  const stopped = prelaunch && !hasTeamAccess(request, env);
   const decision = !prelaunch
     ? resolveRoute(input)
-    : hasTeamAccess(request, env)
-      ? resolveTeamAccessRoute(input)
-      : resolvePrelaunchRoute(input);
+    : stopped
+      ? resolvePrelaunchRoute(input)
+      : resolveTeamAccessRoute(input);
 
   switch (decision.kind) {
     case 'next':
@@ -80,7 +84,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
         url.port = '';
       }
       url.pathname = decision.pathname;
-      return NextResponse.redirect(url, decision.temporary ? 307 : 308);
+      const response = NextResponse.redirect(url, decision.temporary ? 307 : 308);
+      if (stopped && teamAccessConfig(env) !== undefined) rememberReturn(request, response, input);
+      return response;
     }
   }
 }
@@ -104,6 +110,26 @@ function saveSessionCookie(
   } else if (change.kind === 'clear') {
     response.cookies.set(name, '', sessionCookieOptions(host, 0));
   }
+}
+
+/**
+ * Keeps where a browser without team access was going, before the opening-soon page takes over,
+ * so the team access action can go back there once the code is entered. Only a page visit (not a
+ * prefetch or a form post) to a part of the site worth coming back to.
+ */
+function rememberReturn(
+  request: NextRequest,
+  response: NextResponse,
+  { host, rootDomain }: { host: string; rootDomain: string },
+) {
+  if (request.method !== 'GET' || request.headers.has('next-router-prefetch')) return;
+  const path = teamReturnPath(request.nextUrl.pathname + request.nextUrl.search);
+  if (path === null) return;
+  response.cookies.set(
+    TEAM_RETURN_COOKIE,
+    path,
+    teamAccessCookieOptions(host, rootDomain, TEAM_RETURN_SECONDS),
+  );
 }
 
 /** True when the request carries a team access cookie that is valid now. */
