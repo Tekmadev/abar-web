@@ -2360,6 +2360,7 @@ export type Database = {
           version: string;
         }[];
       };
+      get_my_order: { Args: { p_order_id: string }; Returns: Json };
       get_my_restaurants: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2419,6 +2420,7 @@ export type Database = {
       };
       lead_keep_alive: { Args: Record<PropertyKey, never>; Returns: number };
       mark_restaurant_lead_notified: { Args: { p_lead_id: string }; Returns: undefined };
+      place_order: { Args: { p_order: Json }; Returns: Json };
       redeem_merge_ticket: { Args: { p_token: string }; Returns: Json };
       register_push_token: {
         Args: {

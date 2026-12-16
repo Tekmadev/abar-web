@@ -102,9 +102,9 @@ select is(
    where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')),
   array[
     'claim_welcome', 'complete_sign_up', 'create_merge_ticket', 'ensure_guest',
-    'get_latest_app_release', 'get_my_restaurants', 'get_my_rewards', 'get_published_menu',
-    'get_restaurant_profile', 'redeem_merge_ticket', 'register_push_token', 'resolve_qr_code',
-    'unregister_push_token', 'update_consent'
+    'get_latest_app_release', 'get_my_order', 'get_my_restaurants', 'get_my_rewards',
+    'get_published_menu', 'get_restaurant_profile', 'place_order', 'redeem_merge_ticket',
+    'register_push_token', 'resolve_qr_code', 'unregister_push_token', 'update_consent'
   ],
   'signed-in users (anonymous sessions included) can call exactly these public functions'
 );
