@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CodeInput } from './code-input';
 import { PhoneInput } from './phone-input';
 import { SearchInput } from './search-input';
+import { TextArea } from './text-area';
 import { TextInput } from './text-input';
 import { usePageLive } from './typed-before-hydration';
 
@@ -32,6 +33,36 @@ describe('TextInput', () => {
   it('marks optional fields in the label', () => {
     render(<TextInput label="Birthday" optional />);
     expect(screen.getByLabelText('Birthday (Optional)')).toBeInTheDocument();
+  });
+});
+
+describe('TextArea', () => {
+  it('links the label, hint and error, and marks an optional field', () => {
+    render(
+      <TextArea
+        label="Notes for the kitchen"
+        hint="For allergies, also tell your server."
+        error="Please fill this in."
+        optional
+      />,
+    );
+    const area = screen.getByRole('textbox', { name: /Notes for the kitchen/ });
+    expect(area.tagName).toBe('TEXTAREA');
+    expect(area).toHaveAttribute('rows', '3');
+    expect(area).toHaveAttribute('aria-invalid', 'true');
+    expect(area).toHaveAccessibleDescription(
+      'Please fill this in. For allergies, also tell your server.',
+    );
+    expect(screen.getByText(`(${t('common.optional')})`)).toBeInTheDocument();
+  });
+
+  it('takes typing and its limit', async () => {
+    const user = userEvent.setup();
+    render(<TextArea label="Notes" maxLength={5} />);
+    const area = screen.getByRole('textbox', { name: 'Notes' });
+    expect(area).not.toHaveAttribute('aria-describedby');
+    await user.type(area, 'No onions');
+    expect(area).toHaveValue('No on');
   });
 });
 

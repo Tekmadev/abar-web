@@ -32,6 +32,10 @@ for (const path of [
 ]) {
   test(`no accessibility violations on ${path}`, async ({ page }) => {
     await page.goto(path);
+    // Pages that read data stream in behind a loader: check the page itself, with its heading,
+    // once its scripts have run (a button that needs them fades in from disabled when they do).
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForLoadState('networkidle');
     await expectNoViolations(page);
   });
 }

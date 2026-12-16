@@ -42,6 +42,7 @@ import {
   UserApiError,
 } from '@/lib/auth/user-api';
 import { readAuthEnv } from '@/lib/env/auth';
+import { mergeAnonymousOrders } from '@/lib/orders/anonymous';
 import { reportServerError } from '@/lib/report-server-error';
 
 import { QR_SOURCE_COOKIE } from './cookies';
@@ -149,6 +150,8 @@ export async function verifyCodeAction(input: unknown): Promise<VerifyResult> {
     const result = await checkCode(phone, code, adding && link === null, await requestContext());
     if (!result.ok) return { ok: false, error: result.error };
     await writeSession(result.value);
+    // Orders placed before signing in, with an anonymous session, come along.
+    await mergeAnonymousOrders(current, result.value, AREA);
     let googleLinked: boolean | null = null;
     if (link !== null) {
       await clearLink();

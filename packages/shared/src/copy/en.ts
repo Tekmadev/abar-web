@@ -135,8 +135,128 @@ export const en = {
     placedTitle: 'Order sent!',
     placedBody: "Order #{number}. We'll tell you when it's ready.",
     number: 'Order #{number}',
+    /** On the order page, above the number the diner tells staff (`numberShort`). */
+    numberLabel: 'Order number',
+    numberShort: '#{number}',
     /** The card for an order in progress (app Home). Its button is `cart.viewOrder`. */
     activeTitle: 'Your order at {restaurant}',
+    /** Before a dish on a placed order: "2×". */
+    quantity: '{count}×',
+    /** The list of status steps on the order page, for screen readers. */
+    progress: 'Order progress',
+    /** Under the status on the web, where the page asks for news every few seconds. */
+    liveHint: 'This page updates on its own.',
+    backToMenu: 'Back to the menu',
+    loadError: "We couldn't load your order. Check your connection and try again.",
+    notFoundTitle: "We couldn't find this order",
+    notFoundBody: 'It may have been placed on another phone. Your server can help.',
+  },
+  /**
+   * The restaurant's Orders screen (orders.abar.food): a tablet or any browser in the kitchen or at
+   * the pass, set up once by the owner or a manager.
+   */
+  ordersScreen: {
+    /** The browser tab and the header: "Bella Casa · Orders". */
+    title: '{restaurant} · Orders',
+    /** The installed screen's name on a tablet's home screen: "Abar Orders". */
+    appName: '{brand} Orders',
+    /** The header's clock, in the restaurant's time zone: "Friday 8:16 p.m.". */
+    clock: '{day} {time}',
+    soundOn: 'Sound on',
+    soundOff: 'Sound off',
+    turnSoundOn: 'Turn sound on',
+    turnSoundOff: 'Turn sound off',
+    /** Browsers play sounds only after a tap on the page. */
+    soundPrompt: 'Tap to hear a sound when an order comes in.',
+    tabs: {
+      label: 'Orders',
+      active: 'Active · {count}',
+      done: 'Done today · {count}',
+    },
+    /** The status on an order card. Accepted orders are being prepared. */
+    stage: {
+      new: 'New',
+      preparing: 'Preparing',
+      ready: 'Ready',
+      served: 'Served',
+      cancelled: 'Cancelled',
+    },
+    /** The one button on an order card. */
+    action: {
+      accept: 'Accept',
+      markReady: 'Mark ready',
+      served: 'Served',
+    },
+    table: 'Table {table}',
+    /** An order with no table (counter service). */
+    noTable: 'No table',
+    /** Under the table: "#12 · 3 min". */
+    numberAndAge: '#{number} · {age}',
+    age: {
+      justNow: 'just now',
+      minutes: { one: '{count} min', other: '{count} min' },
+      hours: { one: '{count} hr', other: '{count} hr' },
+    },
+    /** For screen readers, when the screen hears of a new order. */
+    newOrderAnnounced: 'New order: {table}, #{number}.',
+    emptyActive: {
+      title: 'No orders right now',
+      body: 'New orders show up here with a sound.',
+    },
+    emptyDone: {
+      title: 'Nothing done yet today',
+      body: 'Served and cancelled orders show up here.',
+    },
+    footer: 'Orders are paid at the table.',
+    cancel: {
+      open: 'Cancel order',
+      title: 'Cancel order #{number}?',
+      body: 'The guest sees why on their phone.',
+      reasonsLabel: 'Reason',
+      reasons: {
+        soldOut: 'Something is sold out',
+        closing: 'The kitchen is closing',
+        guestLeft: 'The guest left',
+        duplicate: 'It was ordered twice',
+      },
+      otherReason: 'Another reason',
+      otherReasonLabel: 'Tell the guest why',
+      confirm: 'Cancel order',
+      keep: 'Keep the order',
+    },
+    errors: {
+      changed: 'Another screen updated this order first.',
+      failed: "That didn't go through. Check the connection and try again.",
+      notFound: "This order isn't on the board any more.",
+      loadFailed: "We couldn't load the orders. Check the connection and try again.",
+    },
+    leave: {
+      open: 'Sign out this screen',
+      title: 'Sign out this screen?',
+      body: 'It stops showing orders until an owner or manager sets it up again.',
+      confirm: 'Sign out',
+      keep: 'Keep it on',
+    },
+    signedOut: {
+      title: 'This screen is signed out',
+      body: 'An owner or manager can set it up again in a minute.',
+      action: 'Set it up',
+    },
+    setup: {
+      title: 'Set up the Orders screen',
+      body: 'New orders show up here with a sound. An owner or manager signs in once, and this device keeps showing your orders.',
+      phoneTitle: 'Sign in with your mobile number',
+      chooseTitle: 'Which restaurant is this screen for?',
+      nameLabel: 'Name this screen',
+      nameHint: 'Like Kitchen or Bar, so you can tell your screens apart.',
+      defaultName: 'Kitchen',
+      use: 'Use this device as the Orders screen',
+      signedInAs: 'Signed in as {who}',
+      useAnother: 'Use another account',
+      notOwnerTitle: "This account doesn't run a restaurant on Abar",
+      notOwnerBody: 'Sign in with the account your restaurant uses on Abar.',
+      failed: "We couldn't set up this screen. Please try again.",
+    },
   },
   /** Menu tags; the database's `tags.label_key` points here. */
   tags: {
@@ -200,6 +320,15 @@ export const en = {
     },
     cart_empty: 'Your order is empty.',
     subtotal_too_large: 'This order is too large to place here. Please ask staff.',
+    /** The rest come only from the server, when the order is sent (`place_order`). */
+    restaurant_unavailable: "This restaurant isn't taking orders through Abar right now.",
+    ordering_off:
+      "This restaurant doesn't take orders through Abar. Please order with your server.",
+    restaurant_closed: "The restaurant is closed right now, so it can't take orders.",
+    table_not_found: "We couldn't find that table. Check the number on your table.",
+    table_required: 'Add your table number so your order reaches you.',
+    too_many_orders:
+      "That's a lot of orders in a few minutes. Please wait a little, or ask your server.",
   },
   /** What staff see after trying a reward code, keyed by `redemption_result`. */
   redeemResult: {

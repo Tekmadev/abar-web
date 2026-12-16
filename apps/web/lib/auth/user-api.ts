@@ -5,6 +5,9 @@ import {
   ClaimWelcomeResult,
   MergeTicketToken,
   MyReward,
+  PlacedOrder,
+  type PlaceOrderInput,
+  PlaceOrderResult,
   RedeemMergeTicketResult,
   type SignUpDetailsInput,
   type WelcomeClaimInput,
@@ -36,7 +39,8 @@ export class UserApiError extends Error {
 
 export const USER_API_TIMEOUT_MS = 8000;
 
-async function request(
+/** A PostgREST call as the session's owner; failures throw a `UserApiError`. */
+export async function request(
   path: string,
   accessToken: string,
   init: { method: 'GET' | 'POST'; body?: unknown },
@@ -89,7 +93,8 @@ async function request(
   }
 }
 
-function parse<T extends z.ZodType>(schema: T, value: unknown, name: string): z.infer<T> {
+/** Checks an answer against its shared schema; a mismatch is `unavailable`. */
+export function parse<T extends z.ZodType>(schema: T, value: unknown, name: string): z.infer<T> {
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
     throw new UserApiError('unavailable', `${name} did not match the shared schema.`, {
@@ -209,4 +214,32 @@ export async function redeemMergeTicket(
     body: { p_token: token },
   });
   return parse(RedeemMergeTicketResult, answer, 'redeem_merge_ticket');
+}
+
+/**
+ * Places an order as the diner (an anonymous session too): the database prices it from the
+ * published menu and answers with the order, or with every problem found (`place_order` in
+ * docs/DATA_MODEL.md). A malformed order is `refused`.
+ */
+export async function placeOrder(
+  accessToken: string,
+  order: PlaceOrderInput,
+): Promise<PlaceOrderResult> {
+  const answer = await request('rpc/place_order', accessToken, {
+    method: 'POST',
+    body: { p_order: order },
+  });
+  return parse(PlaceOrderResult, answer, 'place_order');
+}
+
+/** One of the diner's own orders with its lines, or null when it is not theirs or not found. */
+export async function getMyOrder(
+  accessToken: string,
+  orderId: string,
+): Promise<PlacedOrder | null> {
+  const answer = await request('rpc/get_my_order', accessToken, {
+    method: 'POST',
+    body: { p_order_id: orderId },
+  });
+  return parse(PlacedOrder.nullable(), answer, 'get_my_order');
 }

@@ -8,6 +8,7 @@ import {
   MAX_ITEM_QUANTITY,
   MAX_OPTIONS_PER_LINE,
   MAX_ORDER_NOTES_LENGTH,
+  MAX_TABLE_LABEL_LENGTH,
   REWARD_CODE_LENGTH,
 } from '../constants';
 import {
@@ -48,11 +49,20 @@ export const CartLineInput = z.strictObject({
 });
 export type CartLineInput = z.infer<typeof CartLineInput>;
 
-/** `place-order`: the server prices every line again and assigns the daily number. */
+/**
+ * `place_order(p_order)`: the server prices every line again from the published menu, checks
+ * the restaurant and the table, and assigns the daily number. Sent as this JSON object.
+ */
 export const PlaceOrderInput = z.strictObject({
   restaurantSlug: Slug,
-  /** The table from the QR code the guest scanned, if any. */
+  /** The table from the QR code the guest scanned, if any. Wins over `tableLabel`. */
   tableId: Uuid.nullable(),
+  /**
+   * The table number the guest typed when there was no QR table. The server matches it to one
+   * of the restaurant's active tables, ignoring case and spaces at the ends; a restaurant with
+   * no tables set up keeps it as typed.
+   */
+  tableLabel: optionalText(MAX_TABLE_LABEL_LENGTH),
   channel: z.enum(ORDER_CHANNELS),
   lines: z.array(CartLineInput).min(1).max(MAX_CART_LINES),
   notes: optionalText(MAX_ORDER_NOTES_LENGTH),
