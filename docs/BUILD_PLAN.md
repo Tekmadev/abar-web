@@ -1,6 +1,6 @@
 # Build plan
 
-The full build plan (version 1.0, 2026-12-10) lives in the Abar project files, under `build-plans/`. It is not copied into this public repository; see `docs/OPEN_QUESTIONS.md` (Q9) for why and how to change that. Change it through the process in its section 17.
+The full build plan (version 1.1, 2026-12-16) lives in the Abar project files, under `build-plans/`. It is not copied into this public repository; see `docs/OPEN_QUESTIONS.md` (Q9) for why and how to change that. Change it through the process in its section 17.
 
 Every session reads the full plan before working. This page is only an index.
 
@@ -22,9 +22,24 @@ The web app uses version `0.<phase>.x` until launch; the MVP launch is `1.0.0`. 
 | W9 | Dashboard home, QR codes, settings and "You're live" |
 | W10 | Hardening and MVP launch (web 1.0.0) |
 
+Between W4 and W6: a design pass on the screens built so far (below, "Design language").
+
 Between W1 and W2, outside the plan's phases: the restaurant pre-sign-up form on the opening-soon page, switched off until launch steps are done (`docs/PROGRESS.md`; `docs/RUNBOOK.md`, "Restaurant lead form").
 
 Until launch there is one hosted Supabase project, used for development and for the real restaurant leads, instead of separate development and production projects: see `docs/OPEN_QUESTIONS.md`, Q45, which is revisited at launch.
+
+## Design language
+
+Plan version 1.1 (2026-12-16, Shajeed): the Impeccable design skill is Abar's design language, so the product never looks like another AI-generated app. It works **inside** the pinned brand: the Abar brand kit (the Table sun), `docs/DESIGN_BRIEF.md`, the design tokens and the restaurant theme engine, which it never overrides.
+
+- **Mode per surface:** opening-soon and marketing pages are Persuade; the diner menu, claim, reward, ordering, dashboard, Orders and staff pages are Operate (standard kit layout, navigation and controls; the brand shows through type, color, density and one signature move); privacy, terms and help are Read.
+- **New screen:** `shape` first. A new surface or a new look waits for Shajeed's pick; a screen inside an existing surface inherits its look.
+- **While building:** the Craft floor and the Anti-pattern checklist on every change. Fix at the narrowest level, a token or a kit component (`extract`), never one-off markup.
+- **Before a pull request is ready:** `critique` and `audit` on the rendered screens at 360, 390 and 1280 px, every P0 and P1 fixed, scores and open P2 and P3 findings in the PR, then `polish`.
+- **Big visual changes** (a redesign, new colors or fonts, `bolder`, `overdrive`) go to Shajeed with before and after screenshots and wait for his yes.
+- **`docs/DESIGN.md`** will describe the real system once the first design pass writes it (`document`); sessions keep it current.
+
+The first design pass, before W6, reviews the opening-soon, menu, welcome gift claim, reward, privacy and terms pages, writes `docs/DESIGN.md`, and moves the hand-made buttons and links into the kit. Shajeed picks the bigger changes from its report.
 
 ## Definition of Done (every phase)
 
@@ -37,3 +52,4 @@ Until launch there is one hosted Supabase project, used for development and for 
 7. Errors reach Sentry with useful context; key events reach PostHog (listed in `docs/ANALYTICS.md`).
 8. `docs/PROGRESS.md` updated; the pull request lists what changed, screenshots at the target widths, and a manual test checklist.
 9. If `packages/shared` changed, a new version of `@tekmadev/abar-shared` is published and the change is noted for the app.
+10. Impeccable: `critique` and `audit` run on the phase's screens at the target widths, no P0 or P1 left, scores and remaining findings in the pull request.
