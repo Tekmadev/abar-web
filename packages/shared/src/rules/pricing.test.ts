@@ -256,4 +256,40 @@ describe('priceCart', () => {
       issues: [{ line: -1, code: 'subtotal_too_large' }],
     });
   });
+
+  it('refuses a dish whose choices take one unit past the largest price, as the server does', () => {
+    const topPrice = {
+      ...bistecca,
+      id: '00000000-0000-4000-8000-0000000000b2',
+      base_price_cents: 9_900_000,
+      modifier_groups: [
+        {
+          id: '00000000-0000-4000-8000-0000000000b3',
+          name: 'Truffle',
+          min_select: 0,
+          max_select: 1,
+          free_quantity: 0,
+          options: [
+            {
+              id: '00000000-0000-4000-8000-0000000000b4',
+              name: 'Shaved truffle',
+              price_delta_cents: 200_000,
+              is_default: false,
+              is_available: true,
+            },
+          ],
+        },
+      ],
+    };
+    const extended = structuredClone(menu);
+    extended.menus[0]?.sections[0]?.items.push(topPrice);
+    expect(priceCart(extended, [line(topPrice)], fridayNoon)).toMatchObject({ ok: true });
+    expect(
+      priceCart(
+        extended,
+        [line(topPrice, { optionIds: ['00000000-0000-4000-8000-0000000000b4'] })],
+        fridayNoon,
+      ),
+    ).toEqual({ ok: false, issues: [{ line: -1, code: 'subtotal_too_large' }] });
+  });
 });

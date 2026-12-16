@@ -90,6 +90,10 @@ export const MAX_OPTIONS_PER_LINE = 50;
 export const MAX_ORDER_NOTES_LENGTH = 500;
 export const MAX_ITEM_NOTES_LENGTH = 200;
 export const MAX_CANCEL_REASON_LENGTH = 200;
+/** A table's label, as on `dining_tables.label` ("12", "Patio 3"). */
+export const MAX_TABLE_LABEL_LENGTH = 30;
+/** `place_order()` takes at most this many orders per account in this many minutes. */
+export const ORDER_RATE_LIMIT = { orders: 5, minutes: 10 } as const;
 
 /** Offers and rewards. */
 export const DEFAULT_REWARD_EXPIRY_DAYS = 14;

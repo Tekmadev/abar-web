@@ -200,6 +200,15 @@ export const en = {
     },
     cart_empty: 'Your order is empty.',
     subtotal_too_large: 'This order is too large to place here. Please ask staff.',
+    /** The rest come only from the server, when the order is sent (`place_order`). */
+    restaurant_unavailable: "This restaurant isn't taking orders through Abar right now.",
+    ordering_off:
+      "This restaurant doesn't take orders through Abar. Please order with your server.",
+    restaurant_closed: "The restaurant is closed right now, so it can't take orders.",
+    table_not_found: "We couldn't find that table. Check the number on your table.",
+    table_required: 'Add your table number so your order reaches you.',
+    too_many_orders:
+      "That's a lot of orders in a few minutes. Please wait a little, or ask your server.",
   },
   /** What staff see after trying a reward code, keyed by `redemption_result`. */
   redeemResult: {

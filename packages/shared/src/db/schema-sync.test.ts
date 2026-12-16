@@ -16,6 +16,7 @@ import {
   ITEM_BADGES,
   LEAD_LIMITS,
   LEAD_LOCALES,
+  ORDER_RATE_LIMIT,
   QR_CODE_LENGTH,
   QR_CODE_MAX_LENGTH,
   QR_CODE_MIN_LENGTH,
@@ -33,12 +34,14 @@ import {
   APP_PLATFORMS,
   APP_VARIANTS,
   AUTOMATION_KINDS,
+  CART_ISSUE_CODES,
   CLAIM_WELCOME_RESULTS,
   LEGAL_ACCEPTANCE_SOURCES,
   OFFER_KINDS,
   ORDER_CHANNELS,
   ORDER_STATUSES,
   ORDERING_MODES,
+  PLACE_ORDER_ISSUE_CODES,
   POS_PROVIDERS,
   QR_CODE_KINDS,
   RESTAURANT_STATUSES,
@@ -180,7 +183,26 @@ it('every cart issue code has copy', () => {
     cart_empty: true,
     subtotal_too_large: true,
   };
-  expect(Object.keys(en.cartIssue).sort()).toEqual(Object.keys(codes).sort());
+  expect([...CART_ISSUE_CODES].sort()).toEqual(Object.keys(codes).sort());
+  expect(Object.keys(en.cartIssue).sort()).toEqual([...PLACE_ORDER_ISSUE_CODES].sort());
+});
+
+it('place_order() reports exactly the issue codes the package knows', () => {
+  const body = between(
+    'create function public.place_order(p_order jsonb)',
+    'create function public.get_my_order(',
+  );
+  const codes = new Set([...body.matchAll(/'code', '([a-z_]+)'/g)].map((m) => m[1]));
+  expect([...codes].sort()).toEqual([...PLACE_ORDER_ISSUE_CODES].sort());
+});
+
+it('place_order() limits orders as ORDER_RATE_LIMIT says', () => {
+  const body = between(
+    'create function public.place_order(p_order jsonb)',
+    'create function public.get_my_order(',
+  );
+  expect(body).toContain(`interval '${ORDER_RATE_LIMIT.minutes} minutes'`);
+  expect(body).toContain(`) >= ${ORDER_RATE_LIMIT.orders} then`);
 });
 
 /**

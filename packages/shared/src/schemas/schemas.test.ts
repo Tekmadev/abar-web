@@ -26,12 +26,16 @@ import {
   OfferInput,
   OpeningHours,
   optionalText,
+  OrderBroadcast,
   OrderLineRecord,
+  orderTopic,
   PageTheme,
   parseAutomationConfig,
   PhoneCodeRequestInput,
   PhoneCodeVerifyInput,
+  PlacedOrder,
   PlaceOrderInput,
+  PlaceOrderResult,
   PublishedMenu,
   PUSH_PLATFORMS,
   RedeemMergeTicketInput,
@@ -40,6 +44,7 @@ import {
   RegisterPushTokenInput,
   ResolvedQrCode,
   RestaurantAppearance,
+  restaurantOrdersTopic,
   RestaurantProfile,
   RestaurantSettings,
   RestaurantTheme,
@@ -441,6 +446,19 @@ describe('inputs', () => {
     expect(order.notes).toBeUndefined();
   });
 
+  it('PlaceOrderInput takes a typed table number, trimmed, and drops a blank one', () => {
+    const base = {
+      restaurantSlug: 'bella-casa',
+      tableId: null,
+      channel: 'web',
+      lines: [line],
+      idempotencyKey: id(10),
+    };
+    expect(PlaceOrderInput.parse({ ...base, tableLabel: ' 12 ' }).tableLabel).toBe('12');
+    expect(PlaceOrderInput.parse({ ...base, tableLabel: '  ' }).tableLabel).toBeUndefined();
+    expect(PlaceOrderInput.safeParse({ ...base, tableLabel: 'x'.repeat(31) }).success).toBe(false);
+  });
+
   it('PlaceOrderInput rejects prices, repeats and bad quantities', () => {
     const base = {
       restaurantSlug: 'bella-casa',
@@ -774,4 +792,99 @@ it('text helpers trim and treat blank as missing', () => {
   expect(text(5).safeParse('toolong').success).toBe(false);
   expect(optionalText(5).parse(undefined)).toBeUndefined();
   expect(optionalText(5).parse(' ok ')).toBe('ok');
+});
+
+describe('placing an order (W6)', () => {
+  const order = {
+    id: id(40),
+    restaurant_id: id(41),
+    daily_number: 12,
+    status: 'new',
+    channel: 'web',
+    table_label: '12',
+    notes: 'Birthday table',
+    subtotal_cents: 4000,
+    currency: 'CAD',
+    cancel_reason: null,
+    created_at: '2026-12-16T18:30:00.123456+00:00',
+    updated_at: '2026-12-16T18:30:00.123456+00:00',
+    items: [
+      {
+        item_id: id(42),
+        name_snapshot: 'Spaghetti',
+        variant_snapshot: { id: id(43), name: 'Full', price_cents: 1800 },
+        modifiers_snapshot: [
+          {
+            group_id: id(44),
+            group: 'Choose a sauce',
+            option_id: id(45),
+            name: 'Cream',
+            price_delta_cents: 200,
+            free: false,
+          },
+        ],
+        quantity: 2,
+        unit_price_cents: 2000,
+        line_total_cents: 4000,
+        notes: 'No basil',
+      },
+      {
+        item_id: null,
+        name_snapshot: 'A dish since taken off the menu',
+        variant_snapshot: null,
+        modifiers_snapshot: [],
+        quantity: 1,
+        unit_price_cents: 0,
+        line_total_cents: 0,
+        notes: null,
+      },
+    ],
+  };
+
+  it('PlaceOrderResult reads a placed order, and a retried one', () => {
+    const placed = PlaceOrderResult.parse({ ok: true, replayed: false, order });
+    expect(placed.ok && placed.order.items).toHaveLength(2);
+    expect(PlaceOrderResult.parse({ ok: true, replayed: true, order }).ok).toBe(true);
+    expect(PlacedOrder.parse(order).daily_number).toBe(12);
+    expect(PlacedOrder.safeParse({ ...order, status: 'lost' }).success).toBe(false);
+    expect(PlacedOrder.safeParse({ ...order, subtotal_cents: -1 }).success).toBe(false);
+  });
+
+  it('PlaceOrderResult reads every kind of issue, and needs at least one', () => {
+    const refused = PlaceOrderResult.parse({
+      ok: false,
+      issues: [
+        { line: -1, code: 'table_required' },
+        { line: 0, code: 'item_sold_out', until: '2026-12-16T21:00:00.5+00:00' },
+        { line: 1, code: 'not_available_now', section: 'Lunch' },
+        { line: 2, code: 'option_unavailable', optionId: id(45), groupId: id(44) },
+        { line: 3, code: 'too_few_options', groupId: id(44), min: 1, selected: 0 },
+        { line: 4, code: 'too_many_options', groupId: id(44), max: 1, selected: 2 },
+      ],
+    });
+    expect(refused.ok ? [] : refused.issues.map((issue) => issue.code)).toEqual([
+      'table_required',
+      'item_sold_out',
+      'not_available_now',
+      'option_unavailable',
+      'too_few_options',
+      'too_many_options',
+    ]);
+    expect(PlaceOrderResult.safeParse({ ok: false, issues: [] }).success).toBe(false);
+    expect(
+      PlaceOrderResult.safeParse({ ok: false, issues: [{ line: -1, code: 'out_of_pasta' }] })
+        .success,
+    ).toBe(false);
+    expect(
+      PlaceOrderResult.safeParse({ ok: false, issues: [{ line: -2, code: 'cart_empty' }] }).success,
+    ).toBe(false);
+  });
+
+  it('OrderBroadcast reads what Realtime sends, on the topics the database allows', () => {
+    const { items: _items, channel: _channel, notes: _notes, ...record } = order;
+    expect(OrderBroadcast.parse({ operation: 'UPDATE', record }).record.status).toBe('new');
+    expect(OrderBroadcast.safeParse({ operation: 'DELETE', record }).success).toBe(false);
+    expect(orderTopic(id(40))).toBe(`order:${id(40)}`);
+    expect(restaurantOrdersTopic(id(41))).toBe(`orders:${id(41)}`);
+  });
 });
