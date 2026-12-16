@@ -7,6 +7,7 @@ import {
   type TestInfo,
 } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 
 import { expectNoViolations } from './axe';
 import { MOCK, SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
@@ -78,7 +79,7 @@ async function openScreen(page: Page) {
 test('an owner turns this browser into the Orders screen', async ({ page }, testInfo) => {
   await page.goto('/orders');
   await expect(
-    page.getByRole('heading', { level: 1, name: t('ordersScreen.setup.title') }),
+    page.getByRole('heading', { level: 1, name: tStaff('ordersScreen.setup.title') }),
   ).toBeVisible();
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/orders/manifest');
   await checkPage(page);
@@ -92,15 +93,15 @@ test('an owner turns this browser into the Orders screen', async ({ page }, test
   await page.getByRole('textbox', { name: t('fields.code'), exact: true }).fill(MOCK.smsCode);
 
   await expect(
-    page.getByRole('heading', { name: t('ordersScreen.setup.chooseTitle') }),
+    page.getByRole('heading', { name: tStaff('ordersScreen.setup.chooseTitle') }),
   ).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Bella Casa' })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Harbour' })).toBeVisible();
   await checkPage(page);
   await page
-    .getByRole('textbox', { name: t('ordersScreen.setup.nameLabel'), exact: true })
+    .getByRole('textbox', { name: tStaff('ordersScreen.setup.nameLabel'), exact: true })
     .fill('Kitchen');
-  await page.getByRole('button', { name: t('ordersScreen.setup.use') }).click();
+  await page.getByRole('button', { name: tStaff('ordersScreen.setup.use') }).click();
 
   await expect(board(page)).toBeVisible();
   await expect(page.getByRole('tab', { name: /^Active · \d+$/ })).toHaveAttribute(
@@ -131,21 +132,23 @@ test('an order shows on the screen within 2 seconds, and the diner sees each ste
   await expect(card).toBeVisible({ timeout: 2000 });
   await expect(card.getByRole('heading', { name: 'Table 12' })).toBeVisible();
   await expect(card.getByText('Tiramisu')).toBeVisible();
-  await expect(card).toHaveAccessibleDescription(t('ordersScreen.stage.new'));
+  await expect(card).toHaveAccessibleDescription(tStaff('ordersScreen.stage.new'));
   await checkPage(page);
 
-  await card.getByRole('button', { name: t('ordersScreen.action.accept') }).click();
-  await expect(card).toHaveAccessibleDescription(t('ordersScreen.stage.preparing'));
+  await card.getByRole('button', { name: tStaff('ordersScreen.action.accept') }).click();
+  await expect(card).toHaveAccessibleDescription(tStaff('ordersScreen.stage.preparing'));
   await expect(shown(diner, t('order.statusDetail.preparing'))).toBeVisible({ timeout: 15_000 });
 
-  await card.getByRole('button', { name: t('ordersScreen.action.markReady') }).click();
-  await expect(card).toHaveAccessibleDescription(t('ordersScreen.stage.ready'));
+  await card.getByRole('button', { name: tStaff('ordersScreen.action.markReady') }).click();
+  await expect(card).toHaveAccessibleDescription(tStaff('ordersScreen.stage.ready'));
   await expect(shown(diner, t('order.statusDetail.ready'))).toBeVisible({ timeout: 15_000 });
 
-  await card.getByRole('button', { name: t('ordersScreen.action.served') }).click();
+  await card.getByRole('button', { name: tStaff('ordersScreen.action.served') }).click();
   await expect(card).toHaveCount(0);
   await page.getByRole('tab', { name: /^Done today · \d+$/ }).click();
-  await expect(ticket(page, number)).toHaveAccessibleDescription(t('ordersScreen.stage.served'));
+  await expect(ticket(page, number)).toHaveAccessibleDescription(
+    tStaff('ordersScreen.stage.served'),
+  );
   await expect(shown(diner, t('order.statusDetail.served'))).toBeVisible({ timeout: 15_000 });
   await diner.context().close();
 });
@@ -156,20 +159,20 @@ test('a cancelled order tells the diner why', async ({ page, browser }) => {
   const card = ticket(page, number);
   await expect(card).toBeVisible({ timeout: 2000 });
 
-  await card.getByRole('button', { name: t('ordersScreen.cancel.open') }).click();
+  await card.getByRole('button', { name: tStaff('ordersScreen.cancel.open') }).click();
   const dialog = page.getByRole('dialog', {
-    name: t('ordersScreen.cancel.title', { number }),
+    name: tStaff('ordersScreen.cancel.title', { number }),
   });
   await expect(
-    dialog.getByRole('radio', { name: t('ordersScreen.cancel.reasons.soldOut') }),
+    dialog.getByRole('radio', { name: tStaff('ordersScreen.cancel.reasons.soldOut') }),
   ).toBeChecked();
   await checkPage(page);
-  await dialog.getByRole('button', { name: t('ordersScreen.cancel.confirm') }).click();
+  await dialog.getByRole('button', { name: tStaff('ordersScreen.cancel.confirm') }).click();
   await expect(dialog).toHaveCount(0);
   await expect(card).toHaveCount(0);
 
   await expect(shown(diner, t('order.statusDetail.cancelled'))).toBeVisible({ timeout: 15_000 });
-  await expect(shown(diner, t('ordersScreen.cancel.reasons.soldOut'))).toBeVisible();
+  await expect(shown(diner, tStaff('ordersScreen.cancel.reasons.soldOut'))).toBeVisible();
   await diner.context().close();
 });
 
@@ -202,13 +205,13 @@ test('the screen says when it lost its connection, and catches up after', async 
 
 test('signing the screen out stops it until it is set up again', async ({ page }) => {
   await openScreen(page);
-  await page.getByRole('button', { name: t('ordersScreen.leave.open') }).click();
-  const dialog = page.getByRole('dialog', { name: t('ordersScreen.leave.title') });
+  await page.getByRole('button', { name: tStaff('ordersScreen.leave.open') }).click();
+  const dialog = page.getByRole('dialog', { name: tStaff('ordersScreen.leave.title') });
   await checkPage(page);
-  await dialog.getByRole('button', { name: t('ordersScreen.leave.confirm') }).click();
+  await dialog.getByRole('button', { name: tStaff('ordersScreen.leave.confirm') }).click();
   // Straight back to setting it up, with the screen's session gone.
   await expect(
-    page.getByRole('heading', { level: 1, name: t('ordersScreen.setup.title') }),
+    page.getByRole('heading', { level: 1, name: tStaff('ordersScreen.setup.title') }),
   ).toBeVisible();
   expect((await page.context().cookies()).map((cookie) => cookie.name)).not.toContain(
     'abar_device',
@@ -218,12 +221,12 @@ test('signing the screen out stops it until it is set up again', async ({ page }
   await page.context().addCookies(screenCookies);
   await page.goto('/orders');
   await expect(
-    page.getByRole('heading', { level: 1, name: t('ordersScreen.signedOut.title') }),
+    page.getByRole('heading', { level: 1, name: tStaff('ordersScreen.signedOut.title') }),
   ).toBeVisible();
   await checkPage(page);
-  await page.getByRole('button', { name: t('ordersScreen.signedOut.action') }).click();
+  await page.getByRole('button', { name: tStaff('ordersScreen.signedOut.action') }).click();
   await expect(
-    page.getByRole('heading', { level: 1, name: t('ordersScreen.setup.title') }),
+    page.getByRole('heading', { level: 1, name: tStaff('ordersScreen.setup.title') }),
   ).toBeVisible();
   expect((await page.context().cookies()).map((cookie) => cookie.name)).not.toContain(
     'abar_device',

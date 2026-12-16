@@ -6,6 +6,8 @@ export default defineConfig({
     'tokens/index': 'src/tokens/index.ts',
     'theme/index': 'src/theme/index.ts',
     'copy/index': 'src/copy/index.ts',
+    // Staff screens only; diner pages must never import it (see src/copy/staff-en.ts).
+    'copy/staff': 'src/copy/staff.ts',
     business: 'src/business.ts',
     consent: 'src/consent.ts',
     legal: 'src/legal.ts',

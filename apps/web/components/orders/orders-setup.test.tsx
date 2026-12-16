@@ -1,4 +1,5 @@
 import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -44,7 +45,7 @@ describe('setting up the Orders screen', () => {
     render(<OrdersSetup start={{ step: 'phone' }} />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: t('ordersScreen.setup.title') }),
+      screen.getByRole('heading', { level: 1, name: tStaff('ordersScreen.setup.title') }),
     ).toBeInTheDocument();
     await user.type(screen.getByLabelText(t('fields.mobileNumber')), '4165550150');
     await user.click(screen.getByRole('button', { name: t('signIn.sendCode') }));
@@ -58,15 +59,15 @@ describe('setting up the Orders screen', () => {
       code: '123456',
     });
 
-    await screen.findByRole('heading', { name: t('ordersScreen.setup.chooseTitle') });
+    await screen.findByRole('heading', { name: tStaff('ordersScreen.setup.chooseTitle') });
     expect(screen.getByText(/\+1 \(416\) 555-0150/)).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Bella Casa' })).toBeChecked();
     await user.click(screen.getByRole('radio', { name: 'Café Example' }));
-    const name = screen.getByLabelText(t('ordersScreen.setup.nameLabel'));
-    expect(name).toHaveValue(t('ordersScreen.setup.defaultName'));
+    const name = screen.getByLabelText(tStaff('ordersScreen.setup.nameLabel'));
+    expect(name).toHaveValue(tStaff('ordersScreen.setup.defaultName'));
     await user.clear(name);
     await user.type(name, 'Pass ');
-    await user.click(screen.getByRole('button', { name: t('ordersScreen.setup.use') }));
+    await user.click(screen.getByRole('button', { name: tStaff('ordersScreen.setup.use') }));
     expect(actions.pairDeviceAction).toHaveBeenCalledWith({ restaurantId: CAFE.id, label: 'Pass' });
     expect(track).toHaveBeenCalledWith('orders_screen_paired', { restaurant: 'cafe-example' });
     expect(refresh).toHaveBeenCalled();
@@ -79,16 +80,16 @@ describe('setting up the Orders screen', () => {
       />,
     );
     expect(
-      screen.getByRole('heading', { name: t('ordersScreen.setup.chooseTitle') }),
+      screen.getByRole('heading', { name: tStaff('ordersScreen.setup.chooseTitle') }),
     ).toBeInTheDocument();
   });
 
   it('needs a screen name', async () => {
     render(<OrdersSetup start={{ step: 'choose', signedInAs: null, restaurants: [BELLA] }} />);
-    await userEvent.clear(screen.getByLabelText(t('ordersScreen.setup.nameLabel')));
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.setup.use') }));
+    await userEvent.clear(screen.getByLabelText(tStaff('ordersScreen.setup.nameLabel')));
+    await userEvent.click(screen.getByRole('button', { name: tStaff('ordersScreen.setup.use') }));
     expect(actions.pairDeviceAction).not.toHaveBeenCalled();
-    expect(screen.getByLabelText(t('ordersScreen.setup.nameLabel'))).toHaveAttribute(
+    expect(screen.getByLabelText(tStaff('ordersScreen.setup.nameLabel'))).toHaveAttribute(
       'aria-invalid',
       'true',
     );
@@ -100,10 +101,12 @@ describe('setting up the Orders screen', () => {
       <OrdersSetup start={{ step: 'choose', signedInAs: '+1 (416) 555-0150', restaurants: [] }} />,
     );
     expect(
-      screen.getByRole('heading', { name: t('ordersScreen.setup.notOwnerTitle') }),
+      screen.getByRole('heading', { name: tStaff('ordersScreen.setup.notOwnerTitle') }),
     ).toBeInTheDocument();
     expect(screen.getByText(/\+1 \(416\) 555-0150/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.setup.useAnother') }));
+    await userEvent.click(
+      screen.getByRole('button', { name: tStaff('ordersScreen.setup.useAnother') }),
+    );
     expect(actions.signOutOwnerAction).toHaveBeenCalled();
     expect(await screen.findByLabelText(t('fields.mobileNumber'))).toBeInTheDocument();
   });
@@ -111,7 +114,7 @@ describe('setting up the Orders screen', () => {
   it('goes back to the number when the sign-in ran out', async () => {
     actions.pairDeviceAction.mockResolvedValue({ ok: false, error: 'signed_out' });
     render(<OrdersSetup start={{ step: 'choose', signedInAs: null, restaurants: [BELLA] }} />);
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.setup.use') }));
+    await userEvent.click(screen.getByRole('button', { name: tStaff('ordersScreen.setup.use') }));
     expect(await screen.findByText(t('signInError.session_expired'))).toBeInTheDocument();
     expect(screen.getByLabelText(t('fields.mobileNumber'))).toBeInTheDocument();
   });
@@ -119,8 +122,8 @@ describe('setting up the Orders screen', () => {
   it('says why the screen could not be set up', async () => {
     actions.pairDeviceAction.mockResolvedValue({ ok: false, error: 'unavailable' });
     render(<OrdersSetup start={{ step: 'choose', signedInAs: null, restaurants: [BELLA] }} />);
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.setup.use') }));
-    expect(await screen.findByText(t('ordersScreen.setup.failed'))).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: tStaff('ordersScreen.setup.use') }));
+    expect(await screen.findByText(tStaff('ordersScreen.setup.failed'))).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
 });

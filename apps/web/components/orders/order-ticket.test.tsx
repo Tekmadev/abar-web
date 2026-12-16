@@ -1,4 +1,5 @@
 import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -26,7 +27,7 @@ describe('an order on the Orders screen', () => {
       fakeOrder({ created_at: CREATED, notes: 'Birthday, bring a candle' }),
     );
     expect(within(ticket).getByText('#12 · 3 min')).toBeInTheDocument();
-    expect(ticket).toHaveAccessibleDescription(t('ordersScreen.stage.new'));
+    expect(ticket).toHaveAccessibleDescription(tStaff('ordersScreen.stage.new'));
     expect(within(ticket).getByText('Margherita')).toBeInTheDocument();
     expect(within(ticket).getByText('Large, Mushrooms')).toBeInTheDocument();
     expect(within(ticket).getByText('2×')).toBeInTheDocument();
@@ -48,9 +49,9 @@ describe('an order on the Orders screen', () => {
     for (const step of steps) {
       const order = fakeOrder({ status: step.status, created_at: CREATED });
       const { onStep, ticket, unmount } = renderTicket(order);
-      expect(ticket).toHaveAccessibleDescription(t(`ordersScreen.stage.${step.stage}`));
+      expect(ticket).toHaveAccessibleDescription(tStaff(`ordersScreen.stage.${step.stage}`));
       await userEvent.click(
-        within(ticket).getByRole('button', { name: t(`ordersScreen.action.${step.action}`) }),
+        within(ticket).getByRole('button', { name: tStaff(`ordersScreen.action.${step.action}`) }),
       );
       expect(onStep).toHaveBeenCalledWith(order, step.to);
       unmount();
@@ -61,7 +62,7 @@ describe('an order on the Orders screen', () => {
     const order = fakeOrder({ created_at: CREATED });
     const { onCancel, ticket } = renderTicket(order);
     await userEvent.click(
-      within(ticket).getByRole('button', { name: t('ordersScreen.cancel.open') }),
+      within(ticket).getByRole('button', { name: tStaff('ordersScreen.cancel.open') }),
     );
     expect(onCancel).toHaveBeenCalledWith(order);
   });
@@ -71,7 +72,7 @@ describe('an order on the Orders screen', () => {
       fakeOrder({ status: 'cancelled', cancel_reason: 'Sorry, it sold out.', created_at: CREATED }),
     );
     expect(within(ticket).queryByRole('button')).not.toBeInTheDocument();
-    expect(ticket).toHaveAccessibleDescription(t('ordersScreen.stage.cancelled'));
+    expect(ticket).toHaveAccessibleDescription(tStaff('ordersScreen.stage.cancelled'));
     expect(within(ticket).getByText('Sorry, it sold out.')).toBeInTheDocument();
   });
 
@@ -93,20 +94,20 @@ describe('cancelling an order', () => {
   it('asks for a reason the guest will read, with a common one picked', async () => {
     const { order, onConfirm } = renderModal();
     const dialog = screen.getByRole('dialog', {
-      name: t('ordersScreen.cancel.title', { number: 12 }),
+      name: tStaff('ordersScreen.cancel.title', { number: 12 }),
     });
     expect(
-      within(dialog).getByRole('radio', { name: t('ordersScreen.cancel.reasons.soldOut') }),
+      within(dialog).getByRole('radio', { name: tStaff('ordersScreen.cancel.reasons.soldOut') }),
     ).toBeChecked();
     await userEvent.click(
-      within(dialog).getByRole('radio', { name: t('ordersScreen.cancel.reasons.closing') }),
+      within(dialog).getByRole('radio', { name: tStaff('ordersScreen.cancel.reasons.closing') }),
     );
     await userEvent.click(
-      within(dialog).getByRole('button', { name: t('ordersScreen.cancel.confirm') }),
+      within(dialog).getByRole('button', { name: tStaff('ordersScreen.cancel.confirm') }),
     );
     expect(onConfirm).toHaveBeenCalledWith(
       order,
-      t('ordersScreen.cancel.reasons.closing'),
+      tStaff('ordersScreen.cancel.reasons.closing'),
       'closing',
     );
   });
@@ -114,21 +115,25 @@ describe('cancelling an order', () => {
   it('takes another reason in the staff’s own words, not an empty one', async () => {
     const { order, onConfirm } = renderModal();
     await userEvent.click(
-      screen.getByRole('radio', { name: t('ordersScreen.cancel.otherReason') }),
+      screen.getByRole('radio', { name: tStaff('ordersScreen.cancel.otherReason') }),
     );
-    const field = screen.getByLabelText(t('ordersScreen.cancel.otherReasonLabel'));
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.cancel.confirm') }));
+    const field = screen.getByLabelText(tStaff('ordersScreen.cancel.otherReasonLabel'));
+    await userEvent.click(
+      screen.getByRole('button', { name: tStaff('ordersScreen.cancel.confirm') }),
+    );
     expect(onConfirm).not.toHaveBeenCalled();
     expect(field).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText(t('errors.required'))).toBeInTheDocument();
     await userEvent.type(field, '  The oven is down  ');
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.cancel.confirm') }));
+    await userEvent.click(
+      screen.getByRole('button', { name: tStaff('ordersScreen.cancel.confirm') }),
+    );
     expect(onConfirm).toHaveBeenCalledWith(order, 'The oven is down', 'other');
   });
 
   it('keeps the order', async () => {
     const { onClose, onConfirm } = renderModal();
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.cancel.keep') }));
+    await userEvent.click(screen.getByRole('button', { name: tStaff('ordersScreen.cancel.keep') }));
     expect(onClose).toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();
   });

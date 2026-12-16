@@ -1,6 +1,6 @@
 'use client';
 
-import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import { MonitorOff } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -25,8 +25,8 @@ export function ScreenSignedOut() {
       <AbarLogo />
       <EmptyState
         icon={<MonitorOff />}
-        title={t('ordersScreen.signedOut.title')}
-        body={t('ordersScreen.signedOut.body')}
+        title={tStaff('ordersScreen.signedOut.title')}
+        body={tStaff('ordersScreen.signedOut.body')}
         headingLevel="h1"
         action={
           <Button
@@ -39,7 +39,7 @@ export function ScreenSignedOut() {
               });
             }}
           >
-            {t('ordersScreen.signedOut.action')}
+            {tStaff('ordersScreen.signedOut.action')}
           </Button>
         }
       />

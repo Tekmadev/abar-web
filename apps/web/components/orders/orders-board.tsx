@@ -1,6 +1,7 @@
 'use client';
 
 import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { OrdersBoard, PlacedOrder } from '@tekmadev/abar-shared/schemas';
 import { defaultTheme } from '@tekmadev/abar-shared/theme';
 import { ClipboardList, Volume2, VolumeOff } from 'lucide-react';
@@ -108,7 +109,7 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
         setAnnouncement(
           arrived
             .map((order) =>
-              t('ordersScreen.newOrderAnnounced', {
+              tStaff('ordersScreen.newOrderAnnounced', {
                 table: ticketTable(order),
                 number: order.daily_number,
               }),
@@ -202,15 +203,15 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
           setBoard((current) => withOrder(current, result.order as PlacedOrder));
         }
         setCancelling(null);
-        toast({ title: t('ordersScreen.errors.changed'), tone: 'info' });
+        toast({ title: tStaff('ordersScreen.errors.changed'), tone: 'info' });
       } else if (result.error === 'not_found') {
         setCancelling(null);
-        toast({ title: t('ordersScreen.errors.notFound'), tone: 'info' });
+        toast({ title: tStaff('ordersScreen.errors.notFound'), tone: 'info' });
       } else {
-        toast({ title: t('ordersScreen.errors.failed'), tone: 'danger' });
+        toast({ title: tStaff('ordersScreen.errors.failed'), tone: 'danger' });
       }
     } catch {
-      toast({ title: t('ordersScreen.errors.failed'), tone: 'danger' });
+      toast({ title: tStaff('ordersScreen.errors.failed'), tone: 'danger' });
     } finally {
       setBusy(null);
       void load();
@@ -222,7 +223,7 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
   const { restaurant } = board;
   const status = [
     boardClock(now, restaurant.timezone),
-    sound.wanted ? t('ordersScreen.soundOn') : t('ordersScreen.soundOff'),
+    sound.wanted ? tStaff('ordersScreen.soundOn') : tStaff('ordersScreen.soundOff'),
   ].join(' · ');
   const list = tab === 'active' ? board.active : board.done;
 
@@ -254,23 +255,25 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
               )}
               <div className="flex min-w-0 flex-col">
                 <h1 className="truncate font-heading text-h3">
-                  {t('ordersScreen.title', { restaurant: restaurant.name })}
+                  {tStaff('ordersScreen.title', { restaurant: restaurant.name })}
                 </h1>
                 <p className="text-caption tabular-nums">{status}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <SegmentedTabsList label={t('ordersScreen.tabs.label')} tone="header">
+              <SegmentedTabsList label={tStaff('ordersScreen.tabs.label')} tone="header">
                 <SegmentedTab value="active" tone="header">
-                  {t('ordersScreen.tabs.active', { count: board.active.length })}
+                  {tStaff('ordersScreen.tabs.active', { count: board.active.length })}
                 </SegmentedTab>
                 <SegmentedTab value="done" tone="header">
-                  {t('ordersScreen.tabs.done', { count: board.done_count })}
+                  {tStaff('ordersScreen.tabs.done', { count: board.done_count })}
                 </SegmentedTab>
               </SegmentedTabsList>
               <IconButton
                 label={
-                  sound.wanted ? t('ordersScreen.turnSoundOff') : t('ordersScreen.turnSoundOn')
+                  sound.wanted
+                    ? tStaff('ordersScreen.turnSoundOff')
+                    : tStaff('ordersScreen.turnSoundOn')
                 }
                 icon={sound.wanted ? <Volume2 /> : <VolumeOff />}
                 onClick={sound.wanted ? sound.turnOff : sound.turnOn}
@@ -287,10 +290,10 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
           {sound.wanted && !sound.ready ? (
             <Banner
               tone="info"
-              title={t('ordersScreen.soundPrompt')}
+              title={tStaff('ordersScreen.soundPrompt')}
               action={
                 <Button size="sm" variant="secondary" onClick={sound.turnOn}>
-                  {t('ordersScreen.turnSoundOn')}
+                  {tStaff('ordersScreen.turnSoundOn')}
                 </Button>
               }
             />
@@ -303,12 +306,12 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
               {tab !== value ? null : list.length === 0 ? (
                 <EmptyState
                   icon={<ClipboardList />}
-                  title={t(
+                  title={tStaff(
                     value === 'active'
                       ? 'ordersScreen.emptyActive.title'
                       : 'ordersScreen.emptyDone.title',
                   )}
-                  body={t(
+                  body={tStaff(
                     value === 'active'
                       ? 'ordersScreen.emptyActive.body'
                       : 'ordersScreen.emptyDone.body',
@@ -337,7 +340,7 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
         </main>
 
         <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-screen pb-4">
-          <p className="text-caption text-muted">{t('ordersScreen.footer')}</p>
+          <p className="text-caption text-muted">{tStaff('ordersScreen.footer')}</p>
           <TextButton
             size="touch"
             className="text-muted"
@@ -345,7 +348,7 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
               setLeaving(true);
             }}
           >
-            {t('ordersScreen.leave.open')}
+            {tStaff('ordersScreen.leave.open')}
           </TextButton>
         </footer>
       </SegmentedTabs>
@@ -368,8 +371,8 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
       <Modal
         open={leaving}
         onOpenChange={setLeaving}
-        title={t('ordersScreen.leave.title')}
-        description={t('ordersScreen.leave.body')}
+        title={tStaff('ordersScreen.leave.title')}
+        description={tStaff('ordersScreen.leave.body')}
         actions={
           <>
             <Button
@@ -378,7 +381,7 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
                 setLeaving(false);
               }}
             >
-              {t('ordersScreen.leave.keep')}
+              {tStaff('ordersScreen.leave.keep')}
             </Button>
             <Button
               variant="destructive"
@@ -390,7 +393,7 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
                 });
               }}
             >
-              {t('ordersScreen.leave.confirm')}
+              {tStaff('ordersScreen.leave.confirm')}
             </Button>
           </>
         }
