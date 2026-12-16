@@ -16,6 +16,8 @@ export const tagVariants = cva(
         /** Allergen info not confirmed: "Ask staff". */
         ask: 'bg-reward-soft text-ink ring-reward',
         primary: 'bg-primary-soft text-ink',
+        /** Under way, waiting on someone: an order being prepared. */
+        pending: 'bg-reward-soft text-ink',
         success: 'bg-success-soft text-success',
         danger: 'bg-danger-soft text-danger',
       },

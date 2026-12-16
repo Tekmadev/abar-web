@@ -39,7 +39,8 @@ export class UserApiError extends Error {
 
 export const USER_API_TIMEOUT_MS = 8000;
 
-async function request(
+/** A PostgREST call as the session's owner; failures throw a `UserApiError`. */
+export async function request(
   path: string,
   accessToken: string,
   init: { method: 'GET' | 'POST'; body?: unknown },
@@ -92,7 +93,8 @@ async function request(
   }
 }
 
-function parse<T extends z.ZodType>(schema: T, value: unknown, name: string): z.infer<T> {
+/** Checks an answer against its shared schema; a mismatch is `unavailable`. */
+export function parse<T extends z.ZodType>(schema: T, value: unknown, name: string): z.infer<T> {
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
     throw new UserApiError('unavailable', `${name} did not match the shared schema.`, {

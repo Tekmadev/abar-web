@@ -56,6 +56,7 @@ import { cn } from '@/lib/cn';
 import { leadFormText } from '@/lib/leads/text';
 
 import { EXAMPLE_BUSINESS } from '../example-business';
+import { OrdersSection } from './orders-section';
 import { WelcomeSection } from './welcome-section';
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -134,6 +135,7 @@ export function Gallery() {
         <FeedbackSection />
         <LeadFormSection />
         <WelcomeSection Section={Section} />
+        <OrdersSection Section={Section} />
         <ProgressSection />
         <TypographySection />
         <AllThemesSection />
@@ -145,17 +147,19 @@ export function Gallery() {
 function ButtonsSection() {
   return (
     <Section id="buttons" title="Buttons">
-      {(['primary', 'secondary', 'tertiary', 'destructive'] as const).map((variant) => (
-        <Row key={variant} label={variant}>
-          <Button variant={variant}>Get my reward</Button>
-          <Button variant={variant} disabled>
-            Disabled
-          </Button>
-          <Button variant={variant} loading>
-            Saving
-          </Button>
-        </Row>
-      ))}
+      {(['primary', 'secondary', 'tertiary', 'destructive', 'success', 'ink'] as const).map(
+        (variant) => (
+          <Row key={variant} label={variant}>
+            <Button variant={variant}>Get my reward</Button>
+            <Button variant={variant} disabled>
+              Disabled
+            </Button>
+            <Button variant={variant} loading>
+              Saving
+            </Button>
+          </Row>
+        ),
+      )}
       <Row label="sizes">
         <Button size="sm">Small</Button>
         <Button size="md">Medium</Button>
@@ -423,6 +427,9 @@ function ChipsAndTagsSection() {
         <Tag variant="neutral">Neutral</Tag>
         <Tag variant="primary">Primary</Tag>
         <Tag variant="danger">Sold out</Tag>
+        <Tag variant="pending" icon={<ChefHat />}>
+          Preparing
+        </Tag>
       </Row>
       <Row label="order status (icon and label)">
         <Tag variant="primary" icon={<Inbox />}>

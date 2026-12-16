@@ -107,6 +107,19 @@ A diner who orders without signing in gets an anonymous session from the site's 
 - **Anonymous sign-ins off:** a diner who is not signed in sees "Your order didn't go through", and Sentry gets "Anonymous sign-in: unavailable" (area `orders`). Signed-in diners can still order.
 - **An order that does not show:** the order page reads the order with the diner's own session, so it says "We couldn't find this order" on another phone or browser, or after the diner signed out. Staff see every order on the Orders screen.
 
+### Setting up an Orders screen
+
+The Orders screen is `orders.abar.food` (on previews and in development, `/orders`). It is made for a tablet in landscape at the pass, plugged in.
+
+1. On the tablet, open the address in Chrome (Android) or Safari (iPad). An owner or manager signs in with their mobile number and the texted code.
+2. Choose the restaurant (when they run more than one), name the screen ("Kitchen", "Bar") and tap "Use this device as the Orders screen". The owner's own sign-in ends on the tablet; the screen gets a session of its own that stays signed in for 180 days and renews itself while it is used.
+3. Tap anywhere once: browsers play the new-order chime only after a tap. The screen asks for it until then.
+4. Add it to the home screen (Share, then Add to Home Screen; or Chrome's Install app). It opens full screen and keeps the display awake while it is open.
+
+- **"Reconnecting..."** shows while the tablet is offline or the live link dropped; it reads every order it missed when it is back, and checks for news every 30 seconds in any case.
+- **"This screen is signed out"**: someone signed it out ("Sign out this screen") or revoked it. "Set it up" starts again from step 1.
+- **The domain:** `orders.abar.food` must be added to the Vercel project first (Q21). Until then use the preview address with `/orders`.
+
 ## Releasing the shared package
 
 1. Bump `packages/shared/package.json` and add a `CHANGELOG.md` entry that tells the app what to update.

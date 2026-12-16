@@ -7,9 +7,10 @@ import {
   type SessionCookieChange,
   sessionCookieChange,
 } from '@/lib/auth/proxy-refresh';
-import { sessionCookieOptions } from '@/lib/auth/session';
+import { SESSION_COOKIE_DAYS, sessionCookieOptions } from '@/lib/auth/session';
 import { readProxyEnv } from '@/lib/env/proxy';
 import { publicEnv } from '@/lib/env/public';
+import { DEVICE_COOKIE, DEVICE_COOKIE_DAYS } from '@/lib/orders-screen/device-session';
 import { resolveRoute } from '@/lib/routing/areas';
 import { isPrelaunch, resolvePrelaunchRoute } from '@/lib/routing/prelaunch';
 
@@ -18,7 +19,8 @@ import { isPrelaunch, resolvePrelaunchRoute } from '@/lib/routing/prelaunch';
  * they stay optimistic here and are always re-checked on the server.
  * Before launch, the public site shows only the opening-soon page (see lib/routing/prelaunch.ts),
  * except to a browser with a valid team access cookie (lib/access), which gets the whole site.
- * A diner's session about to expire is refreshed here, before the page reads it (lib/auth).
+ * A session about to expire is refreshed here, before the page reads it: a person's (lib/auth)
+ * and an Orders screen's (lib/orders-screen).
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const env = readProxyEnv();
@@ -35,13 +37,20 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   switch (decision.kind) {
     case 'next':
     case 'rewrite': {
-      const change = await sessionCookieChange(
-        request.cookies.get(SESSION_COOKIE)?.value,
-        Date.now(),
+      const now = Date.now();
+      // A person's session, and an Orders screen's own (lib/orders-screen), are refreshed alike.
+      const changes = await Promise.all(
+        REFRESHED_COOKIES.map(async ({ name, maxAgeDays }) => ({
+          name,
+          maxAgeDays,
+          change: await sessionCookieChange(request.cookies.get(name)?.value, now),
+        })),
       );
       // The page reads the request's cookies: give it the refreshed session, or none.
-      if (change.kind === 'set') request.cookies.set(SESSION_COOKIE, change.value);
-      if (change.kind === 'clear') request.cookies.delete(SESSION_COOKIE);
+      for (const { name, change } of changes) {
+        if (change.kind === 'set') request.cookies.set(name, change.value);
+        if (change.kind === 'clear') request.cookies.delete(name);
+      }
       const forward = { request: { headers: request.headers } };
       let response: NextResponse;
       if (decision.kind === 'next') {
@@ -51,7 +60,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
         url.pathname = decision.pathname;
         response = NextResponse.rewrite(url, forward);
       }
-      saveSessionCookie(response, change, input.host);
+      for (const { name, maxAgeDays, change } of changes) {
+        saveSessionCookie(response, name, change, input.host, maxAgeDays);
+      }
       return response;
     }
     case 'redirect': {
@@ -67,12 +78,24 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
 }
 
+/** The session cookies refreshed here, and how long the browser keeps each. */
+const REFRESHED_COOKIES = [
+  { name: SESSION_COOKIE, maxAgeDays: SESSION_COOKIE_DAYS },
+  { name: DEVICE_COOKIE, maxAgeDays: DEVICE_COOKIE_DAYS },
+] as const;
+
 /** Saves a refreshed session in the browser, or removes one that has ended. */
-function saveSessionCookie(response: NextResponse, change: SessionCookieChange, host: string) {
+function saveSessionCookie(
+  response: NextResponse,
+  name: string,
+  change: SessionCookieChange,
+  host: string,
+  maxAgeDays: number,
+) {
   if (change.kind === 'set') {
-    response.cookies.set(SESSION_COOKIE, change.value, sessionCookieOptions(host));
+    response.cookies.set(name, change.value, sessionCookieOptions(host, maxAgeDays * 86_400));
   } else if (change.kind === 'clear') {
-    response.cookies.set(SESSION_COOKIE, '', sessionCookieOptions(host, 0));
+    response.cookies.set(name, '', sessionCookieOptions(host, 0));
   }
 }
 

@@ -121,6 +121,12 @@
   --animate-pop-out: abar-pop-out var(--abar-duration-fast) var(--abar-ease-exit);
   --animate-toast-in: abar-toast-in var(--abar-duration-base) var(--abar-ease-enter);
   /*
+   * A new order on the Orders screen, until someone accepts it: a slow wash of the theme's soft
+   * colour, well under three flashes a second. With reduced motion it stays still, and the
+   * order keeps its outline and its "New" tag.
+   */
+  --animate-attention: abar-attention 2.4s var(--abar-ease-move) infinite;
+  /*
    * Welcome-screen Table sun (components/brand/table-sun-art.tsx). The brand loader loops every
    * 2.2 s; on its second loop the table is full from 3.61 s to 3.9 s. In that window the still
    * symbol fades in underneath, then the loader fades out on top of it. Never both at once: two
@@ -129,6 +135,12 @@
    */
   --animate-settle-in: abar-fade-in var(--abar-duration-fast) var(--abar-ease-move) 3.62s both;
   --animate-settle-out: abar-settle-out var(--abar-duration-fast) var(--abar-ease-move) 3.74s both;
+
+  @keyframes abar-attention {
+    50% {
+      background-color: var(--abar-primary-soft);
+    }
+  }
 
   @keyframes abar-fade-in {
     from {
@@ -218,6 +230,20 @@
 
 @utility ring-reward {
   box-shadow: inset 0 0 0 var(--abar-hairline) var(--abar-reward);
+}
+
+@utility ring-primary {
+  box-shadow: inset 0 0 0 calc(var(--abar-hairline) * 2) var(--abar-primary);
+}
+
+/* Lines on a restaurant's header bar: a full one, and a soft one around a group of controls. */
+@utility ring-on-header {
+  box-shadow: inset 0 0 0 var(--abar-hairline) var(--abar-on-header);
+}
+
+@utility ring-on-header-soft {
+  box-shadow: inset 0 0 0 var(--abar-hairline)
+    color-mix(in srgb, var(--abar-on-header) 45%, transparent);
 }
 
 @utility ring-danger {

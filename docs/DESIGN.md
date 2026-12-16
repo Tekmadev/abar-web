@@ -30,19 +30,20 @@ Nunito for headings (800, 700), Inter for everything else (400, 500, 600), JetBr
 
 ## Motion
 
-Motion explains, confirms or celebrates, and never blocks (`motion`): 120 ms for feedback, 220 ms for a state change, 380 ms for a sheet. Entrances ease out, exits ease in. The one authored moment on the menu is the cart count popping when a dish is added (`animate-pop-in`). Reduced motion swaps movement for nothing, globally.
+Motion explains, confirms or celebrates, and never blocks (`motion`): 120 ms for feedback, 220 ms for a state change, 380 ms for a sheet. Entrances ease out, exits ease in. The one authored moment on the menu is the cart count popping when a dish is added (`animate-pop-in`). On the Orders screen it is a new order's slow wash (`animate-attention`, 2.4 s, until accepted), which is the one looping motion in the product: it marks work waiting, across a kitchen. Reduced motion swaps movement for nothing, globally.
 
 ## The kit (`apps/web/components/ui`)
 
 Every screen is built from the kit, and every kit part shows all its states in the gallery (`/dev/components`). A fix goes into the kit or a token, never into one screen's markup.
 
-- **Button** (`Button`, `buttonVariants`): primary, secondary, tertiary and destructive; sizes sm, md and lg; full width on phones. One primary button per view.
+- **Button** (`Button`, `buttonVariants`): primary, secondary, tertiary and destructive; sizes sm, md and lg; full width on phones. One primary button per view. Two more for the Orders screen's one step per card: `success` (green, "Accept") and `ink` ("Mark ready"), so the step a card is at reads from its button's colour as well as its words.
 - **TextButton**: an action that reads as words ("Not you? Sign out", "Send a new code", "Change number"). `size="touch"` when it stands alone, so it keeps a 48 px target.
 - **IconButton** (`iconButtonVariants`): always labelled; ghost, surface, primary, and `quiet` beside text, such as a bar's close button.
 - **GoogleButton**: "Continue with Google" with Google's own four-colour mark, unchanged, as Google's branding rules ask.
 - **Fields**: `TextInput`, `TextArea` (grows with the text; notes for the kitchen), `PhoneInput`, `CodeInput` (its hint can be turned off when the heading already says it), `SearchInput`, `NativeSelect` (a real `<select>` with the kit's look, for short lists such as a birthday), `Checkbox`, `ChoiceRow`, `Toggle`.
 - **QuantityStepper**: `add` (green, floats on a menu row) and `quiet` (outlined, beside the main button in the dish sheet), so two loud controls never sit side by side.
-- **Tag**: a status next to its subject (a table number, Required, "Not served right now"). Never a label above a heading.
+- **Tag**: a status next to its subject (a table number, Required, "Not served right now"). Never a label above a heading. Tones include `pending` (the reward tint) for something under way, such as an order being prepared.
+- **SegmentedTabs**: two or three views of one list in a pill ("Active · 4", "Done today · 38"), Radix Tabs underneath (arrow keys, each tab names its panel). `tone="header"` sits on a restaurant's coloured header bar: an outline (`ring-on-header-soft`), never a tint, so the header's own colour keeps its contrast with the text.
 - **Feedback**: `Banner`, `Toast` (for things that happen out of view, such as "Link copied"), `EmptyState`, `Skeleton`, `Spinner`, `Progress`.
 - **Overlays**: `Sheet` for tasks on a phone, `Modal` only when a choice must interrupt.
 
@@ -55,6 +56,7 @@ The brand mark shows only through `AbarLogo`, `BrandLoader` and `TableSunArt` (`
 - **Adding a dish** turns its "+" into a count, pops the cart bar's count and tells screen readers through the page's status line. No toast covers the cart bar.
 - **The gift as a ticket** (`GiftTicket`): the restaurant's colours on top (logo, name, gift), a notched tear line, and a stub on Abar's paper. The claim page shows the gift's rules on the stub; the reward page puts the code, its QR code and the time left there.
 - **An order, after it is sent** (A7, `OrderView`): a quiet title ("Order sent!" with the success check popping in once, or "Your order at Bella Casa" later), then one card with the number the diner tells staff (label above, the number in JetBrains Mono), the table as a `Tag`, the kit's `Stepper` (Received, Preparing, Ready, Served) and one status sentence that screen readers hear when it changes. The lines read like a receipt: quantity, name, choices, price in tabular figures. A cancelled order drops the steps and says so in the danger colour, with the restaurant's reason.
+- **An order for the kitchen** (D1, `OrderTicket` on the Orders screen): the table as the heading, "#41 · 3 min" under it, the stage as a `Tag` with its icon (New, Preparing, Ready), the lines as "2× Spaghetti" with the choices below, and the diner's notes in a tinted box with a pen. One full-width button for the next step and a quiet "Cancel order" under it; a cancellation asks why in a `Modal` (the diner sees the reason). A new order is outlined in the restaurant's colour (`ring-primary`) and washes slowly with its soft tint (`animate-attention`; under reduced motion, the outline alone) until someone accepts it. Cards fill a grid of 1 to 5 columns and arrive at the end, so the ones already there never move while staff tap them.
 - **Problems where they are fixed.** When the restaurant refuses an order, a dish's problem shows under that dish, a table problem on the table field (which opens and takes focus), and only what concerns the whole order in a banner at the top of the sheet.
 - **No eyebrows.** No small pill or tracked label above a heading. The heading speaks, with an icon in it when that helps.
 - **One word for one thing.** The welcome gift is a gift everywhere: "Claim my gift", "Your gift is ready".
