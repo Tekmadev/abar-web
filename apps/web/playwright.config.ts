@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 import { E2E_TEAM_ACCESS, PRELAUNCH_PORT } from './e2e/prelaunch-server';
-import { SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './e2e/supabase-mock';
+import { MOCK, SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './e2e/supabase-mock';
 
 // End-to-end tests run against a production build (`pnpm build` first). Build with
 // ABAR_ENABLE_DEV_PAGES=1 so the dev pages (/dev/components, /dev/opening-soon) exist; CI does
@@ -70,6 +70,7 @@ export default defineConfig({
             ABAR_TEAM_ACCESS_CODE: E2E_TEAM_ACCESS.code,
             ABAR_TEAM_ACCESS_SECRET: E2E_TEAM_ACCESS.secret,
             ABAR_TEAM_RESTAURANT_SLUG: 'bella-casa',
+            ABAR_TEAM_TABLE_CODE: MOCK.tableCode,
           },
           url: `http://localhost:${String(PRELAUNCH_PORT)}/api/health`,
           reuseExistingServer: !isCI,

@@ -66,6 +66,7 @@ async function AccessPanel() {
     host: (await headers()).get('host') ?? rootDomain,
     rootDomain,
     restaurantSlug: env.ABAR_TEAM_RESTAURANT_SLUG,
+    tableCode: env.ABAR_TEAM_TABLE_CODE,
   });
 
   return (
@@ -123,6 +124,10 @@ const START_WORDS: Record<
   restaurant: {
     title: tStaff('access.start.restaurant.title'),
     body: () => tStaff('access.start.restaurant.body'),
+  },
+  table: {
+    title: tStaff('access.start.table.title'),
+    body: () => tStaff('access.start.table.body'),
   },
   welcome: {
     title: tStaff('access.start.welcome.title'),

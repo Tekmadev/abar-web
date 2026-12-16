@@ -20,6 +20,17 @@ At the app's request: its "Your account" screen (details, Google, offers, notifi
 - pgTAP runs only in CI here (no Docker on the build machine), so the database tests and the generated types were first checked there.
 - Push for order updates needs a wording of its own before W8 sends one (Q79).
 
+## A table link on the team start page, after W6 (branch `fix/team-table-link`)
+
+Shajeed asked, while testing, for the link that opens the test restaurant the way a table's QR code does, and for it to be on the team page.
+
+### Shipped
+
+- **Web:** `/access` also lists **Table QR code** when `ABAR_TEAM_TABLE_CODE` is set in Vercel (one of the test restaurant's table codes, a setting for the same reason as the slug). It links to `/q/<code>`, which counts the scan and opens the menu with the table set. The build refuses a value that is not a QR code; case, spaces and dashes are allowed, as printed.
+- **Shared:** `staffEn.access.start.table`, released with 0.2.19 (web reads it from the workspace).
+- **Tests:** unit tests for the link list and the setting; e2e follows the link on the prelaunch server to Bella Casa's table 12.
+- **Docs:** RUNBOOK, "Team access before launch", step 6; `.env.example`.
+
 ## A start page for team access, after W6 (branch `fix/team-start-page`)
 
 Shajeed entered the team code on abar.food and "Open the site" took him to the home page, which is still a placeholder, with no way to the parts that are built.

@@ -70,6 +70,18 @@ describe('readTeamAccessEnv', () => {
     }
   });
 
+  it('reads a table QR code as printed, and refuses anything but a code', () => {
+    vi.stubEnv('ABAR_TEAM_TABLE_CODE', ' 7kq2-mxpa ');
+    expect(readTeamAccessEnv().ABAR_TEAM_TABLE_CODE).toBe('7KQ2MXPA');
+    vi.stubEnv('ABAR_TEAM_TABLE_CODE', '');
+    expect(readTeamAccessEnv().ABAR_TEAM_TABLE_CODE).toBeUndefined();
+    // Too short, a letter outside the code alphabet (O), and a whole link.
+    for (const wrong of ['7KQ2', '7KQ2MXPO', 'https://abar.food/q/7KQ2MXPA']) {
+      vi.stubEnv('ABAR_TEAM_TABLE_CODE', wrong);
+      expect(() => readTeamAccessEnv()).toThrow(/ABAR_TEAM_TABLE_CODE/);
+    }
+  });
+
   it('reads the running server, trimming the code', () => {
     vi.stubEnv('ABAR_TEAM_ACCESS_CODE', `  ${code} `);
     vi.stubEnv('ABAR_TEAM_ACCESS_SECRET', secret);

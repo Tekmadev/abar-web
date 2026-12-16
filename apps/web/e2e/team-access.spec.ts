@@ -5,6 +5,7 @@ import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import { newTeamAccess, TEAM_ACCESS_COOKIE } from '../lib/access/token';
 import { expectNoViolations } from './axe';
 import { E2E_TEAM_ACCESS, PRELAUNCH_BASE_URL } from './prelaunch-server';
+import { MOCK } from './supabase-mock';
 
 // Against the second local server (e2e/prelaunch-server.ts): the site as abar.food shows it
 // before launch, with team access set up with fictional values. Each code sent counts towards
@@ -112,8 +113,15 @@ test.describe('with team access', () => {
     await expect(page.getByText(tStaff('access.grantedHint', { days: 30 }))).toBeVisible();
     await expect(startHeading(page)).toBeVisible();
     const links = page.getByRole('listitem').getByRole('link');
-    // ABAR_TEAM_RESTAURANT_SLUG is the seed's Bella Casa on the prelaunch server.
-    const hrefs = ['/r/bella-casa', '/r/bella-casa/welcome', '/orders', '/opening-soon'];
+    // ABAR_TEAM_RESTAURANT_SLUG is the seed's Bella Casa on the prelaunch server, and
+    // ABAR_TEAM_TABLE_CODE the stand-in's code for its table 12.
+    const hrefs = [
+      '/r/bella-casa',
+      `/q/${MOCK.tableCode}`,
+      '/r/bella-casa/welcome',
+      '/orders',
+      '/opening-soon',
+    ];
     await expect(links).toHaveCount(hrefs.length);
     for (const [index, path] of hrefs.entries()) {
       await expect(links.nth(index)).toHaveAttribute('href', base + path);
@@ -129,5 +137,17 @@ test.describe('with team access', () => {
     await links.first().click();
     await expect(page).toHaveURL(base + '/r/bella-casa');
     await expect(page.getByRole('heading', { level: 1, name: 'Bella Casa' })).toBeVisible();
+  });
+
+  test('the table link opens the menu with the table set, as a scan does', async ({ page }) => {
+    await page.goto('/access');
+    const table = page.getByRole('link', { name: new RegExp(tStaff('access.start.table.title')) });
+    await expect(table).toContainText(tStaff('access.start.table.body'));
+    await table.click();
+    await expect(page).toHaveURL(`${String(PRELAUNCH_BASE_URL)}/r/bella-casa?t=${MOCK.tableLabel}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Bella Casa' })).toBeVisible();
+    await expect(
+      page.getByText(t('app.restaurant.table', { table: MOCK.tableLabel })),
+    ).toBeVisible();
   });
 });

@@ -1,4 +1,4 @@
-import { Slug } from '@tekmadev/abar-shared/schemas';
+import { QrCode, Slug } from '@tekmadev/abar-shared/schemas';
 import { z } from 'zod';
 
 /** Empty strings (common in CI and dashboards) count as "not set", so defaults still apply. */
@@ -98,6 +98,20 @@ export const serverEnvSchema = z.object({
   ABAR_TEAM_RESTAURANT_SLUG: z.preprocess(
     blankToUndefined,
     z.string().trim().pipe(Slug).optional(),
+  ),
+  /**
+   * One of that restaurant's table QR codes (`K7M3QP2A` in `abar.food/q/K7M3QP2A`, as printed
+   * under the code; case, spaces and dashes do not matter): the /access page links to it, which
+   * opens the menu with the table set, the way a diner's scan does. Optional, a setting for the
+   * same reason as the slug.
+   */
+  ABAR_TEAM_TABLE_CODE: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .transform((code) => code.toUpperCase().replace(/[\s-]/g, ''))
+      .pipe(QrCode)
+      .optional(),
   ),
   SENTRY_DSN: optionalUrl,
   /** Vercel sets `VERCEL=1` on its builds and functions. Only then is `x-real-ip` trusted. */
