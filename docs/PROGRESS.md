@@ -2,6 +2,19 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Same opening times in Safari, before W6 (branch `fix/safari-time-words`)
+
+The first design pass's audit found that Safari (WebKit) writes Canadian English times as "10 PM" where the server writes "10 p.m.". React then threw away the server's menu and drew it again once it loaded (React error 418), dropping text typed into the search box and focus on a dish; two menu e2e tests were flaky on WebKit because of it.
+
+### Shipped
+
+- **Website:** opening hours, section hours and a gift's hours are written by `timeOfDay` from the copy's words (shared 0.2.10, `timeOfDay.am` and `timeOfDay.pm`), never from the browser's locale data. The words on screen do not change.
+- **Tests:** unit tests for `timeOfDay`; an e2e check in every browser that the menu loads without React redrawing it.
+
+### Known issues
+
+- Other `Intl` output drawn on both sides (prices, day names, lists) matched in Chromium and WebKit when checked; the e2e check above catches it if one ever differs.
+
 ## Linking Google to a phone account, after W4 (branch `feat/link-google-to-phone`)
 
 Shajeed asked on 2026-12-15 that a diner who signed up with their number can add Google to that account, instead of starting a new one (Q64).

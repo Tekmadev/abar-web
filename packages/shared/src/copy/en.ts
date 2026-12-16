@@ -290,6 +290,15 @@ export const en = {
     expires: 'Expires {date}',
     expired: 'Expired',
   },
+  /**
+   * A time of day on the web: "10 p.m.", "11:30 a.m.". The web writes times from these words, not
+   * from the browser's locale data, which differs between engines (Safari writes "10 PM"): a page
+   * must read the same in the browser as on the server, or React redraws it after it loads.
+   */
+  timeOfDay: {
+    am: '{time} a.m.',
+    pm: '{time} p.m.',
+  },
   code: {
     yours: 'Your code',
     tellServer: 'Or tell your server',

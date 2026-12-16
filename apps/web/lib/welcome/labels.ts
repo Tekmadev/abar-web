@@ -1,8 +1,8 @@
 import { t, tPlural } from '@tekmadev/abar-shared/copy';
-import { formatTimeOfDay, rewardRulesFromOffer, weekdayName } from '@tekmadev/abar-shared/rules';
+import { rewardRulesFromOffer, weekdayName } from '@tekmadev/abar-shared/rules';
 import type { RewardRules, WelcomeOffer } from '@tekmadev/abar-shared/schemas';
 
-import { DINER_LOCALE, formatMoney } from '@/lib/restaurants/labels';
+import { DINER_LOCALE, formatMoney, timeOfDay } from '@/lib/restaurants/labels';
 
 /**
  * The words of a welcome gift on the web: its conditions (from the offer before claiming, from
@@ -35,8 +35,8 @@ export function rulesLines(rules: RewardRules, currency: string): string[] {
   if (rules.validTime !== null) {
     lines.push(
       t('reward.rules.hours', {
-        start: formatTimeOfDay(minutesOf(rules.validTime.start), DINER_LOCALE),
-        end: formatTimeOfDay(minutesOf(rules.validTime.end), DINER_LOCALE),
+        start: timeOfDay(minutesOf(rules.validTime.start)),
+        end: timeOfDay(minutesOf(rules.validTime.end)),
       }),
     );
   }
