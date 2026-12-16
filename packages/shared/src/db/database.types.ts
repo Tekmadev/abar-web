@@ -1813,6 +1813,33 @@ export type Database = {
           },
         ];
       };
+      recent_restaurants: {
+        Row: {
+          last_opened_at: string;
+          restaurant_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          last_opened_at?: string;
+          restaurant_id: string;
+          user_id: string;
+        };
+        Update: {
+          last_opened_at?: string;
+          restaurant_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'recent_restaurants_restaurant_id_fkey';
+            columns: ['restaurant_id'];
+            isOneToOne: false;
+            referencedRelation: 'restaurants';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       redemption_attempts: {
         Row: {
           code_tried: string;
@@ -2374,6 +2401,18 @@ export type Database = {
         Args: { p_active_only?: boolean; p_before?: string; p_limit?: number };
         Returns: Json;
       };
+      get_my_recent_restaurants: {
+        Args: { p_limit?: number };
+        Returns: {
+          last_opened_at: string;
+          logo_path: string;
+          name: string;
+          page_theme: Json;
+          slug: string;
+          status: Database['public']['Enums']['restaurant_status'];
+          theme: Json;
+        }[];
+      };
       get_my_restaurants: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2438,6 +2477,7 @@ export type Database = {
       leave_orders_screen: { Args: Record<PropertyKey, never>; Returns: boolean };
       mark_restaurant_lead_notified: { Args: { p_lead_id: string }; Returns: undefined };
       place_order: { Args: { p_order: Json }; Returns: Json };
+      record_restaurant_open: { Args: { p_slug: string }; Returns: undefined };
       redeem_merge_ticket: { Args: { p_token: string }; Returns: Json };
       register_push_token: {
         Args: {

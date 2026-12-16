@@ -3,7 +3,7 @@ import { t } from '@tekmadev/abar-shared/copy';
 import { formatNanp } from '@tekmadev/abar-shared/phone';
 
 import { expectNoViolations } from './axe';
-import { MOCK, SUPABASE_MOCK_URL } from './supabase-mock';
+import { MOCK, SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
 
 // The welcome gift on the web (W4): from a table's QR code to the reward, against the Supabase
 // stand-in (supabase-mock.ts), which plays Supabase Auth and the database. Its texted code is
@@ -53,6 +53,7 @@ test.describe('welcome gift', () => {
 
   test('a diner claims the gift from their table, and claiming again opens the same reward', async ({
     page,
+    request,
   }, testInfo) => {
     const number = dinerNumber(testInfo, 0);
 
@@ -110,6 +111,17 @@ test.describe('welcome gift', () => {
     await page.getByRole('link', { name: t('reward.seeMenu') }).click();
     await expect(page).toHaveURL(/\/r\/bella-casa$/);
     await expect(offerCard(page)).toHaveCount(0);
+    // Opening the menu signed in makes it the account's most recent restaurant, for the app's
+    // Scan tab. It is saved once the page is sent, so it may take a moment.
+    await expect
+      .poll(async () => {
+        const recent = await request.get(`${SUPABASE_MOCK_URL}/mock/recent-restaurants`, {
+          headers: { apikey: SUPABASE_MOCK_KEY },
+          params: { phone: `+1${number}` },
+        });
+        return (await recent.json()) as unknown;
+      })
+      .toEqual(['bella-casa']);
     await page.goto('/r/bella-casa/welcome');
     await expect(page).toHaveURL(new RegExp(`${rewardUrl}\\?again=1$`));
     await expect(

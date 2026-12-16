@@ -2,6 +2,18 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Recently opened restaurants for the app's Scan tab, after W6 (branch `feat/recent-restaurants`)
+
+Shajeed asked that a restaurant a diner scans shows on the app's Scan tab (or Home), among the top 3 recent ones. Opening a restaurant must not count as joining it.
+
+### Shipped
+
+- **Database** (migration `20261216210000_recent_restaurants`): `recent_restaurants` (one row per account and restaurant, with `last_opened_at`; any account, anonymous sessions too), `record_restaurant_open(slug)` (live and paused restaurants only, unknown slugs ignored, the newest 10 kept), `get_my_recent_restaurants(limit)` (newest first, default 3, at most 10) and `redeem_merge_ticket` moving them (the later time wins). Diners read and remove only their own rows; restaurants never see them. No guest profile, visit or consent comes from an open.
+- **Shared** (0.2.20): `MyRecentRestaurant`, `MAX_RECENT_RESTAURANTS` (checked against the migration), `appEn.scan.recent` (`title`, `open`), the generated types.
+- **Web:** the menu page (`/r/<slug>`) records the open as the signed-in diner after the page is sent (`lib/restaurants/record-open.ts`), so a scan with the phone's camera counts too. Signed-out browsers record nothing; failures never reach the page.
+- **Tests:** pgTAP `180_recent_restaurants` (allowed and denied cases, the newest 10, the merge, opening not joining) plus the visibility and privileges lists; unit tests for the call and the recorder; e2e checks that the claim flow's signed-in menu open is recorded.
+- **Docs:** DATA_MODEL, "Recently opened restaurants"; OPEN_QUESTIONS Q81 (the privacy notice at launch).
+
 ## A scan before the team code goes on after it, after W6 (branch `fix/team-return-path`)
 
 Shajeed scanned a test table's QR code on a phone without team access and got the opening-soon page; after entering the code the address was lost.

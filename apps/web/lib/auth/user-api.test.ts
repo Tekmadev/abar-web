@@ -12,6 +12,7 @@ import {
   getMyProfile,
   getMyRewards,
   placeOrder,
+  recordRestaurantOpen,
   redeemMergeTicket,
   UserApiError,
 } from './user-api';
@@ -187,6 +188,22 @@ describe('merge tickets (connecting Google to a phone account)', () => {
     expect(call().url).toBe('http://127.0.0.1:3199/rest/v1/rpc/redeem_merge_ticket');
     expect(call().headers.get('authorization')).toBe('Bearer phone-token');
     expect(call().body).toEqual({ p_token: token });
+  });
+});
+
+describe('recently opened restaurants', () => {
+  it('records an open as the diner, and reads the empty answer as done', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await expect(recordRestaurantOpen('token-1', 'bella-casa')).resolves.toBeUndefined();
+    const sent = call();
+    expect(sent.url).toBe('http://127.0.0.1:3199/rest/v1/rpc/record_restaurant_open');
+    expect(sent.headers.get('authorization')).toBe('Bearer token-1');
+    expect(sent.body).toEqual({ p_slug: 'bella-casa' });
+  });
+
+  it('reads a refused token as signed out', async () => {
+    respond({ code: 'PGRST301', message: 'JWT expired' }, 401);
+    expect(await failureOf(recordRestaurantOpen('token-1', 'bella-casa'))).toBe('signed_out');
   });
 });
 

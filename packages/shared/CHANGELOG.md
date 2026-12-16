@@ -3,6 +3,19 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.20 (recently opened restaurants for the Scan tab)
+
+Additions only.
+
+- Database (reaches `abar-dev` when the migration deploy is approved):
+  - `record_restaurant_open(p_slug)` (any signed-in account, anonymous sessions too; POST): the caller opened this restaurant. Live and paused restaurants only; an unknown slug or a draft changes nothing and is not an error. Each account keeps its newest 10. It is not joining: no guest profile, visit or consent. The web's menu page already calls it for signed-in browsers.
+  - `get_my_recent_restaurants(p_limit)` (the same accounts): the restaurants the caller opened lately, newest first, live and paused only. `p_limit` 1 to 10, default 3.
+  - `redeem_merge_ticket` also moves them, so opens before signing in carry over. Its answer is unchanged.
+- Schemas (`/schemas`): `MyRecentRestaurant` (`slug, name, logo_path, theme, page_theme, status, last_opened_at`) and `MAX_RECENT_RESTAURANTS` (10).
+- Copy (`/copy/app`): `scan.recent.title` ("Recently opened") and `scan.recent.open` ("Open {restaurant}", each row's screen reader label).
+
+**App action:** call `record_restaurant_open` each time a restaurant's page opens (scan, typed code or link), after it loads, and ignore its failures. On the Scan tab, list `get_my_recent_restaurants()` under `tApp('scan.recent.title')`, each row opening that restaurant, and show nothing when the list is empty. Read it again when the tab comes back into view. Diners may remove a row with a delete on `recent_restaurants` (their own rows only) if the app offers it.
+
 ## 0.2.19 (the app's account screen)
 
 Everything the app's "Your account" screen reads and the rules behind it. Additions, and two changes below.

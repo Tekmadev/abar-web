@@ -421,6 +421,7 @@ describe('app copy', () => {
     expect(tApp('account.google.connected', { email: 'nora@example.test' })).toBe(
       'Connected as nora@example.test',
     );
+    expect(tApp('scan.recent.open', { restaurant: 'Bella Casa' })).toBe('Open Bella Casa');
   });
 
   it('type-checks keys and placeholders', () => {

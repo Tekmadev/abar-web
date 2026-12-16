@@ -11,6 +11,7 @@ import { ThemeScope } from '@/components/theme/theme-scope';
 import { AppBanner } from '@/components/welcome/app-banner';
 import { reportServerError } from '@/lib/report-server-error';
 import { getPublishedMenu, getRestaurantProfile } from '@/lib/restaurants/api';
+import { recordOpenAfterResponse } from '@/lib/restaurants/record-open';
 import { isValidSlug } from '@/lib/slug';
 import {
   appBannerDismissed,
@@ -60,6 +61,8 @@ async function Restaurant({
     return <MenuLoadError />;
   }
   if (data.profile === null) notFound();
+  // The app's Scan tab lists it among the diner's recently opened restaurants.
+  await recordOpenAfterResponse(data.profile.slug);
   const welcome = welcomeOfferView(data.profile, findWelcomeReward(await rewards, slug));
   const bannerHidden = await appBannerDismissed();
 

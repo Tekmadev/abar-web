@@ -228,3 +228,25 @@ export const MyRestaurant = z.object({
   points_balance: z.int().min(0),
 });
 export type MyRestaurant = z.infer<typeof MyRestaurant>;
+
+/**
+ * Most restaurants an account keeps as recently opened, and so the most
+ * `get_my_recent_restaurants(p_limit)` returns (default 3).
+ */
+export const MAX_RECENT_RESTAURANTS = 10;
+
+/**
+ * One row of `get_my_recent_restaurants()`: a restaurant the account opened lately, for the
+ * app's Scan tab. Any account, anonymous sessions too. Opening is not joining, so there are no
+ * visits or points here (`MyRestaurant` has those for the restaurants the diner joined).
+ */
+export const MyRecentRestaurant = z.object({
+  slug: Slug,
+  name: z.string(),
+  logo_path: z.string().nullable(),
+  theme: RestaurantTheme.nullable(),
+  page_theme: ReadPageTheme,
+  status: z.enum(RESTAURANT_STATUSES),
+  last_opened_at: Timestamp,
+});
+export type MyRecentRestaurant = z.infer<typeof MyRecentRestaurant>;

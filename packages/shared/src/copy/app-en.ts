@@ -1,6 +1,7 @@
 /**
- * English copy only the React Native app shows: the account screen now. Diner words the web shows
- * too stay in `en` (`./en`), and staff words in `staffEn` (`./staff-en`).
+ * English copy only the React Native app shows: the account screen and the Scan tab's recently
+ * opened restaurants. Diner words the web shows too stay in `en` (`./en`), and staff words in
+ * `staffEn` (`./staff-en`).
  *
  * It lives apart because `en` is one object: every web page that calls `t()` in the browser
  * downloads all of it, and diner pages have a script budget. Read it with `tApp()` and
@@ -65,5 +66,16 @@ export const appEn = {
     help: 'Help',
     saved: 'Saved',
     saveFailed: "We couldn't save that. Try again.",
+  },
+  /**
+   * The Scan tab, below the camera (the camera's own words are `en.app.scan`). `recent` lists the
+   * restaurants this account opened lately (get_my_recent_restaurants, three by default);
+   * `recent.open` is each row's label for screen readers. Nothing shows when the list is empty.
+   */
+  scan: {
+    recent: {
+      title: 'Recently opened',
+      open: 'Open {restaurant}',
+    },
   },
 } as const;
