@@ -50,7 +50,7 @@ The brand mark shows only through `AbarLogo`, `BrandLoader` and `TableSunArt` (`
 
 ## Patterns
 
-- **A dish as words, not tags.** A menu row is name, description, then one line: price, a badge ("Chef's pick"), confirmed diet claims in the success colour, spice, other notes. Allergens follow as one quiet sentence ("Contains gluten, wheat and egg"), and anything not confirmed says "Ask staff" (`DishFactsLine`, `dishFacts`). Each fact is said once; the Popular section does not repeat "Popular".
+- **A dish as words, not tags.** A menu row is name, description, then one line: price, a badge ("Chef's pick"), confirmed diet claims in the success colour, spice, other notes. Allergens follow as one quiet sentence ("Contains gluten, wheat and egg"), and anything not confirmed says "Ask staff" in ink with the info icon, the same icon as the allergen notice (`DishFactsLine`, `dishFacts`). Each fact is said once; the Popular section does not repeat "Popular".
 - **No empty photo tiles.** A dish with no photo has no tile; a photo that fails to load falls back to the utensils tile.
 - **Adding a dish** turns its "+" into a count, pops the cart bar's count and tells screen readers through the page's status line. No toast covers the cart bar.
 - **The gift as a ticket** (`GiftTicket`): the restaurant's colours on top (logo, name, gift), a notched tear line, and a stub on Abar's paper. The claim page shows the gift's rules on the stub; the reward page puts the code, its QR code and the time left there.

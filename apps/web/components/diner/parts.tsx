@@ -1,7 +1,7 @@
 'use client';
 
 import { t } from '@tekmadev/abar-shared/copy';
-import { Clock, Info, MessageCircleQuestion, Utensils } from 'lucide-react';
+import { Clock, Info, Utensils } from 'lucide-react';
 import { Fragment, type ReactNode, useState } from 'react';
 
 import { cn } from '@/lib/cn';
@@ -150,7 +150,7 @@ export function DishFactsLine({ price, facts, state, extra, className }: DishFac
       {facts.ask.map((line) => (
         <Fragment key={line}>
           <span className="inline-flex items-center gap-1 text-caption font-semibold text-ink">
-            <MessageCircleQuestion aria-hidden="true" className="size-3.5 shrink-0" />
+            <Info aria-hidden="true" className="size-3.5 shrink-0" />
             {line}
           </span>{' '}
         </Fragment>
