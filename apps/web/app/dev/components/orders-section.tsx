@@ -8,7 +8,12 @@ import { type ReactNode, useState } from 'react';
 
 import { CancelOrderModal } from '@/components/orders/cancel-order-modal';
 import { OrderTicket } from '@/components/orders/order-ticket';
-import { SegmentedTab, SegmentedTabs, SegmentedTabsList } from '@/components/ui/segmented-tabs';
+import {
+  SegmentedTab,
+  SegmentedTabs,
+  SegmentedTabsContent,
+  SegmentedTabsList,
+} from '@/components/ui/segmented-tabs';
 
 import { EXAMPLE_ORDERS, EXAMPLE_ORDERS_NOW } from '../example-orders';
 
@@ -37,14 +42,23 @@ export function OrdersSection({
     <Section id="orders" title="Orders screen">
       <div className="flex flex-col gap-3">
         <p className="text-small text-muted">Tabs on the page, and on a header</p>
-        <SegmentedTabs defaultValue="active">
-          <SegmentedTabsList label="Orders">
+        <SegmentedTabs defaultValue="active" className="flex flex-col gap-2">
+          <SegmentedTabsList label="Orders" className="self-start">
             <SegmentedTab value="active">Active · 4</SegmentedTab>
             <SegmentedTab value="done">Done today · 38</SegmentedTab>
           </SegmentedTabsList>
+          <SegmentedTabsContent value="active" className="text-small text-ink">
+            Four orders to make.
+          </SegmentedTabsContent>
+          <SegmentedTabsContent value="done" className="text-small text-ink">
+            38 served or cancelled today.
+          </SegmentedTabsContent>
         </SegmentedTabs>
-        <SegmentedTabs defaultValue="active" className="rounded-card bg-header-bg p-3">
-          <SegmentedTabsList label="Orders" tone="header">
+        <SegmentedTabs
+          defaultValue="active"
+          className="flex flex-col gap-2 rounded-card bg-header-bg p-3 text-on-header"
+        >
+          <SegmentedTabsList label="Orders" tone="header" className="self-start">
             <SegmentedTab value="active" tone="header">
               Active · 4
             </SegmentedTab>
@@ -52,6 +66,12 @@ export function OrdersSection({
               Done today · 38
             </SegmentedTab>
           </SegmentedTabsList>
+          <SegmentedTabsContent value="active" className="text-small">
+            Four orders to make.
+          </SegmentedTabsContent>
+          <SegmentedTabsContent value="done" className="text-small">
+            38 served or cancelled today.
+          </SegmentedTabsContent>
         </SegmentedTabs>
       </div>
       <p className="text-small text-muted">

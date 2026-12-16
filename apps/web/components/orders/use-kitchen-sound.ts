@@ -12,6 +12,8 @@ const NOTES = [
 ] as const;
 const NOTE_SECONDS = 0.32;
 const VOLUME = 0.35;
+/** A press that ends with no click (a scroll, a drag) still shows the sound on after this. */
+const PRESS_SETTLE_MS = 500;
 
 type AudioContextClass = typeof AudioContext;
 
@@ -83,6 +85,21 @@ export function useKitchenSound(): KitchenSound {
     wantedRef.current = wanted;
   }, [wanted]);
 
+  // The tap that lets the sound play is often a tap on an order's button. The prompt that goes
+  // away once the sound is ready would move the cards under that finger before the tap ends, and
+  // the tap would miss its button. So a change during a press shows once the press is over.
+  const pressing = useRef(false);
+  const settled = useRef<boolean | null>(null);
+  const show = useCallback((running: boolean) => {
+    if (pressing.current) settled.current = running;
+    else setReady(running);
+  }, []);
+  const pressOver = useCallback(() => {
+    pressing.current = false;
+    if (settled.current !== null) setReady(settled.current);
+    settled.current = null;
+  }, []);
+
   const unlock = useCallback((): AudioContext | null => {
     let context = contextRef.current;
     if (context === null) {
@@ -90,15 +107,15 @@ export function useKitchenSound(): KitchenSound {
       if (Context === null) return null;
       const created = new Context();
       created.addEventListener('statechange', () => {
-        setReady(created.state === 'running');
+        show(created.state === 'running');
       });
       contextRef.current = created;
       context = created;
     }
     if (context.state !== 'running') void context.resume();
-    setReady(context.state === 'running');
+    show(context.state === 'running');
     return context;
-  }, []);
+  }, [show]);
 
   const play = useCallback((context: AudioContext) => {
     const start = context.currentTime + 0.02;
@@ -118,18 +135,41 @@ export function useKitchenSound(): KitchenSound {
 
   useEffect(() => {
     // Any tap on the page lets the browser play the chime later.
-    const onTap = () => {
+    let timer: number | undefined;
+    const onPress = () => {
+      window.clearTimeout(timer);
+      pressing.current = true;
       if (wantedRef.current) unlock();
     };
-    window.addEventListener('pointerdown', onTap, true);
-    window.addEventListener('keydown', onTap, true);
+    const onKey = () => {
+      if (wantedRef.current) unlock();
+    };
+    // The click comes after the button has had it (bubbling, last), and on a touch screen after
+    // the finger lifts.
+    const onClick = () => {
+      window.clearTimeout(timer);
+      pressOver();
+    };
+    const onRelease = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(pressOver, PRESS_SETTLE_MS);
+    };
+    window.addEventListener('pointerdown', onPress, true);
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('click', onClick);
+    window.addEventListener('pointerup', onRelease, true);
+    window.addEventListener('pointercancel', onRelease, true);
     return () => {
-      window.removeEventListener('pointerdown', onTap, true);
-      window.removeEventListener('keydown', onTap, true);
+      window.clearTimeout(timer);
+      window.removeEventListener('pointerdown', onPress, true);
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('click', onClick);
+      window.removeEventListener('pointerup', onRelease, true);
+      window.removeEventListener('pointercancel', onRelease, true);
       void contextRef.current?.close();
       contextRef.current = null;
     };
-  }, [unlock]);
+  }, [unlock, pressOver]);
 
   const turnOn = useCallback(() => {
     wantedRef.current = true;

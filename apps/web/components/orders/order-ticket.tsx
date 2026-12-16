@@ -54,7 +54,7 @@ export function OrderTicket({ order, nowMs, busy, onStep, onCancel }: OrderTicke
       aria-describedby={`${id}-stage`}
       data-order-number={order.daily_number}
       className={cn(
-        'flex flex-col rounded-card bg-surface',
+        'flex w-full flex-col rounded-card bg-surface',
         fresh ? 'animate-attention ring-primary' : 'ring-line',
       )}
     >
@@ -70,7 +70,7 @@ export function OrderTicket({ order, nowMs, busy, onStep, onCancel }: OrderTicke
         </Tag>
       </header>
 
-      <div className="flex flex-1 flex-col gap-3 border-t border-line p-4">
+      <div className="mx-4 flex flex-1 flex-col gap-3 border-t border-line py-4">
         <ul className="flex flex-col gap-3">
           {order.items.map((item, index) => {
             const choices = ticketChoices(item);

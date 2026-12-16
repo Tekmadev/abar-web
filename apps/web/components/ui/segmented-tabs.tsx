@@ -18,7 +18,8 @@ const listVariants = cva('inline-flex shrink-0 items-center gap-1 rounded-pill p
   variants: {
     tone: {
       page: 'bg-sunken',
-      header: 'bg-on-header/15',
+      // An outline, not a tint: the header's own colour behind the tabs keeps its contrast.
+      header: 'ring-on-header-soft',
     },
   },
   defaultVariants: { tone: 'page' },
@@ -27,14 +28,14 @@ const listVariants = cva('inline-flex shrink-0 items-center gap-1 rounded-pill p
 const tabVariants = cva(
   [
     'inline-flex min-h-touch items-center justify-center gap-1.5 rounded-pill px-4 text-small font-semibold whitespace-nowrap tabular-nums',
-    'transition-[background-color,color] duration-(--abar-duration-fast) ease-move',
+    'transition-[background-color,color,box-shadow] duration-(--abar-duration-fast) ease-move',
     'focus-visible:focus-ring data-[state=active]:bg-surface data-[state=active]:text-ink',
   ],
   {
     variants: {
       tone: {
         page: 'text-muted hover:text-ink',
-        header: 'text-on-header hover:bg-on-header/10',
+        header: 'text-on-header hover:ring-on-header',
       },
     },
     defaultVariants: { tone: 'page' },

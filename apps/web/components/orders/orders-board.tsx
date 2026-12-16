@@ -240,7 +240,8 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
       >
         <header className="bg-header-bg text-on-header">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-screen py-3">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
+            {/* Wide enough to read before the tabs move to a row of their own. */}
+            <div className="flex min-w-0 grow basis-64 items-center gap-3">
               {logo === null ? (
                 <span
                   aria-hidden="true"
@@ -296,7 +297,7 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
           ) : null}
         </div>
 
-        <main id="main" className="flex flex-1 flex-col px-screen py-4">
+        <main id="main" data-live={live} className="flex flex-1 flex-col px-screen py-4">
           {(['active', 'done'] as const).map((value) => (
             <SegmentedTabsContent key={value} value={value} className="flex flex-1 flex-col">
               {tab !== value ? null : list.length === 0 ? (
