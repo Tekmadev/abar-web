@@ -240,10 +240,12 @@ describe('signing up for the gift (A2)', () => {
     const { unmount } = render(
       <WelcomeClaim {...claimProps({ googleHref: '/auth/google?next=x', googleFailed: true })} />,
     );
-    expect(screen.getByRole('link', { name: t('welcome.google') })).toHaveAttribute(
-      'href',
-      '/auth/google?next=x',
-    );
+    const google = screen.getByRole('link', { name: t('welcome.google') });
+    expect(google).toHaveAttribute('href', '/auth/google?next=x');
+    // Google's own four-colour mark, hidden from screen readers (the words name the link).
+    const mark = google.querySelector('svg');
+    expect(mark).toHaveAttribute('aria-hidden', 'true');
+    expect(mark?.querySelectorAll('path')).toHaveLength(4);
     expect(screen.getByText(t('welcome.googleFailed'))).toBeInTheDocument();
     unmount();
 

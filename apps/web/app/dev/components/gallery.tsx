@@ -34,6 +34,7 @@ import { Chip } from '@/components/ui/chip';
 import { ChoiceRow } from '@/components/ui/choice-row';
 import { CodeInput } from '@/components/ui/code-input';
 import { EmptyState } from '@/components/ui/empty-state';
+import { GoogleButton } from '@/components/ui/google-button';
 import { Modal, ModalClose } from '@/components/ui/modal';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { Progress } from '@/components/ui/progress';
@@ -171,6 +172,12 @@ function ButtonsSection() {
         <Button asChild variant="secondary">
           <a href="#buttons">Jump to buttons</a>
         </Button>
+      </Row>
+      <Row label="Google sign-in (Google's mark, unchanged)">
+        <GoogleButton href="#buttons">Continue with Google</GoogleButton>
+        <GoogleButton href="#buttons" fullWidth>
+          Continue with Google
+        </GoogleButton>
       </Row>
     </Section>
   );
