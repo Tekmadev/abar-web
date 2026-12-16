@@ -15,5 +15,17 @@ export async function expectNoViolations(page: Page) {
       .every((animation) => animation.playState !== 'running'),
   );
   const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  expect(results.violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
+  // Each with where it is and axe's reason (the colours and ratio, for contrast), so a failure
+  // in CI says what to fix.
+  expect(
+    results.violations.map(
+      (violation) =>
+        `${violation.id}: ${violation.help} ${JSON.stringify(
+          violation.nodes.slice(0, 3).map((node) => ({
+            target: node.target.join(' '),
+            why: node.any[0]?.message ?? node.all[0]?.message ?? node.none[0]?.message,
+          })),
+        )}`,
+    ),
+  ).toEqual([]);
 }

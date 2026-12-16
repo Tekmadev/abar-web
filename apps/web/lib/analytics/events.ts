@@ -24,6 +24,34 @@ export interface AnalyticsEvents {
   restaurant_viewed: { restaurant: string; has_table: boolean };
   /** A dish went into the diner's order, from the menu or the dish sheet. Same as in the app. */
   item_added: { restaurant: string; quantity: number; has_options: boolean };
+  /**
+   * An order went through (A6). `lines`: how many lines; `items`: how many dishes in all; `table`:
+   * from the QR code, typed by the diner, or none. Never the notes themselves.
+   */
+  order_placed: {
+    restaurant: string;
+    lines: number;
+    items: number;
+    table: 'qr' | 'typed' | 'none';
+    has_notes: boolean;
+  };
+  /**
+   * "Place order" did not go through. `error`: `issues` (the diner has something to fix), or the
+   * failure's code; `issues`: the fixed codes `place_order` gave, never what was typed.
+   */
+  order_failed: { restaurant: string; error: string; issues: string[] };
+  /** The order page opened (A7). `status`: the order's status; `fresh`: right after placing it. */
+  order_viewed: { restaurant: string; status: string; fresh: boolean };
+  /** A device became the restaurant's Orders screen (D1). `restaurant` is its slug. */
+  orders_screen_paired: { restaurant: string };
+  /** "Sign out this screen" on the Orders screen: the device is no longer the screen. */
+  orders_screen_left: { restaurant: string };
+  /**
+   * Staff moved an order on the Orders screen. `to`: its new status; `reason`: for a
+   * cancellation, which offered reason (`soldOut`, `closing`, `guestLeft`, `duplicate`) or
+   * `other`, never the words typed.
+   */
+  order_status_changed: { restaurant: string; to: string; reason?: string };
   /** "Claim my gift" on a restaurant's welcome offer (A1). `restaurant` is its slug. */
   welcome_claim_started: { restaurant: string };
   /**

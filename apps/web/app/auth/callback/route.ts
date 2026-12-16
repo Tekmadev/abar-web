@@ -3,15 +3,21 @@ import { connection, type NextRequest, NextResponse } from 'next/server';
 import { decodeGoogleFlow, GOOGLE_FLOW_COOKIE } from '@/lib/auth/google';
 import { exchangeAuthCode } from '@/lib/auth/gotrue';
 import { LINKED_COOKIE } from '@/lib/auth/link';
-import { encodeSession, SESSION_COOKIE, sessionCookieOptions } from '@/lib/auth/session';
+import {
+  decodeSession,
+  encodeSession,
+  SESSION_COOKIE,
+  sessionCookieOptions,
+} from '@/lib/auth/session';
 import { readAuthEnv } from '@/lib/env/auth';
+import { mergeAnonymousOrders } from '@/lib/orders/anonymous';
 import { reportServerError } from '@/lib/report-server-error';
 
 /**
  * Where Google's sign-in comes back (through Supabase Auth): swaps the code and the PKCE
- * verifier for a session, saves it, and returns to the claim page, which then asks for the
- * mobile number. When anything fails the claim page says so (`?google=failed`); when the diner
- * turned Google down, it simply opens again.
+ * verifier for a session, saves it, moves over any orders placed anonymously before, and returns
+ * to the claim page, which then asks for the mobile number. When anything fails the claim page
+ * says so (`?google=failed`); when the diner turned Google down, it simply opens again.
  */
 export async function GET(request: NextRequest) {
   // Always at request time: never a 404 frozen at build time while the switch was off.
@@ -28,8 +34,12 @@ export async function GET(request: NextRequest) {
   let sessionValue: string | null = null;
   if (flow !== null && code !== null && code !== '') {
     const result = await exchangeAuthCode(code, flow.verifier);
-    if (result.ok) sessionValue = encodeSession(result.value);
-    else if (result.error === 'unavailable') {
+    if (result.ok) {
+      sessionValue = encodeSession(result.value);
+      // Orders placed before signing in, with an anonymous session, come along.
+      const before = decodeSession(request.cookies.get(SESSION_COOKIE)?.value);
+      await mergeAnonymousOrders(before, result.value, 'welcome');
+    } else if (result.error === 'unavailable') {
       await reportServerError(new Error('Google sign-in: the code exchange failed.'), 'welcome');
     }
   }

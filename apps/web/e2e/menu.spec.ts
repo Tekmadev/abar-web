@@ -52,14 +52,18 @@ test.describe('table QR codes', () => {
 });
 
 test.describe('the menu', () => {
-  test('a diner adds dishes and shows the list to their server', async ({ page }) => {
+  test('a diner adds dishes to an order and clears it', async ({ page }) => {
     await page.goto('/r/bella-casa?t=12');
     await expect(orderBar(page)).toHaveCount(0);
 
     // A dish without choices goes straight in from its "+".
     await addButton(page, 'Tiramisu').click();
-    // The toast, and its words for screen readers.
-    await expect(page.getByText(t('app.restaurant.addedToOrder')).first()).toBeVisible();
+    // No toast over the order bar: the "+" becomes a count, the bar counts it, and screen
+    // readers hear it from the page's status line.
+    await expect(
+      page.getByRole('status').filter({ hasText: t('app.restaurant.addedToOrder') }),
+    ).toHaveCount(1);
+    await expect(page.getByRole('group', { name: 'Tiramisu' }).first()).toBeVisible();
     await expect(orderBar(page)).toHaveAccessibleName(/^View order, \$\d+\.\d{2}, 1 item$/);
 
     // A dish with choices opens its sheet.
@@ -78,7 +82,7 @@ test.describe('the menu', () => {
 
     await orderBar(page).click();
     const order = page.getByRole('dialog', { name: t('cart.title') });
-    await expect(order.getByText(t('cart.orderingNotOpen'))).toBeVisible();
+    await expect(order.getByRole('button', { name: /^Place order · \$/ })).toBeVisible();
     await expect(order.getByText('Tiramisu')).toBeVisible();
     await expect(order.getByText(/^With (Classic, Mushrooms|Mushrooms, Classic)$/)).toBeVisible();
     await expect(order.getByText(t('cart.subtotal'))).toBeVisible();

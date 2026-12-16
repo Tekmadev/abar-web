@@ -12,6 +12,7 @@ import {
   requestPhoneChange,
   sendPhoneCode,
   sessionFromAnswer,
+  signInAnonymously,
   verifyPhoneCode,
 } from './gotrue';
 
@@ -205,6 +206,43 @@ describe('sessions', () => {
   it('reads an unknown error as unavailable', () => {
     expect(authErrorFor({ status: 418, body: {} }, 'session')).toBe('unavailable');
     expect(authErrorFor(null, 'verify')).toBe('unavailable');
+  });
+});
+
+describe('anonymous sessions', () => {
+  it('signs up with no details and answers with the session', async () => {
+    fetchMock.mockResolvedValueOnce(answer(tokens));
+    await expect(signInAnonymously()).resolves.toEqual({
+      ok: true,
+      value: {
+        accessToken: tokens.access_token,
+        refreshToken: 'next-refresh',
+        expiresAt: 1_800_000_000,
+      },
+    });
+    const call = lastCall();
+    expect(call.url).toBe('http://127.0.0.1:3199/auth/v1/signup');
+    expect(call.init.method).toBe('POST');
+    expect(call.body).toEqual({ data: {} });
+    expect(call.headers.get('apikey')).toBe('sb_publishable_test');
+    expect(call.headers.get('authorization')).toBeNull();
+  });
+
+  it("passes the diner's address with the key it is given", async () => {
+    fetchMock.mockResolvedValueOnce(answer(tokens));
+    await signInAnonymously({ apiKey: 'sb_secret_test', forwardedFor: '203.0.113.7' });
+    const call = lastCall();
+    expect(call.headers.get('apikey')).toBe('sb_secret_test');
+    expect(call.headers.get('sb-forwarded-for')).toBe('203.0.113.7');
+  });
+
+  it('reads a limit as too many attempts, and anonymous sign-ins turned off as unavailable', async () => {
+    fetchMock.mockResolvedValueOnce(answer({ error_code: 'over_request_rate_limit' }, 429));
+    await expect(signInAnonymously()).resolves.toEqual({ ok: false, error: 'too_many_attempts' });
+    fetchMock.mockResolvedValueOnce(answer({ error_code: 'anonymous_provider_disabled' }, 422));
+    await expect(signInAnonymously()).resolves.toEqual({ ok: false, error: 'unavailable' });
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    await expect(signInAnonymously()).resolves.toEqual({ ok: false, error: 'unavailable' });
   });
 });
 

@@ -10,5 +10,6 @@ export * from './leads';
 export * from './menu';
 export * from './messaging';
 export * from './orders';
+export * from './orders-screen';
 export * from './restaurant';
 export * from './rewards';

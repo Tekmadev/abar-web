@@ -13,8 +13,8 @@ import { ThemeScope } from '@/components/theme/theme-scope';
 import { Button, iconButtonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton, SkeletonGroup, SkeletonText } from '@/components/ui/skeleton';
-import { Tag } from '@/components/ui/tag';
 import { AppBanner } from '@/components/welcome/app-banner';
+import { GiftTicket } from '@/components/welcome/gift-ticket';
 import { WelcomeClaim } from '@/components/welcome/welcome-claim';
 import { claimPagePath } from '@/lib/auth/google';
 import { readLinked, readSession } from '@/lib/auth/server';
@@ -24,6 +24,7 @@ import { readAuthEnv } from '@/lib/env/auth';
 import { withLinks } from '@/lib/linked-text';
 import { reportServerError } from '@/lib/report-server-error';
 import { getRestaurantProfile } from '@/lib/restaurants/api';
+import { mediaUrl } from '@/lib/restaurants/labels';
 import { PRIVACY_PATH, TERMS_PATH } from '@/lib/routing/prelaunch';
 import { isValidSlug } from '@/lib/slug';
 import { rewardPath, welcomeStart } from '@/lib/welcome/flow';
@@ -130,16 +131,21 @@ async function Welcome({
           />
         ) : (
           <>
-            <div className="flex flex-col gap-2">
-              <Tag variant="deal" icon={<Gift />} className="self-start">
-                {t('welcome.badge')}
-              </Tag>
-              <h1 className="font-heading text-h1">{offer.title}</h1>
-              {offer.description === '' ? null : (
-                <p className="text-body text-muted">{offer.description}</p>
-              )}
-              <p className="text-small text-muted">{offer.validFor}</p>
-            </div>
+            <GiftTicket
+              label={t('welcome.badge')}
+              restaurantName={profile.name}
+              logo={mediaUrl(profile.logo_path, 'logo')}
+              title={offer.title}
+              titleAs="h1"
+              description={offer.description}
+              stub={
+                <ul className="flex flex-col gap-1 text-small text-muted">
+                  {[...offer.rules, offer.validFor].map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              }
+            />
             <WelcomeClaim
               restaurant={{ slug, name: profile.name }}
               start={welcomeStart(claims, myProfile)}

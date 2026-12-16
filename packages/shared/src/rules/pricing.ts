@@ -1,4 +1,4 @@
-import { MAX_SUBTOTAL_CENTS } from '../constants';
+import { MAX_PRICE_CENTS, MAX_SUBTOTAL_CENTS } from '../constants';
 import type { CartLineInput } from '../schemas/inputs';
 import type { MenuItem, MenuSection, PublishedMenu } from '../schemas/menu';
 import type { ModifierSnapshot, OrderLineRecord } from '../schemas/orders';
@@ -167,8 +167,10 @@ export function priceCart(
 
   if (issues.length > 0) return { ok: false, issues };
 
+  // An order line holds at most MAX_PRICE_CENTS per unit (order_items checks it), so a dish
+  // whose choices take it past that cannot be ordered here, like a total past the limit.
   const subtotal = priced.reduce((sum, line) => sum + line.line_total_cents, 0);
-  if (subtotal > MAX_SUBTOTAL_CENTS) {
+  if (subtotal > MAX_SUBTOTAL_CENTS || priced.some((l) => l.unit_price_cents > MAX_PRICE_CENTS)) {
     return { ok: false, issues: [{ line: -1, code: 'subtotal_too_large' }] };
   }
   return { ok: true, lines: priced, subtotalCents: subtotal, currency: menu.currency };

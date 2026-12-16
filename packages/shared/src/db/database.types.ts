@@ -359,9 +359,10 @@ export type Database = {
       };
       devices: {
         Row: {
+          auth_user_id: string | null;
           created_at: string;
           created_by: string | null;
-          device_token_hash: string;
+          device_token_hash: string | null;
           id: string;
           label: string;
           last_seen_at: string | null;
@@ -371,9 +372,10 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          auth_user_id?: string | null;
           created_at?: string;
           created_by?: string | null;
-          device_token_hash: string;
+          device_token_hash?: string | null;
           id?: string;
           label: string;
           last_seen_at?: string | null;
@@ -382,9 +384,10 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          auth_user_id?: string | null;
           created_at?: string;
           created_by?: string | null;
-          device_token_hash?: string;
+          device_token_hash?: string | null;
           id?: string;
           label?: string;
           last_seen_at?: string | null;
@@ -2333,6 +2336,7 @@ export type Database = {
           reward_id: string;
         }[];
       };
+      complete_device_pairing: { Args: { p_code: string }; Returns: Json };
       complete_sign_up: {
         Args: {
           p_birthday_day?: number;
@@ -2360,6 +2364,8 @@ export type Database = {
           version: string;
         }[];
       };
+      get_managed_restaurants: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_my_order: { Args: { p_order_id: string }; Returns: Json };
       get_my_restaurants: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2394,6 +2400,7 @@ export type Database = {
           title: string;
         }[];
       };
+      get_orders_board: { Args: Record<PropertyKey, never>; Returns: Json };
       get_published_menu: { Args: { p_slug: string }; Returns: Json };
       get_restaurant_profile: {
         Args: { p_slug: string };
@@ -2418,7 +2425,9 @@ export type Database = {
         }[];
       };
       lead_keep_alive: { Args: Record<PropertyKey, never>; Returns: number };
+      leave_orders_screen: { Args: Record<PropertyKey, never>; Returns: boolean };
       mark_restaurant_lead_notified: { Args: { p_lead_id: string }; Returns: undefined };
+      place_order: { Args: { p_order: Json }; Returns: Json };
       redeem_merge_ticket: { Args: { p_token: string }; Returns: Json };
       register_push_token: {
         Args: {
@@ -2438,6 +2447,16 @@ export type Database = {
           table_label: string;
         }[];
       };
+      set_order_status: {
+        Args: {
+          p_from: Database['public']['Enums']['order_status'];
+          p_order_id: string;
+          p_reason?: string;
+          p_to: Database['public']['Enums']['order_status'];
+        };
+        Returns: Json;
+      };
+      start_device_pairing: { Args: { p_label: string; p_restaurant_id: string }; Returns: string };
       submit_restaurant_lead: {
         Args: {
           p_browser_language?: string;

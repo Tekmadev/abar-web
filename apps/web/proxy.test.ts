@@ -7,6 +7,7 @@ import { fakeSession } from '@/test/auth-fixture';
 import { newTeamAccess, TEAM_ACCESS_COOKIE } from './lib/access/token';
 import type { AuthResult } from './lib/auth/gotrue';
 import { encodeSession, type Session, SESSION_COOKIE } from './lib/auth/session';
+import { DEVICE_COOKIE, DEVICE_COOKIE_DAYS } from './lib/orders-screen/device-session';
 import { config, proxy } from './proxy';
 
 const refreshSession = vi.hoisted(() => vi.fn<(token: string) => Promise<AuthResult<Session>>>());
@@ -176,6 +177,39 @@ describe("proxy and the diner's session", () => {
     const cookie = `${SESSION_COOKIE}=${encodeSession(stale)}`;
     const response = await proxy(request('https://abar.food/rewards/x', cookie));
     expect(response.cookies.get(SESSION_COOKIE)).toMatchObject({ value: '', maxAge: 0 });
+  });
+});
+
+describe("proxy and an Orders screen's session", () => {
+  const stale = fakeSession({}, Math.floor(Date.now() / 1000) + 10);
+
+  afterEach(() => {
+    refreshSession.mockReset();
+  });
+
+  it("refreshes it apart from a person's session, and keeps it for months", async () => {
+    const person = fakeSession();
+    const next = fakeSession();
+    refreshSession.mockResolvedValue({ ok: true, value: next });
+    const cookie = `${SESSION_COOKIE}=${encodeSession(person)}; ${DEVICE_COOKIE}=${encodeSession(stale)}`;
+    const response = await proxy(request('https://orders.abar.food/', cookie));
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+    expect(refreshSession).toHaveBeenCalledWith(stale.refreshToken);
+    expect(response.cookies.get(SESSION_COOKIE)).toBeUndefined();
+    expect(response.cookies.get(DEVICE_COOKIE)).toMatchObject({
+      value: encodeSession(next),
+      httpOnly: true,
+      secure: true,
+      maxAge: DEVICE_COOKIE_DAYS * 86_400,
+    });
+    expect(response.headers.get('x-middleware-request-cookie')).toContain(encodeSession(next));
+  });
+
+  it('removes a screen session Supabase has ended', async () => {
+    refreshSession.mockResolvedValue({ ok: false, error: 'session_expired' });
+    const cookie = `${DEVICE_COOKIE}=${encodeSession(stale)}`;
+    const response = await proxy(request('https://orders.abar.food/', cookie));
+    expect(response.cookies.get(DEVICE_COOKIE)).toMatchObject({ value: '', maxAge: 0 });
   });
 });
 

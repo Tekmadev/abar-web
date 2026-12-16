@@ -26,20 +26,19 @@ import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { Sheet } from '@/components/ui/sheet';
 import { Tag } from '@/components/ui/tag';
 import {
+  dishFacts,
   estimateCents,
   formatMoney,
   groupHint,
   hasAllergenInfo,
-  highlightText,
   issueText,
   mediaUrl,
   optionPrice,
   priceText,
-  spiceText,
   stateText,
 } from '@/lib/restaurants/labels';
 
-import { AllergenNotice, DishTags, PhotoTile } from './parts';
+import { AllergenNotice, DishFactsLine, PhotoTile } from './parts';
 
 export interface ItemSheetProps {
   /** The dish to show; null closes the sheet. */
@@ -150,27 +149,23 @@ function ItemDetails({
 }) {
   const { item } = view;
   const check = checkSelection(item, selection);
-  const highlight = highlightText(item);
   const calories = item.extras.calories;
   const price = priceText(view.price, currency);
   const ordering = view.state === 'available';
+  const photo = mediaUrl(item.photo_path, 'sheet');
   const idPrefix = useId();
 
   return (
     <div className="flex flex-col gap-6">
-      <PhotoTile src={mediaUrl(item.photo_path, 'sheet')} className="aspect-4/3 w-full" />
+      {photo === null ? null : <PhotoTile src={photo} className="aspect-4/3 w-full" />}
       <div className="flex flex-col items-start gap-2">
-        {highlight === undefined ? null : <Tag variant="deal">{highlight}</Tag>}
         {item.description ? <p className="text-body text-muted">{item.description}</p> : null}
-        <p className="flex flex-wrap items-baseline gap-x-3">
-          {price === '' ? null : <span className="font-semibold text-ink">{price}</span>}
-          {calories === undefined ? null : (
-            <span className="text-small text-muted">
-              {t('app.item.calories', { count: calories })}
-            </span>
-          )}
-        </p>
-        <DishTags state={stateText(view.state)} tags={view.tags} spice={spiceText(item)} />
+        <DishFactsLine
+          price={price}
+          facts={dishFacts(item, view.tags)}
+          state={stateText(view.state)}
+          extra={calories === undefined ? undefined : t('app.item.calories', { count: calories })}
+        />
         {/* Allergen and diet information always comes with "Confirm with your server". */}
         {hasAllergenInfo(view.tags) ? <AllergenNotice className="mt-1" /> : null}
         {pausedNotice === null ? null : <Banner tone="warning" title={pausedNotice} />}
@@ -296,6 +291,7 @@ function AddBar({
         quantity={selection.quantity}
         min={1}
         max={MAX_ITEM_QUANTITY}
+        tone="quiet"
         countLabel={(count) => tPlural('cart.itemCount', count)}
         onChange={(quantity) => {
           onChange(setQuantity(selection, quantity));

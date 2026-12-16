@@ -4,3 +4,7 @@
 
 # A made-up 64-character hex string in a schema test (merge ticket format), replaced in a later commit.
 4249cc32982a59075712a6658dcfe3474f143a10:packages/shared/src/schemas/schemas.test.ts:generic-api-key:456
+
+# A made-up UUID for a checkout attempt (`idempotencyKey`) in two tests, replaced in a later commit.
+b80a042040daec6d63ec93ef73ae2d8183cc3fb1:apps/web/lib/orders/actions.test.ts:generic-api-key:64
+b80a042040daec6d63ec93ef73ae2d8183cc3fb1:apps/web/lib/auth/user-api.test.ts:generic-api-key:202

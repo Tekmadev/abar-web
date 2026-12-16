@@ -2,6 +2,79 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W6b. The Orders screen (branch `phase/W6b-orders-screen`)
+
+A tablet at the pass becomes the restaurant's Orders screen (D1, `orders.abar.food`): new orders arrive within 2 seconds with a chime, and staff accept, ready, serve or cancel them. Printing (CloudPRNT) comes next.
+
+### Shipped
+
+- **Database:** a device is a session of its own. An owner or manager signs in on the tablet and makes a one-time pairing code (`start_device_pairing`), which the tablet's anonymous session redeems (`complete_device_pairing`): a `devices` row with `auth_user_id`, and an audit row. `get_orders_board()` reads the screen's board (active orders oldest first, today's done orders, their count, the server's time), `set_order_status(order, from, to, reason)` moves an order only from the status the screen showed (two screens tapping at once cannot both act), `leave_orders_screen()` signs the screen out, and `get_managed_restaurants()` lists the restaurants a person may set a screen up for. A screen joins its restaurant's private Realtime topic and nothing else. 76 pgTAP tests in `160_orders_screen`.
+- **Shared 0.2.15:** the board's and the pairing's schemas, the kitchen's steps (`kitchenOrderStage`, `kitchenNextStep`), the screen's words (`ordersScreen.*`), `DEVICE_PAIRING_MINUTES`, `MAX_DONE_ORDERS_ON_BOARD`. Diners now see an accepted order as "Preparing" (`dinerOrderStep`), since the screen's one tap on Accept starts it.
+- **Website, setting up:** `/orders` (the `orders.` host) signs the owner in with a texted code, asks which restaurant (when there are several) and the screen's name, then swaps the owner's sign-in for the screen's own session in the httpOnly `abar_device` cookie, which `proxy.ts` refreshes so it stays signed in for months. Someone who runs no restaurant is told so. A screen signed out elsewhere shows "This screen is signed out" with "Set it up".
+- **Website, the board:** the restaurant's header with Active and Done today (counts) and sound on or off, order cards (table, number, age, each dish with its choices and notes, the order's note, the stage with icon and word) and one big button for the next step (Accept, Mark ready, Served), "Cancel order" with a reason the diner sees (sold out, closing, guest left, ordered twice, or typed), "Reconnecting..." while offline, the empty board, and "Sign out this screen". New orders arrive over Realtime (Q70) and the board reads itself again on every message, every 30 seconds and when back online. A new order chimes and is announced to screen readers; its card pulses until accepted (the outline alone under Reduce Motion). The screen keeps the display awake and installs as an app (landscape, full screen).
+- **Kit:** Button `success` and `ink`, Tag `pending`, `SegmentedTabs` (with a tone for the restaurant's header), the `animate-attention` motion, documented in `docs/DESIGN.md` with the pattern "An order for the kitchen". All of it is in the gallery.
+- **Analytics:** `orders_screen_paired`, `order_status_changed`, `orders_screen_left` (docs/ANALYTICS.md), with no order, table or name in them.
+- **Tests:** unit tests for the board, the ticket, the cancel dialog, setup, sound, wake lock, the live link, the session and its refresh, the actions and the data calls; e2e at four sizes for setting up, an order arriving within 2 seconds and going through every step (the diner sees each), cancelling with a reason, losing the live link and coming back, signing out, an old session, and the manifest. The e2e stand-in now plays Supabase Realtime too (`e2e/realtime-mock.ts`).
+- **Fixed before review:** the first tap on the board, which turns the chime on, also took away the "Tap to hear a sound" banner while the finger was down, so the cards moved and the tap missed its button. The banner now waits for the tap to end. On a phone the header's title shrank to nothing beside the tabs; it now keeps its width and the tabs move to their own row.
+
+### Changed from the plan
+
+- The setup signs owners in with their phone only; Google sign-in there waits for its redirect address (Q71).
+- Active orders come oldest first, as a kitchen works through them (Q72).
+
+### Known issues
+
+- `orders.abar.food` must be added to the Vercel project before restaurants use it (Q21); previews serve the screen at `/orders`.
+- A step tapped by mistake cannot be taken back: a served or cancelled order stays done (Q74).
+- Hovering a filled button lowers its contrast to 4.41:1 (Q73); the fix changes every button and waits for Shajeed.
+
+## W6a. Ordering, the diner side (branch `phase/W6a-diner-ordering`)
+
+A diner orders from the menu on the web and follows the order until it is served (A6, A7). The restaurant's Orders screen (W6b) and printing come next.
+
+### Shipped
+
+- **Database:** `place_order(p_order)` prices every line from the published menu and checks the restaurant (live, ordering on, open by its hours), the table (QR or typed) and 5 orders per account in 10 minutes; it lists every problem at once, and the same idempotency key gets the first order back. `get_my_order(id)` reads one of the caller's orders. New orders and status changes go out on private Realtime topics for the diner and the restaurant's members. Printing restaurants get a kitchen ticket per printer. A restaurant with no tables set up keeps a typed table number as typed (Q69). 87 pgTAP tests in `150_place_order`.
+- **Shared 0.2.14:** the order schemas, issue codes and their words, `ORDER_RATE_LIMIT`, `MAX_TABLE_LABEL_LENGTH`; `priceCart` refuses a unit price past the largest price, as the database does.
+- **Website, ordering:** the order sheet sends the order (`placeOrderAction`): the table from the QR code (with "Change"), or a field for it, notes for the kitchen (the kit's new `TextArea`), "Pay at the table", and "Place order · $28.00". What the restaurant refuses shows where the diner fixes it: under the dish, on the table field (opened and focused), or at the top. A diner who is not signed in orders with an anonymous session from the site's server (60 an hour per address, Q68); signing in later with a number or with Google moves their orders to the account. One idempotency key per checkout attempt, so a retry after a lost connection never doubles an order.
+- **Website, the order page** (`/r/<slug>/order/<id>`): "Order sent!", the number to tell staff, the table, the steps (Received, Preparing, Ready, Served) and one status sentence screen readers hear when it changes, what was ordered and the notes. It asks the server again every 5 seconds while it is on screen and stops once served or cancelled (Q67). Someone else's order, or no session, shows "We couldn't find this order". Not indexed.
+- **Analytics:** `order_placed`, `order_failed`, `order_viewed` (docs/ANALYTICS.md).
+- **Fixed before review:** back on the menu after ordering, the sheet stayed open on "Sending to the kitchen..." and could not place a second order, because Next.js keeps the menu page, with its state, while the order page shows. The sheet now closes and starts afresh with a new idempotency key (unit test with React's `Activity`, and e2e).
+- **Tests:** unit tests for the sheet, the order page, polling, the problems helper, anonymous sessions and the merge, the server action and the Auth and data calls; e2e at four sizes for ordering from a table, following the kitchen, a wrong table number, someone else's order, and orders kept after signing in with a number or with Google. The e2e stand-in prices orders with the shared rules and lets a test move an order along (`POST /mock/orders/<id>`).
+
+### Changed from the plan
+
+- `place_order` is a database function, not a `place-order` Edge Function (Q65).
+- The web follows an order by asking every 5 seconds, not over Realtime, because its session lives in an httpOnly cookie (Q67). The app uses Realtime.
+- The order number is shown as a label and the number ("Order number", "#12") rather than "Order #12" in the reward code's wide letters, which read as a code to spell out.
+
+### Known issues
+
+- `ABAR_AUTH_FORWARD_IP=1` must be on in Vercel before web ordering opens to the public (Q68, RUNBOOK "Ordering on the web").
+- The menu's scripts are close to their 200 KB budget (198 to 200 KB across Lighthouse runs); the order sheet loads only when the diner reaches for it.
+- The order page is not in Lighthouse CI: it needs a session and an order, which Lighthouse cannot make. Its own scripts are the polling and the app bar.
+- Counter service (no table) needs a restaurant setting the dashboard does not have yet (Q69).
+
+## First design pass (Impeccable), before W6 (branch `design/impeccable-pass-1`)
+
+Shajeed made Impeccable Abar's design language on 2026-12-16 and asked for all six changes from the review (A to F), with before and after pictures.
+
+### Shipped
+
+- **Menu:** a dish reads as words, not a row of tags: price, a badge, confirmed diet claims, spice and notes on one line, allergens as one quiet sentence ("Contains gluten, wheat and egg"), and "Ask staff" for anything not confirmed (`dishFacts`, `DishFactsLine`). Spice is said once; the Popular section no longer repeats "Popular". No empty photo tiles. Adding a dish no longer shows a toast over the order bar: the "+" becomes a count, the bar's count pops and screen readers hear it from the page's status line. The dish sheet's stepper is quiet beside the main button. The gift card on the menu lost its pill; the gift icon sits in its heading.
+- **Gift claim and reward:** the gift as a ticket with a notched tear line (`GiftTicket`): on the claim page the stub holds the gift's rules; on the reward the stub holds the code, the QR code and the time left, on Abar's light paper. The code step no longer repeats its heading under the boxes, and "Send a new code" and "Change number" line up as text buttons. "Claim my gift" everywhere (shared 0.2.13). Birthday month and day use the kit's `NativeSelect`.
+- **Kit:** `TextButton`, `NativeSelect`, the `quiet` icon button and the `quiet` stepper, all in the gallery; the "Get the app" bar draws its buttons from the kit's classes.
+- **docs/DESIGN.md:** the system as built (colour roles, type, space, motion, the kit and the patterns above).
+
+### Changed from the plan
+
+- D (the opening-soon page) is three directions for Shajeed to pick from, not built yet; its pills go when the picked direction lands.
+- The badge and spice icons were left out of the dish line to keep the menu inside its 200 KB script budget (199.9 KB).
+
+### Known issues
+
+- The menu is at 199.9 of its 200 KB: W6 slims it first.
+
 ## The app's Rewards tab wording, during W6 (straight to `main`)
 
 Copy only, at the app's request for its rewards wallet (M5).

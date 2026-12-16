@@ -3,6 +3,7 @@
 import { X } from 'lucide-react';
 import { useState } from 'react';
 
+import { buttonVariants, iconButtonVariants } from '@/components/ui/button-variants';
 import { track } from '@/lib/analytics/client';
 import { appBannerDismissCookie } from '@/lib/welcome/cookies';
 
@@ -19,7 +20,8 @@ export interface AppBannerText {
  * A10: the thin "Get the Abar app" bar at the top of the diner's web pages. "Get" opens the
  * "coming soon" sheet while the app is not in the stores; the X hides the bar for 7 days. The
  * page leaves the bar out when its cookie says it was dismissed, so it never flashes back.
- * Strings come as props, so the bar does not bring the copy catalogue with it.
+ * Strings come as props, so the bar does not bring the copy catalogue with it, and its buttons
+ * take the kit's classes (`button-variants.ts`) without the kit's Button, which reads the copy.
  */
 export function AppBanner({ text }: { text: AppBannerText }) {
   const [hidden, setHidden] = useState(false);
@@ -36,7 +38,7 @@ export function AppBanner({ text }: { text: AppBannerText }) {
               track('app_banner_opened', { place: 'banner' });
               soon.open();
             }}
-            className="h-chip shrink-0 rounded-pill bg-primary px-4 text-small font-semibold text-on-primary focus-visible:focus-ring"
+            className={`${buttonVariants({ size: 'sm' })} shrink-0`}
           >
             {text.cta}
           </button>
@@ -48,9 +50,9 @@ export function AppBanner({ text }: { text: AppBannerText }) {
               track('app_banner_dismissed', {});
               setHidden(true);
             }}
-            className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted hover:bg-sunken focus-visible:focus-ring"
+            className={iconButtonVariants({ variant: 'quiet' })}
           >
-            <X aria-hidden="true" className="size-5" />
+            <X aria-hidden="true" />
           </button>
         </div>
       </aside>

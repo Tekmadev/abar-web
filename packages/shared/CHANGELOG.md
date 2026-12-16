@@ -3,6 +3,36 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.15 (the restaurant's Orders screen, W6b)
+
+The Orders screen (orders.abar.food, section 11 of the build plan): a tablet or any browser the owner sets up once shows the restaurant's orders live and moves them on. Additions, and one change for diners below.
+
+- Database (reaches `abar-dev` when the migration deploy is approved): an Orders screen is an anonymous Supabase Auth session tied to a row of `devices` (`devices.auth_user_id`, new). `start_device_pairing(p_restaurant_id, p_label)` (an owner or manager, not anonymous) answers a one-time code good for `DEVICE_PAIRING_MINUTES` (10); `complete_device_pairing(p_code)`, called by the screen's anonymous session, makes it the restaurant's screen (`DevicePairingResult`). `get_orders_board()` answers the screen's `OrdersBoard` (null for anyone else), `set_order_status(p_order_id, p_from, p_to, p_reason)` moves an order one step for a screen or a member (`SetOrderStatusResult`; cancelling needs a reason, which the diner sees), and `leave_orders_screen()` signs a screen out. A screen may join its restaurant's `orders:<restaurant id>` topic. `get_managed_restaurants()` lists the restaurants the caller runs (`ManagedRestaurant`).
+- Schemas (`/schemas`): `ManagedRestaurant`, `ManagedRestaurants`, `MEMBER_ROLES`, `DeviceLabel`, `DEVICE_PAIRING_ERRORS`, `OrdersDevice`, `DevicePairingResult`, `OrdersBoard`, `SET_ORDER_STATUS_ERRORS`, `SetOrderStatusInput`, `SetOrderStatusResult`.
+- Rules (`/rules`): `kitchenOrderStage(status)` and `kitchenNextStep(status)` (the one button on an order card: Accept, Mark ready, Served). **Changed:** `dinerOrderStep('accepted')` is now `'preparing'`, not `'received'`: the screen's one tap on Accept starts the order, and the diner sees that.
+- Constants: `MAX_DEVICE_LABEL_LENGTH` (60), `DEVICE_PAIRING_MINUTES` (10), `MAX_DONE_ORDERS_ON_BOARD` (100).
+- Copy: `ordersScreen.*` for the screen (English only).
+
+**App action:** none needed; if the app shows an order's steps with `dinerOrderStep`, an accepted order now reads "Preparing", which is what the diner should see.
+
+## 0.2.14 (placing an order and following it, W6a)
+
+Diners can order from the menu (A6) and follow the order (A7). Only additions, except the one change to `priceCart` below.
+
+- Database (reaches `abar-dev` when the migration deploy is approved): `place_order(p_order jsonb)` takes a `PlaceOrderInput` as JSON and answers a `PlaceOrderResult`. It prices every line again from the published menu, checks the restaurant (live, ordering on, open by its hours; no hours means open), the table and a limit of 5 orders per account in 10 minutes (`ORDER_RATE_LIMIT`), and lists every problem at once. The same `idempotencyKey` again answers the first order with `replayed: true`. `tableId` (from a QR code) wins over `tableLabel` (typed); a typed number must be one of the restaurant's active tables, matched without case or outer spaces, except at a restaurant with no tables set up, which keeps it as typed (Q69). `get_my_order(p_order_id uuid)` reads one of the caller's orders back (`PlacedOrder`, or null). Both need a signed-in caller; anonymous sessions can order. Every new order and status change is broadcast on the private Realtime topics `order:<order id>` (its diner) and `orders:<restaurant id>` (the restaurant's members) as an `OrderBroadcast` (no lines, notes or diner).
+- Schemas (`/schemas`): `PlacedOrder`, `PlacedOrderItem`, `PlaceOrderResult`, `PlaceOrderIssue` (`PLACE_ORDER_ISSUE_CODES`: the cart codes plus `restaurant_unavailable`, `ordering_off`, `restaurant_closed`, `table_not_found`, `table_required`, `too_many_orders`), `OrderBroadcast`, `orderTopic(id)` and `restaurantOrdersTopic(id)`. `PlaceOrderInput.tableLabel` is new (optional, up to `MAX_TABLE_LABEL_LENGTH`, 30).
+- Rules (`/rules`): `priceCart` now refuses a line whose unit price passes `MAX_PRICE_CENTS` (`subtotal_too_large`), as the database does.
+- Constants: `MAX_TABLE_LABEL_LENGTH`, `ORDER_RATE_LIMIT`.
+- Copy: `cartIssue.*` for the six new codes; `order.progress`, `order.liveHint`, `order.backToMenu`, `order.loadError`, `order.notFoundTitle`, `order.notFoundBody`, `order.numberLabel`, `order.numberShort` (`{number}`) and `order.quantity` (`{count}`).
+
+**App action:** place orders with `supabase.rpc('place_order', { p_order })` and parse the answer with `PlaceOrderResult`; keep one `idempotencyKey` per checkout attempt until it succeeds. Show `PlaceOrderIssue`s where the diner fixes them (`line` is the index of the line sent, -1 for the whole order). Follow an order on `supabase.channel(orderTopic(id), { config: { private: true } })` after `supabase.realtime.setAuth()`, and read it again with `get_my_order` on each broadcast and when the app comes back to the front. Orders placed with an anonymous session move to the account with the existing merge ticket (`create_merge_ticket` before sign-in, `redeem_merge_ticket` after; `orders_moved` counts them).
+
+## 0.2.13 (one word for the welcome gift)
+
+- Copy: the welcome gift sign-up's last button says "Claim my gift" (`welcome.getReward`), and "Claiming your gift..." while it works (`welcome.gettingReward`), the same words as the menu's "Claim my gift". Wording only; the keys are unchanged.
+
+**App action:** none; the app does not show these keys.
+
 ## 0.2.11 (the app's Rewards tab)
 
 - New copy keys under `app.rewards` for the app's rewards wallet (M5): `tabs.active`, `tabs.used`, `tabs.expired`, `emptyUsed`, `emptyExpired`, `showToStaff`, `showingToStaff`, `howItWorks`, `howItWorksSteps.order`, `howItWorksSteps.show`, `howItWorksSteps.takeOff` (show the three steps in that order), `savedOffline`, `loadFailed` and `updatedAt` (`{time}`). English only: French comes for every key at once in 0.3.0.

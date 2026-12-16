@@ -22,9 +22,43 @@ export function isActiveOrder(status: OrderStatus): boolean {
   return ORDER_TRANSITIONS[status].length > 0;
 }
 
-/** The steps a diner sees. `new` and `accepted` both read as "Received". */
+/**
+ * The steps a diner sees. An order the kitchen has accepted is being made: the Orders screen's
+ * one tap ("Accept") moves it on for the diner too.
+ */
 export type DinerOrderStep = 'received' | 'preparing' | 'ready' | 'served' | 'cancelled';
 
 export function dinerOrderStep(status: OrderStatus): DinerOrderStep {
-  return status === 'new' || status === 'accepted' ? 'received' : status;
+  if (status === 'new') return 'received';
+  return status === 'accepted' ? 'preparing' : status;
+}
+
+/** How the Orders screen labels an order: accepted orders are being prepared. */
+export type KitchenOrderStage = 'new' | 'preparing' | 'ready' | 'served' | 'cancelled';
+
+export function kitchenOrderStage(status: OrderStatus): KitchenOrderStage {
+  return status === 'accepted' ? 'preparing' : status;
+}
+
+/** The one button on an order card, and the status it moves the order to. */
+export type KitchenAction = 'accept' | 'markReady' | 'served';
+
+export interface KitchenStep {
+  action: KitchenAction;
+  to: OrderStatus;
+}
+
+/** The next step the Orders screen offers for an order, or null when it is finished. */
+export function kitchenNextStep(status: OrderStatus): KitchenStep | null {
+  switch (status) {
+    case 'new':
+      return { action: 'accept', to: 'accepted' };
+    case 'accepted':
+    case 'preparing':
+      return { action: 'markReady', to: 'ready' };
+    case 'ready':
+      return { action: 'served', to: 'served' };
+    default:
+      return null;
+  }
 }

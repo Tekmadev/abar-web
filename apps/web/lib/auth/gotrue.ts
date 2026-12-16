@@ -214,6 +214,17 @@ export async function requestPhoneChange(
   return { ok: false, error: authErrorFor(answer, 'send') };
 }
 
+/**
+ * Starts an anonymous session (Supabase's anonymous sign-in): a diner can order before they have
+ * an account. Signing in with a number later takes its orders over with a merge ticket.
+ */
+export async function signInAnonymously(options?: AuthCallOptions): Promise<AuthResult<Session>> {
+  const answer = await call('/signup', { method: 'POST', body: { data: {} } }, options);
+  // Supabase answers 422 when anonymous sign-ins are off: the site cannot take orders then.
+  if (answer?.status === 422) return { ok: false, error: 'unavailable' };
+  return sessionResult(answer, 'session');
+}
+
 export async function refreshSession(refreshToken: string): Promise<AuthResult<Session>> {
   const answer = await call('/token?grant_type=refresh_token', {
     method: 'POST',

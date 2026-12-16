@@ -99,6 +99,27 @@ The welcome gift's sign-up (`/r/<slug>/welcome`) signs diners in on the server: 
 - **Google on an account that signed up with its number.** When a diner continues with Google and types a number that already has an account, the site texts that number's sign-in code and, once it is right, moves Google onto the number's account with a merge ticket (DATA_MODEL, "Linking Google to a phone account"). Nothing to set up for the web. The app's Profile "Connect Google" uses Supabase's manual linking, which needs **Allow manual linking** on in the Supabase dashboard (Authentication, Sign In / Providers): on for abar-dev since 2026-12-15, Shajeed. https://supabase.com/dashboard/project/iycyawpuhjfhrjacftup/auth/providers
 - **Turning it off.** Remove `ABAR_GOOGLE_SIGN_IN` (Google button gone at once) or turn off the provider in Supabase. Signed-in diners stay signed in until their session ends.
 
+### Ordering on the web
+
+A diner who orders without signing in gets an anonymous session from the site's server (Supabase's "Allow anonymous sign-ins", above), kept in the same `abar_session` cookie. Signing in later with a number or Google moves their orders to the account (a merge ticket, as for Google).
+
+- **Before ordering opens to the public:** set `ABAR_AUTH_FORWARD_IP=1` (above), so Supabase's limit on anonymous sign-ins (150 an hour per address) counts each diner's address, not Vercel's (Q68). The site's own limit is 60 an hour per address.
+- **Anonymous sign-ins off:** a diner who is not signed in sees "Your order didn't go through", and Sentry gets "Anonymous sign-in: unavailable" (area `orders`). Signed-in diners can still order.
+- **An order that does not show:** the order page reads the order with the diner's own session, so it says "We couldn't find this order" on another phone or browser, or after the diner signed out. Staff see every order on the Orders screen.
+
+### Setting up an Orders screen
+
+The Orders screen is `orders.abar.food` (on previews and in development, `/orders`). It is made for a tablet in landscape at the pass, plugged in.
+
+1. On the tablet, open the address in Chrome (Android) or Safari (iPad). An owner or manager signs in with their mobile number and the texted code.
+2. Choose the restaurant (when they run more than one), name the screen ("Kitchen", "Bar") and tap "Use this device as the Orders screen". The owner's own sign-in ends on the tablet; the screen gets a session of its own that stays signed in for 180 days and renews itself while it is used.
+3. Tap anywhere once: browsers play the new-order chime only after a tap. The screen asks for it until then.
+4. Add it to the home screen (Share, then Add to Home Screen; or Chrome's Install app). It opens full screen and keeps the display awake while it is open.
+
+- **"Reconnecting..."** shows while the tablet is offline or the live link dropped; it reads every order it missed when it is back, and checks for news every 30 seconds in any case.
+- **"This screen is signed out"**: someone signed it out ("Sign out this screen") or revoked it. "Set it up" starts again from step 1.
+- **The domain:** `orders.abar.food` must be added to the Vercel project first (Q21). Until then use the preview address with `/orders`.
+
 ## Releasing the shared package
 
 1. Bump `packages/shared/package.json` and add a `CHANGELOG.md` entry that tells the app what to update.

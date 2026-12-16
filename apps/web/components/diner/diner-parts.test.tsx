@@ -9,7 +9,7 @@ import { seedMenu } from '@/test/restaurant-fixture';
 
 import { MenuLoadError } from './menu-load-error';
 import { OrderSheet } from './order-sheet';
-import { PhotoTile } from './parts';
+import { DishFactsLine, PhotoTile } from './parts';
 import { RestaurantSkeleton } from './restaurant-skeleton';
 import { MENU_CLOCK_MS, useNow } from './use-clock';
 
@@ -40,20 +40,58 @@ describe('RestaurantSkeleton', () => {
 });
 
 describe('PhotoTile', () => {
-  it('shows the utensils tile without a photo, or when the photo fails', () => {
-    const { container, rerender } = render(<PhotoTile src={null} />);
-    expect(container.querySelector('img')).toBeNull();
-    expect(container.querySelector('svg')).not.toBeNull();
-
-    rerender(<PhotoTile src="https://example.supabase.co/dish.webp" />);
+  it('shows the photo, and the utensils tile only when the photo fails', () => {
+    const { container, rerender } = render(
+      <PhotoTile src="https://example.supabase.co/dish.webp" />,
+    );
     const img = screen.getByRole('presentation', { hidden: true });
     expect(img).toHaveAttribute('alt', '');
     fireEvent.error(img);
     expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('svg')).not.toBeNull();
 
     // A new photo gets its chance.
     rerender(<PhotoTile src="https://example.supabase.co/other.webp" />);
     expect(container.querySelector('img')).not.toBeNull();
+  });
+});
+
+describe('DishFactsLine', () => {
+  const facts = {
+    badge: { code: 'chef_pick' as const, label: t('badges.chef_pick') },
+    claims: [t('tags.vegetarian')],
+    spice: t('badges.spicy_level_2'),
+    notes: [],
+    warnings: [t('tagStatus.contains', { tag: 'gluten and egg' })],
+    ask: [t('safety.askStaff')],
+  };
+
+  it('says everything in words, on a line each for the dish, its allergens and asking', () => {
+    const { container } = render(
+      <DishFactsLine price="$16" facts={facts} state={t('app.restaurant.soldOut')} />,
+    );
+    // One line, with dots between the facts that screen readers skip.
+    expect(container.textContent).toContain(
+      `$16 · ${t('badges.chef_pick')} · ${t('tags.vegetarian')} · ${t('badges.spicy_level_2')}`,
+    );
+    expect(screen.getByText(t('app.restaurant.soldOut'))).toBeInTheDocument();
+    expect(
+      screen.getByText(t('tagStatus.contains', { tag: 'gluten and egg' })),
+    ).toBeInTheDocument();
+    expect(screen.getByText(t('safety.askStaff'))).toBeInTheDocument();
+    // No tag pills.
+    expect(container.querySelector('.rounded-pill')).toBeNull();
+  });
+
+  it('draws nothing for a dish with no facts and no price', () => {
+    const { container } = render(
+      <DishFactsLine
+        price=""
+        facts={{ badge: undefined, claims: [], spice: undefined, notes: [], warnings: [], ask: [] }}
+        state={null}
+      />,
+    );
+    expect(container.textContent.trim()).toBe('');
   });
 });
 
@@ -137,6 +175,8 @@ describe('the order list', () => {
         currency="CAD"
         onChangeQuantity={onChangeQuantity}
         onClear={vi.fn()}
+        restaurantSlug="bella-casa"
+        table={null}
       />,
     );
     expect(screen.getByText(t('cartIssue.item_not_found'))).toBeInTheDocument();
@@ -156,6 +196,8 @@ describe('the order list', () => {
         currency="CAD"
         onChangeQuantity={onChangeQuantity}
         onClear={vi.fn()}
+        restaurantSlug="bella-casa"
+        table={null}
       />,
     );
     expect(screen.getByText(t('cartIssue.cart_empty'))).toBeInTheDocument();

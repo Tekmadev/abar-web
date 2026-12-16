@@ -12,7 +12,11 @@ export type CodeInputProps = Omit<
   'children' | 'value' | 'defaultValue' | 'onChange' | 'type' | 'maxLength'
 > & {
   label?: string;
-  hint?: string;
+  /**
+   * Under the boxes. Default: "Enter the 6-digit code we sent you." `null` for none, when the
+   * screen already says where the code went.
+   */
+  hint?: string | null;
   error?: string;
   className?: string;
   /** Number of digits. SMS codes are 6. */
@@ -50,7 +54,7 @@ export function CodeInput({
   const [focused, setFocused] = useState(false);
   const code = (value ?? inner).replace(/\D/g, '').slice(0, length);
   const activeIndex = Math.min(code.length, length - 1);
-  const hintText = hint ?? t('fields.codeHint', { count: length });
+  const hintText = hint === null ? undefined : (hint ?? t('fields.codeHint', { count: length }));
 
   return (
     <Field label={label} htmlFor={inputId} hint={hintText} error={error} className={className}>

@@ -27,35 +27,103 @@ import { publicEnv } from '@/lib/env/public';
  */
 export const DINER_LOCALE = 'en-CA';
 
-export type TagVariant = 'neutral' | 'diet' | 'deal' | 'ask';
-
-export interface TagLabel {
-  readonly label: string;
-  readonly variant: TagVariant;
-}
-
-/** A diner tag's label and look. Warnings are neutral, claims green, unknowns "Ask staff". */
-export function tagLabel(tag: DinerTag): TagLabel {
-  switch (tag.kind) {
-    case 'askStaff':
-      return { label: t('safety.askStaff'), variant: 'ask' };
-    case 'askAbout':
-      return { label: t('tagStatus.ask_staff', { tag: t(`tags.${tag.code}`) }), variant: 'ask' };
-    case 'allergen':
-      return {
-        label: t(`tagStatus.${tag.status}`, { tag: t(`tags.${tag.code}`) }),
-        variant: tag.status === 'free_of' ? 'diet' : 'neutral',
-      };
-    case 'diet':
-      return { label: t(`tags.${tag.code}`), variant: 'diet' };
-    case 'other':
-      return { label: t(`tags.${tag.code}`), variant: 'neutral' };
-  }
-}
-
 /** Whether any tag is about allergens or diets, so the allergen notice must show. */
 export function hasAllergenInfo(tags: readonly DinerTag[]): boolean {
   return tags.some((tag) => tag.kind !== 'other');
+}
+
+/** The badges a dish can wear on the menu. Spice levels are badges too, but read as spice. */
+export type HighlightBadge = 'popular' | 'chef_pick' | 'new';
+const HIGHLIGHTS: readonly string[] = ['popular', 'chef_pick', 'new'] satisfies HighlightBadge[];
+
+/**
+ * What the menu says about a dish besides its name, description and price, in words and
+ * grouped, so a row reads as one quiet line rather than a row of tags. Which tags show is
+ * decided by the shared rules (`dinerTags`): nothing here makes an unconfirmed dish read as
+ * safe. Allergen words are joined into one sentence ("Contains gluten, wheat and egg").
+ */
+export interface DishFacts {
+  /** The dish's badge ("Chef's pick"), if it has one worth showing here. */
+  readonly badge: { readonly code: HighlightBadge; readonly label: string } | undefined;
+  /** Owner-confirmed claims: diets ("Vegan") and what it is free of ("No dairy"). */
+  readonly claims: readonly string[];
+  /** How spicy it is ("Spicy", "Very spicy"), if it is. */
+  readonly spice: string | undefined;
+  /** Other plain facts the kitchen tagged, that are neither allergens nor diets. */
+  readonly notes: readonly string[];
+  /** "Contains gluten, wheat and egg", then "May contain sesame". */
+  readonly warnings: readonly string[];
+  /** "Ask staff", or "Ask staff about peanuts": answers the owner has not confirmed. */
+  readonly ask: readonly string[];
+}
+
+const listFormat = new Intl.ListFormat(DINER_LOCALE, { style: 'long', type: 'conjunction' });
+
+/** "gluten, wheat and egg": tag names in a sentence. */
+function tagList(codes: readonly DinerTag[]): string {
+  return listFormat.format(
+    codes.map((tag) =>
+      'code' in tag ? t(`tags.${tag.code}`).toLocaleLowerCase(DINER_LOCALE) : '',
+    ),
+  );
+}
+
+/**
+ * `hideBadge`: the Popular section leaves out "Popular" (every dish in it is), and shows the
+ * dish's next badge, if any.
+ */
+export function dishFacts(
+  item: MenuItem,
+  tags: readonly DinerTag[],
+  { hideBadge }: { hideBadge?: HighlightBadge } = {},
+): DishFacts {
+  const code = item.badges.find(
+    (candidate): candidate is HighlightBadge =>
+      HIGHLIGHTS.includes(candidate) && candidate !== hideBadge,
+  );
+  const badge = code === undefined ? undefined : { code, label: t(`badges.${code}`) };
+
+  // One spice word: the level when the kitchen set one ("Very spicy"), else the `spicy` tag.
+  const level = item.badges.find((candidate) => candidate.startsWith('spicy_level_'));
+  const spicyTag = tags.some((tag) => tag.kind === 'other' && tag.code === 'spicy');
+  const spice = level !== undefined ? t(`badges.${level}`) : spicyTag ? t('tags.spicy') : undefined;
+  const others = tags.filter((tag) => tag.kind === 'other' && tag.code !== 'spicy');
+
+  const contains = tags.filter((tag) => tag.kind === 'allergen' && tag.status === 'contains');
+  const mayContain = tags.filter((tag) => tag.kind === 'allergen' && tag.status === 'may_contain');
+  const freeOf = tags.filter((tag) => tag.kind === 'allergen' && tag.status === 'free_of');
+  const askAbout = tags.filter((tag) => tag.kind === 'askAbout');
+
+  return {
+    badge,
+    claims: [
+      ...tags.flatMap((tag) => (tag.kind === 'diet' ? [t(`tags.${tag.code}`)] : [])),
+      ...(freeOf.length > 0 ? [t('tagStatus.free_of', { tag: tagList(freeOf) })] : []),
+    ],
+    spice,
+    notes: others.map((tag) => ('code' in tag ? t(`tags.${tag.code}`) : '')),
+    warnings: [
+      ...(contains.length > 0 ? [t('tagStatus.contains', { tag: tagList(contains) })] : []),
+      ...(mayContain.length > 0 ? [t('tagStatus.may_contain', { tag: tagList(mayContain) })] : []),
+    ],
+    ask: [
+      ...(tags.some((tag) => tag.kind === 'askStaff') ? [t('safety.askStaff')] : []),
+      ...(askAbout.length > 0 ? [t('tagStatus.ask_staff', { tag: tagList(askAbout) })] : []),
+    ],
+  };
+}
+
+/** Everything `dishFacts` says, with the dish's state, in the order a row draws it. */
+export function dishFactsSpoken(facts: DishFacts, state: string | null): string[] {
+  return [
+    ...(facts.badge === undefined ? [] : [facts.badge.label]),
+    ...facts.claims,
+    ...(facts.spice === undefined ? [] : [facts.spice]),
+    ...facts.notes,
+    ...(state === null ? [] : [state]),
+    ...facts.warnings,
+    ...facts.ask,
+  ];
 }
 
 const moneyFormatters = new Map<string, Intl.NumberFormat>();
@@ -107,20 +175,6 @@ export function stateText(state: ItemState): string | null {
     case 'noPrice':
       return t('app.restaurant.unavailable');
   }
-}
-
-/** The item's badge shown above its name ("Popular"), if it has one. Spice levels are tags. */
-export function highlightText(item: MenuItem): string | undefined {
-  const badge = item.badges.find(
-    (candidate) => candidate === 'popular' || candidate === 'chef_pick' || candidate === 'new',
-  );
-  return badge === undefined ? undefined : t(`badges.${badge}`);
-}
-
-/** The spice level badge, shown with the tags ("Spicy"). */
-export function spiceText(item: MenuItem): string | undefined {
-  const badge = item.badges.find((candidate) => candidate.startsWith('spicy_level_'));
-  return badge === undefined ? undefined : t(`badges.${badge}`);
 }
 
 /** A logo or photo URL from the `restaurant-media` bucket, or null for the no-photo tile. */

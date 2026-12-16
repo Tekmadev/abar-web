@@ -19,6 +19,7 @@ import {
   Plus,
   Trash2,
   Utensils,
+  X,
 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
@@ -36,6 +37,7 @@ import { CodeInput } from '@/components/ui/code-input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { GoogleButton } from '@/components/ui/google-button';
 import { Modal, ModalClose } from '@/components/ui/modal';
+import { NativeSelect } from '@/components/ui/native-select';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { Progress } from '@/components/ui/progress';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
@@ -44,6 +46,8 @@ import { Sheet, SheetClose } from '@/components/ui/sheet';
 import { Skeleton, SkeletonGroup, SkeletonText } from '@/components/ui/skeleton';
 import { Stepper } from '@/components/ui/stepper';
 import { Tag } from '@/components/ui/tag';
+import { TextArea } from '@/components/ui/text-area';
+import { TextButton } from '@/components/ui/text-button';
 import { TextInput } from '@/components/ui/text-input';
 import { useToast } from '@/components/ui/toast';
 import { Toggle } from '@/components/ui/toggle';
@@ -52,6 +56,7 @@ import { cn } from '@/lib/cn';
 import { leadFormText } from '@/lib/leads/text';
 
 import { EXAMPLE_BUSINESS } from '../example-business';
+import { OrdersSection } from './orders-section';
 import { WelcomeSection } from './welcome-section';
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -130,6 +135,7 @@ export function Gallery() {
         <FeedbackSection />
         <LeadFormSection />
         <WelcomeSection Section={Section} />
+        <OrdersSection Section={Section} />
         <ProgressSection />
         <TypographySection />
         <AllThemesSection />
@@ -141,17 +147,19 @@ export function Gallery() {
 function ButtonsSection() {
   return (
     <Section id="buttons" title="Buttons">
-      {(['primary', 'secondary', 'tertiary', 'destructive'] as const).map((variant) => (
-        <Row key={variant} label={variant}>
-          <Button variant={variant}>Get my reward</Button>
-          <Button variant={variant} disabled>
-            Disabled
-          </Button>
-          <Button variant={variant} loading>
-            Saving
-          </Button>
-        </Row>
-      ))}
+      {(['primary', 'secondary', 'tertiary', 'destructive', 'success', 'ink'] as const).map(
+        (variant) => (
+          <Row key={variant} label={variant}>
+            <Button variant={variant}>Get my reward</Button>
+            <Button variant={variant} disabled>
+              Disabled
+            </Button>
+            <Button variant={variant} loading>
+              Saving
+            </Button>
+          </Row>
+        ),
+      )}
       <Row label="sizes">
         <Button size="sm">Small</Button>
         <Button size="md">Medium</Button>
@@ -162,7 +170,17 @@ function ButtonsSection() {
           Add to order
         </Button>
       </Row>
+      <Row label="words (TextButton): inline in a sentence, and standing alone">
+        <p className="text-small text-muted">
+          Signed in as Sam <TextButton>Not you? Sign out</TextButton>
+        </p>
+        <TextButton size="touch">Send a new code</TextButton>
+        <TextButton size="touch" disabled>
+          Change number
+        </TextButton>
+      </Row>
       <Row label="icon buttons">
+        <IconButton label="Close" icon={<X />} variant="quiet" />
         <IconButton label="Add" icon={<Plus />} />
         <IconButton label="Add" icon={<Plus />} variant="surface" />
         <IconButton label="Add" icon={<Plus />} variant="primary" />
@@ -193,6 +211,15 @@ function InputsSection() {
         <TextInput label={t('fields.firstName')} error={t('errors.required')} />
         <TextInput label="Birthday" optional hint="We'll send a treat on the day." />
         <TextInput label={t('fields.firstName')} defaultValue="Mary" disabled />
+        <TextArea
+          label={t('cart.notesLabel')}
+          placeholder={t('cart.notesPlaceholder')}
+          hint={t('cart.allergyHint')}
+          optional
+        />
+        <TextArea label={t('cart.notesLabel')} defaultValue="No onions, extra spicy please." />
+        <TextArea label={t('cart.notesLabel')} error={t('errors.required')} />
+        <TextArea label={t('cart.notesLabel')} defaultValue="No onions." disabled />
         <PhoneInput
           hint={t('fields.mobileNumberHint')}
           value={phone}
@@ -208,6 +235,27 @@ function InputsSection() {
           defaultValue="482913"
           error="That code didn't work. Try again or get a new one."
         />
+        <CodeInput hint={null} />
+        <label className="flex flex-col gap-1 text-small text-muted">
+          {t('welcome.birthdayMonth')}
+          <NativeSelect defaultValue="">
+            <option value="" />
+            <option value="1">January</option>
+            <option value="2">February</option>
+          </NativeSelect>
+        </label>
+        <label className="flex flex-col gap-1 text-small text-muted">
+          {t('welcome.birthdayDay')}
+          <NativeSelect defaultValue="3" aria-invalid disabled={false}>
+            <option value="3">3</option>
+          </NativeSelect>
+        </label>
+        <label className="flex flex-col gap-1 text-small text-muted">
+          {t('welcome.birthdayDay')}
+          <NativeSelect defaultValue="" disabled>
+            <option value="" />
+          </NativeSelect>
+        </label>
         <SearchInput label={t('fields.searchMenu')} />
         <SearchInput label={t('fields.searchMenu')} defaultValue="gluten free" />
       </div>
@@ -262,13 +310,22 @@ function MenuControlsSection() {
           disabled
         />
       </Row>
-      <Row label="Quantity in the dish sheet: never under 1">
+      <Row label="Quantity in the dish sheet: quiet, never under 1">
         <QuantityStepper
           itemName="Margherita"
           quantity={inSheet}
           onChange={setInSheet}
           min={1}
           max={20}
+          tone="quiet"
+        />
+        <QuantityStepper
+          itemName="Diavola"
+          quantity={20}
+          onChange={() => undefined}
+          min={1}
+          max={20}
+          tone="quiet"
         />
       </Row>
       <fieldset className="flex flex-col">
@@ -370,6 +427,9 @@ function ChipsAndTagsSection() {
         <Tag variant="neutral">Neutral</Tag>
         <Tag variant="primary">Primary</Tag>
         <Tag variant="danger">Sold out</Tag>
+        <Tag variant="pending" icon={<ChefHat />}>
+          Preparing
+        </Tag>
       </Row>
       <Row label="order status (icon and label)">
         <Tag variant="primary" icon={<Inbox />}>

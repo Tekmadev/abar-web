@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { ORDER_STATUSES } from '../schemas/orders';
-import { canTransition, dinerOrderStep, isActiveOrder, ORDER_TRANSITIONS } from './orders';
+import {
+  canTransition,
+  dinerOrderStep,
+  isActiveOrder,
+  kitchenNextStep,
+  kitchenOrderStage,
+  ORDER_TRANSITIONS,
+} from './orders';
 
 describe('order status', () => {
   it('moves forward only', () => {
@@ -20,14 +27,37 @@ describe('order status', () => {
     expect(ORDER_TRANSITIONS.cancelled).toEqual([]);
   });
 
-  it('shows diners four steps', () => {
+  it('shows diners four steps, with an accepted order being made', () => {
     expect(ORDER_STATUSES.map(dinerOrderStep)).toEqual([
       'received',
-      'received',
+      'preparing',
       'preparing',
       'ready',
       'served',
       'cancelled',
     ]);
+  });
+
+  it('labels orders on the Orders screen the same way', () => {
+    expect(ORDER_STATUSES.map(kitchenOrderStage)).toEqual([
+      'new',
+      'preparing',
+      'preparing',
+      'ready',
+      'served',
+      'cancelled',
+    ]);
+  });
+
+  it('offers one next step per active order, always one the order can take', () => {
+    expect(kitchenNextStep('new')).toEqual({ action: 'accept', to: 'accepted' });
+    expect(kitchenNextStep('accepted')).toEqual({ action: 'markReady', to: 'ready' });
+    expect(kitchenNextStep('preparing')).toEqual({ action: 'markReady', to: 'ready' });
+    expect(kitchenNextStep('ready')).toEqual({ action: 'served', to: 'served' });
+    for (const status of ORDER_STATUSES) {
+      const step = kitchenNextStep(status);
+      expect(step === null).toBe(!isActiveOrder(status));
+      if (step !== null) expect(canTransition(status, step.to)).toBe(true);
+    }
   });
 });

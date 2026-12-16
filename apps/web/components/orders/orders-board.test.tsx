@@ -1,0 +1,239 @@
+import { t } from '@tekmadev/abar-shared/copy';
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { fakeOrder } from '@/test/order-fixture';
+import { fakeBoard } from '@/test/orders-board-fixture';
+
+import { OrdersBoardView } from './orders-board';
+import type { LiveState, OrdersLiveOptions } from './use-orders-live';
+
+const track = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/client', () => ({ track }));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast }) }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
+const actions = vi.hoisted(() => ({
+  loadBoardAction: vi.fn(),
+  setOrderStatusAction: vi.fn(),
+  leaveScreenAction: vi.fn(() => Promise.resolve()),
+  forgetScreenAction: vi.fn(() => Promise.resolve()),
+  realtimeTokenAction: vi.fn(),
+}));
+vi.mock('@/lib/orders-screen/actions', () => actions);
+
+/** Realtime stands still in these tests: they say when it changed. */
+const live = vi.hoisted(() => {
+  const value: { state: LiveState; options: OrdersLiveOptions | null } = {
+    state: 'live',
+    options: null,
+  };
+  return value;
+});
+vi.mock('./use-orders-live', () => ({
+  useOrdersLive: (options: OrdersLiveOptions) => {
+    live.options = options;
+    return live.state;
+  },
+}));
+
+const REALTIME = { url: 'https://example.supabase.co', key: 'sb_publishable_test' };
+
+beforeEach(() => {
+  live.state = 'live';
+  live.options = null;
+  actions.loadBoardAction.mockResolvedValue({ ok: true, board: fakeBoard() });
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+function renderBoard(board = fakeBoard()) {
+  render(<OrdersBoardView initialBoard={board} realtime={REALTIME} logo={null} />);
+}
+
+const ticket = (table: string) => screen.getByRole('article', { name: `Table ${table}` });
+
+describe('the Orders screen (D1)', () => {
+  it('names the restaurant, the time there, the sound, and counts both lists', () => {
+    renderBoard(fakeBoard({ done_count: 38 }));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Bella Casa · Orders' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`Wednesday 8:16 p.m. · ${t('ordersScreen.soundOn')}`),
+    ).toBeInTheDocument();
+    const tabs = screen.getByRole('tablist', { name: t('ordersScreen.tabs.label') });
+    expect(within(tabs).getByRole('tab', { name: 'Active · 1' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(within(tabs).getByRole('tab', { name: 'Done today · 38' })).toBeInTheDocument();
+    expect(within(ticket('12')).getByText('#12 · 3 min')).toBeInTheDocument();
+  });
+
+  it('accepts an order: it moves on at once, and the board is read again', async () => {
+    const accepted = fakeOrder({ status: 'accepted', created_at: '2026-12-17T01:13:00Z' });
+    actions.setOrderStatusAction.mockResolvedValue({ ok: true, order: accepted });
+    // The read that follows has not come back yet.
+    actions.loadBoardAction.mockReturnValue(new Promise(() => undefined));
+    renderBoard();
+    await userEvent.click(
+      within(ticket('12')).getByRole('button', { name: t('ordersScreen.action.accept') }),
+    );
+    expect(actions.setOrderStatusAction).toHaveBeenCalledWith({
+      orderId: accepted.id,
+      from: 'new',
+      to: 'accepted',
+      reason: undefined,
+    });
+    expect(ticket('12')).toHaveAccessibleDescription(t('ordersScreen.stage.preparing'));
+    expect(track).toHaveBeenCalledWith('order_status_changed', {
+      restaurant: 'bella-casa',
+      to: 'accepted',
+    });
+    expect(actions.loadBoardAction).toHaveBeenCalled();
+  });
+
+  it('moves a served order to "Done today"', async () => {
+    const ready = fakeOrder({ status: 'ready' });
+    actions.setOrderStatusAction.mockResolvedValue({
+      ok: true,
+      order: { ...ready, status: 'served' },
+    });
+    actions.loadBoardAction.mockReturnValue(new Promise(() => undefined));
+    renderBoard(fakeBoard({ active: [ready], done_count: 3 }));
+    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.action.served') }));
+    expect(screen.getByRole('tab', { name: 'Active · 0' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Done today · 4' }));
+    expect(ticket('12')).toHaveAccessibleDescription(t('ordersScreen.stage.served'));
+  });
+
+  it('says when someone else moved the order first', async () => {
+    const order = fakeOrder();
+    actions.setOrderStatusAction.mockResolvedValue({
+      ok: false,
+      error: 'changed',
+      order: { ...order, status: 'cancelled' },
+    });
+    actions.loadBoardAction.mockReturnValue(new Promise(() => undefined));
+    renderBoard();
+    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.action.accept') }));
+    expect(toast).toHaveBeenCalledWith({ title: t('ordersScreen.errors.changed'), tone: 'info' });
+    expect(screen.getByRole('tab', { name: 'Active · 0' })).toBeInTheDocument();
+  });
+
+  it('says when a step could not be sent', async () => {
+    actions.setOrderStatusAction.mockResolvedValue({ ok: false, error: 'unavailable' });
+    renderBoard();
+    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.action.accept') }));
+    expect(toast).toHaveBeenCalledWith({ title: t('ordersScreen.errors.failed'), tone: 'danger' });
+    expect(ticket('12')).toHaveAccessibleDescription(t('ordersScreen.stage.new'));
+  });
+
+  it('cancels with the reason chosen, never sending the typed words to analytics', async () => {
+    const order = fakeOrder();
+    actions.setOrderStatusAction.mockResolvedValue({
+      ok: true,
+      order: { ...order, status: 'cancelled', cancel_reason: 'The oven is down' },
+    });
+    renderBoard();
+    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.cancel.open') }));
+    await userEvent.click(
+      screen.getByRole('radio', { name: t('ordersScreen.cancel.otherReason') }),
+    );
+    await userEvent.type(
+      screen.getByLabelText(t('ordersScreen.cancel.otherReasonLabel')),
+      'The oven is down',
+    );
+    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.cancel.confirm') }));
+    expect(actions.setOrderStatusAction).toHaveBeenCalledWith({
+      orderId: order.id,
+      from: 'new',
+      to: 'cancelled',
+      reason: 'The oven is down',
+    });
+    expect(track).toHaveBeenCalledWith('order_status_changed', {
+      restaurant: 'bella-casa',
+      to: 'cancelled',
+      reason: 'other',
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('announces a new order that arrives live', async () => {
+    renderBoard();
+    const arrived = fakeOrder({
+      id: '7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e',
+      daily_number: 13,
+      table_label: '5',
+    });
+    actions.loadBoardAction.mockResolvedValue({
+      ok: true,
+      board: fakeBoard({ active: [...fakeBoard().active, arrived] }),
+    });
+    await act(async () => {
+      live.options?.onChange();
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole('article', { name: 'Table 5' })).toBeInTheDocument();
+    expect(screen.getByText('New order: Table 5, #13.')).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('says it is reconnecting while the live link is down', () => {
+    live.state = 'reconnecting';
+    renderBoard();
+    expect(screen.getByText(t('connection.reconnecting'))).toBeInTheDocument();
+  });
+
+  it('shows what to do with nothing to make, and nothing done yet', async () => {
+    renderBoard(fakeBoard({ active: [] }));
+    expect(screen.getByText(t('ordersScreen.emptyActive.title'))).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Done today · 0' }));
+    expect(screen.getByText(t('ordersScreen.emptyDone.title'))).toBeInTheDocument();
+  });
+
+  it('turns the sound off and on', async () => {
+    renderBoard();
+    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.turnSoundOff') }));
+    expect(
+      screen.getByText(`Wednesday 8:16 p.m. · ${t('ordersScreen.soundOff')}`),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.turnSoundOn') }));
+    expect(
+      screen.getByText(`Wednesday 8:16 p.m. · ${t('ordersScreen.soundOn')}`),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the signed-out screen when the screen was signed out elsewhere', async () => {
+    renderBoard();
+    actions.loadBoardAction.mockResolvedValue({ ok: false, error: 'signed_out' });
+    await act(async () => {
+      live.options?.onChange();
+      await Promise.resolve();
+    });
+    expect(
+      await screen.findByRole('heading', { name: t('ordersScreen.signedOut.title') }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.signedOut.action') }));
+    expect(actions.forgetScreenAction).toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('signs this screen out after asking', async () => {
+    renderBoard();
+    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.leave.open') }));
+    const dialog = screen.getByRole('dialog', { name: t('ordersScreen.leave.title') });
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: t('ordersScreen.leave.confirm') }),
+    );
+    expect(actions.leaveScreenAction).toHaveBeenCalled();
+    expect(
+      await screen.findByRole('heading', { name: t('ordersScreen.signedOut.title') }),
+    ).toBeInTheDocument();
+    expect(track).toHaveBeenCalledWith('orders_screen_left', { restaurant: 'bella-casa' });
+  });
+});

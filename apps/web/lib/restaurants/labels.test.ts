@@ -1,5 +1,6 @@
 import { t } from '@tekmadev/abar-shared/copy';
 import {
+  dinerTags,
   findItem,
   initialSelection,
   selectVariant,
@@ -11,11 +12,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { seedMenu, seedProfile } from '@/test/restaurant-fixture';
 
 import {
+  dishFacts,
+  dishFactsSpoken,
   estimateCents,
   formatMoney,
   groupHint,
   hasAllergenInfo,
-  highlightText,
   issueText,
   mediaUrl,
   openingLine,
@@ -23,9 +25,7 @@ import {
   priceText,
   restaurantSubtitle,
   servedBetween,
-  spiceText,
   stateText,
-  tagLabel,
   timeOfDay,
 } from './labels';
 
@@ -59,26 +59,75 @@ function group(overrides: Partial<MenuModifierGroup>): MenuModifierGroup {
   };
 }
 
-describe('tagLabel', () => {
-  it('words each kind of tag as the app does', () => {
-    expect(tagLabel({ kind: 'allergen', code: 'gluten', status: 'contains' })).toEqual({
-      label: 'Contains Gluten',
-      variant: 'neutral',
-    });
-    expect(tagLabel({ kind: 'allergen', code: 'dairy', status: 'free_of' }).variant).toBe('diet');
-    expect(tagLabel({ kind: 'diet', code: 'vegan' })).toEqual({
-      label: t('tags.vegan'),
-      variant: 'diet',
-    });
-    expect(tagLabel({ kind: 'askAbout', code: 'egg' })).toEqual({
-      label: t('tagStatus.ask_staff', { tag: t('tags.egg') }),
-      variant: 'ask',
-    });
-    expect(tagLabel({ kind: 'askStaff' })).toEqual({
-      label: t('safety.askStaff'),
-      variant: 'ask',
-    });
-    expect(tagLabel({ kind: 'other', code: 'spicy' }).variant).toBe('neutral');
+describe('dishFacts', () => {
+  const plain = { ...item('Tiramisu'), badges: [] };
+
+  it('joins allergens into sentences, warnings apart from claims', () => {
+    const facts = dishFacts(plain, [
+      { kind: 'allergen', code: 'gluten', status: 'contains' },
+      { kind: 'allergen', code: 'tree_nut', status: 'contains' },
+      { kind: 'allergen', code: 'egg', status: 'contains' },
+      { kind: 'allergen', code: 'sesame', status: 'may_contain' },
+      { kind: 'allergen', code: 'dairy', status: 'free_of' },
+      { kind: 'diet', code: 'vegan' },
+    ]);
+    expect(facts.warnings).toEqual([
+      t('tagStatus.contains', { tag: 'gluten, tree nuts and egg' }),
+      t('tagStatus.may_contain', { tag: 'sesame' }),
+    ]);
+    expect(facts.claims).toEqual([t('tags.vegan'), t('tagStatus.free_of', { tag: 'dairy' })]);
+    expect(facts.ask).toEqual([]);
+  });
+
+  it('never lets an unconfirmed dish read as safe, and says to ask', () => {
+    const facts = dishFacts(plain, [
+      { kind: 'askStaff' },
+      { kind: 'askAbout', code: 'peanut' },
+      { kind: 'askAbout', code: 'soy' },
+      { kind: 'allergen', code: 'shellfish', status: 'contains' },
+    ]);
+    expect(facts.ask).toEqual([
+      t('safety.askStaff'),
+      t('tagStatus.ask_staff', { tag: 'peanuts and soy' }),
+    ]);
+    expect(facts.warnings).toEqual([t('tagStatus.contains', { tag: 'shellfish' })]);
+    expect(facts.claims).toEqual([]);
+  });
+
+  it('says how spicy a dish is once, from its level or else its tag', () => {
+    const penne = item("Penne all'arrabbiata");
+    const facts = dishFacts(penne, dinerTags(penne));
+    expect(facts.spice).toBe(t('badges.spicy_level_2'));
+    // Penne has both the level and the `spicy` tag: "Spicy" is said once, not twice.
+    expect(facts.notes).toEqual([]);
+    expect(dishFactsSpoken(facts, null).filter((part) => part === facts.spice)).toHaveLength(1);
+    expect(dishFacts(plain, [{ kind: 'other', code: 'spicy' }]).spice).toBe(t('tags.spicy'));
+    expect(dishFacts(plain, []).spice).toBeUndefined();
+  });
+
+  it('shows a badge, except "Popular" inside the Popular section', () => {
+    const calamari = item('Calamari fritti');
+    expect(dishFacts(calamari, []).badge?.label).toBe(t('badges.popular'));
+    expect(dishFacts(calamari, [], { hideBadge: 'popular' }).badge).toBeUndefined();
+    const both = { ...calamari, badges: ['popular', 'chef_pick'] as MenuItem['badges'] };
+    expect(dishFacts(both, [], { hideBadge: 'popular' }).badge?.label).toBe(t('badges.chef_pick'));
+    expect(dishFacts(item('Bruschetta al pomodoro'), []).badge).toBeUndefined();
+  });
+
+  it('reads everything in the order a row draws it', () => {
+    const facts = dishFacts({ ...plain, badges: ['new', 'spicy_level_1'] }, [
+      { kind: 'diet', code: 'vegan' },
+      { kind: 'allergen', code: 'soy', status: 'contains' },
+      { kind: 'askStaff' },
+    ]);
+    expect(dishFactsSpoken(facts, t('app.restaurant.soldOut'))).toEqual([
+      t('badges.new'),
+      t('tags.vegan'),
+      t('badges.spicy_level_1'),
+      t('app.restaurant.soldOut'),
+      t('tagStatus.contains', { tag: 'soy' }),
+      t('safety.askStaff'),
+    ]);
   });
 
   it('asks for the allergen notice whenever a tag is about allergens or diets', () => {
@@ -136,14 +185,6 @@ describe('dish words', () => {
     expect(stateText('notServedNow')).toBe(t('app.restaurant.notServedNow'));
     expect(stateText('unavailable')).toBe(t('app.restaurant.unavailable'));
     expect(stateText('noPrice')).toBe(t('app.restaurant.unavailable'));
-  });
-
-  it('shows the highlight badge above the name, and the spice level with the tags', () => {
-    expect(highlightText(item('Calamari fritti'))).toBe(t('badges.popular'));
-    expect(highlightText(item('Bruschetta al pomodoro'))).toBeUndefined();
-    expect(highlightText(item('Penne all’arrabbiata'.replace('’', "'")))).toBeUndefined();
-    expect(spiceText(item("Penne all'arrabbiata"))).toBe(t('badges.spicy_level_2'));
-    expect(spiceText(item('Tiramisu'))).toBeUndefined();
   });
 
   it('builds photo URLs from the Supabase address, and none without it', () => {
