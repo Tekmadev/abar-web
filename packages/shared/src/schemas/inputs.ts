@@ -212,11 +212,14 @@ export const Birthday = z
   );
 export type Birthday = z.infer<typeof Birthday>;
 
-/** A guest editing their own profile. Omitted keys stay as they are. */
+/**
+ * A guest editing their own profile. Omitted keys stay as they are. The email is not here: it
+ * changes only through Supabase Auth (`updateUser({ email })`, then the link), which the
+ * database copies to the profile.
+ */
 export const UpdateGuestProfileInput = z.strictObject({
   firstName: text(60).optional(),
   birthday: Birthday.nullable().optional(),
-  email: z.email().max(254).nullable().optional(),
   dietaryPrefs: z
     .array(TagCodeSchema)
     .max(20)

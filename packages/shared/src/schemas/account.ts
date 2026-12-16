@@ -1,0 +1,87 @@
+import { z } from 'zod';
+
+import { E164Phone, FirstName, Slug, TimeZoneName, Uuid } from './common';
+import { Birthday } from './inputs';
+import { PlacedOrder } from './orders';
+
+/** A consent as the account screen reads it; null where the diner never answered. */
+export const MyConsent = z
+  .object({
+    granted: z.boolean(),
+    wording_version: z.string().min(1).max(40),
+  })
+  .nullable();
+export type MyConsent = z.infer<typeof MyConsent>;
+
+/**
+ * A restaurant the diner joined: its offers by email and by text, and notifications turned on or
+ * off for this restaurant alone (null: the Abar-wide choice applies).
+ */
+export const MyRestaurantConsents = z.object({
+  restaurant_id: Uuid,
+  name: z.string(),
+  slug: Slug,
+  email: MyConsent,
+  sms: MyConsent,
+  push: MyConsent,
+});
+export type MyRestaurantConsents = z.infer<typeof MyRestaurantConsents>;
+
+/**
+ * `get_my_account()`: the account screen in one call. Null (not this shape) when the account has
+ * no guest profile yet.
+ *
+ * The email is the guest's: Google's verified email once Google is connected, a new email once
+ * its link is opened, else the one typed at sign-up (`email_confirmed` false). Change it only
+ * with Supabase Auth's `updateUser({ email })`; `email_pending` is the new address until its link
+ * is opened. When the account already has a sign-in email (after Google, say), Supabase's secure
+ * email change also sends a link to that address, and `email_pending_current_link` stays true
+ * until it is opened too. A new number works the same way with a texted code (`phone_pending`).
+ */
+export const MyAccount = z.object({
+  first_name: FirstName,
+  email: z.email().max(254).nullable(),
+  email_confirmed: z.boolean(),
+  email_pending: z.string().nullable(),
+  email_pending_current_link: z.boolean(),
+  phone: E164Phone,
+  phone_pending: z.string().nullable(),
+  birthday: Birthday.nullable(),
+  locale: z.string(),
+  google: z.object({
+    connected: z.boolean(),
+    email: z.string().nullable(),
+    /** Supabase Auth's `unlinkIdentity` needs another way to sign in left. */
+    can_disconnect: z.boolean(),
+  }),
+  consents: z.object({
+    /** Notifications from Abar as a whole (the push primer's wording). */
+    push: MyConsent,
+    /** Offers are per restaurant: one entry per restaurant joined, by name. */
+    restaurants: z.array(MyRestaurantConsents),
+  }),
+});
+export type MyAccount = z.infer<typeof MyAccount>;
+
+/** Orders still on their way: `get_my_orders(p_active_only => true)` returns only these. */
+export const ACTIVE_ORDER_STATUSES = ['new', 'accepted', 'preparing', 'ready'] as const;
+
+/** Most orders `get_my_orders()` returns at once (`p_limit`, default 20). */
+export const MAX_MY_ORDERS_PAGE = 50;
+
+/** One order of `get_my_orders()`: the order as `get_my_order()` reads it, with its restaurant. */
+export const MyOrder = PlacedOrder.extend({
+  restaurant: z.object({
+    name: z.string(),
+    slug: Slug,
+    timezone: TimeZoneName,
+  }),
+});
+export type MyOrder = z.infer<typeof MyOrder>;
+
+/**
+ * `get_my_orders(p_limit, p_before, p_active_only)`: newest first. For the next page, pass the
+ * last order's `created_at` as `p_before`.
+ */
+export const MyOrders = z.array(MyOrder);
+export type MyOrders = z.infer<typeof MyOrders>;

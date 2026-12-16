@@ -4,6 +4,7 @@ import { Constants } from '../db';
 import { PAGE_COLOR_KEYS } from '../tokens/page';
 import { demoThemes, THEME_COLOR_KEYS } from '../tokens/themes';
 import {
+  ACTIVE_ORDER_STATUSES,
   APP_PLATFORMS,
   APP_VARIANTS,
   AppRelease,
@@ -21,6 +22,8 @@ import {
   MenuImportResult,
   MenuItemExtras,
   ModifierSnapshot,
+  MyAccount,
+  MyOrders,
   MyRestaurant,
   MyReward,
   OfferInput,
@@ -680,9 +683,11 @@ describe('inputs', () => {
 
   it('UpdateGuestProfileInput accepts partial updates', () => {
     expect(UpdateGuestProfileInput.parse({})).toEqual({});
-    expect(
-      UpdateGuestProfileInput.safeParse({ dietaryPrefs: ['vegan', 'peanut'], email: null }).success,
-    ).toBe(true);
+    expect(UpdateGuestProfileInput.safeParse({ dietaryPrefs: ['vegan', 'peanut'] }).success).toBe(
+      true,
+    );
+    // The email changes only through Supabase Auth.
+    expect(UpdateGuestProfileInput.safeParse({ email: 'nora@example.test' }).success).toBe(false);
     expect(UpdateGuestProfileInput.safeParse({ dietaryPrefs: ['vegan', 'vegan'] }).success).toBe(
       false,
     );
@@ -917,5 +922,78 @@ describe('placing an order (W6)', () => {
     expect(OrderBroadcast.safeParse({ operation: 'DELETE', record }).success).toBe(false);
     expect(orderTopic(id(40))).toBe(`order:${id(40)}`);
     expect(restaurantOrdersTopic(id(41))).toBe(`orders:${id(41)}`);
+  });
+
+  it('MyOrders reads get_my_orders: each order with its restaurant', () => {
+    const restaurant = { name: 'Bella Casa', slug: 'bella-casa', timezone: 'America/Toronto' };
+    const orders = MyOrders.parse([{ ...order, restaurant }]);
+    expect(orders[0]?.restaurant.slug).toBe('bella-casa');
+    expect(MyOrders.parse([])).toEqual([]);
+    expect(MyOrders.safeParse([order]).success).toBe(false);
+    expect(
+      MyOrders.safeParse([{ ...order, restaurant: { ...restaurant, timezone: 'Eastern time' } }])
+        .success,
+    ).toBe(false);
+    expect(ACTIVE_ORDER_STATUSES).toEqual(['new', 'accepted', 'preparing', 'ready']);
+  });
+});
+
+describe('the account screen', () => {
+  const account = {
+    first_name: 'Priya',
+    email: 'priya@example.test',
+    email_confirmed: false,
+    email_pending: null,
+    email_pending_current_link: false,
+    phone: '+14165550123',
+    phone_pending: null,
+    birthday: { month: 3, day: 14, year: null },
+    locale: 'en',
+    google: { connected: false, email: null, can_disconnect: false },
+    consents: {
+      push: { granted: true, wording_version: 'push-2026-12' },
+      restaurants: [
+        {
+          restaurant_id: id(60),
+          name: 'Bella Casa',
+          slug: 'bella-casa',
+          email: null,
+          sms: { granted: true, wording_version: 'promo-sms-2026-12' },
+          push: null,
+        },
+      ],
+    },
+  };
+
+  it('MyAccount reads get_my_account', () => {
+    expect(MyAccount.parse(account).consents.restaurants).toHaveLength(1);
+    expect(
+      MyAccount.parse({
+        ...account,
+        email: null,
+        birthday: null,
+        email_pending: 'priya.new@example.test',
+        email_pending_current_link: true,
+        phone_pending: '+14165550124',
+        google: { connected: true, email: 'priya@example.test', can_disconnect: true },
+        consents: { push: null, restaurants: [] },
+      }).email_pending_current_link,
+    ).toBe(true);
+  });
+
+  it('MyAccount refuses what get_my_account never sends', () => {
+    expect(MyAccount.safeParse({ ...account, phone: '4165550123' }).success).toBe(false);
+    expect(MyAccount.safeParse({ ...account, email: 'not an email' }).success).toBe(false);
+    expect(
+      MyAccount.safeParse({ ...account, birthday: { month: 2, day: 30, year: null } }).success,
+    ).toBe(false);
+    const { email_pending_current_link: _ignored, ...withoutFlag } = account;
+    expect(MyAccount.safeParse(withoutFlag).success).toBe(false);
+    expect(
+      MyAccount.safeParse({
+        ...account,
+        consents: { ...account.consents, restaurants: [{ restaurant_id: id(60) }] },
+      }).success,
+    ).toBe(false);
   });
 });
