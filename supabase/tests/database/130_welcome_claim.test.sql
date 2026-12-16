@@ -8,7 +8,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(103);
+select plan(104);
 
 -- More people for this file (fictional 555-01xx numbers, stored without the plus like Supabase
 -- Auth does): two new diners with confirmed phones, a Google account with no phone yet, and an
@@ -673,6 +673,12 @@ select is(
   (select array_agg(restaurant_slug order by restaurant_slug) from public.get_my_rewards()),
   array['test-a', 'test-b'],
   'a guest with rewards at two restaurants reads both'
+);
+select is(
+  (select array_agg(restaurant_slug || ' ' || currency || ' ' || timezone order by restaurant_slug)
+   from public.get_my_rewards()),
+  array['test-a CAD America/Toronto', 'test-b CAD America/Vancouver'],
+  'each reward comes with its restaurant''s currency and time zone, for showing it offline'
 );
 
 -- Usable rewards come first.

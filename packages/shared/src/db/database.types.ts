@@ -2384,6 +2384,7 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           code: string;
+          currency: string;
           expires_at: string;
           first_name: string;
           id: string;
@@ -2397,6 +2398,7 @@ export type Database = {
           rules_snapshot: Json;
           status: Database['public']['Enums']['reward_status'];
           theme: Json;
+          timezone: string;
           title: string;
         }[];
       };

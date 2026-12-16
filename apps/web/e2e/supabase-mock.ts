@@ -962,6 +962,8 @@ function myReward(seed: SeedAnswers, diner: Diner, reward: StoredReward) {
     theme: theme ?? null,
     page_theme: profile.page_theme ?? null,
     first_name: diner.firstName ?? '',
+    currency: profile.currency ?? 'CAD',
+    timezone: profile.timezone ?? 'America/Toronto',
   };
 }
 
