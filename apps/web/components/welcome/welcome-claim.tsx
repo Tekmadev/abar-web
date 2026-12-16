@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CodeInput } from '@/components/ui/code-input';
 import { controlClasses, FieldError, fieldIds } from '@/components/ui/field-base';
+import { GoogleButton } from '@/components/ui/google-button';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { TextInput } from '@/components/ui/text-input';
 import { usePageLive } from '@/components/ui/typed-before-hydration';
@@ -306,9 +307,9 @@ function PhoneStep({
       {googleFailed ? <Banner tone="warning" title={t('welcome.googleFailed')} /> : null}
       {googleHref === null ? null : (
         <>
-          <Button asChild variant="secondary" size="lg" fullWidth>
-            <a href={googleHref}>{t('welcome.google')}</a>
-          </Button>
+          <GoogleButton href={googleHref} fullWidth>
+            {t('welcome.google')}
+          </GoogleButton>
           <p className="flex items-center gap-3 text-small text-muted" aria-hidden="true">
             <span className="h-px flex-1 bg-line" />
             {t('welcome.or')}
