@@ -6,7 +6,9 @@ import { Clock, Gift } from 'lucide-react';
 import Link from 'next/link';
 
 import { ThemeScope } from '@/components/theme/theme-scope';
-import { Banner } from '@/components/ui/banner';
+// The server-drawn banner: the kit's Banner is a client component that brings the copy
+// catalogue, which this page's script budget has no room for.
+import { BannerBase } from '@/components/ui/banner-base';
 import { Button } from '@/components/ui/button';
 import { Tag } from '@/components/ui/tag';
 import { mediaUrl } from '@/lib/restaurants/labels';
@@ -68,7 +70,7 @@ export function RewardView({
       <RewardViewed restaurant={reward.restaurant_slug} status={status} fresh={note === 'new'} />
       <h1 className="font-heading text-h1">{title}</h1>
       {googleLinked === null ? null : (
-        <Banner
+        <BannerBase
           tone={googleLinked ? 'success' : 'info'}
           title={googleLinked ? t('welcome.googleLinked') : t('welcome.googleNotLinked')}
         />
