@@ -2,6 +2,32 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W6b. The Orders screen (branch `phase/W6b-orders-screen`)
+
+A tablet at the pass becomes the restaurant's Orders screen (D1, `orders.abar.food`): new orders arrive within 2 seconds with a chime, and staff accept, ready, serve or cancel them. Printing (CloudPRNT) comes next.
+
+### Shipped
+
+- **Database:** a device is a session of its own. An owner or manager signs in on the tablet and makes a one-time pairing code (`start_device_pairing`), which the tablet's anonymous session redeems (`complete_device_pairing`): a `devices` row with `auth_user_id`, and an audit row. `get_orders_board()` reads the screen's board (active orders oldest first, today's done orders, their count, the server's time), `set_order_status(order, from, to, reason)` moves an order only from the status the screen showed (two screens tapping at once cannot both act), `leave_orders_screen()` signs the screen out, and `get_managed_restaurants()` lists the restaurants a person may set a screen up for. A screen joins its restaurant's private Realtime topic and nothing else. 76 pgTAP tests in `160_orders_screen`.
+- **Shared 0.2.15:** the board's and the pairing's schemas, the kitchen's steps (`kitchenOrderStage`, `kitchenNextStep`), the screen's words (`ordersScreen.*`), `DEVICE_PAIRING_MINUTES`, `MAX_DONE_ORDERS_ON_BOARD`. Diners now see an accepted order as "Preparing" (`dinerOrderStep`), since the screen's one tap on Accept starts it.
+- **Website, setting up:** `/orders` (the `orders.` host) signs the owner in with a texted code, asks which restaurant (when there are several) and the screen's name, then swaps the owner's sign-in for the screen's own session in the httpOnly `abar_device` cookie, which `proxy.ts` refreshes so it stays signed in for months. Someone who runs no restaurant is told so. A screen signed out elsewhere shows "This screen is signed out" with "Set it up".
+- **Website, the board:** the restaurant's header with Active and Done today (counts) and sound on or off, order cards (table, number, age, each dish with its choices and notes, the order's note, the stage with icon and word) and one big button for the next step (Accept, Mark ready, Served), "Cancel order" with a reason the diner sees (sold out, closing, guest left, ordered twice, or typed), "Reconnecting..." while offline, the empty board, and "Sign out this screen". New orders arrive over Realtime (Q70) and the board reads itself again on every message, every 30 seconds and when back online. A new order chimes and is announced to screen readers; its card pulses until accepted (the outline alone under Reduce Motion). The screen keeps the display awake and installs as an app (landscape, full screen).
+- **Kit:** Button `success` and `ink`, Tag `pending`, `SegmentedTabs` (with a tone for the restaurant's header), the `animate-attention` motion, documented in `docs/DESIGN.md` with the pattern "An order for the kitchen". All of it is in the gallery.
+- **Analytics:** `orders_screen_paired`, `order_status_changed`, `orders_screen_left` (docs/ANALYTICS.md), with no order, table or name in them.
+- **Tests:** unit tests for the board, the ticket, the cancel dialog, setup, sound, wake lock, the live link, the session and its refresh, the actions and the data calls; e2e at four sizes for setting up, an order arriving within 2 seconds and going through every step (the diner sees each), cancelling with a reason, losing the live link and coming back, signing out, an old session, and the manifest. The e2e stand-in now plays Supabase Realtime too (`e2e/realtime-mock.ts`).
+- **Fixed before review:** the first tap on the board, which turns the chime on, also took away the "Tap to hear a sound" banner while the finger was down, so the cards moved and the tap missed its button. The banner now waits for the tap to end. On a phone the header's title shrank to nothing beside the tabs; it now keeps its width and the tabs move to their own row.
+
+### Changed from the plan
+
+- The setup signs owners in with their phone only; Google sign-in there waits for its redirect address (Q71).
+- Active orders come oldest first, as a kitchen works through them (Q72).
+
+### Known issues
+
+- `orders.abar.food` must be added to the Vercel project before restaurants use it (Q21); previews serve the screen at `/orders`.
+- A step tapped by mistake cannot be taken back: a served or cancelled order stays done (Q74).
+- Hovering a filled button lowers its contrast to 4.41:1 (Q73); the fix changes every button and waits for Shajeed.
+
 ## W6a. Ordering, the diner side (branch `phase/W6a-diner-ordering`)
 
 A diner orders from the menu on the web and follows the order until it is served (A6, A7). The restaurant's Orders screen (W6b) and printing come next.
