@@ -12,10 +12,13 @@ import { CONSENT_WORDINGS, consentWording, type ConsentWordingPurpose } from '..
 import {
   ALLERGEN_CODES,
   CODE_ALPHABET,
+  DEVICE_PAIRING_MINUTES,
   DIET_CODES,
   ITEM_BADGES,
   LEAD_LIMITS,
   LEAD_LOCALES,
+  MAX_DEVICE_LABEL_LENGTH,
+  MAX_DONE_ORDERS_ON_BOARD,
   ORDER_RATE_LIMIT,
   QR_CODE_LENGTH,
   QR_CODE_MAX_LENGTH,
@@ -36,7 +39,9 @@ import {
   AUTOMATION_KINDS,
   CART_ISSUE_CODES,
   CLAIM_WELCOME_RESULTS,
+  DEVICE_PAIRING_ERRORS,
   LEGAL_ACCEPTANCE_SOURCES,
+  MEMBER_ROLES,
   OFFER_KINDS,
   ORDER_CHANNELS,
   ORDER_STATUSES,
@@ -46,6 +51,7 @@ import {
   QR_CODE_KINDS,
   RESTAURANT_STATUSES,
   REWARD_STATUSES,
+  SET_ORDER_STATUS_ERRORS,
   THEME_SOURCES,
 } from '../schemas';
 import { Constants } from '.';
@@ -151,6 +157,7 @@ describe('enum lists match the generated types', () => {
     ['app_variant', APP_VARIANTS],
     ['app_platform', APP_PLATFORMS],
     ['legal_acceptance_source', LEGAL_ACCEPTANCE_SOURCES],
+    ['member_role', MEMBER_ROLES],
   ] as const)('%s', (name, values) => {
     expect(enums[name]).toEqual(values);
   });
@@ -412,4 +419,31 @@ it('restaurant lead locales and limits match the checks on restaurant_leads', ()
   expect(table).toContain(`length(contact_name) between 1 and ${LEAD_LIMITS.contactName}`);
   expect(table).toContain(`length(email) <= ${LEAD_LIMITS.email}`);
   expect(table).toContain(`length(city) between 1 and ${LEAD_LIMITS.city}`);
+});
+
+describe('the Orders screen (W6)', () => {
+  const errorsIn = (body: string) =>
+    [...new Set([...body.matchAll(/'error', '([a-z_]+)'/g)].map((match) => match[1]))].sort();
+
+  it('pairing errors match complete_device_pairing()', () => {
+    const body = between('create function public.complete_device_pairing(', '$$;');
+    expect(errorsIn(body)).toEqual([...DEVICE_PAIRING_ERRORS].sort());
+    expect(between('create function public.start_device_pairing(', '$$;')).toContain(
+      `interval '${String(DEVICE_PAIRING_MINUTES)} minutes'`,
+    );
+  });
+
+  it('status errors match set_order_status()', () => {
+    const body = between('create function public.set_order_status(', '$$;');
+    expect(errorsIn(body)).toEqual([...SET_ORDER_STATUS_ERRORS].sort());
+  });
+
+  it('limits match the tables and get_orders_board()', () => {
+    expect(between('create table public.devices', ');')).toContain(
+      `between 1 and ${String(MAX_DEVICE_LABEL_LENGTH)}`,
+    );
+    expect(between('create function public.get_orders_board()', '$$;')).toContain(
+      `limit ${String(MAX_DONE_ORDERS_ON_BOARD)}`,
+    );
+  });
 });

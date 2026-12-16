@@ -3,6 +3,18 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.15 (the restaurant's Orders screen, W6b)
+
+The Orders screen (orders.abar.food, section 11 of the build plan): a tablet or any browser the owner sets up once shows the restaurant's orders live and moves them on. Additions, and one change for diners below.
+
+- Database (reaches `abar-dev` when the migration deploy is approved): an Orders screen is an anonymous Supabase Auth session tied to a row of `devices` (`devices.auth_user_id`, new). `start_device_pairing(p_restaurant_id, p_label)` (an owner or manager, not anonymous) answers a one-time code good for `DEVICE_PAIRING_MINUTES` (10); `complete_device_pairing(p_code)`, called by the screen's anonymous session, makes it the restaurant's screen (`DevicePairingResult`). `get_orders_board()` answers the screen's `OrdersBoard` (null for anyone else), `set_order_status(p_order_id, p_from, p_to, p_reason)` moves an order one step for a screen or a member (`SetOrderStatusResult`; cancelling needs a reason, which the diner sees), and `leave_orders_screen()` signs a screen out. A screen may join its restaurant's `orders:<restaurant id>` topic. `get_managed_restaurants()` lists the restaurants the caller runs (`ManagedRestaurant`).
+- Schemas (`/schemas`): `ManagedRestaurant`, `ManagedRestaurants`, `MEMBER_ROLES`, `DeviceLabel`, `DEVICE_PAIRING_ERRORS`, `OrdersDevice`, `DevicePairingResult`, `OrdersBoard`, `SET_ORDER_STATUS_ERRORS`, `SetOrderStatusInput`, `SetOrderStatusResult`.
+- Rules (`/rules`): `kitchenOrderStage(status)` and `kitchenNextStep(status)` (the one button on an order card: Accept, Mark ready, Served). **Changed:** `dinerOrderStep('accepted')` is now `'preparing'`, not `'received'`: the screen's one tap on Accept starts the order, and the diner sees that.
+- Constants: `MAX_DEVICE_LABEL_LENGTH` (60), `DEVICE_PAIRING_MINUTES` (10), `MAX_DONE_ORDERS_ON_BOARD` (100).
+- Copy: `ordersScreen.*` for the screen (English only).
+
+**App action:** none needed; if the app shows an order's steps with `dinerOrderStep`, an accepted order now reads "Preparing", which is what the diner should see.
+
 ## 0.2.14 (placing an order and following it, W6a)
 
 Diners can order from the menu (A6) and follow the order (A7). Only additions, except the one change to `priceCart` below.
