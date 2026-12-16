@@ -4,18 +4,17 @@ import { MAX_ITEM_QUANTITY } from '@tekmadev/abar-shared/constants';
 import type { ItemView } from '@tekmadev/abar-shared/rules';
 
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
-import { Tag } from '@/components/ui/tag';
 import { cn } from '@/lib/cn';
 import {
-  highlightText,
+  dishFacts,
+  dishFactsSpoken,
+  type HighlightBadge,
   mediaUrl,
   priceText,
-  spiceText,
   stateText,
-  tagLabel,
 } from '@/lib/restaurants/labels';
 
-import { DishTags, PhotoTile } from './parts';
+import { DishFactsLine, PhotoTile } from './parts';
 
 export interface MenuRowProps {
   view: ItemView;
@@ -30,11 +29,14 @@ export interface MenuRowProps {
   onAdd?: () => void;
   onOpen: () => void;
   divider: boolean;
+  /** The Popular section hides "Popular": every dish in it is. */
+  hideBadge?: HighlightBadge;
 }
 
 /**
- * One dish on the menu, as in the app (canvas B6): name, description, price and tags, then the
- * photo with the "+" over its corner. The text opens the dish; so does the photo, for a pointer.
+ * One dish on the menu: name, description, then its facts in words (`DishFactsLine`), and the
+ * photo with the "+" over its corner. A dish without a photo shows the "+" alone. The text opens
+ * the dish; so does the photo, for a pointer.
  */
 export function MenuRow({
   view,
@@ -44,25 +46,28 @@ export function MenuRow({
   onAdd,
   onOpen,
   divider,
+  hideBadge,
 }: MenuRowProps) {
   const { item } = view;
-  const highlight = highlightText(item);
+  const facts = dishFacts(item, view.tags, { hideBadge });
   const price = priceText(view.price, currency);
   const state = stateText(view.state);
-  const spice = spiceText(item);
-  // Read as one line with pauses, as the app reads it.
-  const spoken = [
-    highlight,
-    item.name,
-    item.description,
-    price,
-    state,
-    ...view.tags.map((tag) => tagLabel(tag).label),
-    spice,
-  ]
-    .filter((part) => part !== undefined && part !== null && part !== '')
+  const photo = mediaUrl(item.photo_path, 'card');
+  // Read as one line with pauses, in the order it is drawn (WCAG 2.5.3: the name comes first).
+  const spoken = [item.name, item.description, price, ...dishFactsSpoken(facts, state)]
+    .filter((part) => part !== '')
     .join(', ');
   const onChange = onChangeQuantity ?? onAdd;
+  const stepper =
+    onChange === undefined ? null : (
+      <QuantityStepper
+        itemName={item.name}
+        quantity={onChangeQuantity ? quantity : 0}
+        max={MAX_ITEM_QUANTITY}
+        onChange={onChange}
+        className={photo === null ? undefined : 'absolute -right-1.5 -bottom-1.5'}
+      />
+    );
 
   return (
     <li className={cn('flex gap-4 py-4', divider && 'border-t border-line')} data-item-id={item.id}>
@@ -74,38 +79,32 @@ export function MenuRow({
       >
         {/* The spaces between the parts are not drawn (flex), but keep the words apart in the
             text, so the visible text stays part of the spoken name (WCAG 2.5.3). */}
-        {highlight === undefined ? null : <Tag variant="deal">{highlight}</Tag>}{' '}
         <span className="font-heading text-h3 text-ink">{item.name}</span>{' '}
         {item.description ? (
           <span className="line-clamp-2 text-small text-muted">{item.description}</span>
         ) : null}{' '}
-        <span className="flex flex-wrap items-center gap-1.5 pt-1">
-          {price === '' ? null : <span className="mr-0.5 font-semibold text-ink">{price}</span>}{' '}
-          <DishTags state={state} tags={view.tags} spice={spice} className="contents" />
-        </span>
+        <DishFactsLine price={price} facts={facts} state={state} className="pt-1" />
       </button>
-      <div className="relative size-26 shrink-0">
-        {/* The same as the text's button, for a pointer only: keyboards and screen readers
-            use that one. */}
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-hidden="true"
-          onClick={onOpen}
-          className="block size-full"
-        >
-          <PhotoTile src={mediaUrl(item.photo_path, 'card')} className="size-full" />
-        </button>
-        {onChange === undefined ? null : (
-          <QuantityStepper
-            itemName={item.name}
-            quantity={onChangeQuantity ? quantity : 0}
-            max={MAX_ITEM_QUANTITY}
-            onChange={onChange}
-            className="absolute -right-1.5 -bottom-1.5"
-          />
-        )}
-      </div>
+      {photo === null ? (
+        stepper === null ? null : (
+          <div className="flex shrink-0 items-center">{stepper}</div>
+        )
+      ) : (
+        <div className="relative size-26 shrink-0">
+          {/* The same as the text's button, for a pointer only: keyboards and screen readers
+              use that one. */}
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={onOpen}
+            className="block size-full"
+          >
+            <PhotoTile src={photo} className="size-full" />
+          </button>
+          {stepper}
+        </div>
+      )}
     </li>
   );
 }

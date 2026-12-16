@@ -3,6 +3,12 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.10 (one word for the welcome gift)
+
+- Copy: the welcome gift sign-up's last button says "Claim my gift" (`welcome.getReward`), and "Claiming your gift..." while it works (`welcome.gettingReward`), the same words as the menu's "Claim my gift". Wording only; the keys are unchanged.
+
+**App action:** none; the app does not show these keys.
+
 ## 0.2.9 (linking Google to a phone account)
 
 A diner who signed up with their number can add Google to that account instead of getting a second one (docs/DATA_MODEL.md, "Linking Google to a phone account"). Only additions.

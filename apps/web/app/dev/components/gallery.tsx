@@ -19,6 +19,7 @@ import {
   Plus,
   Trash2,
   Utensils,
+  X,
 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
@@ -36,6 +37,7 @@ import { CodeInput } from '@/components/ui/code-input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { GoogleButton } from '@/components/ui/google-button';
 import { Modal, ModalClose } from '@/components/ui/modal';
+import { NativeSelect } from '@/components/ui/native-select';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { Progress } from '@/components/ui/progress';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
@@ -44,6 +46,7 @@ import { Sheet, SheetClose } from '@/components/ui/sheet';
 import { Skeleton, SkeletonGroup, SkeletonText } from '@/components/ui/skeleton';
 import { Stepper } from '@/components/ui/stepper';
 import { Tag } from '@/components/ui/tag';
+import { TextButton } from '@/components/ui/text-button';
 import { TextInput } from '@/components/ui/text-input';
 import { useToast } from '@/components/ui/toast';
 import { Toggle } from '@/components/ui/toggle';
@@ -162,7 +165,17 @@ function ButtonsSection() {
           Add to order
         </Button>
       </Row>
+      <Row label="words (TextButton): inline in a sentence, and standing alone">
+        <p className="text-small text-muted">
+          Signed in as Sam <TextButton>Not you? Sign out</TextButton>
+        </p>
+        <TextButton size="touch">Send a new code</TextButton>
+        <TextButton size="touch" disabled>
+          Change number
+        </TextButton>
+      </Row>
       <Row label="icon buttons">
+        <IconButton label="Close" icon={<X />} variant="quiet" />
         <IconButton label="Add" icon={<Plus />} />
         <IconButton label="Add" icon={<Plus />} variant="surface" />
         <IconButton label="Add" icon={<Plus />} variant="primary" />
@@ -208,6 +221,27 @@ function InputsSection() {
           defaultValue="482913"
           error="That code didn't work. Try again or get a new one."
         />
+        <CodeInput hint={null} />
+        <label className="flex flex-col gap-1 text-small text-muted">
+          {t('welcome.birthdayMonth')}
+          <NativeSelect defaultValue="">
+            <option value="" />
+            <option value="1">January</option>
+            <option value="2">February</option>
+          </NativeSelect>
+        </label>
+        <label className="flex flex-col gap-1 text-small text-muted">
+          {t('welcome.birthdayDay')}
+          <NativeSelect defaultValue="3" aria-invalid disabled={false}>
+            <option value="3">3</option>
+          </NativeSelect>
+        </label>
+        <label className="flex flex-col gap-1 text-small text-muted">
+          {t('welcome.birthdayDay')}
+          <NativeSelect defaultValue="" disabled>
+            <option value="" />
+          </NativeSelect>
+        </label>
         <SearchInput label={t('fields.searchMenu')} />
         <SearchInput label={t('fields.searchMenu')} defaultValue="gluten free" />
       </div>
@@ -262,13 +296,22 @@ function MenuControlsSection() {
           disabled
         />
       </Row>
-      <Row label="Quantity in the dish sheet: never under 1">
+      <Row label="Quantity in the dish sheet: quiet, never under 1">
         <QuantityStepper
           itemName="Margherita"
           quantity={inSheet}
           onChange={setInSheet}
           min={1}
           max={20}
+          tone="quiet"
+        />
+        <QuantityStepper
+          itemName="Diavola"
+          quantity={20}
+          onChange={() => undefined}
+          min={1}
+          max={20}
+          tone="quiet"
         />
       </Row>
       <fieldset className="flex flex-col">

@@ -387,8 +387,8 @@ export const en = {
     birthdayMonth: 'Month',
     birthdayDay: 'Day',
     birthdayInvalid: 'That day is not in that month.',
-    getReward: 'Get my reward',
-    gettingReward: 'Getting your reward...',
+    getReward: 'Claim my gift',
+    gettingReward: 'Claiming your gift...',
     /** After Google, the number the gift is saved to. */
     phoneTitle: 'Add your mobile number',
     phoneBody: 'Your gift is saved to this number.',

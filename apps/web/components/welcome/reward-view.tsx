@@ -1,21 +1,20 @@
 import { t } from '@tekmadev/abar-shared/copy';
 import { effectiveRewardStatus, formatRewardCode } from '@tekmadev/abar-shared/rules';
 import type { MyReward } from '@tekmadev/abar-shared/schemas';
-import { defaultTheme } from '@tekmadev/abar-shared/theme';
-import { Clock, Gift } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import Link from 'next/link';
 
-import { ThemeScope } from '@/components/theme/theme-scope';
 // The server-drawn banner: the kit's Banner is a client component that brings the copy
 // catalogue, which this page's script budget has no room for.
 import { BannerBase } from '@/components/ui/banner-base';
 import { Button } from '@/components/ui/button';
-import { Tag } from '@/components/ui/tag';
+import { TextButton } from '@/components/ui/text-button';
 import { mediaUrl } from '@/lib/restaurants/labels';
 import { signOutToMenuAction } from '@/lib/welcome/actions';
 import { rewardDate, rulesLines, timeLeft } from '@/lib/welcome/labels';
 import { appSoonText } from '@/lib/welcome/text';
 
+import { GiftTicket } from './gift-ticket';
 import { RewardQr } from './reward-qr';
 import { RewardViewed } from './reward-viewed';
 import { SaveToApp } from './save-to-app';
@@ -33,8 +32,8 @@ export interface RewardViewProps {
 }
 
 /**
- * A3: a reward, drawn on the server. The card wears the restaurant's colors; the code and its QR
- * sit on Abar's light page whatever the restaurant's scheme, because scanners need dark on light.
+ * A3: a reward, drawn on the server, as a ticket (`GiftTicket`): the restaurant's colours on top,
+ * and a stub on Abar's light paper with the code and its QR, because scanners need dark on light.
  * An active reward shows its code, QR and time left; a used, expired or cancelled one says so
  * and hides them.
  */
@@ -76,45 +75,15 @@ export function RewardView({
         />
       )}
 
-      <section
-        aria-label={reward.title}
-        className="flex flex-col gap-5 rounded-reward-card bg-header-bg p-6 text-on-header shadow-reward-card"
-      >
-        <div className="flex items-center gap-3">
-          {logo === null ? (
-            <span
-              aria-hidden="true"
-              className="flex size-12 shrink-0 items-center justify-center rounded-logo bg-surface font-heading text-h2 text-ink"
-            >
-              {reward.restaurant_name.charAt(0)}
-            </span>
-          ) : (
-            // Logos come resized from Supabase Storage (`mediaUrl`), as on the menu.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={logo}
-              alt=""
-              className="size-12 shrink-0 rounded-logo bg-surface object-cover"
-            />
-          )}
-          <p className="min-w-0 flex-1 font-heading text-h3">{reward.restaurant_name}</p>
-        </div>
-        <div className="flex flex-col gap-2">
-          {reward.rules_snapshot.kind === 'welcome' ? (
-            <Tag variant="deal" icon={<Gift />} className="self-start">
-              {t('welcome.badge')}
-            </Tag>
-          ) : null}
-          <p className="font-heading text-h1">{reward.title}</p>
-          {reward.reward_description === '' ? null : (
-            <p className="text-body">{reward.reward_description}</p>
-          )}
-          <p className="text-small">{t('reward.forName', { name: reward.first_name })}</p>
-        </div>
-
-        {active ? (
-          // Abar's light page: the code and the QR stay dark on light in every scheme.
-          <ThemeScope theme={defaultTheme} className="rounded-card bg-surface p-5">
+      <GiftTicket
+        label={reward.title}
+        restaurantName={reward.restaurant_name}
+        logo={logo}
+        title={reward.title}
+        description={reward.reward_description}
+        forLine={t('reward.forName', { name: reward.first_name })}
+        stub={
+          active ? (
             <div className="flex flex-col items-center gap-3 text-center">
               <p className="text-small text-muted">{t('code.yours')}</p>
               <p className="font-mono text-code-large text-ink">{formatRewardCode(reward.code)}</p>
@@ -123,22 +92,22 @@ export function RewardView({
                 label={t('qr.label', { label: reward.title })}
                 className="size-44 text-ink"
               />
-              <p className="text-small text-muted">{t('reward.showServer')}</p>
+              <p className="text-small text-balance text-muted">{t('reward.showServer')}</p>
+              {left === null ? null : (
+                <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 self-stretch border-t border-line pt-3 text-small text-ink">
+                  <Clock aria-hidden="true" className="size-4" />
+                  <span className="font-semibold">{left}</span>{' '}
+                  <span>
+                    {t('countdown.expires', { date: rewardDate(reward.expires_at, timeZone) })}
+                  </span>
+                </p>
+              )}
             </div>
-          </ThemeScope>
-        ) : (
-          <p className="rounded-card bg-surface p-4 text-body text-ink">{ended}</p>
-        )}
-
-        {left === null ? null : (
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-small">
-            <Clock aria-hidden="true" className="size-4" />
-            <span className="font-semibold">{left}</span>
-            <span aria-hidden="true">·</span>
-            <span>{t('countdown.expires', { date: rewardDate(reward.expires_at, timeZone) })}</span>
-          </p>
-        )}
-      </section>
+          ) : (
+            <p className="text-body text-ink">{ended}</p>
+          )
+        }
+      />
 
       {rules.length === 0 ? null : (
         <ul className="flex flex-col gap-1 text-small text-muted">
@@ -162,12 +131,9 @@ export function RewardView({
       <form action={signOutToMenuAction} className="text-small text-muted">
         <input type="hidden" name="restaurant" value={reward.restaurant_slug} />
         {t('welcome.signedInAs', { name: reward.first_name })}{' '}
-        <button
-          type="submit"
-          className="rounded-checkbox font-semibold text-ink underline underline-offset-2 focus-visible:focus-ring"
-        >
+        <TextButton type="submit">
           {t('welcome.notYou')} {t('welcome.signOut')}
-        </button>
+        </TextButton>
       </form>
     </main>
   );

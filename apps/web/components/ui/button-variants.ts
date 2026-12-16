@@ -43,6 +43,8 @@ export const iconButtonVariants = cva(
     variants: {
       variant: {
         ghost: 'bg-transparent text-current hover:bg-sunken',
+        /** A secondary action beside text, such as a bar's close button. */
+        quiet: 'bg-transparent text-muted hover:bg-sunken hover:text-ink',
         surface: 'bg-surface text-ink ring-line hover:bg-sunken',
         primary: 'bg-primary text-on-primary hover:opacity-90',
       },

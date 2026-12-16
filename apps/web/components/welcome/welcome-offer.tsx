@@ -7,7 +7,6 @@ import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Tag } from '@/components/ui/tag';
 import { track } from '@/lib/analytics/client';
 
 /** A restaurant's welcome offer as the menu shows it, put into words on the server. */
@@ -66,11 +65,9 @@ export function WelcomeOffer({
   return (
     <Card asChild padding="lg" className="flex flex-col gap-4">
       <section aria-labelledby="welcome-offer-title">
-        <Tag variant="deal" icon={<Gift />} className="self-start">
-          {t('welcome.badge')}
-        </Tag>
         <div className="flex flex-col gap-1.5">
-          <h2 id="welcome-offer-title" className="font-heading text-h2">
+          <h2 id="welcome-offer-title" className="flex items-center gap-2 font-heading text-h2">
+            <Gift aria-hidden="true" className="size-6 shrink-0 text-primary" />
             {t('welcome.offerTitle')}
           </h2>
           <p className="text-h3">{offer.title}</p>

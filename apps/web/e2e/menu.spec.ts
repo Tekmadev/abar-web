@@ -58,8 +58,12 @@ test.describe('the menu', () => {
 
     // A dish without choices goes straight in from its "+".
     await addButton(page, 'Tiramisu').click();
-    // The toast, and its words for screen readers.
-    await expect(page.getByText(t('app.restaurant.addedToOrder')).first()).toBeVisible();
+    // No toast over the order bar: the "+" becomes a count, the bar counts it, and screen
+    // readers hear it from the page's status line.
+    await expect(
+      page.getByRole('status').filter({ hasText: t('app.restaurant.addedToOrder') }),
+    ).toHaveCount(1);
+    await expect(page.getByRole('group', { name: 'Tiramisu' }).first()).toBeVisible();
     await expect(orderBar(page)).toHaveAccessibleName(/^View order, \$\d+\.\d{2}, 1 item$/);
 
     // A dish with choices opens its sheet.

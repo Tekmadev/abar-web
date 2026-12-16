@@ -2,6 +2,27 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## First design pass (Impeccable), before W6 (branch `design/impeccable-pass-1`)
+
+Shajeed made Impeccable Abar's design language on 2026-12-16 and asked for all six changes from the review (A to F), with before and after pictures.
+
+### Shipped
+
+- **Menu:** a dish reads as words, not a row of tags: price, a badge, confirmed diet claims, spice and notes on one line, allergens as one quiet sentence ("Contains gluten, wheat and egg"), and "Ask staff" for anything not confirmed (`dishFacts`, `DishFactsLine`). Spice is said once; the Popular section no longer repeats "Popular". No empty photo tiles. Adding a dish no longer shows a toast over the order bar: the "+" becomes a count, the bar's count pops and screen readers hear it from the page's status line. The dish sheet's stepper is quiet beside the main button. The gift card on the menu lost its pill; the gift icon sits in its heading.
+- **Gift claim and reward:** the gift as a ticket with a notched tear line (`GiftTicket`): on the claim page the stub holds the gift's rules; on the reward the stub holds the code, the QR code and the time left, on Abar's light paper. The code step no longer repeats its heading under the boxes, and "Send a new code" and "Change number" line up as text buttons. "Claim my gift" everywhere (shared 0.2.10). Birthday month and day use the kit's `NativeSelect`.
+- **Kit:** `TextButton`, `NativeSelect`, the `quiet` icon button and the `quiet` stepper, all in the gallery; the "Get the app" bar draws its buttons from the kit's classes.
+- **docs/DESIGN.md:** the system as built (colour roles, type, space, motion, the kit and the patterns above).
+
+### Changed from the plan
+
+- D (the opening-soon page) is three directions for Shajeed to pick from, not built yet; its pills go when the picked direction lands.
+- The badge and spice icons were left out of the dish line to keep the menu inside its 200 KB script budget (199.9 KB).
+
+### Known issues
+
+- The menu is at 199.9 of its 200 KB: W6 slims it first.
+- Safari (WebKit) writes opening times as "10 PM" where the server writes "10 p.m.", so React redraws the menu after it loads and can drop text typed into the search box before that. It makes two menu e2e tests flaky on WebKit. Fixed separately.
+
 ## Linking Google to a phone account, after W4 (branch `feat/link-google-to-phone`)
 
 Shajeed asked on 2026-12-15 that a diner who signed up with their number can add Google to that account, instead of starting a new one (Q64).

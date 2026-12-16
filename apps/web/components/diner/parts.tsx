@@ -1,13 +1,11 @@
 'use client';
 
 import { t } from '@tekmadev/abar-shared/copy';
-import type { DinerTag } from '@tekmadev/abar-shared/rules';
-import { Clock, Info, Utensils } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { Clock, Info, MessageCircleQuestion, Utensils } from 'lucide-react';
+import { Fragment, type ReactNode, useState } from 'react';
 
-import { Tag } from '@/components/ui/tag';
 import { cn } from '@/lib/cn';
-import { tagLabel } from '@/lib/restaurants/labels';
+import type { DishFacts } from '@/lib/restaurants/labels';
 
 /**
  * Small pieces of a restaurant's page shared by the menu rows and the dish sheet.
@@ -26,11 +24,14 @@ export function AllergenNotice({ className }: { className?: string }) {
   );
 }
 
-/** The no-photo tile: same size as a photo, so every row lines up. */
-export function PhotoTile({ src, className }: { src: string | null; className?: string }) {
+/**
+ * A dish's photo. A dish without one shows none (Impeccable pass, change C); a photo that
+ * fails to load shows a plain tile of the same size, so the row does not jump.
+ */
+export function PhotoTile({ src, className }: { src: string; className?: string }) {
   // A photo that does not load shows the tile, never a broken image.
   const [failed, setFailed] = useState<string | null>(null);
-  const shown = src !== null && failed !== src ? src : null;
+  const shown = failed !== src ? src : null;
   return (
     <span
       className={cn(
@@ -58,30 +59,102 @@ export function PhotoTile({ src, className }: { src: string | null; className?: 
   );
 }
 
-export interface DishTagsProps {
+/** A dot between two facts on one line. Spaces keep the words apart in the text. */
+function Dot() {
+  return (
+    <span aria-hidden="true" className="text-muted">
+      {' · '}
+    </span>
+  );
+}
+
+export interface DishFactsLineProps {
+  /** "$16" or "From $16", or empty when the kitchen set no price. */
+  price: string;
+  facts: DishFacts;
   /** Why the dish cannot be added right now ("Sold out"), if it cannot. */
   state: string | null;
-  tags: readonly DinerTag[];
-  spice: string | undefined;
+  /** More plain facts for the line, after the rest ("640 cal"). */
+  extra?: string;
   className?: string;
 }
 
-/** A dish's state, its allergen and diet tags (only owner-confirmed ones) and its spice. */
-export function DishTags({ state, tags, spice, className }: DishTagsProps) {
-  if (state === null && tags.length === 0 && spice === undefined) return null;
+/**
+ * A dish's facts as words, not tags (Impeccable pass, change B): the price, its badge, the
+ * owner's claims and its spice on one line; what it contains on a quiet line below; and any
+ * "Ask staff" on its own, with an icon, so an unconfirmed dish is never missed. The words carry
+ * the meaning; the colours and icons only repeat it.
+ */
+export function DishFactsLine({ price, facts, state, extra, className }: DishFactsLineProps) {
+  const parts: ReactNode[] = [
+    price === '' ? null : (
+      <span key="price" className="font-semibold text-ink tabular-nums">
+        {price}
+      </span>
+    ),
+    facts.badge === undefined ? null : (
+      <span key="badge" className="font-semibold text-ink">
+        {facts.badge.label}
+      </span>
+    ),
+    ...facts.claims.map((claim) => (
+      <span key={`claim-${claim}`} className="font-semibold text-success">
+        {claim}
+      </span>
+    )),
+    facts.spice === undefined ? null : (
+      <span key="spice" className="text-muted">
+        {facts.spice}
+      </span>
+    ),
+    ...facts.notes.map((note) => (
+      <span key={`note-${note}`} className="text-muted">
+        {note}
+      </span>
+    )),
+    extra === undefined ? null : (
+      <span key="extra" className="text-muted">
+        {extra}
+      </span>
+    ),
+  ].filter((part) => part !== null);
+
   return (
-    // A space after each tag keeps their words apart in the text; flex does not draw it.
-    <span className={cn('flex flex-wrap gap-1.5', className)}>
-      {state === null ? null : <Tag icon={<Clock />}>{state}</Tag>}{' '}
-      {tags.map((tag) => {
-        const { label, variant } = tagLabel(tag);
-        return (
-          <Fragment key={label}>
-            <Tag variant={variant}>{label}</Tag>{' '}
-          </Fragment>
-        );
-      })}
-      {spice === undefined ? null : <Tag>{spice}</Tag>}
+    <span className={cn('flex flex-col items-start gap-1', className)}>
+      {parts.length === 0 ? null : (
+        <span className="text-small">
+          {parts.map((part, index) => (
+            <Fragment key={index}>
+              {index > 0 ? <Dot /> : null}
+              {part}
+            </Fragment>
+          ))}
+        </span>
+      )}{' '}
+      {state === null ? null : (
+        <span className="inline-flex items-center gap-1 text-small font-semibold text-ink">
+          <Clock aria-hidden="true" className="size-4" />
+          {state}
+        </span>
+      )}{' '}
+      {facts.warnings.length === 0 ? null : (
+        <span className="text-caption text-muted">
+          {facts.warnings.map((warning, index) => (
+            <Fragment key={warning}>
+              {index > 0 ? <Dot /> : null}
+              {warning}
+            </Fragment>
+          ))}
+        </span>
+      )}{' '}
+      {facts.ask.map((line) => (
+        <Fragment key={line}>
+          <span className="inline-flex items-center gap-1 text-caption font-semibold text-ink">
+            <MessageCircleQuestion aria-hidden="true" className="size-3.5 shrink-0" />
+            {line}
+          </span>{' '}
+        </Fragment>
+      ))}
     </span>
   );
 }

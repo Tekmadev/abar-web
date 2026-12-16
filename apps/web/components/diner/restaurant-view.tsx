@@ -86,8 +86,9 @@ export function RestaurantView({
 }: RestaurantViewProps) {
   const now = useNow(renderedAt);
   const online = useOnline();
-  const { toast } = useToast();
   const [query, setQuery] = useState('');
+  // How many times a dish went in, for the status line that says so to screen readers.
+  const [added, setAdded] = useState(0);
   const [openItemId, setOpenItemId] = useState<string | null>(null);
   const [orderOpen, setOrderOpen] = useState(false);
   // A dish waiting while the diner confirms clearing an order from another restaurant.
@@ -143,7 +144,9 @@ export function RestaurantView({
       quantity: line.quantity,
       has_options: line.optionIds.length > 0 || line.variantId !== null,
     });
-    toast({ title: t('app.restaurant.addedToOrder'), tone: 'success' });
+    // No toast: the "+" becomes a count and the order bar counts it too, so a toast would only
+    // cover the bar. Screen readers hear it from the status line below.
+    setAdded((count) => count + 1);
   };
 
   const add = (line: CartLineInput) => {
@@ -245,6 +248,7 @@ export function RestaurantView({
                             setOpenItemId(item.id);
                           }}
                           divider={index > 0}
+                          hideBadge={section.id === POPULAR_SECTION_ID ? 'popular' : undefined}
                         />
                       );
                     })}
@@ -257,6 +261,12 @@ export function RestaurantView({
         )}
         <p className="px-screen pt-8 text-caption text-muted">{t('brand.poweredBy')}</p>
       </main>
+
+      {/* "Added to your order", said once per dish added: the words change each time (a
+          no-break space comes and goes), so screen readers say it again. */}
+      <p role="status" className="sr-only">
+        {added === 0 ? '' : `${t('app.restaurant.addedToOrder')}${added % 2 === 0 ? '\u00a0' : ''}`}
+      </p>
 
       {canOrder && count > 0 ? (
         <OrderBar
@@ -571,7 +581,7 @@ function MenuSection({ section, children }: { section: SectionView; children: Re
 
 function OrderBar({ count, total, onOpen }: { count: number; total: string; onOpen: () => void }) {
   const items = tPlural('cart.itemCount', count);
-  // Toasts ("Added to your order") sit above the bar, not over it (toast-viewport.tsx).
+  // Toasts ("Link copied") sit above the bar, not over it (toast-viewport.tsx).
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty(
@@ -594,9 +604,11 @@ function OrderBar({ count, total, onOpen }: { count: number; total: string; onOp
         aria-label={`${t('cart.viewOrder')}, ${total}, ${items}`}
         className="pointer-events-auto flex h-button-lg w-full items-center gap-3 rounded-pill bg-primary pr-6 pl-2 text-on-primary shadow-float focus-visible:focus-ring"
       >
+        {/* Drawn anew for each count, so the number pops in as a dish goes in. */}
         <span
+          key={count}
           aria-hidden="true"
-          className="flex size-10 items-center justify-center rounded-pill bg-on-primary/15 font-semibold tabular-nums"
+          className="flex size-10 animate-pop-in items-center justify-center rounded-pill bg-on-primary/15 font-semibold tabular-nums"
         >
           {count}
         </span>

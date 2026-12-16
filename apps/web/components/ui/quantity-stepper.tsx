@@ -16,6 +16,11 @@ export interface QuantityStepperProps {
    */
   min?: 0 | 1;
   max: number;
+  /**
+   * `add` (default): the green "+" of a menu row, which invites a tap. `quiet`: next to a
+   * button that already does the adding (the dish sheet), so only one control is loud.
+   */
+  tone?: 'add' | 'quiet';
   /** What a screen reader hears when the count changes. Default: "2 in your order". */
   countLabel?: (count: number) => string;
   disabled?: boolean;
@@ -25,17 +30,25 @@ export interface QuantityStepperProps {
 const round =
   'inline-flex size-touch shrink-0 items-center justify-center rounded-pill transition-[background-color,transform,opacity] duration-(--abar-duration-fast) ease-move focus-visible:focus-ring active:scale-95 disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-5';
 
-/** The green "+" of a menu row and the − 1 + pill it becomes (`.add` on the canvas). */
+/**
+ * The green "+" of a menu row and the − 1 + pill it becomes (`.add` on the canvas), or the
+ * quiet − 1 + of the dish sheet.
+ */
 export function QuantityStepper({
   itemName,
   quantity,
   onChange,
   min = 0,
   max,
+  tone = 'add',
   countLabel = (count) => t('quantity.count', { count }),
   disabled = false,
   className,
 }: QuantityStepperProps) {
+  const look =
+    tone === 'add'
+      ? 'bg-success text-on-success shadow-float'
+      : 'bg-surface text-ink ring-line-strong';
   if (quantity === 0) {
     return (
       <button
@@ -46,7 +59,7 @@ export function QuantityStepper({
         onClick={() => {
           onChange(1);
         }}
-        className={cn(round, 'bg-success text-on-success shadow-float', className)}
+        className={cn(round, look, className)}
       >
         <Plus aria-hidden="true" strokeWidth={3} />
       </button>
@@ -61,7 +74,8 @@ export function QuantityStepper({
       role="group"
       aria-label={itemName}
       className={cn(
-        'inline-flex h-touch shrink-0 items-center rounded-pill bg-success text-on-success shadow-float',
+        'inline-flex h-touch shrink-0 items-center rounded-pill',
+        look,
         disabled && 'opacity-40',
         className,
       )}

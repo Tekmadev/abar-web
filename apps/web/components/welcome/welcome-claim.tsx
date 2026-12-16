@@ -18,9 +18,11 @@ import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CodeInput } from '@/components/ui/code-input';
-import { controlClasses, FieldError, fieldIds } from '@/components/ui/field-base';
+import { FieldError, fieldIds } from '@/components/ui/field-base';
 import { GoogleButton } from '@/components/ui/google-button';
+import { NativeSelect } from '@/components/ui/native-select';
 import { PhoneInput } from '@/components/ui/phone-input';
+import { TextButton } from '@/components/ui/text-button';
 import { TextInput } from '@/components/ui/text-input';
 import { usePageLive } from '@/components/ui/typed-before-hydration';
 import { track } from '@/lib/analytics/client';
@@ -121,15 +123,13 @@ export function WelcomeClaim(props: WelcomeClaimProps) {
     signedInAs === null ? null : (
       <p className="text-small text-muted">
         {t('welcome.signedInAs', { name: signedInAs })}{' '}
-        <button
-          type="button"
+        <TextButton
           onClick={() => {
             void signOut();
           }}
-          className="rounded-checkbox font-semibold text-ink underline underline-offset-2 focus-visible:focus-ring"
         >
           {t('welcome.notYou')} {t('welcome.signOut')}
-        </button>
+        </TextButton>
       </p>
     );
 
@@ -458,23 +458,28 @@ function CodeStep({
           onValueChange={setCode}
           onComplete={(value) => void verify(value)}
           error={error}
+          // The heading and the line under it already say a code went to this number.
+          hint={null}
           autoComplete="one-time-code"
         />
         <Button type="submit" size="lg" fullWidth loading={busy} disabled={code.length < 6}>
           {t('signIn.verify')}
         </Button>
       </form>
-      <div className="flex flex-col items-start gap-1">
+      {/* Words, flush with the text above, rather than boxes indented by their padding. */}
+      <div className="flex flex-col items-start">
         {secondsLeft > 0 ? (
-          <p className="text-small text-muted">{tPlural('signIn.resendIn', secondsLeft)}</p>
+          <p className="flex min-h-touch items-center text-small text-muted">
+            {tPlural('signIn.resendIn', secondsLeft)}
+          </p>
         ) : (
-          <Button variant="tertiary" size="sm" onClick={() => void resend()}>
+          <TextButton size="touch" onClick={() => void resend()}>
             {t('signIn.resend')}
-          </Button>
+          </TextButton>
         )}
-        <Button variant="tertiary" size="sm" onClick={onBack}>
+        <TextButton size="touch" onClick={onBack}>
           {t('signIn.changeNumber')}
-        </Button>
+        </TextButton>
         <p role="status" className="text-small text-muted">
           {status}
         </p>
@@ -639,14 +644,13 @@ function DetailsStep({
           <div className="flex gap-3">
             <label className="flex flex-1 flex-col gap-1 text-small text-muted">
               {t('welcome.birthdayMonth')}
-              <select
+              <NativeSelect
                 value={month}
                 onChange={(event) => {
                   setMonth(event.target.value);
                 }}
                 aria-invalid={errors.birthday ? true : undefined}
                 autoComplete="bday-month"
-                className={controlClasses}
               >
                 <option value="" />
                 {MONTHS.map((name, index) => (
@@ -654,18 +658,17 @@ function DetailsStep({
                     {name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <label className="flex w-28 flex-col gap-1 text-small text-muted">
               {t('welcome.birthdayDay')}
-              <select
+              <NativeSelect
                 value={day}
                 onChange={(event) => {
                   setDay(event.target.value);
                 }}
                 aria-invalid={errors.birthday ? true : undefined}
                 autoComplete="bday-day"
-                className={controlClasses}
               >
                 <option value="" />
                 {DAYS.map((value) => (
@@ -673,7 +676,7 @@ function DetailsStep({
                     {value}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           </div>
           {errors.birthday ? (
