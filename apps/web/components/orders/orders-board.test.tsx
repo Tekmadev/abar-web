@@ -1,4 +1,5 @@
 import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -64,9 +65,9 @@ describe('the Orders screen (D1)', () => {
       screen.getByRole('heading', { level: 1, name: 'Bella Casa · Orders' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(`Wednesday 8:16 p.m. · ${t('ordersScreen.soundOn')}`),
+      screen.getByText(`Wednesday 8:16 p.m. · ${tStaff('ordersScreen.soundOn')}`),
     ).toBeInTheDocument();
-    const tabs = screen.getByRole('tablist', { name: t('ordersScreen.tabs.label') });
+    const tabs = screen.getByRole('tablist', { name: tStaff('ordersScreen.tabs.label') });
     expect(within(tabs).getByRole('tab', { name: 'Active · 1' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -82,7 +83,7 @@ describe('the Orders screen (D1)', () => {
     actions.loadBoardAction.mockReturnValue(new Promise(() => undefined));
     renderBoard();
     await userEvent.click(
-      within(ticket('12')).getByRole('button', { name: t('ordersScreen.action.accept') }),
+      within(ticket('12')).getByRole('button', { name: tStaff('ordersScreen.action.accept') }),
     );
     expect(actions.setOrderStatusAction).toHaveBeenCalledWith({
       orderId: accepted.id,
@@ -90,7 +91,7 @@ describe('the Orders screen (D1)', () => {
       to: 'accepted',
       reason: undefined,
     });
-    expect(ticket('12')).toHaveAccessibleDescription(t('ordersScreen.stage.preparing'));
+    expect(ticket('12')).toHaveAccessibleDescription(tStaff('ordersScreen.stage.preparing'));
     expect(track).toHaveBeenCalledWith('order_status_changed', {
       restaurant: 'bella-casa',
       to: 'accepted',
@@ -106,10 +107,12 @@ describe('the Orders screen (D1)', () => {
     });
     actions.loadBoardAction.mockReturnValue(new Promise(() => undefined));
     renderBoard(fakeBoard({ active: [ready], done_count: 3 }));
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.action.served') }));
+    await userEvent.click(
+      screen.getByRole('button', { name: tStaff('ordersScreen.action.served') }),
+    );
     expect(screen.getByRole('tab', { name: 'Active · 0' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Done today · 4' }));
-    expect(ticket('12')).toHaveAccessibleDescription(t('ordersScreen.stage.served'));
+    expect(ticket('12')).toHaveAccessibleDescription(tStaff('ordersScreen.stage.served'));
   });
 
   it('says when someone else moved the order first', async () => {
@@ -121,17 +124,27 @@ describe('the Orders screen (D1)', () => {
     });
     actions.loadBoardAction.mockReturnValue(new Promise(() => undefined));
     renderBoard();
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.action.accept') }));
-    expect(toast).toHaveBeenCalledWith({ title: t('ordersScreen.errors.changed'), tone: 'info' });
+    await userEvent.click(
+      screen.getByRole('button', { name: tStaff('ordersScreen.action.accept') }),
+    );
+    expect(toast).toHaveBeenCalledWith({
+      title: tStaff('ordersScreen.errors.changed'),
+      tone: 'info',
+    });
     expect(screen.getByRole('tab', { name: 'Active · 0' })).toBeInTheDocument();
   });
 
   it('says when a step could not be sent', async () => {
     actions.setOrderStatusAction.mockResolvedValue({ ok: false, error: 'unavailable' });
     renderBoard();
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.action.accept') }));
-    expect(toast).toHaveBeenCalledWith({ title: t('ordersScreen.errors.failed'), tone: 'danger' });
-    expect(ticket('12')).toHaveAccessibleDescription(t('ordersScreen.stage.new'));
+    await userEvent.click(
+      screen.getByRole('button', { name: tStaff('ordersScreen.action.accept') }),
+    );
+    expect(toast).toHaveBeenCalledWith({
+      title: tStaff('ordersScreen.errors.failed'),
+      tone: 'danger',
+    });
+    expect(ticket('12')).toHaveAccessibleDescription(tStaff('ordersScreen.stage.new'));
   });
 
   it('cancels with the reason chosen, never sending the typed words to analytics', async () => {
@@ -141,15 +154,17 @@ describe('the Orders screen (D1)', () => {
       order: { ...order, status: 'cancelled', cancel_reason: 'The oven is down' },
     });
     renderBoard();
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.cancel.open') }));
+    await userEvent.click(screen.getByRole('button', { name: tStaff('ordersScreen.cancel.open') }));
     await userEvent.click(
-      screen.getByRole('radio', { name: t('ordersScreen.cancel.otherReason') }),
+      screen.getByRole('radio', { name: tStaff('ordersScreen.cancel.otherReason') }),
     );
     await userEvent.type(
-      screen.getByLabelText(t('ordersScreen.cancel.otherReasonLabel')),
+      screen.getByLabelText(tStaff('ordersScreen.cancel.otherReasonLabel')),
       'The oven is down',
     );
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.cancel.confirm') }));
+    await userEvent.click(
+      screen.getByRole('button', { name: tStaff('ordersScreen.cancel.confirm') }),
+    );
     expect(actions.setOrderStatusAction).toHaveBeenCalledWith({
       orderId: order.id,
       from: 'new',
@@ -191,20 +206,22 @@ describe('the Orders screen (D1)', () => {
 
   it('shows what to do with nothing to make, and nothing done yet', async () => {
     renderBoard(fakeBoard({ active: [] }));
-    expect(screen.getByText(t('ordersScreen.emptyActive.title'))).toBeInTheDocument();
+    expect(screen.getByText(tStaff('ordersScreen.emptyActive.title'))).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Done today · 0' }));
-    expect(screen.getByText(t('ordersScreen.emptyDone.title'))).toBeInTheDocument();
+    expect(screen.getByText(tStaff('ordersScreen.emptyDone.title'))).toBeInTheDocument();
   });
 
   it('turns the sound off and on', async () => {
     renderBoard();
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.turnSoundOff') }));
+    await userEvent.click(
+      screen.getByRole('button', { name: tStaff('ordersScreen.turnSoundOff') }),
+    );
     expect(
-      screen.getByText(`Wednesday 8:16 p.m. · ${t('ordersScreen.soundOff')}`),
+      screen.getByText(`Wednesday 8:16 p.m. · ${tStaff('ordersScreen.soundOff')}`),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.turnSoundOn') }));
+    await userEvent.click(screen.getByRole('button', { name: tStaff('ordersScreen.turnSoundOn') }));
     expect(
-      screen.getByText(`Wednesday 8:16 p.m. · ${t('ordersScreen.soundOn')}`),
+      screen.getByText(`Wednesday 8:16 p.m. · ${tStaff('ordersScreen.soundOn')}`),
     ).toBeInTheDocument();
   });
 
@@ -216,23 +233,25 @@ describe('the Orders screen (D1)', () => {
       await Promise.resolve();
     });
     expect(
-      await screen.findByRole('heading', { name: t('ordersScreen.signedOut.title') }),
+      await screen.findByRole('heading', { name: tStaff('ordersScreen.signedOut.title') }),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.signedOut.action') }));
+    await userEvent.click(
+      screen.getByRole('button', { name: tStaff('ordersScreen.signedOut.action') }),
+    );
     expect(actions.forgetScreenAction).toHaveBeenCalled();
     expect(refresh).toHaveBeenCalled();
   });
 
   it('signs this screen out after asking', async () => {
     renderBoard();
-    await userEvent.click(screen.getByRole('button', { name: t('ordersScreen.leave.open') }));
-    const dialog = screen.getByRole('dialog', { name: t('ordersScreen.leave.title') });
+    await userEvent.click(screen.getByRole('button', { name: tStaff('ordersScreen.leave.open') }));
+    const dialog = screen.getByRole('dialog', { name: tStaff('ordersScreen.leave.title') });
     await userEvent.click(
-      within(dialog).getByRole('button', { name: t('ordersScreen.leave.confirm') }),
+      within(dialog).getByRole('button', { name: tStaff('ordersScreen.leave.confirm') }),
     );
     expect(actions.leaveScreenAction).toHaveBeenCalled();
     expect(
-      await screen.findByRole('heading', { name: t('ordersScreen.signedOut.title') }),
+      await screen.findByRole('heading', { name: tStaff('ordersScreen.signedOut.title') }),
     ).toBeInTheDocument();
     expect(track).toHaveBeenCalledWith('orders_screen_left', { restaurant: 'bella-casa' });
   });

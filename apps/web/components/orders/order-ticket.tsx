@@ -1,6 +1,7 @@
 'use client';
 
 import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import {
   kitchenNextStep,
   type KitchenOrderStage,
@@ -66,7 +67,7 @@ export function OrderTicket({ order, nowMs, busy, onStep, onCancel }: OrderTicke
           <p className="text-small text-muted tabular-nums">{ticketNumberAndAge(order, nowMs)}</p>
         </div>
         <Tag id={`${id}-stage`} variant={tag.variant} icon={tag.icon}>
-          {t(`ordersScreen.stage.${stage}`)}
+          {tStaff(`ordersScreen.stage.${stage}`)}
         </Tag>
       </header>
 
@@ -117,7 +118,7 @@ export function OrderTicket({ order, nowMs, busy, onStep, onCancel }: OrderTicke
               onStep(order, next.to);
             }}
           >
-            {t(`ordersScreen.action.${next.action}`)}
+            {tStaff(`ordersScreen.action.${next.action}`)}
           </Button>
           <TextButton
             size="touch"
@@ -128,7 +129,7 @@ export function OrderTicket({ order, nowMs, busy, onStep, onCancel }: OrderTicke
               onCancel(order);
             }}
           >
-            {t('ordersScreen.cancel.open')}
+            {tStaff('ordersScreen.cancel.open')}
           </TextButton>
         </footer>
       )}

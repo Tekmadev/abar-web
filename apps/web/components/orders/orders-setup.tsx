@@ -1,6 +1,7 @@
 'use client';
 
 import { t, tPlural } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import { formatNanp } from '@tekmadev/abar-shared/phone';
 import type { ManagedRestaurant } from '@tekmadev/abar-shared/schemas';
 import { Store } from 'lucide-react';
@@ -44,10 +45,10 @@ function pairMessage(error: PairDeviceError): string {
     case 'signed_out':
       return t('signInError.session_expired');
     case 'not_allowed':
-      return t('ordersScreen.setup.notOwnerBody');
+      return tStaff('ordersScreen.setup.notOwnerBody');
     case 'invalid':
     case 'unavailable':
-      return t('ordersScreen.setup.failed');
+      return tStaff('ordersScreen.setup.failed');
   }
 }
 
@@ -91,9 +92,9 @@ export function OrdersSetup({ start }: { start: SetupStart }) {
       <AbarLogo priority />
       <div className="flex flex-col gap-2">
         <h1 className="font-heading text-h1 text-balance text-ink">
-          {t('ordersScreen.setup.title')}
+          {tStaff('ordersScreen.setup.title')}
         </h1>
-        <p className="text-body text-pretty text-muted">{t('ordersScreen.setup.body')}</p>
+        <p className="text-body text-pretty text-muted">{tStaff('ordersScreen.setup.body')}</p>
       </div>
       {step.kind === 'phone' ? (
         <PhoneStep
@@ -202,7 +203,7 @@ function PhoneStep({
 
   return (
     <section className="flex flex-col gap-5" aria-labelledby={STEP_TITLE_ID}>
-      <StepHeading headingRef={headingRef} title={t('ordersScreen.setup.phoneTitle')} />
+      <StepHeading headingRef={headingRef} title={tStaff('ordersScreen.setup.phoneTitle')} />
       {notice === null ? null : <Banner tone="warning" title={notice} />}
       <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
         <PhoneInput
@@ -335,7 +336,7 @@ function ChooseStep({
 }) {
   const name = useId();
   const [restaurantId, setRestaurantId] = useState(restaurants[0]?.id ?? '');
-  const [label, setLabel] = useState(t('ordersScreen.setup.defaultName'));
+  const [label, setLabel] = useState(tStaff('ordersScreen.setup.defaultName'));
   const [labelError, setLabelError] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -343,11 +344,13 @@ function ChooseStep({
   const signedIn = (switchButton: boolean) =>
     signedInAs === null ? null : (
       <p className="text-small text-muted">
-        {t('ordersScreen.setup.signedInAs', { who: signedInAs })}
+        {tStaff('ordersScreen.setup.signedInAs', { who: signedInAs })}
         {switchButton ? (
           <>
             {' '}
-            <TextButton onClick={onUseAnother}>{t('ordersScreen.setup.useAnother')}</TextButton>
+            <TextButton onClick={onUseAnother}>
+              {tStaff('ordersScreen.setup.useAnother')}
+            </TextButton>
           </>
         ) : null}
       </p>
@@ -359,11 +362,11 @@ function ChooseStep({
         {signedIn(false)}
         <EmptyState
           icon={<Store />}
-          title={t('ordersScreen.setup.notOwnerTitle')}
-          body={t('ordersScreen.setup.notOwnerBody')}
+          title={tStaff('ordersScreen.setup.notOwnerTitle')}
+          body={tStaff('ordersScreen.setup.notOwnerBody')}
           action={
             <Button variant="secondary" onClick={onUseAnother}>
-              {t('ordersScreen.setup.useAnother')}
+              {tStaff('ordersScreen.setup.useAnother')}
             </Button>
           }
           className="rounded-card bg-surface"
@@ -399,11 +402,11 @@ function ChooseStep({
   return (
     <section className="flex flex-col gap-5" aria-labelledby={STEP_TITLE_ID}>
       {signedIn(true)}
-      <StepHeading headingRef={headingRef} title={t('ordersScreen.setup.chooseTitle')} />
+      <StepHeading headingRef={headingRef} title={tStaff('ordersScreen.setup.chooseTitle')} />
       {error === null ? null : <Banner tone="danger" title={error} />}
       <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
         <fieldset className="flex flex-col">
-          <legend className="sr-only">{t('ordersScreen.setup.chooseTitle')}</legend>
+          <legend className="sr-only">{tStaff('ordersScreen.setup.chooseTitle')}</legend>
           {restaurants.map((restaurant, index) => (
             <ChoiceRow
               key={restaurant.id}
@@ -419,8 +422,8 @@ function ChooseStep({
           ))}
         </fieldset>
         <TextInput
-          label={t('ordersScreen.setup.nameLabel')}
-          hint={t('ordersScreen.setup.nameHint')}
+          label={tStaff('ordersScreen.setup.nameLabel')}
+          hint={tStaff('ordersScreen.setup.nameHint')}
           value={label}
           maxLength={60}
           error={labelError}
@@ -430,7 +433,7 @@ function ChooseStep({
           }}
         />
         <Button type="submit" size="lg" fullWidth loading={busy} disabled={busy}>
-          {t('ordersScreen.setup.use')}
+          {tStaff('ordersScreen.setup.use')}
         </Button>
       </form>
     </section>

@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
+import * as dinerCopy from './index';
 import {
   type CopyKey,
   type CopyShape,
@@ -12,6 +13,7 @@ import {
   t,
   tPlural,
 } from './index';
+import { type StaffCopyKey, staffEn, type StaffPluralKey, tStaff, tStaffPlural } from './staff';
 
 function leaves(node: unknown, path: string[] = []): [string, string][] {
   if (typeof node === 'string') return [[path.join('.'), node]];
@@ -20,7 +22,8 @@ function leaves(node: unknown, path: string[] = []): [string, string][] {
   );
 }
 
-const all = leaves(en);
+// Diner and app copy (`en`) and staff copy (`staffEn`) follow the same rules.
+const all = [...leaves(en), ...leaves(staffEn)];
 
 describe('copy catalog', () => {
   it('has strings', () => {
@@ -97,7 +100,7 @@ function pluralNodes(node: unknown, path: string[] = []): [string, Record<string
 }
 
 describe('counted phrases', () => {
-  const plurals = pluralNodes(en);
+  const plurals = [...pluralNodes(en), ...pluralNodes(staffEn)];
 
   it('exist', () => {
     expect(plurals.map(([key]) => key)).toContain('cart.itemCount');
@@ -358,5 +361,43 @@ describe('formatCopy', () => {
 describe('CopyShape', () => {
   it('lets another locale reuse the structure with different words', () => {
     expectTypeOf(en).toExtend<CopyShape>();
+  });
+});
+
+describe('staff copy', () => {
+  it('stays out of the diner copy module, which every diner page downloads', () => {
+    expect(Object.keys(dinerCopy)).not.toContain('staffEn');
+    expect(Object.keys(dinerCopy)).not.toContain('tStaff');
+  });
+
+  it('keeps its sections apart from en, so a key never means two things', () => {
+    for (const section of Object.keys(staffEn)) {
+      expect(Object.keys(en), section).not.toContain(section);
+    }
+  });
+
+  it('looks up keys and fills placeholders with tStaff()', () => {
+    expect(tStaff('ordersScreen.soundOn')).toBe('Sound on');
+    expect(tStaff('ordersScreen.title', { restaurant: 'Bella Casa' })).toBe('Bella Casa · Orders');
+  });
+
+  it('counts with tStaffPlural()', () => {
+    expect(tStaffPlural('ordersScreen.age.minutes', 3)).toBe('3 min');
+  });
+
+  it('type-checks keys and placeholders', () => {
+    expectTypeOf<'ordersScreen.soundOn'>().toExtend<StaffCopyKey>();
+    expectTypeOf<'ordersScreen.soundOn'>().not.toExtend<CopyKey>();
+    expectTypeOf<'ordersScreen.age.minutes'>().toExtend<StaffPluralKey>();
+    // @ts-expect-error a missing placeholder value is a type error
+    tStaff('ordersScreen.title');
+    // @ts-expect-error diner copy is read with t(), so tStaff() refuses it at compile time
+    expect(() => tStaff('common.close')).toThrow(/Missing staff copy key/);
+  });
+
+  it('throws on a missing key', () => {
+    // Bypass the types on purpose: keys can arrive as plain strings at runtime.
+    const loose = tStaff as (key: string) => string;
+    expect(() => loose('ordersScreen.nope')).toThrow(/Missing staff copy key: ordersScreen.nope/);
   });
 });

@@ -2,6 +2,7 @@
 
 import { MAX_CANCEL_REASON_LENGTH } from '@tekmadev/abar-shared/constants';
 import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { PlacedOrder } from '@tekmadev/abar-shared/schemas';
 import { type SubmitEvent, useId, useState } from 'react';
 
@@ -42,7 +43,7 @@ export function CancelOrderModal({ order, busy, onClose, onConfirm }: CancelOrde
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (order === null) return;
-    const reason = key === 'other' ? other.trim() : t(`ordersScreen.cancel.reasons.${key}`);
+    const reason = key === 'other' ? other.trim() : tStaff(`ordersScreen.cancel.reasons.${key}`);
     if (reason === '') {
       setError(t('errors.required'));
       return;
@@ -59,20 +60,22 @@ export function CancelOrderModal({ order, busy, onClose, onConfirm }: CancelOrde
           onClose();
         }
       }}
-      title={order === null ? '' : t('ordersScreen.cancel.title', { number: order.daily_number })}
-      description={t('ordersScreen.cancel.body')}
+      title={
+        order === null ? '' : tStaff('ordersScreen.cancel.title', { number: order.daily_number })
+      }
+      description={tStaff('ordersScreen.cancel.body')}
     >
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
         <fieldset className="flex flex-col">
           <legend className="mb-1 text-small font-semibold text-ink">
-            {t('ordersScreen.cancel.reasonsLabel')}
+            {tStaff('ordersScreen.cancel.reasonsLabel')}
           </legend>
           {CANCEL_REASONS.map((reason, index) => (
             <ChoiceRow
               key={reason}
               type="radio"
               name={name}
-              label={t(`ordersScreen.cancel.reasons.${reason}`)}
+              label={tStaff(`ordersScreen.cancel.reasons.${reason}`)}
               checked={key === reason}
               divider={index > 0}
               onCheckedChange={() => {
@@ -84,7 +87,7 @@ export function CancelOrderModal({ order, busy, onClose, onConfirm }: CancelOrde
           <ChoiceRow
             type="radio"
             name={name}
-            label={t('ordersScreen.cancel.otherReason')}
+            label={tStaff('ordersScreen.cancel.otherReason')}
             checked={key === 'other'}
             divider
             onCheckedChange={() => {
@@ -94,7 +97,7 @@ export function CancelOrderModal({ order, busy, onClose, onConfirm }: CancelOrde
         </fieldset>
         {key === 'other' ? (
           <TextInput
-            label={t('ordersScreen.cancel.otherReasonLabel')}
+            label={tStaff('ordersScreen.cancel.otherReasonLabel')}
             value={other}
             maxLength={MAX_CANCEL_REASON_LENGTH}
             error={error}
@@ -113,10 +116,10 @@ export function CancelOrderModal({ order, busy, onClose, onConfirm }: CancelOrde
               onClose();
             }}
           >
-            {t('ordersScreen.cancel.keep')}
+            {tStaff('ordersScreen.cancel.keep')}
           </Button>
           <Button type="submit" variant="destructive" loading={busy} disabled={busy}>
-            {t('ordersScreen.cancel.confirm')}
+            {tStaff('ordersScreen.cancel.confirm')}
           </Button>
         </div>
       </form>

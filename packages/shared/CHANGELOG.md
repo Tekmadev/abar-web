@@ -3,6 +3,13 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.16 (staff copy apart from diner copy)
+
+- Copy: the Orders screen's words moved from `en.ordersScreen` to `staffEn.ordersScreen` in a new entry point, `@tekmadev/abar-shared/copy/staff`, read with `tStaff()` and `tStaffPlural()` (types `StaffCopyKey`, `StaffPluralKey`, `StaffCopyVars`, `StaffPluralVars`). `en` is one object, so every web page that uses `t()` in the browser downloaded the kitchen's words too, which put a diner page over its script budget. `@tekmadev/abar-shared/copy` does not import the staff entry, so diner pages never load it. Staff redeem (W7) and dashboard copy go in `staffEn` as well.
+- Copy: the key helpers both entries share are public types now: `CopyPaths`, `CopyValueAt`, `CopyPlaceholders`, `CopyPluralPaths`. Nothing else in `@tekmadev/abar-shared/copy` changed.
+
+**App action:** none; the app does not show the Orders screen's words.
+
 ## 0.2.15 (the restaurant's Orders screen, W6b)
 
 The Orders screen (orders.abar.food, section 11 of the build plan): a tablet or any browser the owner sets up once shows the restaurant's orders live and moves them on. Additions, and one change for diners below.

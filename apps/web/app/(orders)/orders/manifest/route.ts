@@ -1,4 +1,5 @@
 import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import { colors } from '@tekmadev/abar-shared/tokens';
 import type { MetadataRoute } from 'next';
 import type { NextRequest } from 'next/server';
@@ -18,7 +19,7 @@ export function ordersManifest(basePath: string): MetadataRoute.Manifest {
   const start = basePath === '' ? '/' : basePath;
   return {
     id: start,
-    name: t('ordersScreen.appName', { brand: t('brand.name') }),
+    name: tStaff('ordersScreen.appName', { brand: t('brand.name') }),
     short_name: t('areas.orders.title'),
     start_url: start,
     scope: start,

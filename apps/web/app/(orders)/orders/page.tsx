@@ -1,4 +1,5 @@
 import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { OrdersBoard } from '@tekmadev/abar-shared/schemas';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
@@ -55,7 +56,7 @@ async function OrdersScreen() {
       if (!(error instanceof UserApiError && error.failure === 'unavailable')) {
         await reportServerError(error, 'orders-screen');
       }
-      return <MenuLoadError title={t('ordersScreen.errors.loadFailed')} />;
+      return <MenuLoadError title={tStaff('ordersScreen.errors.loadFailed')} />;
     }
     if (board === null) return <ScreenSignedOut />;
     const url = publicEnv.NEXT_PUBLIC_SUPABASE_URL;
