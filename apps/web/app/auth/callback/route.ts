@@ -2,6 +2,7 @@ import { connection, type NextRequest, NextResponse } from 'next/server';
 
 import { decodeGoogleFlow, GOOGLE_FLOW_COOKIE } from '@/lib/auth/google';
 import { exchangeAuthCode } from '@/lib/auth/gotrue';
+import { LINKED_COOKIE } from '@/lib/auth/link';
 import { encodeSession, SESSION_COOKIE, sessionCookieOptions } from '@/lib/auth/session';
 import { readAuthEnv } from '@/lib/env/auth';
 import { reportServerError } from '@/lib/report-server-error';
@@ -39,6 +40,8 @@ export async function GET(request: NextRequest) {
   response.cookies.set(GOOGLE_FLOW_COOKIE, '', sessionCookieOptions(host, 0));
   if (sessionValue !== null) {
     response.cookies.set(SESSION_COOKIE, sessionValue, sessionCookieOptions(host));
+    // A new sign-in: what an earlier Google link gave no longer applies.
+    response.cookies.set(LINKED_COOKIE, '', sessionCookieOptions(host, 0));
   }
   response.headers.set('Cache-Control', 'no-store');
   return response;

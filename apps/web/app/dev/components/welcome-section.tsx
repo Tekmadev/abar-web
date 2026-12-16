@@ -42,9 +42,24 @@ const REWARD_STATES: {
   label: string;
   reward: MyReward;
   note: 'new' | 'again' | null;
+  googleLinked?: boolean;
 }[] = [
   { id: 'new', label: 'Just claimed', reward: REWARD, note: 'new' },
   { id: 'again', label: 'Claimed before', reward: REWARD, note: 'again' },
+  {
+    id: 'google-linked',
+    label: 'Claimed before, Google just connected',
+    reward: REWARD,
+    note: 'again',
+    googleLinked: true,
+  },
+  {
+    id: 'google-not-linked',
+    label: 'Claimed before, Google could not be connected',
+    reward: REWARD,
+    note: 'again',
+    googleLinked: false,
+  },
   {
     id: 'last-day',
     label: 'Last day, hours left',
@@ -91,14 +106,15 @@ function State({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
-function CodeStepPreview() {
+function CodeStepPreview({ linking = false }: { linking?: boolean }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   return (
     <WelcomeCodeStep
       headingRef={headingRef}
       phone="+14165550123"
       digits="4165550123"
-      addPhone={false}
+      addPhone={linking}
+      linking={linking}
       restaurant={RESTAURANT.slug}
       onBack={() => undefined}
       onVerified={() => undefined}
@@ -149,6 +165,12 @@ export function WelcomeSection({
       <State id="claim-code" label="Claim: the texted code">
         <CodeStepPreview />
       </State>
+      <State
+        id="claim-code-link"
+        label="Claim: the texted code after Google, when the number already has an account"
+      >
+        <CodeStepPreview linking />
+      </State>
       <State id="claim-details" label="Claim: details and the two boxes">
         <WelcomeClaim
           {...claimProps({
@@ -158,7 +180,7 @@ export function WelcomeSection({
           })}
         />
       </State>
-      {REWARD_STATES.map(({ id, label, reward, note }) => (
+      {REWARD_STATES.map(({ id, label, reward, note, googleLinked }) => (
         <State key={id} id={`reward-${id}`} label={`Reward: ${label}`}>
           <RewardView
             reward={reward}
@@ -166,6 +188,7 @@ export function WelcomeSection({
             timeZone="America/Toronto"
             currency="CAD"
             note={note}
+            googleLinked={googleLinked}
           />
         </State>
       ))}

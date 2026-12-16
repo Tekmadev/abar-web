@@ -2,6 +2,22 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Linking Google to a phone account, after W4 (branch `feat/link-google-to-phone`)
+
+Shajeed asked on 2026-12-15 that a diner who signed up with their number can add Google to that account, instead of starting a new one (Q64).
+
+### Shipped
+
+- **Database:** `create_merge_ticket()` also works for an account that signed in only with Google (`private.is_google_only`), and `redeem_merge_ticket()` then moves the Google sign-in to the phone account, deletes the empty Google-only account, and gives the phone account Google's email as its confirmed sign-in email when it has none, as Supabase's own linking does. It answers `google_linked`. Where the email cannot be set safely, nothing about sign-in changes. pgTAP in `140_link_google_on_merge`, including two tickets redeemed in a row (an anonymous session that tapped Google, for the app).
+- **Website:** after "Continue with Google", a number that already has an account gets a sign-in code ("This number already has an Abar account. Enter the code we texted to ... to sign in and connect Google."). The code signs in to that account and connects Google; the next step, or the diner's gift, says "Your Google account is now connected to this account." From then on "Continue with Google" opens the same account. An account that is more than a Google sign-in (a restaurant's, say) is refused as before.
+- **Shared 0.2.9:** `RedeemMergeTicketResult.google_linked`, the app's Profile wording for connecting Google (`app.profile.google.*`), and the web's three new lines.
+- **Analytics:** `welcome_code_sent` says when it is `linking`; new `welcome_google_linked` (docs/ANALYTICS.md).
+- **Tests:** unit tests for the actions, the link cookie and the ticket calls; e2e at 360 and 390 px for linking with and without the gift already claimed, and Google opening the phone account afterwards. The Supabase stand-in now plays Google and the merge tickets too, and e2e runs with Google sign-in on.
+
+### Known issues
+
+- An account the merge cannot empty (it has a guest profile or a restaurant role) keeps Google to itself; the diner sees "This number already has an Abar account" as before.
+
 ## Abar on Instagram, after W4 (branch `feat/instagram-link`)
 
 Shajeed asked on 2026-12-15 for Abar's Instagram (@abar.food) on the site.

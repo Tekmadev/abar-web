@@ -124,6 +124,10 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 62. **Email is collected, not confirmed.** Sign-up asks for an email and checks its form only. Nothing is sent to it yet. Before W8 sends offers by email, confirm the address (and keep unconfirmed addresses out of sends).
 63. **A diner who already has the gift.** Signing in again on the claim page (same number) goes straight to their reward ("You already have this gift"), without the details step. One number gets one welcome gift per restaurant; a different account with the same number (one made with Google) is told the gift was claimed with another account.
 
+### Raised for linking Google to a phone account
+
+64. **Linking Google to a phone account** (Shajeed asked on 2026-12-15 that someone who signed up with their number can add Google instead of getting a second account). Supabase links Google to an account by a confirmed sign-in email only, and phone accounts have none, so it made a second, Google-only account. Now, on the web, a diner who continues with Google and types a number that has an account gets that number's sign-in code; the code signs them in to it, and a merge ticket from the Google account moves Google there (DATA_MODEL, "Linking Google to a phone account"). The Google-only account is deleted when nothing is in it, and the phone account takes Google's email as its confirmed sign-in email when it has none, as Supabase's own linking does; otherwise Google is not linked and the diner is told so. The app links from Profile with Supabase's `linkIdentity` ("Allow manual linking", on since 2026-12-15) and uses the same tickets when the Google account already exists. Open: the empty Google-only accounts left when linking is refused, and old anonymous ones, wait for the cleanup job (DATA_MODEL, "Not built yet").
+
 ### Accounts and settings
 
 18. **Xcode license.** The Xcode license on the build machine is not accepted, so `/usr/bin/git` and `python3` fail unless `DEVELOPER_DIR=/Library/Developer/CommandLineTools` is set. Fix: Shajeed runs `sudo xcodebuild -license accept` once.

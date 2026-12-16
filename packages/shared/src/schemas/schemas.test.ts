@@ -716,8 +716,15 @@ describe('inputs', () => {
       orders_skipped: 0,
       push_tokens_moved: 1,
       chat_sessions_moved: 0,
+      google_linked: true,
     };
     expect(RedeemMergeTicketResult.parse(result)).toEqual(result);
+    // A database from before 0.2.9 leaves google_linked out: nothing was linked.
+    const { google_linked: _linked, ...older } = result;
+    expect(RedeemMergeTicketResult.parse(older)).toEqual({ ...older, google_linked: false });
+    expect(RedeemMergeTicketResult.safeParse({ ...result, google_linked: 'yes' }).success).toBe(
+      false,
+    );
     expect(RedeemMergeTicketResult.safeParse({ ...result, orders_moved: -1 }).success).toBe(false);
     expect(RedeemMergeTicketResult.safeParse({ ...result, orders_moved: 1.5 }).success).toBe(false);
   });

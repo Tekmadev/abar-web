@@ -12,6 +12,7 @@ import {
   createCodeLimiters,
   SEND_CODE_LIMITS,
   sendCode,
+  sendSignInCode,
 } from './codes';
 
 const gotrue = vi.hoisted(() => ({
@@ -85,6 +86,18 @@ describe('texting a code', () => {
       now: context.now + SEND_CODE_LIMITS.perPhone.perKey.windowMs + 1,
     };
     expect((await sendCode(DINER_PHONE, null, later)).ok).toBe(true);
+  });
+});
+
+describe('a sign-in code after adding the number found its account', () => {
+  it('texts a sign-in code without counting the request again', async () => {
+    for (let i = 0; i < SEND_CODE_LIMITS.perPhone.perKey.max; i += 1) {
+      await sendCode(DINER_PHONE, null, context);
+    }
+    expect((await sendCode(DINER_PHONE, null, context)).ok).toBe(false);
+    // The request that found the account was counted; this one is its text, not a new request.
+    await expect(sendSignInCode(DINER_PHONE, context)).resolves.toEqual({ ok: true, value: null });
+    expect(gotrue.sendPhoneCode).toHaveBeenLastCalledWith(DINER_PHONE, {});
   });
 });
 

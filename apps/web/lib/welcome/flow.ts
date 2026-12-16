@@ -8,7 +8,8 @@ import type { MyProfile } from '@/lib/auth/user-api';
  * The welcome gift's sign-up (A2), as plain data the claim screen and its server actions share.
  *
  * 1. `phone`: the diner types a mobile number (or chooses Google), and gets a texted code.
- * 2. `code`: the code signs them in, or up; after Google it adds the number to that account.
+ * 2. `code`: the code signs them in, or up; after Google it adds the number to that account, or,
+ *    when the number already has an account, signs in to it and connects Google to it.
  * 3. `details`: first name, email (required), birthday (optional), the terms box (required) and
  *    the offers box (optional), then the gift.
  *
@@ -51,15 +52,38 @@ export function welcomeStart(
   if (claims === null || claims.isAnonymous) {
     return { step: 'phone', defaults, signedInAs: null };
   }
-  const signedInAs = defaults.firstName !== '' ? defaults.firstName : (claims.email ?? null);
-  return { step: claims.phone === null ? 'add_phone' : 'details', defaults, signedInAs };
+  return {
+    step: claims.phone === null ? 'add_phone' : 'details',
+    defaults,
+    signedInAs: signedInName(defaults, claims),
+  };
 }
 
-/** What sending or checking a code answers the screen. */
-export type CodeResult = { ok: true } | { ok: false; error: AuthError };
+/** The name in "Signed in as": the first name the account has, else its email. */
+export function signedInName(
+  defaults: DetailsDefaults,
+  claims: SessionClaims | null,
+): string | null {
+  return defaults.firstName !== '' ? defaults.firstName : (claims?.email ?? null);
+}
 
+/**
+ * What sending a code answers the screen. `linking`: after Google, the number already had an
+ * account, so the code signs in to that account and connects Google to it (lib/auth/link.ts).
+ */
+export type CodeResult = { ok: true; linking?: true } | { ok: false; error: AuthError };
+
+/**
+ * What checking a code answers. After a code sent while `linking`, `googleLinked` says whether
+ * Google now opens this account, and `signedInAs` names the account the diner is now in.
+ */
 export type VerifyResult =
-  { ok: true; defaults: DetailsDefaults } | { ok: false; error: AuthError };
+  | {
+      ok: true;
+      defaults: DetailsDefaults;
+      link?: { googleLinked: boolean; signedInAs: string | null };
+    }
+  | { ok: false; error: AuthError };
 
 /** Why the last step did not give a gift, for the screen. */
 export type FinishError =
@@ -80,9 +104,18 @@ export type FinishResult =
 /**
  * A reward's page. `note` says how the diner got there: `new`, just claimed ("Your gift is
  * ready"); `again`, claimed before ("You already have this gift"); null, any other way.
+ * `googleLinked`, right after connecting Google to the account: whether it worked.
  */
-export function rewardPath(rewardId: string, note: 'new' | 'again' | null): string {
-  return `/rewards/${rewardId}${note === null ? '' : `?${note}=1`}`;
+export function rewardPath(
+  rewardId: string,
+  note: 'new' | 'again' | null,
+  googleLinked: boolean | null = null,
+): string {
+  const query = [
+    ...(note === null ? [] : [`${note}=1`]),
+    ...(googleLinked === null ? [] : [`google=${googleLinked ? 'linked' : 'not_linked'}`]),
+  ];
+  return `/rewards/${rewardId}${query.length === 0 ? '' : `?${query.join('&')}`}`;
 }
 
 /** What a `claim_welcome` answer means for the screen. */

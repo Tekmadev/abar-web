@@ -395,6 +395,14 @@ export const en = {
     numberHasAccount:
       'This number already has an Abar account. Sign in with the number to get your gift.',
     useNumber: 'Sign in with my number',
+    /**
+     * After Google, when the number already has an account: its texted code signs in to that
+     * account and connects Google to it, so there is no second account.
+     */
+    linkCodeBody:
+      'This number already has an Abar account. Enter the code we texted to {phone} to sign in and connect Google.',
+    googleLinked: 'Your Google account is now connected to this account.',
+    googleNotLinked: "You're signed in with your number. We couldn't connect Google this time.",
     signedInAs: 'Signed in as {name}',
     notYou: 'Not you?',
     signOut: 'Sign out',
@@ -813,6 +821,20 @@ export const en = {
       deleteAccount: 'Delete account',
       language: 'Language',
       appVersion: 'Version {version}',
+      /** Connecting Google to the account (Supabase identity linking), and taking it off. */
+      google: {
+        title: 'Google',
+        connect: 'Connect Google',
+        connectedAs: 'Connected as {email}',
+        disconnect: 'Disconnect',
+        disconnectTitle: 'Disconnect Google?',
+        disconnectBody: 'You can still sign in with your mobile number.',
+        connected: 'Google connected. Next time, Continue with Google signs you in here.',
+        disconnected: 'Google disconnected',
+        alreadyUsed: 'This Google account is already connected to another Abar account.',
+        failed: "We couldn't connect Google. Try again.",
+        linkedAfterSignIn: 'Your Google account is now connected to this account.',
+      },
     },
     /**
      * Updates: a new version downloaded over the air (ready after a restart), a new build to

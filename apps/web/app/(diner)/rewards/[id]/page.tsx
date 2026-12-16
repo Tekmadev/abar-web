@@ -57,6 +57,7 @@ async function Reward({
   const profile = await getRestaurantProfile(reward.restaurant_slug).catch(() => null);
   const query = await searchParams;
   const note = query.new === '1' ? 'new' : query.again === '1' ? 'again' : null;
+  const google = query.google === 'linked' ? true : query.google === 'not_linked' ? false : null;
 
   return (
     <RewardScreen
@@ -65,6 +66,7 @@ async function Reward({
       timeZone={profile?.timezone ?? DEFAULT_TIME_ZONE}
       currency={profile?.currency ?? DEFAULT_CURRENCY}
       note={note}
+      googleLinked={google}
       bannerHidden={await appBannerDismissed()}
     />
   );

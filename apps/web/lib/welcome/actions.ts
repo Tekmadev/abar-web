@@ -13,11 +13,34 @@ import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { z } from 'zod';
 
-import { checkCode, type CodeRequestContext, createCodeLimiters, sendCode } from '@/lib/auth/codes';
+import {
+  checkCode,
+  type CodeRequestContext,
+  createCodeLimiters,
+  sendCode,
+  sendSignInCode,
+} from '@/lib/auth/codes';
 import { endSession } from '@/lib/auth/gotrue';
-import { clearSession, currentSession, readSession, writeSession } from '@/lib/auth/server';
-import { sessionClaims } from '@/lib/auth/session';
-import { claimWelcome, completeSignUp, getMyProfile, UserApiError } from '@/lib/auth/user-api';
+import { linkMatches } from '@/lib/auth/link';
+import {
+  clearLink,
+  clearSession,
+  currentSession,
+  readLink,
+  readSession,
+  writeLink,
+  writeLinked,
+  writeSession,
+} from '@/lib/auth/server';
+import { type Session, sessionClaims } from '@/lib/auth/session';
+import {
+  claimWelcome,
+  completeSignUp,
+  createMergeTicket,
+  getMyProfile,
+  redeemMergeTicket,
+  UserApiError,
+} from '@/lib/auth/user-api';
 import { readAuthEnv } from '@/lib/env/auth';
 import { reportServerError } from '@/lib/report-server-error';
 
@@ -27,6 +50,7 @@ import {
   detailsDefaults,
   finishFromClaim,
   type FinishResult,
+  signedInName,
   type VerifyResult,
 } from './flow';
 
@@ -57,33 +81,87 @@ function addsPhone(session: Awaited<ReturnType<typeof readSession>>): boolean {
 export async function sendCodeAction(input: unknown): Promise<CodeResult> {
   const parsed = PhoneCodeRequestInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'invalid_phone' };
+  const { phone } = parsed.data;
   try {
     const session = await currentSession();
-    const result = await sendCode(
-      parsed.data.phone,
-      addsPhone(session) ? session : null,
-      await requestContext(),
-    );
-    return result.ok ? { ok: true } : { ok: false, error: result.error };
+    const context = await requestContext();
+    if (session === null || !addsPhone(session)) {
+      const result = await sendCode(phone, null, context);
+      return result.ok ? { ok: true } : { ok: false, error: result.error };
+    }
+    // Already connecting Google to this number's account (a resend): a sign-in code again.
+    if (linkMatches(await readLink(), phone, sessionClaims(session)?.userId)) {
+      const result = await sendCode(phone, null, context);
+      return result.ok ? { ok: true, linking: true } : { ok: false, error: result.error };
+    }
+    const result = await sendCode(phone, session, context);
+    if (result.ok) return { ok: true };
+    if (result.error === 'phone_exists') return await startLink(session, phone, context);
+    return { ok: false, error: result.error };
   } catch (error) {
     after(() => reportServerError(error, AREA));
     return { ok: false, error: 'unavailable' };
   }
 }
 
+/**
+ * After Google, the number typed already has an account: make a merge ticket as the Google
+ * account and text a sign-in code to the number. Its code then signs in to that account, which
+ * takes over the Google sign-in (verifyCodeAction). Where no ticket can be made (an account with
+ * more than Google, such as a restaurant's), the number is refused as before.
+ */
+async function startLink(
+  session: Session,
+  phone: string,
+  context: CodeRequestContext,
+): Promise<CodeResult> {
+  const userId = sessionClaims(session)?.userId;
+  if (userId === undefined) return { ok: false, error: 'phone_exists' };
+  let token: string;
+  try {
+    token = await createMergeTicket(session.accessToken);
+  } catch (error) {
+    // `signed_out`: the account is not one that signed in only with Google.
+    if (!(error instanceof UserApiError && error.failure === 'signed_out')) {
+      after(() => reportServerError(error, AREA));
+    }
+    return { ok: false, error: 'phone_exists' };
+  }
+  await writeLink({ token, phone, userId });
+  // The request was counted already, and the attempt to add the number texted nothing.
+  const sent = await sendSignInCode(phone, context);
+  return sent.ok ? { ok: true, linking: true } : { ok: false, error: sent.error };
+}
+
 export async function verifyCodeAction(input: unknown): Promise<VerifyResult> {
   const parsed = PhoneCodeVerifyInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'invalid_code' };
+  const { phone, code } = parsed.data;
   try {
     const current = await currentSession();
-    const result = await checkCode(
-      parsed.data.phone,
-      parsed.data.code,
-      addsPhone(current),
-      await requestContext(),
-    );
+    const adding = addsPhone(current);
+    const pending = adding ? await readLink() : null;
+    const link =
+      current !== null && linkMatches(pending, phone, sessionClaims(current)?.userId)
+        ? pending
+        : null;
+    // Linking: the code signs in to the number's own account, not adds it to this one.
+    const result = await checkCode(phone, code, adding && link === null, await requestContext());
     if (!result.ok) return { ok: false, error: result.error };
     await writeSession(result.value);
+    let googleLinked: boolean | null = null;
+    if (link !== null) {
+      await clearLink();
+      googleLinked = false;
+      try {
+        googleLinked = (await redeemMergeTicket(result.value.accessToken, link.token))
+          .google_linked;
+      } catch (error) {
+        // Signed in to the number's account all the same; Google stays a separate account.
+        after(() => reportServerError(error, AREA));
+      }
+      await writeLinked(googleLinked);
+    }
     let profile = null;
     try {
       profile = await getMyProfile(result.value.accessToken);
@@ -91,7 +169,11 @@ export async function verifyCodeAction(input: unknown): Promise<VerifyResult> {
       // Signed in all the same: the details step just starts empty.
       after(() => reportServerError(error, AREA));
     }
-    return { ok: true, defaults: detailsDefaults(profile, sessionClaims(result.value)) };
+    const claims = sessionClaims(result.value);
+    const defaults = detailsDefaults(profile, claims);
+    return googleLinked === null
+      ? { ok: true, defaults }
+      : { ok: true, defaults, link: { googleLinked, signedInAs: signedInName(defaults, claims) } };
   } catch (error) {
     after(() => reportServerError(error, AREA));
     return { ok: false, error: 'unavailable' };

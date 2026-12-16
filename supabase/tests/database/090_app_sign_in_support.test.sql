@@ -570,7 +570,7 @@ select lives_ok(
 );
 select is(
   (select value::jsonb from kept where name = 'summary'),
-  '{"orders_moved": 2, "orders_skipped": 1, "push_tokens_moved": 1, "chat_sessions_moved": 2}'::jsonb,
+  '{"orders_moved": 2, "orders_skipped": 1, "push_tokens_moved": 1, "chat_sessions_moved": 2, "google_linked": false}'::jsonb,
   'the summary counts what moved and what stayed behind'
 );
 select is(

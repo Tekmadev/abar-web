@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as UserApi from '@/lib/auth/user-api';
 import { UserApiError } from '@/lib/auth/user-api';
-import { DINER_PHONE, fakeSession } from '@/test/auth-fixture';
+import { DINER_ID, DINER_PHONE, fakeSession } from '@/test/auth-fixture';
 
 const scheduled: (() => unknown)[] = [];
 vi.mock('next/server', () => ({
@@ -39,15 +39,22 @@ vi.mock('next/navigation', () => ({
 
 const mocks = vi.hoisted(() => ({
   sendCode: vi.fn(),
+  sendSignInCode: vi.fn(),
   checkCode: vi.fn(),
   currentSession: vi.fn(),
   readSession: vi.fn(),
   writeSession: vi.fn(),
   clearSession: vi.fn(),
+  readLink: vi.fn(),
+  writeLink: vi.fn(),
+  writeLinked: vi.fn(),
+  clearLink: vi.fn(),
   endSession: vi.fn(),
   completeSignUp: vi.fn(),
   claimWelcome: vi.fn(),
   getMyProfile: vi.fn(),
+  createMergeTicket: vi.fn(),
+  redeemMergeTicket: vi.fn(),
   reportServerError: vi.fn(() => Promise.resolve()),
   env: {
     ABAR_GOOGLE_SIGN_IN: false,
@@ -58,6 +65,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/auth/codes', () => ({
   sendCode: mocks.sendCode,
+  sendSignInCode: mocks.sendSignInCode,
   checkCode: mocks.checkCode,
   createCodeLimiters: () => ({}),
 }));
@@ -66,6 +74,10 @@ vi.mock('@/lib/auth/server', () => ({
   readSession: mocks.readSession,
   writeSession: mocks.writeSession,
   clearSession: mocks.clearSession,
+  readLink: mocks.readLink,
+  writeLink: mocks.writeLink,
+  writeLinked: mocks.writeLinked,
+  clearLink: mocks.clearLink,
 }));
 vi.mock('@/lib/auth/gotrue', () => ({ endSession: mocks.endSession }));
 vi.mock('@/lib/auth/user-api', async (original) => ({
@@ -73,6 +85,8 @@ vi.mock('@/lib/auth/user-api', async (original) => ({
   completeSignUp: mocks.completeSignUp,
   claimWelcome: mocks.claimWelcome,
   getMyProfile: mocks.getMyProfile,
+  createMergeTicket: mocks.createMergeTicket,
+  redeemMergeTicket: mocks.redeemMergeTicket,
 }));
 vi.mock('@/lib/env/auth', () => ({ readAuthEnv: () => mocks.env }));
 vi.mock('@/lib/report-server-error', () => ({ reportServerError: mocks.reportServerError }));
@@ -95,7 +109,13 @@ beforeEach(() => {
   requestCookies = new Map();
   mocks.env.VERCEL = false;
   mocks.currentSession.mockResolvedValue(null);
+  mocks.readLink.mockResolvedValue(null);
 });
+
+/** A session that signed in with Google alone, and the merge ticket it makes. */
+const googleSession = () => fakeSession({ phone: '', email: 'sam@example.com' });
+const TICKET = 'a'.repeat(64);
+const pendingLink = { token: TICKET, phone: DINER_PHONE, userId: DINER_ID };
 
 describe('sending a code', () => {
   it('refuses a number that is not a Canadian mobile in E.164', async () => {
@@ -184,6 +204,176 @@ describe('checking a code', () => {
       error: 'invalid_code',
     });
     expect(mocks.writeSession).not.toHaveBeenCalled();
+  });
+});
+
+describe('connecting Google to the account a number already has', () => {
+  it('makes a merge ticket as the Google account and texts a sign-in code instead', async () => {
+    const google = googleSession();
+    mocks.currentSession.mockResolvedValue(google);
+    mocks.sendCode.mockResolvedValue({ ok: false, error: 'phone_exists' });
+    mocks.createMergeTicket.mockResolvedValue(TICKET);
+    mocks.sendSignInCode.mockResolvedValue({ ok: true, value: null });
+    await expect(sendCodeAction({ phone: DINER_PHONE })).resolves.toEqual({
+      ok: true,
+      linking: true,
+    });
+    expect(mocks.sendCode).toHaveBeenCalledTimes(1);
+    expect(mocks.sendCode).toHaveBeenCalledWith(DINER_PHONE, google, expect.anything());
+    expect(mocks.createMergeTicket).toHaveBeenCalledWith(google.accessToken);
+    expect(mocks.writeLink).toHaveBeenCalledWith(pendingLink);
+    expect(mocks.sendSignInCode).toHaveBeenCalledWith(DINER_PHONE, expect.anything());
+  });
+
+  it('refuses the number as before when no ticket can be made', async () => {
+    mocks.currentSession.mockResolvedValue(googleSession());
+    mocks.sendCode.mockResolvedValue({ ok: false, error: 'phone_exists' });
+    // An account with more than Google (a restaurant's, say): expected, not reported.
+    mocks.createMergeTicket.mockRejectedValue(new UserApiError('signed_out', 'not google only'));
+    await expect(sendCodeAction({ phone: DINER_PHONE })).resolves.toEqual({
+      ok: false,
+      error: 'phone_exists',
+    });
+    mocks.createMergeTicket.mockRejectedValue(new UserApiError('unavailable', 'down'));
+    await expect(sendCodeAction({ phone: DINER_PHONE })).resolves.toEqual({
+      ok: false,
+      error: 'phone_exists',
+    });
+    await Promise.all(scheduled.map((task) => task()));
+    expect(mocks.reportServerError).toHaveBeenCalledTimes(1);
+    expect(mocks.writeLink).not.toHaveBeenCalled();
+    expect(mocks.sendSignInCode).not.toHaveBeenCalled();
+  });
+
+  it('passes on why the sign-in code was not sent', async () => {
+    mocks.currentSession.mockResolvedValue(googleSession());
+    mocks.sendCode.mockResolvedValue({ ok: false, error: 'phone_exists' });
+    mocks.createMergeTicket.mockResolvedValue(TICKET);
+    mocks.sendSignInCode.mockResolvedValue({ ok: false, error: 'sms_failed' });
+    await expect(sendCodeAction({ phone: DINER_PHONE })).resolves.toEqual({
+      ok: false,
+      error: 'sms_failed',
+    });
+  });
+
+  it('sends a sign-in code again for a resend, counted, without another ticket', async () => {
+    mocks.currentSession.mockResolvedValue(googleSession());
+    mocks.readLink.mockResolvedValue(pendingLink);
+    mocks.sendCode.mockResolvedValue({ ok: true, value: null });
+    await expect(sendCodeAction({ phone: DINER_PHONE })).resolves.toEqual({
+      ok: true,
+      linking: true,
+    });
+    expect(mocks.sendCode).toHaveBeenCalledWith(DINER_PHONE, null, expect.anything());
+    expect(mocks.createMergeTicket).not.toHaveBeenCalled();
+  });
+
+  it('adds another number to the Google account as usual', async () => {
+    const google = googleSession();
+    mocks.currentSession.mockResolvedValue(google);
+    mocks.readLink.mockResolvedValue({ ...pendingLink, phone: '+14165550188' });
+    mocks.sendCode.mockResolvedValue({ ok: true, value: null });
+    await expect(sendCodeAction({ phone: DINER_PHONE })).resolves.toEqual({ ok: true });
+    expect(mocks.sendCode).toHaveBeenCalledWith(DINER_PHONE, google, expect.anything());
+  });
+
+  it("signs in to the number's account with its code, then redeems the ticket there", async () => {
+    mocks.currentSession.mockResolvedValue(googleSession());
+    mocks.readLink.mockResolvedValue(pendingLink);
+    const phoneAccount = fakeSession({ sub: '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b' });
+    mocks.checkCode.mockResolvedValue({ ok: true, value: phoneAccount });
+    mocks.redeemMergeTicket.mockResolvedValue({
+      orders_moved: 0,
+      orders_skipped: 0,
+      push_tokens_moved: 0,
+      chat_sessions_moved: 0,
+      google_linked: true,
+    });
+    mocks.getMyProfile.mockResolvedValue({
+      firstName: 'Sam',
+      email: 'sam@example.com',
+      birthday: null,
+      signedUp: true,
+    });
+    await expect(verifyCodeAction({ phone: DINER_PHONE, code: '123456' })).resolves.toEqual({
+      ok: true,
+      defaults: { firstName: 'Sam', email: 'sam@example.com', birthday: null },
+      link: { googleLinked: true, signedInAs: 'Sam' },
+    });
+    // A sign-in code (`sms`), not one that adds the number to the Google account.
+    expect(mocks.checkCode).toHaveBeenCalledWith(DINER_PHONE, '123456', false, expect.anything());
+    expect(mocks.writeSession).toHaveBeenCalledWith(phoneAccount);
+    expect(mocks.redeemMergeTicket).toHaveBeenCalledWith(phoneAccount.accessToken, TICKET);
+    expect(mocks.clearLink).toHaveBeenCalled();
+    // For the reward page, should the claim page go straight to a gift the account has.
+    expect(mocks.writeLinked).toHaveBeenCalledWith(true);
+    expect(mocks.writeSession.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.redeemMergeTicket.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it('keeps the diner signed in when Google could not be connected', async () => {
+    mocks.currentSession.mockResolvedValue(googleSession());
+    mocks.readLink.mockResolvedValue(pendingLink);
+    mocks.checkCode.mockResolvedValue({ ok: true, value: fakeSession() });
+    mocks.getMyProfile.mockResolvedValue(null);
+    mocks.redeemMergeTicket.mockResolvedValue({
+      orders_moved: 0,
+      orders_skipped: 0,
+      push_tokens_moved: 0,
+      chat_sessions_moved: 0,
+      google_linked: false,
+    });
+    await expect(verifyCodeAction({ phone: DINER_PHONE, code: '123456' })).resolves.toMatchObject({
+      ok: true,
+      link: { googleLinked: false },
+    });
+    mocks.redeemMergeTicket.mockRejectedValue(new UserApiError('unavailable', 'down'));
+    await expect(verifyCodeAction({ phone: DINER_PHONE, code: '123456' })).resolves.toMatchObject({
+      ok: true,
+      link: { googleLinked: false },
+    });
+    await Promise.all(scheduled.map((task) => task()));
+    expect(mocks.reportServerError).toHaveBeenCalledTimes(1);
+    expect(mocks.writeLinked).toHaveBeenLastCalledWith(false);
+  });
+
+  it('keeps the ticket for another try after a wrong code', async () => {
+    mocks.currentSession.mockResolvedValue(googleSession());
+    mocks.readLink.mockResolvedValue(pendingLink);
+    mocks.checkCode.mockResolvedValue({ ok: false, error: 'invalid_code' });
+    await expect(verifyCodeAction({ phone: DINER_PHONE, code: '123456' })).resolves.toEqual({
+      ok: false,
+      error: 'invalid_code',
+    });
+    expect(mocks.checkCode).toHaveBeenCalledWith(DINER_PHONE, '123456', false, expect.anything());
+    expect(mocks.clearLink).not.toHaveBeenCalled();
+    expect(mocks.redeemMergeTicket).not.toHaveBeenCalled();
+  });
+
+  it('ignores a ticket made by another session, or for another number', async () => {
+    mocks.currentSession.mockResolvedValue(googleSession());
+    mocks.readLink.mockResolvedValue({
+      ...pendingLink,
+      userId: '9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a',
+    });
+    mocks.checkCode.mockResolvedValue({ ok: true, value: fakeSession() });
+    mocks.getMyProfile.mockResolvedValue(null);
+    const result = await verifyCodeAction({ phone: DINER_PHONE, code: '123456' });
+    expect(result).not.toHaveProperty('link');
+    // Adding the number to the Google account, as without a ticket.
+    expect(mocks.checkCode).toHaveBeenCalledWith(DINER_PHONE, '123456', true, expect.anything());
+    expect(mocks.redeemMergeTicket).not.toHaveBeenCalled();
+  });
+
+  it('reads no ticket when the diner signed in with the number itself', async () => {
+    mocks.readLink.mockResolvedValue(pendingLink);
+    mocks.checkCode.mockResolvedValue({ ok: true, value: fakeSession() });
+    mocks.getMyProfile.mockResolvedValue(null);
+    const result = await verifyCodeAction({ phone: DINER_PHONE, code: '123456' });
+    expect(result).not.toHaveProperty('link');
+    expect(mocks.redeemMergeTicket).not.toHaveBeenCalled();
+    expect(mocks.writeLinked).not.toHaveBeenCalled();
   });
 });
 

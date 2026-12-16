@@ -266,23 +266,29 @@ export const UnregisterPushTokenInput = z.strictObject({
 export type UnregisterPushTokenInput = z.infer<typeof UnregisterPushTokenInput>;
 
 /**
- * `redeem_merge_ticket()`: after an anonymous session signs in to an account that already
- * existed, the account takes over the session's orders, push tokens and menu chats. The token
- * comes from `create_merge_ticket()`, called while still signed in anonymously; it is single
- * use and expires after 10 minutes.
+ * `redeem_merge_ticket()`: after an anonymous session, or an account that signed in only with
+ * Google, signs in to an account that already existed, that account takes over the session's
+ * orders, push tokens and menu chats (and, from a Google-only account, its Google sign-in). The
+ * token comes from `create_merge_ticket()`, called while still signed in the first way; it is
+ * single use and expires after 10 minutes.
  */
 export const RedeemMergeTicketInput = z.strictObject({
   token: MergeTicketToken,
 });
 export type RedeemMergeTicketInput = z.infer<typeof RedeemMergeTicketInput>;
 
-/** What `redeem_merge_ticket()` returns: how many things moved, and how many orders stayed. */
+/**
+ * What `redeem_merge_ticket()` returns: how many things moved, how many orders stayed, and
+ * whether the ticket's Google sign-in now opens the caller's account (a ticket from a Google-only
+ * account; false otherwise). A database from before 0.2.9 leaves `google_linked` out: false.
+ */
 export const RedeemMergeTicketResult = z.object({
   orders_moved: z.int().min(0),
   /** Orders left behind because the account already has one from the same checkout attempt. */
   orders_skipped: z.int().min(0),
   push_tokens_moved: z.int().min(0),
   chat_sessions_moved: z.int().min(0),
+  google_linked: z.boolean().default(false),
 });
 export type RedeemMergeTicketResult = z.infer<typeof RedeemMergeTicketResult>;
 
