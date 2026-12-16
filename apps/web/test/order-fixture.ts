@@ -53,3 +53,6 @@ export function fakeOrder(overrides: Partial<PlacedOrder> = {}): PlacedOrder {
     ...overrides,
   };
 }
+
+/** A made-up checkout attempt id, for `PlaceOrderInput.idempotencyKey`. */
+export const CHECKOUT_ATTEMPT = '8b9c0d1e-2f3a-4b4c-8d5e-6f7a8b9c0d1e';

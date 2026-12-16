@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeReward } from '@/test/auth-fixture';
-import { fakeOrder } from '@/test/order-fixture';
+import { CHECKOUT_ATTEMPT, fakeOrder } from '@/test/order-fixture';
 
 import {
   claimWelcome,
@@ -199,7 +199,7 @@ describe('orders', () => {
     lines: [
       { itemId: fakeOrder().items[1]?.item_id ?? '', variantId: null, optionIds: [], quantity: 2 },
     ],
-    idempotencyKey: '8b9c0d1e-2f3a-4b4c-8d5e-6f7a8b9c0d1e',
+    idempotencyKey: CHECKOUT_ATTEMPT,
   };
 
   it('places one as the diner and reads the answer with the shared schema', async () => {

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as UserApi from '@/lib/auth/user-api';
 import { UserApiError } from '@/lib/auth/user-api';
 import { fakeSession } from '@/test/auth-fixture';
-import { fakeOrder } from '@/test/order-fixture';
+import { CHECKOUT_ATTEMPT, fakeOrder } from '@/test/order-fixture';
 
 import { placeOrderAction } from './actions';
 
@@ -61,7 +61,7 @@ const order = {
     },
   ],
   notes: 'No onions',
-  idempotencyKey: '8b9c0d1e-2f3a-4b4c-8d5e-6f7a8b9c0d1e',
+  idempotencyKey: CHECKOUT_ATTEMPT,
 };
 
 beforeEach(() => {
