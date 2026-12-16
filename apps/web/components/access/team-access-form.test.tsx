@@ -1,4 +1,5 @@
 import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -12,13 +13,13 @@ vi.mock('@/lib/access/action', () => ({ enterTeamAccessAction }));
 const { TeamAccessForm, TeamAccessFormView } = await import('./team-access-form');
 
 function codeField() {
-  return screen.getByLabelText(t('access.codeLabel'));
+  return screen.getByLabelText(tStaff('access.codeLabel'));
 }
 
 describe('TeamAccessFormView', () => {
   it('asks for the code in a password field a password manager can fill', () => {
     render(<TeamAccessFormView state={{ status: 'idle' }} />);
-    expect(screen.getByText(t('access.body', { days: 30 }))).toBeInTheDocument();
+    expect(screen.getByText(tStaff('access.body', { days: 30 }))).toBeInTheDocument();
     const field = codeField();
     expect(field).toHaveAttribute('type', 'password');
     expect(field).toHaveAttribute('name', 'code');
@@ -27,7 +28,7 @@ describe('TeamAccessFormView', () => {
     expect(field).toHaveAttribute('maxlength', '200');
     expect(field).toBeRequired();
     expect(field).not.toHaveFocus();
-    expect(screen.getByRole('button', { name: t('access.submit') })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: tStaff('access.submit') })).toHaveAttribute(
       'type',
       'submit',
     );
@@ -38,7 +39,7 @@ describe('TeamAccessFormView', () => {
     render(<TeamAccessFormView state={{ status: 'wrong' }} />);
     const field = codeField();
     expect(field).toHaveAttribute('aria-invalid', 'true');
-    expect(field).toHaveAccessibleDescription(t('access.wrong'));
+    expect(field).toHaveAccessibleDescription(tStaff('access.wrong'));
     expect(field).toHaveFocus();
   });
 
@@ -49,14 +50,14 @@ describe('TeamAccessFormView', () => {
 
   it('explains too many tries', () => {
     render(<TeamAccessFormView state={{ status: 'rate_limited' }} />);
-    expect(screen.getByRole('status')).toHaveTextContent(t('access.rateLimitedTitle'));
-    expect(screen.getByRole('status')).toHaveTextContent(t('access.rateLimitedBody'));
+    expect(screen.getByRole('status')).toHaveTextContent(tStaff('access.rateLimitedTitle'));
+    expect(screen.getByRole('status')).toHaveTextContent(tStaff('access.rateLimitedBody'));
     expect(codeField()).not.toHaveAttribute('aria-invalid');
   });
 
   it('says when team access is off, or when the server failed', () => {
     const { unmount } = render(<TeamAccessFormView state={{ status: 'off' }} />);
-    expect(screen.getByRole('status')).toHaveTextContent(t('access.off'));
+    expect(screen.getByRole('status')).toHaveTextContent(tStaff('access.off'));
     unmount();
     render(<TeamAccessFormView state={{ status: 'error' }} />);
     expect(screen.getByRole('alert')).toHaveTextContent(t('errors.generic'));
@@ -74,10 +75,10 @@ describe('TeamAccessForm', () => {
     enterTeamAccessAction.mockResolvedValue({ status: 'wrong' });
     render(<TeamAccessForm />);
     await userEvent.type(codeField(), 'not-the-code');
-    await userEvent.click(screen.getByRole('button', { name: t('access.submit') }));
+    await userEvent.click(screen.getByRole('button', { name: tStaff('access.submit') }));
 
     await waitFor(() => {
-      expect(codeField()).toHaveAccessibleDescription(t('access.wrong'));
+      expect(codeField()).toHaveAccessibleDescription(tStaff('access.wrong'));
     });
     expect(enterTeamAccessAction).toHaveBeenCalledOnce();
     const [previous, formData] = enterTeamAccessAction.mock.calls[0] ?? [];

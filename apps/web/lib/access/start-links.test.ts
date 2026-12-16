@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+
+import { teamStartLinks, teamStartOrigin } from './start-links';
+
+const root = 'abar.food';
+
+describe('teamStartOrigin', () => {
+  it('points every production host at the root domain', () => {
+    for (const host of [
+      'abar.food',
+      'www.abar.food',
+      'orders.abar.food',
+      'Dashboard.Abar.Food:443',
+    ]) {
+      expect(teamStartOrigin(host, root)).toBe('https://abar.food');
+    }
+  });
+
+  it('keeps a local host, with its port, on plain http', () => {
+    expect(teamStartOrigin('localhost:3101', root)).toBe('http://localhost:3101');
+    expect(teamStartOrigin('127.0.0.1:3000', root)).toBe('http://127.0.0.1:3000');
+  });
+
+  it('keeps a preview host on https', () => {
+    expect(teamStartOrigin('abar-web-git-x.vercel.app', root)).toBe(
+      'https://abar-web-git-x.vercel.app',
+    );
+  });
+});
+
+describe('teamStartLinks', () => {
+  it('lists the test restaurant, its welcome gift, the Orders screen and the opening-soon page', () => {
+    expect(
+      teamStartLinks({ host: 'abar.food', rootDomain: root, restaurantSlug: 'bella-casa' }),
+    ).toEqual([
+      { key: 'restaurant', href: 'https://abar.food/r/bella-casa' },
+      { key: 'welcome', href: 'https://abar.food/r/bella-casa/welcome' },
+      { key: 'orders', href: 'https://abar.food/orders' },
+      { key: 'openingSoon', href: 'https://abar.food/opening-soon' },
+    ]);
+  });
+
+  it('leaves the restaurant out until its slug is set', () => {
+    expect(
+      teamStartLinks({ host: 'localhost:3101', rootDomain: root, restaurantSlug: undefined }).map(
+        ({ key }) => key,
+      ),
+    ).toEqual(['orders', 'openingSoon']);
+  });
+});

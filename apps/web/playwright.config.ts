@@ -69,6 +69,7 @@ export default defineConfig({
             ABAR_PRELAUNCH: '1',
             ABAR_TEAM_ACCESS_CODE: E2E_TEAM_ACCESS.code,
             ABAR_TEAM_ACCESS_SECRET: E2E_TEAM_ACCESS.secret,
+            ABAR_TEAM_RESTAURANT_SLUG: 'bella-casa',
           },
           url: `http://localhost:${String(PRELAUNCH_PORT)}/api/health`,
           reuseExistingServer: !isCI,

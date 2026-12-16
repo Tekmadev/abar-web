@@ -143,7 +143,7 @@ Consumers install with an `.npmrc` that maps the scope: `@tekmadev:registry=http
 
 ### Team access before launch
 
-While abar.food shows only the opening-soon page, the Abar team can open the whole site there: enter the team code once at `abar.food/access` and that browser sees the real app, on `abar.food` and its `dashboard.` and `orders.` addresses, for 30 days. Everyone else still sees the opening-soon page. The page is linked from nowhere and asks search engines not to index it. It shows only what the real app shows after launch: it gives no access to data, sign-ins or the Supabase project. Vercel's own Password Protection is not on Hobby, and Vercel Authentication on production would hide the opening-soon page from everyone else too, so the app checks the code itself (Q52).
+While abar.food shows only the opening-soon page, the Abar team can open the whole site there: enter the team code once at `abar.food/access` and that browser sees the real app, on `abar.food` and its `dashboard.` and `orders.` addresses, for 30 days. On `abar.food` itself every area also opens by path, as on previews (`abar.food/orders` is the Orders screen, `abar.food/dashboard` the dashboard), so the team can test them before `orders.abar.food` and `dashboard.abar.food` point at the site (Q21). Everyone else still sees the opening-soon page. The page is linked from nowhere and asks search engines not to index it. It shows only what the real app shows after launch: it gives no access to data, sign-ins or the Supabase project. Vercel's own Password Protection is not on Hobby, and Vercel Authentication on production would hide the opening-soon page from everyone else too, so the app checks the code itself (Q52).
 
 **Turning it on** (once):
 
@@ -157,7 +157,8 @@ While abar.food shows only the opening-soon page, the Abar team can open the who
 
 2. In the Vercel project, Settings, Environment Variables: add `ABAR_TEAM_ACCESS_CODE` and `ABAR_TEAM_ACCESS_SECRET` for **Production only**, marked **Sensitive**. Never put them in the repo, an issue, a pull request or a chat. Previews do not need them: they already show the real app.
 3. Redeploy production (Deployments, the latest production deployment, Redeploy). Vercel gives new values only to new deployments. The build stops with a message, and abar.food keeps the previous deployment, if only one of the two is set or the secret is shorter than 16 characters.
-4. Open `abar.food/access`, enter the code and choose **Open the site**. The home page now shows the real app. `abar.food/access` again shows that access is on and has **Sign out on this device**.
+4. Open `abar.food/access`, enter the code and choose **Open the site**. The page now says access is on and lists what there is to test, each with its full address: the test restaurant's page and welcome gift, the Orders screen and the opening-soon page as everyone else sees it. **Sign out on this device** is at the foot. The home page (`abar.food/`) is still a placeholder.
+5. Optional: add `ABAR_TEAM_RESTAURANT_SLUG` for **Production** (not sensitive): the slug of the restaurant the team tests with, as in `abar.food/r/<slug>`. The list links to its page and welcome gift; without it, the list has the Orders screen and the opening-soon page only. A Vercel setting, not code, so no real restaurant's name sits in this public repo. Redeploy production after changing it.
 
 **Each device** (phone, laptop, another browser) needs the code once. After 30 days the browser shows the opening-soon page again; enter the code again at `/access`. Private windows forget it when closed. The page needs JavaScript.
 
