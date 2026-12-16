@@ -219,8 +219,9 @@ $$;
 -- ---------------------------------------------------------------------------------------------
 
 -- What an Orders screen shows, or null when the caller is not an active device (never paired,
--- or signed out since). Active orders are the ones still to finish from the last day, newest
--- first; done orders are today's served and cancelled ones (the restaurant's local day), the
+-- or signed out since). Active orders are the ones still to finish from the last day, oldest
+-- first, as a kitchen works through them (a new order joins at the end, so the cards already on
+-- screen stay put); done orders are today's served and cancelled ones (the restaurant's local day), the
 -- last 100 of them, with the day's count. server_time lets the screen show ages ("3 min") with
 -- the database's clock. Each order is shaped like get_my_order()'s (PlacedOrder).
 create function public.get_orders_board()
@@ -259,7 +260,7 @@ begin
     ),
     'device', jsonb_build_object('id', v_device.id, 'label', v_device.label),
     'active', coalesce((
-      select jsonb_agg(private.order_json(o.id) order by o.created_at desc, o.id)
+      select jsonb_agg(private.order_json(o.id) order by o.created_at, o.id)
       from public.orders o
       where o.restaurant_id = v_restaurant.id
         and o.status in ('new', 'accepted', 'preparing', 'ready')

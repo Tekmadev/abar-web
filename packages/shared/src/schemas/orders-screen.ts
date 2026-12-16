@@ -48,7 +48,7 @@ export type DevicePairingResult = z.infer<typeof DevicePairingResult>;
 
 /**
  * An Orders screen's board: `get_orders_board()`, or null when the caller is not an active
- * screen. `active` are the orders still to finish from the last day, newest first; `done` are
+ * screen. `active` are the orders still to finish from the last day, oldest first; `done` are
  * today's served and cancelled orders (the restaurant's local day), the latest first, with
  * `done_count` counting them all. `server_time` is the database's clock, for ages like "3 min".
  */

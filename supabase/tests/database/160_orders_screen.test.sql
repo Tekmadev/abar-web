@@ -6,7 +6,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(75);
+select plan(76);
 
 -- Anonymous sessions for the tablets in this file (the world's anon_x and anon_y stay diners).
 insert into auth.users (id, aud, role, is_anonymous, raw_app_meta_data, raw_user_meta_data,
@@ -216,6 +216,25 @@ select ok(
   (select last_seen_at is not null from public.devices where auth_user_id = tests.uid('tablet_1')),
   'reading the board marks the screen as seen'
 );
+
+-- The kitchen works in the order orders came in: an older order comes first, and a new one
+-- joins at the end, so the cards already on screen stay where they are.
+insert into public.orders (id, restaurant_id, guest_id, user_id, table_id, table_label, channel,
+  subtotal_cents, currency, idempotency_key, created_at)
+values
+  (tests.uid('order_early_a'), tests.uid('rest_a'), tests.uid('guest_g'), tests.uid('guest_g'),
+    tests.uid('table_a'), '12', 'web', 2000, 'CAD', 'idem-key-early-a', now() - interval '10 minutes');
+select tests.authenticate_as_anonymous('tablet_1');
+select is(
+  (select jsonb_path_query_array(public.get_orders_board(), '$.active[*].id')),
+  jsonb_build_array(tests.uid('order_early_a'), tests.uid('order_g_a')),
+  'active orders come oldest first'
+);
+select tests.as_postgres();
+select set_config('abar.allow_append_only_change', 'on', true);
+delete from public.order_events where order_id = tests.uid('order_early_a');
+delete from public.orders where id = tests.uid('order_early_a');
+select set_config('abar.allow_append_only_change', '', true);
 
 select tests.authenticate_as('owner_a');
 select is(public.get_orders_board(), null, 'an owner''s own session is not a screen');
