@@ -43,6 +43,7 @@ import {
   DEVICE_PAIRING_ERRORS,
   LEGAL_ACCEPTANCE_SOURCES,
   MAX_MY_ORDERS_PAGE,
+  MAX_RECENT_RESTAURANTS,
   MEMBER_ROLES,
   OFFER_KINDS,
   ORDER_CHANNELS,
@@ -212,6 +213,20 @@ it('place_order() limits orders as ORDER_RATE_LIMIT says', () => {
   );
   expect(body).toContain(`interval '${ORDER_RATE_LIMIT.minutes} minutes'`);
   expect(body).toContain(`) >= ${ORDER_RATE_LIMIT.orders} then`);
+});
+
+it('get_my_recent_restaurants() and record_restaurant_open() keep MAX_RECENT_RESTAURANTS', () => {
+  const read = between(
+    'create function public.get_my_recent_restaurants(',
+    'comment on function public.get_my_recent_restaurants(',
+  );
+  expect(read).toContain(`least(greatest(coalesce(p_limit, 3), 1), ${MAX_RECENT_RESTAURANTS})`);
+  const trim = between(
+    'create function private.trim_recent_restaurants(',
+    'comment on function private.trim_recent_restaurants(',
+  );
+  expect(trim).toContain(`limit ${MAX_RECENT_RESTAURANTS}
+`);
 });
 
 it('get_my_orders() keeps the active statuses and page size the package knows', () => {

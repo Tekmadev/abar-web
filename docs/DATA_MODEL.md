@@ -132,12 +132,14 @@ erDiagram
 | `mark_restaurant_lead_notified(lead_id)` | service role | Nothing. Sets `notified_at` the first time; later calls change nothing.                                                                                                                                                                                                                      |
 | `lead_keep_alive()`                      | service role | The number of leads created in the last 24 hours (`integer`). Read only; the daily keep-alive job calls it.                                                                                                                                                                                  |
 
-The app's scanner and Home (see Scanning and Home) read these. Server code has no use for them, so the service role cannot call them either.
+The app's scanner and Home (see Scanning and Home) read these. Server code has no use for them, so the service role cannot call them either. The web's menu page calls `record_restaurant_open` as the signed-in diner.
 
-| Function                | Who                               | Returns                                                                                                                                                                                                                                                                         |
-| ----------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolve_qr_code(code)` | anyone                            | Zero or one row `(restaurant_slug, restaurant_name, table_id, table_label, kind)` for a code from a table, counter or flyer QR code, counting one scan. Empty for an unknown code, an inactive table and a restaurant diners cannot see. Call it with POST (it writes).         |
-| `get_my_restaurants()`  | signed in, anonymous sessions too | One row per restaurant the caller's guest profile has visited, newest visit first: `slug, name, logo_path, theme, page_theme, status, visit_count, last_visit_at, points_balance`. Live and paused restaurants only. Empty without a guest profile (so for anonymous sessions). |
+| Function                           | Who                               | Returns                                                                                                                                                                                                                                                                         |
+| ---------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolve_qr_code(code)`            | anyone                            | Zero or one row `(restaurant_slug, restaurant_name, table_id, table_label, kind)` for a code from a table, counter or flyer QR code, counting one scan. Empty for an unknown code, an inactive table and a restaurant diners cannot see. Call it with POST (it writes).         |
+| `get_my_restaurants()`             | signed in, anonymous sessions too | One row per restaurant the caller's guest profile has visited, newest visit first: `slug, name, logo_path, theme, page_theme, status, visit_count, last_visit_at, points_balance`. Live and paused restaurants only. Empty without a guest profile (so for anonymous sessions). |
+| `record_restaurant_open(slug)`     | signed in, anonymous sessions too | Nothing. The caller opened this live or paused restaurant: it becomes their most recent (see Recently opened restaurants). Unknown slugs and restaurants diners cannot see change nothing. Call it with POST (it writes).                                                       |
+| `get_my_recent_restaurants(limit)` | signed in, anonymous sessions too | The restaurants the caller opened lately, newest first: `slug, name, logo_path, theme, page_theme, status, last_opened_at`. Live and paused only. `limit` 1 to 10, default 3.                                                                                                   |
 
 The app asks for its newest build (see App releases). Server code reads the table itself, so the service role cannot call this.
 
@@ -147,14 +149,14 @@ The app asks for its newest build (see App releases). Server code reads the tabl
 
 The app's sign-in functions (next section) act for the signed-in caller. The service role cannot call them, because there is no caller to act for.
 
-| Function                                                                   | Who                                                                                            | Returns                                                                                                                                                                |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `register_push_token(token, platform, app_version)`                        | signed in, anonymous sessions too                                                              | Nothing. Saves or moves the phone's Expo push token to the caller and enables it again. `app_version` is optional.                                                     |
-| `unregister_push_token(token)`                                             | anyone who knows the token                                                                     | Nothing. Disables the token.                                                                                                                                           |
-| `ensure_guest(first_name)`                                                 | signed in with a confirmed phone                                                               | The caller's guest id, creating the guest if there is none.                                                                                                            |
-| `update_consent(restaurant_id, channel, granted, wording_version, source)` | a guest                                                                                        | The new `consents` row id.                                                                                                                                             |
-| `create_merge_ticket()`                                                    | an anonymous session, or an account that signed in only with Google (`private.is_google_only`) | A single-use token (64 lowercase hex characters) that expires in 10 minutes.                                                                                           |
-| `redeem_merge_ticket(token)`                                               | signed in with a phone (not anonymous)                                                         | `{ orders_moved, orders_skipped, push_tokens_moved, chat_sessions_moved, google_linked }`: four integers, and whether the ticket's Google sign-in moved to the caller. |
+| Function                                                                   | Who                                                                                            | Returns                                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `register_push_token(token, platform, app_version)`                        | signed in, anonymous sessions too                                                              | Nothing. Saves or moves the phone's Expo push token to the caller and enables it again. `app_version` is optional.                                                                                                      |
+| `unregister_push_token(token)`                                             | anyone who knows the token                                                                     | Nothing. Disables the token.                                                                                                                                                                                            |
+| `ensure_guest(first_name)`                                                 | signed in with a confirmed phone                                                               | The caller's guest id, creating the guest if there is none.                                                                                                                                                             |
+| `update_consent(restaurant_id, channel, granted, wording_version, source)` | a guest                                                                                        | The new `consents` row id.                                                                                                                                                                                              |
+| `create_merge_ticket()`                                                    | an anonymous session, or an account that signed in only with Google (`private.is_google_only`) | A single-use token (64 lowercase hex characters) that expires in 10 minutes.                                                                                                                                            |
+| `redeem_merge_ticket(token)`                                               | signed in with a phone (not anonymous)                                                         | `{ orders_moved, orders_skipped, push_tokens_moved, chat_sessions_moved, google_linked }`: four integers, and whether the ticket's Google sign-in moved to the caller. Recently opened restaurants move too, uncounted. |
 
 The Orders screen's functions (see The Orders screen) act for the caller too: an owner or manager setting up a screen, or the screen's own session.
 
@@ -202,7 +204,7 @@ An anonymous session can link a phone number to itself, unless the number alread
 
 1. Still signed in as the anonymous session, the app calls `create_merge_ticket()`. It works only when the JWT and `auth.users` both say anonymous. The database returns a random token (`extensions.gen_random_bytes(32)` as 64 lowercase hex characters), stores only its SHA-256 in `merge_tickets`, and lets it live 10 minutes. An account can hold at most 5 open (unexpired, unused) tickets; an advisory lock keeps that true under concurrent calls.
 2. The app signs in to the existing account with the SMS code and calls `redeem_merge_ticket(token)`. The caller must not be anonymous. The ticket must exist, be unused and unexpired, come from another account, and that account must still be anonymous.
-3. The ticket row is locked, so two redeems at once cannot both succeed. The anonymous account's orders, push tokens and AI chat sessions move to the caller (`user_id`). An order keeps its idempotency key, which is unique per account, so an order whose key the caller already used stays behind and is counted in `orders_skipped`. Where a moved order or chat session has no `guest_id`, it gets the caller's guest only if that guest already has a relationship with the restaurant, so a merge never links a guest to a restaurant they have not claimed at. The ticket is marked used (`redeemed_at`, `redeemed_by`).
+3. The ticket row is locked, so two redeems at once cannot both succeed. The anonymous account's orders, push tokens, AI chat sessions and recently opened restaurants move to the caller (`user_id`; for a restaurant both opened, the later time stays, and the caller keeps its newest 10). An order keeps its idempotency key, which is unique per account, so an order whose key the caller already used stays behind and is counted in `orders_skipped`. Where a moved order or chat session has no `guest_id`, it gets the caller's guest only if that guest already has a relationship with the restaurant, so a merge never links a guest to a restaurant they have not claimed at. The ticket is marked used (`redeemed_at`, `redeemed_by`).
 4. The anonymous account stays in `auth.users`. A cleanup job can delete it later (its orders then keep a null `user_id`, and its tickets go with it).
 
 `merge_tickets` has row level security on, no policies and no client grants. Only these two functions touch it; the service role keeps its default access for that cleanup job.
@@ -212,7 +214,7 @@ An anonymous session can link a phone number to itself, unless the number alread
 A diner who signed up with their number and later taps "Continue with Google" gets a second account from Supabase Auth, with Google alone. Supabase links a Google sign-in to an existing account only by a confirmed sign-in email, and a phone account has none (the email typed at sign-up lives in `guests`). So when the diner then gives their number, it is taken. The same merge tickets join the two (migration `20261215233000_link_google_on_merge`, Shajeed 2026-12-15):
 
 1. Still signed in with Google, the web or the app calls `create_merge_ticket()`. Besides an anonymous session, it accepts an account for which `private.is_google_only(user)` holds: not anonymous, no confirmed phone, at least one Google identity and no other, no `guests` row and no `restaurant_members` row. An account with anything a merge cannot move (a guest profile, a restaurant role) is refused as before.
-2. The diner signs in to the phone account with the texted code, which calls `redeem_merge_ticket(token)`. The ticket's account must still be anonymous or Google-only. Orders, push tokens and chat sessions move as above.
+2. The diner signs in to the phone account with the texted code, which calls `redeem_merge_ticket(token)`. The ticket's account must still be anonymous or Google-only. Orders, push tokens, chat sessions and recently opened restaurants move as above.
 3. For a Google-only ticket and a caller with a confirmed phone, the function also links Google, when it can give the caller a confirmed sign-in email: the caller's own, if confirmed; or, when the caller has none, the Google identity's email when Google verified it (`identity_data.email_verified`) and no other account uses it. It then moves the Google identities to the caller (`auth.identities.user_id`), deletes the Google-only account (its sessions and its merge tickets, this one included, go with it), sets the caller's email and `email_confirmed_at` if it had none, adds `email_verified` to its user metadata, and rebuilds `raw_app_meta_data.providers` (in the order the identities were made; `provider` is the first). It answers `google_linked: true`. The next "Continue with Google" opens the phone account.
 4. Otherwise (no confirmed phone, an unconfirmed email of the caller's own, Google's email unverified or used by another account) nothing about sign-in changes: `google_linked` is false and the Google-only account stays, with nothing left in it.
 
@@ -248,6 +250,15 @@ Migration `20261214030000_app_scan_and_home` adds what the app's Scan tab, "Ente
 ### Home
 
 `get_my_restaurants()` lists the restaurants of the caller's guest profile. Anonymous sessions have no guest profile until they sign in with a phone number, so their Home shows the empty state. Progress to the next reward is not returned yet: the points rule is still open (Q5) and comes with W4.
+
+### Recently opened restaurants
+
+The Scan tab lists the last few restaurants the account opened, so going back to one is a tap (Shajeed, 2026-12-16; migration `20261216210000_recent_restaurants`, shared `MyRecentRestaurant` and `MAX_RECENT_RESTAURANTS`).
+
+- `recent_restaurants` has one row per account and restaurant, keyed by `(user_id, restaurant_id)`, with `last_opened_at`. Any account has them, anonymous sessions too, so a scan before signing up counts; `redeem_merge_ticket` moves them with the rest.
+- `record_restaurant_open(slug)` saves the open: the app calls it when a restaurant's page opens (a scan, a typed code, a link), and the web's menu page calls it after the page is sent when the browser is signed in, so a scan with the phone's camera counts too. Only live and paused restaurants are saved, and each account keeps its newest 10 (`private.trim_recent_restaurants`).
+- Opening is not joining: no guest profile, `guest_restaurants` row, visit or consent comes from it, and the restaurant never sees who opened it. Diners read and remove their own rows; nobody else reads them.
+- `get_my_recent_restaurants(limit)` returns them newest first, in the shape of `get_my_restaurants` without visits or points. A restaurant that goes back to draft or is archived drops out of the list, though its row stays until newer opens push it out.
 
 ### Logos and menu photos
 
@@ -1286,6 +1297,21 @@ Policies:
 
 - guests read their own ratings (SELECT, authenticated)
 - members read their restaurant's ratings (SELECT, authenticated)
+
+### `recent_restaurants`
+
+| Column           | Type                     | Null | Default |
+| ---------------- | ------------------------ | ---- | ------- |
+| `user_id`        | uuid                     | no   |         |
+| `restaurant_id`  | uuid                     | no   |         |
+| `last_opened_at` | timestamp with time zone | no   | `now()` |
+
+Indexes: `recent_restaurants_pkey`, `recent_restaurants_restaurant_idx`, `recent_restaurants_user_opened_idx`
+
+Policies:
+
+- diners read their own recent restaurants (SELECT, authenticated)
+- diners remove their own recent restaurants (DELETE, authenticated)
 
 ### `redemption_attempts`
 

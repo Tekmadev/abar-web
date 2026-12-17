@@ -86,6 +86,8 @@ export async function request(
           : 'unavailable';
     throw new UserApiError(failure, `${path} answered ${String(response.status)} ${code}.`);
   }
+  // A function that returns nothing answers 204, with no body.
+  if (response.status === 204) return null;
   try {
     return await response.json();
   } catch (error) {
@@ -230,6 +232,18 @@ export async function placeOrder(
     body: { p_order: order },
   });
   return parse(PlaceOrderResult, answer, 'place_order');
+}
+
+/**
+ * The diner opened this restaurant's menu: it becomes their most recent restaurant, which the
+ * app's Scan tab lists (`record_restaurant_open`, anonymous sessions too). Opening is not joining.
+ * A slug the database does not know, or a restaurant diners cannot see, changes nothing.
+ */
+export async function recordRestaurantOpen(accessToken: string, slug: string): Promise<void> {
+  await request('rpc/record_restaurant_open', accessToken, {
+    method: 'POST',
+    body: { p_slug: slug },
+  });
 }
 
 /** One of the diner's own orders with its lines, or null when it is not theirs or not found. */

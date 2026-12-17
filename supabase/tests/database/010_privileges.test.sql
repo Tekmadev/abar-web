@@ -103,8 +103,8 @@ select is(
   array[
     'claim_welcome', 'complete_device_pairing', 'complete_sign_up', 'create_merge_ticket',
     'ensure_guest', 'get_latest_app_release', 'get_managed_restaurants', 'get_my_account',
-    'get_my_order', 'get_my_orders', 'get_my_restaurants', 'get_my_rewards', 'get_orders_board', 'get_published_menu',
-    'get_restaurant_profile', 'leave_orders_screen', 'place_order', 'redeem_merge_ticket',
+    'get_my_order', 'get_my_orders', 'get_my_recent_restaurants', 'get_my_restaurants', 'get_my_rewards', 'get_orders_board', 'get_published_menu',
+    'get_restaurant_profile', 'leave_orders_screen', 'place_order', 'record_restaurant_open', 'redeem_merge_ticket',
     'register_push_token', 'resolve_qr_code', 'set_order_status', 'start_device_pairing',
     'unregister_push_token', 'update_consent'
   ],

@@ -11,7 +11,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(271);
+select plan(277);
 
 create temporary table expected (
   table_name text primary key,
@@ -60,6 +60,7 @@ insert into expected values
   ('printers',              1, 1, 1, 0, 0, 0),
   ('print_jobs',            1, 1, 1, 0, 0, 0),
   ('push_tokens',           0, 0, 0, 1, 0, 0),
+  ('recent_restaurants',    0, 0, 0, 1, 0, 0),
   ('automations',           1, 1, 1, 0, 0, 0),
   ('messages',              1, 1, 1, 0, 0, 0),
   ('ratings',               1, 1, 1, 1, 0, 0),

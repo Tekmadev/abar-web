@@ -30,6 +30,9 @@
  * private topic, and every order placed or moved is broadcast there, as the database's trigger
  * does. `POST /mock/realtime/drop` closes every Realtime socket, as a dropped connection does.
  *
+ * And the restaurants a signed-in diner opened (`record_restaurant_open`), which a test reads with
+ * `GET /mock/recent-restaurants?phone=<E.164>` (with the key), newest first.
+ *
  * Run it with `node e2e/supabase-mock.ts` (from apps/web), then build and start the site with
  * NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3199 and
  * NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e_mock. Nothing here is a real key.
@@ -41,6 +44,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { canTransition, priceCart } from '@tekmadev/abar-shared/rules';
 import {
   type CartLineInput,
+  MAX_RECENT_RESTAURANTS,
   type OrderBroadcast,
   type PlacedOrder,
   type PublishedMenu,
@@ -243,6 +247,8 @@ interface DinerState {
   screens: Map<string, Screen>;
   /** One-time pairing codes and what they are for. */
   pairings: Map<string, { slug: string; label: string; expiresAt: number }>;
+  /** Restaurants each diner opened, newest first (`record_restaurant_open`). */
+  recent: Map<string, string[]>;
   /** Set once the server listens: broadcasts go through it. */
   realtime: RealtimeMock | null;
 }
@@ -262,6 +268,7 @@ function newState(): DinerState {
     dailyNumbers: new Map(),
     screens: new Map(),
     pairings: new Map(),
+    recent: new Map(),
     realtime: null,
   };
 }
@@ -502,7 +509,7 @@ async function answerDiner(
   url: URL,
 ): Promise<boolean> {
   const name =
-    /^\/rest\/v1\/(guests|legal_acceptances|rpc\/(?:complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|leave_orders_screen))$/.exec(
+    /^\/rest\/v1\/(guests|legal_acceptances|rpc\/(?:complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|leave_orders_screen|record_restaurant_open))$/.exec(
       url.pathname,
     )?.[1];
   if (name === undefined) return false;
@@ -634,6 +641,18 @@ async function answerDiner(
     case 'rpc/leave_orders_screen': {
       const [status, body] = answerScreen(state, seed, diner, name, args);
       send(response, status, body);
+      return true;
+    }
+    case 'rpc/record_restaurant_open': {
+      // As the database: live and paused restaurants only, newest first, the newest 10 kept, and
+      // nothing returned (204).
+      const slug = typeof args.p_slug === 'string' ? args.p_slug : '';
+      const status = seed.profiles[slug]?.status;
+      if (status === 'live' || status === 'paused') {
+        const others = (state.recent.get(diner.id) ?? []).filter((each) => each !== slug);
+        state.recent.set(diner.id, [slug, ...others].slice(0, MAX_RECENT_RESTAURANTS));
+      }
+      response.writeHead(204).end();
       return true;
     }
     case 'rpc/claim_welcome': {
@@ -991,6 +1010,12 @@ export function createSupabaseMock(): Server {
         return;
       }
       if (await answerDiner(state, seed, request, response, url)) return;
+      if (request.method === 'GET' && url.pathname === '/mock/recent-restaurants') {
+        // The restaurants the diner with this number opened, newest first.
+        const id = state.dinerByPhone.get(url.searchParams.get('phone') ?? '');
+        send(response, 200, id === undefined ? [] : (state.recent.get(id) ?? []));
+        return;
+      }
       if (request.method === 'POST' && url.pathname === '/mock/realtime/drop') {
         state.realtime?.dropAll();
         send(response, 200, { ok: true });

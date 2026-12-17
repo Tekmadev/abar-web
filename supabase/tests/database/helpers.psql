@@ -328,6 +328,10 @@ insert into public.push_tokens (user_id, expo_push_token, platform) values
   (tests.uid('guest_g'), 'ExponentPushToken[guest-g-token]', 'android'),
   (tests.uid('guest_h'), 'ExponentPushToken[guest-h-token]', 'ios');
 
+-- G opened A lately (record_restaurant_open writes these).
+insert into public.recent_restaurants (user_id, restaurant_id) values
+  (tests.uid('guest_g'), tests.uid('rest_a'));
+
 insert into public.messages (guest_id, restaurant_id, automation_id, template_key, dedupe_key)
 values
   (tests.uid('guest_g'), tests.uid('rest_a'), tests.uid('automation_a'), 'welcome', 'welcome:g:a'),

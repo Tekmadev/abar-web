@@ -24,6 +24,7 @@ import {
   ModifierSnapshot,
   MyAccount,
   MyOrders,
+  MyRecentRestaurant,
   MyRestaurant,
   MyReward,
   OfferInput,
@@ -144,6 +145,21 @@ describe('scanning and Home', () => {
     expect(() => MyRestaurant.parse({ ...row, visit_count: -1 })).toThrow();
     const noir = MyRestaurant.parse({ ...row, page_theme: demoThemes.noir.page });
     expect(noir.page_theme?.scheme).toBe('dark');
+  });
+
+  it('reads a row of get_my_recent_restaurants', () => {
+    const row = MyRecentRestaurant.parse({
+      slug: 'verde-kitchen',
+      name: 'Verde Kitchen',
+      logo_path: null,
+      theme: fixture.profiles['verde-kitchen'].theme,
+      page_theme: null,
+      status: 'paused',
+      last_opened_at: '2026-12-16T21:05:00.123456+00:00',
+    });
+    expect(row.status).toBe('paused');
+    expect(() => MyRecentRestaurant.parse({ ...row, last_opened_at: null })).toThrow();
+    expect(() => MyRecentRestaurant.parse({ ...row, slug: 'Not A Slug' })).toThrow();
   });
 });
 
