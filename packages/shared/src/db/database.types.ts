@@ -2354,6 +2354,11 @@ export type Database = {
       };
     };
     Functions: {
+      add_staff: {
+        Args: { p_name: string; p_pin: string; p_restaurant_id: string };
+        Returns: Json;
+      };
+      check_reward: { Args: { p_code: string }; Returns: Json };
       claim_welcome: {
         Args: {
           p_promo_wording_versions?: string[];
@@ -2451,6 +2456,7 @@ export type Database = {
       };
       get_orders_board: { Args: Record<PropertyKey, never>; Returns: Json };
       get_published_menu: { Args: { p_slug: string }; Returns: Json };
+      get_redeem_screen: { Args: Record<PropertyKey, never>; Returns: Json };
       get_restaurant_profile: {
         Args: { p_slug: string };
         Returns: {
@@ -2473,12 +2479,18 @@ export type Database = {
           welcome_offer: Json;
         }[];
       };
+      get_staff: { Args: { p_restaurant_id: string }; Returns: Json };
       lead_keep_alive: { Args: Record<PropertyKey, never>; Returns: number };
       leave_orders_screen: { Args: Record<PropertyKey, never>; Returns: boolean };
+      lock_redeem: { Args: Record<PropertyKey, never>; Returns: boolean };
       mark_restaurant_lead_notified: { Args: { p_lead_id: string }; Returns: undefined };
       place_order: { Args: { p_order: Json }; Returns: Json };
       record_restaurant_open: { Args: { p_slug: string }; Returns: undefined };
       redeem_merge_ticket: { Args: { p_token: string }; Returns: Json };
+      redeem_reward: {
+        Args: { p_code: string; p_min_spend_confirmed?: boolean };
+        Returns: Json;
+      };
       register_push_token: {
         Args: {
           p_app_version?: string;
@@ -2487,6 +2499,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      remove_staff: { Args: { p_staff_id: string }; Returns: Json };
       resolve_qr_code: {
         Args: { p_code: string };
         Returns: {
@@ -2506,6 +2519,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      set_staff_pin: { Args: { p_pin: string; p_staff_id: string }; Returns: Json };
       start_device_pairing: { Args: { p_label: string; p_restaurant_id: string }; Returns: string };
       submit_restaurant_lead: {
         Args: {
@@ -2538,6 +2552,7 @@ export type Database = {
           outcome: string;
         }[];
       };
+      unlock_redeem: { Args: { p_pin: string }; Returns: Json };
       unregister_push_token: { Args: { p_expo_push_token: string }; Returns: undefined };
       update_consent: {
         Args: {

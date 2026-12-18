@@ -8,7 +8,8 @@
 -- guests with rewards and points, consent records, automations and a couple of orders.
 --
 -- Sign-in: the demo accounts have no password. Locally, sign in as owner@example.com with a
--- magic link (the local mail catcher shows it). Demo staff PIN: 1234.
+-- magic link (the local mail catcher shows it). Demo staff PINs: Maya 4827,
+-- Leo 5093, and 4827 for the one person at each other restaurant.
 
 -- Stable ids so links and tests can rely on them.
 create function pg_temp.sid(p_name text)
@@ -121,9 +122,10 @@ values (pg_temp.sid('bella-casa'), pg_temp.sid('manager'), 'manager');
 
 insert into public.staff (id, restaurant_id, display_name, pin_hash)
 select pg_temp.sid('staff:' || s.r || ':' || s.name), pg_temp.sid(s.r), s.name,
-  extensions.crypt('1234', extensions.gen_salt('bf', 8))
-from (values ('bella-casa', 'Maya'), ('bella-casa', 'Leo'), ('verde', 'Noor'), ('harbour', 'Finn'),
-  ('noir', 'Camille'), ('petal', 'Hana')) as s (r, name);
+  extensions.crypt(s.pin, extensions.gen_salt('bf', 8))
+from (values ('bella-casa', 'Maya', '4827'), ('bella-casa', 'Leo', '5093'),
+  ('verde', 'Noor', '4827'), ('harbour', 'Finn', '4827'), ('noir', 'Camille', '4827'),
+  ('petal', 'Hana', '4827')) as s (r, name, pin);
 
 -- Bella Casa: tables 1 to 12 and three patio tables; the others have six tables each.
 insert into public.dining_tables (id, restaurant_id, label, position)
