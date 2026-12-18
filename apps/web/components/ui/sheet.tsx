@@ -58,7 +58,7 @@ export function Sheet({
             'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-phone flex-col',
             'rounded-t-sheet bg-surface text-ink shadow-sheet',
             fill &&
-              'bottom-[var(--abar-keyboard,0px)] h-[calc(var(--abar-visible-height,100dvh)-2rem)] max-h-none',
+              'bottom-[var(--abar-keyboard,0)] h-[calc(var(--abar-visible-height,100dvh)-2rem)] max-h-none',
             'focus-visible:outline-none data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in',
             className,
           )}
