@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { fakeActivity, fakeStaffReward } from '@/test/redeem-fixture';
 
-import { activityRow, clockTime, guestLine, redeemedWhen, shortDate, wentThrough } from './labels';
+import {
+  activityOutcome,
+  activityRow,
+  clockTime,
+  guestLine,
+  redeemedWhen,
+  shortDate,
+} from './labels';
 
 const TORONTO = 'America/Toronto';
 const NOW = new Date('2026-12-17T01:16:00Z');
@@ -55,7 +62,7 @@ describe('redeem labels', () => {
       detail: '1 point',
     });
     expect(
-      [bill, undone, fakeActivity(), fakeActivity({ result: 'expired' })].map(wentThrough),
-    ).toEqual([true, false, true, false]);
+      [bill, undone, fakeActivity(), fakeActivity({ result: 'expired' })].map(activityOutcome),
+    ).toEqual(['done', 'undone', 'done', 'refused']);
   });
 });

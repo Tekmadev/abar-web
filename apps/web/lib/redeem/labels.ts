@@ -58,9 +58,13 @@ export function billPointsLabel(item: RedemptionActivity): string {
   );
 }
 
-/** Whether something went through: a reward redeemed, or points given that still stand. */
-export const wentThrough = (item: RedemptionActivity): boolean =>
-  item.result === 'redeemed' || item.result === 'points';
+/** How something at the counter ended: it went through, staff took it back, or it was refused. */
+export type ActivityOutcome = 'done' | 'undone' | 'refused';
+
+export function activityOutcome({ result }: RedemptionActivity): ActivityOutcome {
+  if (result === 'redeemed' || result === 'points') return 'done';
+  return result === 'points_undone' ? 'undone' : 'refused';
+}
 
 /** A row of the "Today" list: the guest, then what they got or, when it was refused, why not. */
 export function activityRow(item: RedemptionActivity): { title: string; detail: string } {
