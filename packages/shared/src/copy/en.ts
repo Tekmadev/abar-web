@@ -334,7 +334,7 @@ export const en = {
     },
     placeholder: 'Ask about a dish...',
     send: 'Send',
-    talkToStaff: 'Talk to staff',
+    talkToStaff: 'Ask your server',
     preferences: 'Your preferences',
     limitReached: "That's all the questions for now. Your server can help with the rest.",
     error: "Abar couldn't answer just now. Try again, or ask your server.",

@@ -75,11 +75,14 @@ export function PhotoTile({ src, className }: { src: string; className?: string 
   );
 }
 
-/** A dot between two facts on one line. Spaces keep the words apart in the text. */
+/**
+ * A dot between two facts on one line. Spaces keep the words apart in the text; the first one does
+ * not break, so a line that wraps ends with the dot instead of starting with it.
+ */
 function Dot() {
   return (
     <span aria-hidden="true" className="text-muted">
-      {' · '}
+      {'\u00a0· '}
     </span>
   );
 }
@@ -114,7 +117,7 @@ export function DishFactsLine({ price, facts, state, extra, className }: DishFac
       </span>
     ),
     ...facts.claims.map((claim) => (
-      <span key={`claim-${claim}`} className="font-semibold text-success">
+      <span key={`claim-${claim}`} className="font-semibold whitespace-nowrap text-success">
         {claim}
       </span>
     )),

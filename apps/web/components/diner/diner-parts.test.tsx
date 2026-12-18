@@ -70,9 +70,12 @@ describe('DishFactsLine', () => {
     const { container } = render(
       <DishFactsLine price="$16" facts={facts} state={t('app.restaurant.soldOut')} />,
     );
-    // One line, with dots between the facts that screen readers skip.
+    // One line, with dots between the facts that screen readers skip. A dot stays with the fact
+    // before it when the line wraps.
     expect(container.textContent).toContain(
-      `$16 · ${t('badges.chef_pick')} · ${t('tags.vegetarian')} · ${t('badges.spicy_level_2')}`,
+      ['$16', t('badges.chef_pick'), t('tags.vegetarian'), t('badges.spicy_level_2')].join(
+        '\u00a0· ',
+      ),
     );
     expect(screen.getByText(t('app.restaurant.soldOut'))).toBeInTheDocument();
     expect(
