@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
+import { tLegal } from '@tekmadev/abar-shared/copy/legal';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 
 test.describe('areas', () => {
@@ -66,24 +67,26 @@ test.describe('areas', () => {
     // finalised" view here.
     const response = await page.goto('/privacy');
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveTitle(`${t('privacy.metaTitle')} · ${t('brand.name')}`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('privacy.title'));
-    await expect(page.getByText(t('privacy.updated'))).toBeVisible();
+    await expect(page).toHaveTitle(`${tLegal('privacy.metaTitle')} · ${t('brand.name')}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(tLegal('privacy.title'));
+    await expect(page.getByText(tLegal('privacy.updated'))).toBeVisible();
     await expect(
-      page.getByRole('heading', { level: 2, name: t('privacy.contactTitle') }),
+      page.getByRole('heading', { level: 2, name: tLegal('privacy.contactTitle') }),
     ).toBeVisible();
-    await expect(page.getByText(t('privacy.pendingTitle'))).toHaveCount(0);
+    await expect(page.getByText(tLegal('privacy.pendingTitle'))).toHaveCount(0);
   });
 
   test('terms of use', async ({ page }) => {
     // Published on the same rule as the privacy notice, so in full here too.
     const response = await page.goto('/terms');
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveTitle(`${t('terms.metaTitle')} · ${t('brand.name')}`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('terms.title'));
-    await expect(page.getByText(t('terms.updated'))).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: t('terms.lawTitle') })).toBeVisible();
-    await expect(page.getByText(t('terms.pendingTitle'))).toHaveCount(0);
+    await expect(page).toHaveTitle(`${tLegal('terms.metaTitle')} · ${t('brand.name')}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(tLegal('terms.title'));
+    await expect(page.getByText(tLegal('terms.updated'))).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 2, name: tLegal('terms.lawTitle') }),
+    ).toBeVisible();
+    await expect(page.getByText(tLegal('terms.pendingTitle'))).toHaveCount(0);
   });
 
   test('unknown pages return 404', async ({ page }) => {

@@ -45,6 +45,9 @@ const nextConfig: NextConfig = {
   experimental: {
     // Keep diner pages small: import only the Radix primitives a page uses.
     optimizePackageImports: ['radix-ui'],
+    // Never copy the words of the site (`en`, 25 KB) into two files of one page to save a request:
+    // diner pages have a script budget (Lighthouse CI). The default, 80 KB, did.
+    turbopackChunking: { maxMergeChunkSize: 15_000 },
   },
   turbopack: {
     rules: {

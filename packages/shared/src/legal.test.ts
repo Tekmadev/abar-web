@@ -6,7 +6,8 @@ import {
   type CompleteBusinessDetails,
   completeBusinessDetails,
 } from './business';
-import { en, formatCopy } from './copy';
+import { formatCopy } from './copy';
+import { legalEn } from './copy/legal';
 import { LEGAL_TEXT_SHA256, LEGAL_VERSIONS, type LegalDocument } from './legal';
 import { sha256Hex } from './sha256';
 
@@ -28,7 +29,7 @@ function realDetails(): CompleteBusinessDetails {
  */
 function pageText(page: LegalDocument, details: CompleteBusinessDetails = realDetails()): string {
   return JSON.stringify(
-    Object.entries(en[page])
+    Object.entries(legalEn[page])
       .filter(([key]) => !NOT_TEXT.has(key))
       .map(([key, template]) => [key, formatCopy(template, details)]),
   );
@@ -37,7 +38,7 @@ function pageText(page: LegalDocument, details: CompleteBusinessDetails = realDe
 /** The business details a page's copy fills in. */
 function detailsShown(page: LegalDocument) {
   return BUSINESS_DETAIL_FIELDS.filter((field) =>
-    Object.values(en[page]).some((template) => template.includes(`{${field}}`)),
+    Object.values(legalEn[page]).some((template) => template.includes(`{${field}}`)),
   );
 }
 
@@ -71,13 +72,13 @@ describe('legal versions', () => {
     const [, year, month] = /-(\d{4})-(\d{2})$/.exec(LEGAL_VERSIONS[page]) ?? [];
     const monthName = MONTHS[Number(month) - 1];
     expect(monthName).toBeDefined();
-    expect(en[page].updated).toMatch(
+    expect(legalEn[page].updated).toMatch(
       new RegExp(`^Last updated ${String(monthName)} ([1-9]|[12]\\d|3[01]), ${String(year)}\\.$`),
     );
   });
 
   it.each(pages)('the %s text only changes with a new version', (page) => {
-    // If this fails, the page's text changed: its copy in copy/en.ts, or a business detail it
+    // If this fails, the page's text changed: its copy in copy/legal-en.ts, or a business detail it
     // shows (business.ts). Give the page a new version in legal.ts, a new `updated` date, and
     // add the new version's hash to LEGAL_TEXT_SHA256.
     expect(sha256Hex(pageText(page))).toBe(LEGAL_TEXT_SHA256[page][LEGAL_VERSIONS[page]]);
@@ -95,9 +96,9 @@ describe('legal versions', () => {
   it('the text excludes only the tab title and the "being finalised" view', () => {
     for (const page of pages) {
       const text = pageText(page);
-      expect(text).toContain(en[page].title);
-      expect(text).toContain(en[page].updated);
-      expect(text).not.toContain(en[page].pendingTitle);
+      expect(text).toContain(legalEn[page].title);
+      expect(text).toContain(legalEn[page].updated);
+      expect(text).not.toContain(legalEn[page].pendingTitle);
     }
   });
 

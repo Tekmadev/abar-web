@@ -14,6 +14,7 @@ import {
   t,
   tPlural,
 } from './index';
+import { type LegalCopyKey, legalEn, tLegal } from './legal';
 import { type StaffCopyKey, staffEn, type StaffPluralKey, tStaff, tStaffPlural } from './staff';
 
 function leaves(node: unknown, path: string[] = []): [string, string][] {
@@ -23,8 +24,9 @@ function leaves(node: unknown, path: string[] = []): [string, string][] {
   );
 }
 
-// Diner copy (`en`), staff copy (`staffEn`) and app-only copy (`appEn`) follow the same rules.
-const all = [...leaves(en), ...leaves(staffEn), ...leaves(appEn)];
+// Diner copy (`en`), staff copy (`staffEn`), app-only copy (`appEn`) and the legal pages' text
+// (`legalEn`) follow the same rules.
+const all = [...leaves(en), ...leaves(staffEn), ...leaves(appEn), ...leaves(legalEn)];
 
 describe('copy catalog', () => {
   it('has strings', () => {
@@ -400,6 +402,33 @@ describe('staff copy', () => {
     // Bypass the types on purpose: keys can arrive as plain strings at runtime.
     const loose = tStaff as (key: string) => string;
     expect(() => loose('ordersScreen.nope')).toThrow(/Missing staff copy key: ordersScreen.nope/);
+  });
+});
+
+describe('legal copy', () => {
+  it('stays out of the diner copy module, which every diner page downloads', () => {
+    expect(Object.keys(dinerCopy)).not.toContain('legalEn');
+    expect(Object.keys(en)).not.toContain('privacy');
+    expect(Object.keys(en)).not.toContain('terms');
+  });
+
+  it('looks up keys and fills placeholders with tLegal()', () => {
+    expect(tLegal('privacy.title')).toBe('Privacy notice');
+    expect(
+      tLegal('terms.contactBody', {
+        contactEmail: 'hello@example.com',
+        mailingAddress: '100 Example Street',
+      }),
+    ).toMatch(/hello@example\.com or write to us at 100 Example Street/);
+  });
+
+  it('type-checks keys, and throws on a missing one', () => {
+    expectTypeOf<'privacy.title'>().toExtend<LegalCopyKey>();
+    expectTypeOf<'privacy.title'>().not.toExtend<CopyKey>();
+    // @ts-expect-error a missing placeholder value is a type error
+    tLegal('terms.contactBody');
+    const loose = tLegal as (key: string) => string;
+    expect(() => loose('privacy.nope')).toThrow(/Missing legal copy key: privacy.nope/);
   });
 });
 

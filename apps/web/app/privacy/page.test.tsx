@@ -1,5 +1,6 @@
 import type * as Business from '@tekmadev/abar-shared/business';
-import { en, formatCopy, t } from '@tekmadev/abar-shared/copy';
+import { formatCopy, t } from '@tekmadev/abar-shared/copy';
+import { legalEn, tLegal } from '@tekmadev/abar-shared/copy/legal';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -47,8 +48,10 @@ const sectionTitles = [
 ] as const;
 
 function expectPending() {
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('privacy.pendingTitle'));
-  expect(screen.getByText(t('privacy.pendingBody'))).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+    tLegal('privacy.pendingTitle'),
+  );
+  expect(screen.getByText(tLegal('privacy.pendingBody'))).toBeInTheDocument();
   expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
   expect(screen.queryByText(/Example Company Inc\./)).toBeNull();
   expect(screen.queryByText(/\[missing:/)).toBeNull();
@@ -57,21 +60,21 @@ function expectPending() {
 
 describe('privacy page', () => {
   it('has its own title', () => {
-    expect(metadata.title).toBe(t('privacy.metaTitle'));
+    expect(metadata.title).toBe(tLegal('privacy.metaTitle'));
   });
 
   it('shows the whole notice on the public site once the lead form is on', () => {
     render(<PrivacyPage />);
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('privacy.title'));
-    expect(screen.getByText(t('privacy.updated'))).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(tLegal('privacy.title'));
+    expect(screen.getByText(tLegal('privacy.updated'))).toBeInTheDocument();
     for (const heading of sectionTitles) {
-      expect(screen.getByRole('heading', { level: 2, name: t(heading) })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: tLegal(heading) })).toBeInTheDocument();
     }
     expect(
       screen.getByText(/responsible for privacy at Example Company Inc\. is Privacy Officer/),
     ).toBeInTheDocument();
-    expect(screen.getByText(t('privacy.complaintsBody'))).toBeInTheDocument();
+    expect(screen.getByText(tLegal('privacy.complaintsBody'))).toBeInTheDocument();
     expect(screen.queryByText(/\[missing:/)).toBeNull();
     expect(screen.getByRole('link', { name: t('brand.name') })).toHaveAttribute('href', '/');
   });
@@ -79,7 +82,7 @@ describe('privacy page', () => {
   it('shows every paragraph of the notice', () => {
     const { container } = render(<PrivacyPage />);
     const notOnThePage = new Set(['metaTitle', 'pendingTitle', 'pendingBody']);
-    for (const [key, template] of Object.entries(en.privacy)) {
+    for (const [key, template] of Object.entries(legalEn.privacy)) {
       if (notOnThePage.has(key)) continue;
       expect(container.textContent, key).toContain(formatCopy(template, fictional));
     }
@@ -88,7 +91,7 @@ describe('privacy page', () => {
   it('tells people what they can ask for, how fast and how to stop the news alone', () => {
     render(<PrivacyPage />);
     const rights = screen
-      .getByRole('heading', { level: 2, name: t('privacy.rightsTitle') })
+      .getByRole('heading', { level: 2, name: tLegal('privacy.rightsTitle') })
       .closest('section');
     expect(rights).toHaveTextContent(/see the information we hold/);
     expect(rights).toHaveTextContent(/copy of it in a common format/);
@@ -101,7 +104,7 @@ describe('privacy page', () => {
   it('names every service provider that handles visitor or form data', () => {
     render(<PrivacyPage />);
     const providers = screen
-      .getByRole('heading', { level: 2, name: t('privacy.providersTitle') })
+      .getByRole('heading', { level: 2, name: tLegal('privacy.providersTitle') })
       .closest('section');
     for (const name of ['Supabase', 'Vercel', 'Resend', 'PostHog', 'Sentry']) {
       expect(providers).toHaveTextContent(name);
@@ -112,14 +115,14 @@ describe('privacy page', () => {
   it('names what the news and offers are about, as the news box does', () => {
     render(<PrivacyPage />);
     const use = screen
-      .getByRole('heading', { level: 2, name: t('privacy.useTitle') })
+      .getByRole('heading', { level: 2, name: tLegal('privacy.useTitle') })
       .closest('section');
     expect(use).toHaveTextContent(/news and offers about Abar/);
   });
 
   it('points to the terms of use', () => {
     render(<PrivacyPage />);
-    expect(screen.getByRole('link', { name: t('privacy.termsLink') })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: tLegal('privacy.termsLink') })).toHaveAttribute(
       'href',
       '/terms',
     );
@@ -134,7 +137,7 @@ describe('privacy page', () => {
   it('keeps the notice published on the public site with ABAR_LEGAL_PAGES while the lead form is off', () => {
     Object.assign(env, { ABAR_LEAD_FORM: false, ABAR_LEGAL_PAGES: true });
     render(<PrivacyPage />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('privacy.title'));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(tLegal('privacy.title'));
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(sectionTitles.length);
     expect(screen.queryByText(/\[missing:/)).toBeNull();
   });
@@ -148,7 +151,7 @@ describe('privacy page', () => {
   it('shows the whole notice on previews with the lead form off', () => {
     Object.assign(env, { VERCEL_ENV: 'preview', ABAR_LEAD_FORM: false });
     render(<PrivacyPage />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('privacy.title'));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(tLegal('privacy.title'));
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(sectionTitles.length);
     expect(screen.queryByText(/\[missing:/)).toBeNull();
   });
@@ -157,7 +160,7 @@ describe('privacy page', () => {
     Object.assign(env, { VERCEL_ENV: 'preview', ABAR_LEAD_FORM: false });
     Object.assign(details, { mailingAddress: null, contactEmail: null, privacyContact: null });
     render(<PrivacyPage />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('privacy.title'));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(tLegal('privacy.title'));
     expect(
       screen.getByText(/Example Company Inc\. handles personal information/),
     ).toBeInTheDocument();
@@ -179,10 +182,10 @@ describe('privacy page', () => {
     const section = (title: string) =>
       screen.getByRole('heading', { level: 2, name: title }).closest('section');
     // lib/leads/submit.ts keeps an HMAC of the IP (IPv6 by /64) in lead_submission_attempts.
-    expect(section(t('privacy.collectTitle'))).toHaveTextContent(/IP address/);
-    expect(section(t('privacy.collectTitle'))).toHaveTextContent(/never the address itself/);
+    expect(section(tLegal('privacy.collectTitle'))).toHaveTextContent(/IP address/);
+    expect(section(tLegal('privacy.collectTitle'))).toHaveTextContent(/never the address itself/);
     // Rows go after two days at the next submission, and in the monthly clean-up (RUNBOOK).
-    expect(section(t('privacy.keepTitle'))).toHaveTextContent(/IP address after two days/);
-    expect(section(t('privacy.keepTitle'))).toHaveTextContent(/within a month/);
+    expect(section(tLegal('privacy.keepTitle'))).toHaveTextContent(/IP address after two days/);
+    expect(section(tLegal('privacy.keepTitle'))).toHaveTextContent(/within a month/);
   });
 });

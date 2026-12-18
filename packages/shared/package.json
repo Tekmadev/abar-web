@@ -52,6 +52,11 @@
       "import": "./dist/copy/app.js",
       "default": "./dist/copy/app.js"
     },
+    "./copy/legal": {
+      "types": "./dist/copy/legal.d.ts",
+      "import": "./dist/copy/legal.js",
+      "default": "./dist/copy/legal.js"
+    },
     "./business": {
       "types": "./dist/business.d.ts",
       "import": "./dist/business.js",
