@@ -56,7 +56,12 @@ export default defineConfig({
         {
           command: `pnpm exec next start --port ${String(port)}`,
           // Google sign-in on: the stand-in plays Google too (MOCK.googleCookie).
-          env: { ABAR_ENABLE_DEV_PAGES: '1', ABAR_GOOGLE_SIGN_IN: '1', ...supabaseMockEnv },
+          env: {
+            ABAR_ENABLE_DEV_PAGES: '1',
+            ABAR_GOOGLE_SIGN_IN: '1',
+            ABAR_MENU_CHAT: '1',
+            ...supabaseMockEnv,
+          },
           url: `${baseURL}/api/health`,
           reuseExistingServer: !isCI,
           timeout: 60_000,

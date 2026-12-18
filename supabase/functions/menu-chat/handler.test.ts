@@ -1,6 +1,6 @@
 import { assertEquals } from 'jsr:@std/assert@1';
 import type { Backend, Begun, Finished } from './backend.ts';
-import type { AskClaude, Reply } from './claude.ts';
+import type { AskClaude, Reply } from './ask.ts';
 import { type ChatEvent, type Deps, handleMenuChat } from './handler.ts';
 import type { Prompt } from './prompt.ts';
 import { demoDish, demoMenus } from './testing.ts';

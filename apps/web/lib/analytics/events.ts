@@ -24,6 +24,21 @@ export interface AnalyticsEvents {
   restaurant_viewed: { restaurant: string; has_table: boolean };
   /** A dish went into the diner's order, from the menu or the dish sheet. Same as in the app. */
   item_added: { restaurant: string; quantity: number; has_options: boolean };
+  /** "Ask about the menu" opened the chat (A4). `restaurant` is its slug. */
+  menu_chat_opened: { restaurant: string };
+  /**
+   * A question was sent. `from`: a suggested one or typed; `number`: which question of the
+   * conversation. Never the question, nor the diets or allergies in it.
+   */
+  menu_chat_asked: { restaurant: string; from: 'suggestion' | 'typed'; number: number };
+  /**
+   * What came back. `outcome`: `answered`, `ask_server`, `off_topic`, `refused`, or why there was
+   * no answer (`unavailable`, `daily_limit`, `too_many_questions`, `session_full`, `signed_out`);
+   * `dishes`: how many were shown.
+   */
+  menu_chat_answered: { restaurant: string; outcome: string; dishes: number };
+  /** The screen to show a server was opened from an answer. Never what is on it. */
+  menu_chat_shown_to_staff: { restaurant: string };
   /**
    * An order went through (A6). `lines`: how many lines; `items`: how many dishes in all; `table`:
    * from the QR code, typed by the diner, or none. Never the notes themselves.

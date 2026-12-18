@@ -1,7 +1,7 @@
 /** The chat's calls to Supabase: who is asking, the menu, and the limits and log in Postgres. */
 
 import type { Outcome, Topic } from './answer.ts';
-import type { Usage } from './claude.ts';
+import type { Usage } from './ask.ts';
 import type { PublishedMenu } from './menu.ts';
 import type { PastQuestion } from './prompt.ts';
 

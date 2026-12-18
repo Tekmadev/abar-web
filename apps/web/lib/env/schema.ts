@@ -146,6 +146,12 @@ export const serverEnvSchema = z.object({
    * forwarding turned on in the Supabase dashboard (docs/RUNBOOK.md, "Diner sign-up on the web").
    */
   ABAR_AUTH_FORWARD_IP: flag,
+  /**
+   * "Ask about the menu" on a restaurant's page (lib/chat). Off unless `1` or `true`. Turn it on
+   * only once the `menu-chat` Edge Function is deployed and has its Claude API key
+   * (docs/RUNBOOK.md, "Menu chat"). On Vercel it needs SUPABASE_SECRET_KEY (lib/env/menu-chat.ts).
+   */
+  ABAR_MENU_CHAT: flag,
   /** Supabase secret key (`sb_secret_...`) of the project that stores leads. Server only. */
   SUPABASE_SECRET_KEY: z.preprocess(
     blankToUndefined,

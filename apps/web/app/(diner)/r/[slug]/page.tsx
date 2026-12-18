@@ -1,3 +1,4 @@
+import { hasFeature } from '@tekmadev/abar-shared/features';
 import { defaultTheme } from '@tekmadev/abar-shared/theme';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -9,6 +10,7 @@ import { RestaurantSkeleton } from '@/components/diner/restaurant-skeleton';
 import { RestaurantView } from '@/components/diner/restaurant-view';
 import { ThemeScope } from '@/components/theme/theme-scope';
 import { AppBanner } from '@/components/welcome/app-banner';
+import { readMenuChatEnv } from '@/lib/env/menu-chat';
 import { reportServerError } from '@/lib/report-server-error';
 import { getPublishedMenu, getRestaurantProfile } from '@/lib/restaurants/api';
 import { recordOpenAfterResponse } from '@/lib/restaurants/record-open';
@@ -84,6 +86,11 @@ async function Restaurant({
         renderedAt={renderedAt}
         table={table}
         welcome={welcome}
+        canAsk={
+          readMenuChatEnv().ABAR_MENU_CHAT &&
+          data.profile.status === 'live' &&
+          hasFeature(data.profile, 'ai_menu_chat')
+        }
       />
     </ThemeScope>
   );

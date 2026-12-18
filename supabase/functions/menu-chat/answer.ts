@@ -74,7 +74,11 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The text without the menu's dish names, so "Peanut noodle bowl" is not a claim about peanuts. */
 function withoutDishNames(text: string, view: MenuView): { rest: string; named: Dish[] } {
-  const byName = Map.groupBy(view.dishes, ({ item }: Dish) => plain(item.name).trim());
+  const byName = new Map<string, Dish[]>();
+  for (const dish of view.dishes) {
+    const name = plain(dish.item.name).trim();
+    byName.set(name, [...(byName.get(name) ?? []), dish]);
+  }
   const named: Dish[] = [];
   let rest = plain(text);
   for (const [name, dishes] of [...byName].sort(([a], [b]) => b.length - a.length)) {

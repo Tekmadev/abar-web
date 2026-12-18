@@ -1,34 +1,13 @@
 import Anthropic from 'npm:@anthropic-ai/sdk@1.22.0';
 
-import { ANSWER_SCHEMA, type Prompt } from './prompt.ts';
+import type { AskClaude } from './ask.ts';
+import { ANSWER_SCHEMA } from './prompt.ts';
 
 /** Chosen in the build plan (9.3). */
 export const CHAT_MODEL = 'claude-haiku-5-5';
 /** Thinking counts too. An answer itself is under 200. */
 const MAX_TOKENS = 2000;
 const TIMEOUT_MS = 20_000;
-
-export interface Usage {
-  input: number;
-  cacheRead: number;
-  cacheWrite: number;
-  output: number;
-}
-
-export interface Reply {
-  json: string;
-  /** end: it finished. refusal: Claude declined. cut: it ran out of room. */
-  ended: 'end' | 'refusal' | 'cut';
-  model: string;
-  usage: Usage;
-}
-
-/** Asks Claude, telling `onJson` the whole answer so far each time it grows. */
-export type AskClaude = (
-  prompt: Prompt,
-  onJson: (soFar: string) => void,
-  signal: AbortSignal,
-) => Promise<Reply>;
 
 export function claudeWith(apiKey: string): AskClaude {
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: TIMEOUT_MS });

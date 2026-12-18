@@ -10,7 +10,7 @@ import {
   TOPICS,
 } from './answer.ts';
 import type { Backend, Begun, Refused } from './backend.ts';
-import type { AskClaude, Reply } from './claude.ts';
+import type { AskClaude, Reply } from './ask.ts';
 import { type Draft, finishedSentences, readDraft } from './draft.ts';
 import { buildMenuView, type MenuView, notAvailableNow, type Verdict } from './menu.ts';
 import { buildPrompt } from './prompt.ts';

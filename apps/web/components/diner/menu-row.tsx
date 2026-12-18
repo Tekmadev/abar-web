@@ -31,6 +31,8 @@ export interface MenuRowProps {
   divider: boolean;
   /** The Popular section hides "Popular": every dish in it is. */
   hideBadge?: HighlightBadge;
+  /** In an answer of the menu chat: no description, and a smaller photo. */
+  compact?: boolean;
 }
 
 /**
@@ -47,14 +49,16 @@ export function MenuRow({
   onOpen,
   divider,
   hideBadge,
+  compact = false,
 }: MenuRowProps) {
   const { item } = view;
   const facts = dishFacts(item, view.tags, { hideBadge });
   const price = priceText(view.price, currency);
   const state = stateText(view.state);
   const photo = mediaUrl(item.photo_path, 'card');
+  const description = compact ? null : item.description;
   // Read as one line with pauses, in the order it is drawn (WCAG 2.5.3: the name comes first).
-  const spoken = [item.name, item.description, price, ...dishFactsSpoken(facts, state)]
+  const spoken = [item.name, description ?? '', price, ...dishFactsSpoken(facts, state)]
     .filter((part) => part !== '')
     .join(', ');
   const onChange = onChangeQuantity ?? onAdd;
@@ -70,7 +74,10 @@ export function MenuRow({
     );
 
   return (
-    <li className={cn('flex gap-4 py-4', divider && 'border-t border-line')} data-item-id={item.id}>
+    <li
+      className={cn('flex gap-4', compact ? 'py-3' : 'py-4', divider && 'border-t border-line')}
+      data-item-id={item.id}
+    >
       <button
         type="button"
         onClick={onOpen}
@@ -80,8 +87,8 @@ export function MenuRow({
         {/* The spaces between the parts are not drawn (flex), but keep the words apart in the
             text, so the visible text stays part of the spoken name (WCAG 2.5.3). */}
         <span className="font-heading text-h3 text-ink">{item.name}</span>{' '}
-        {item.description ? (
-          <span className="line-clamp-2 text-small text-muted">{item.description}</span>
+        {description ? (
+          <span className="line-clamp-2 text-small text-muted">{description}</span>
         ) : null}{' '}
         <DishFactsLine price={price} facts={facts} state={state} className="pt-1" />
       </button>
@@ -90,7 +97,7 @@ export function MenuRow({
           <div className="flex shrink-0 items-center">{stepper}</div>
         )
       ) : (
-        <div className="relative size-26 shrink-0">
+        <div className={cn('relative shrink-0', compact ? 'size-20' : 'size-26')}>
           {/* The same as the text's button, for a pointer only: keyboards and screen readers
               use that one. */}
           <button

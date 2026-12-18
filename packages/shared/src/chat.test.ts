@@ -3,13 +3,16 @@ import { describe, expect, it } from 'vitest';
 import {
   type ChatAnswer,
   chatAnswerText,
+  chatClosingText,
   chatDishGroups,
+  type ChatErrorCode,
   chatErrorCode,
+  chatErrorText,
   chatEventReader,
   chatNeedLabel,
   readChatEvent,
 } from './chat';
-import { t } from './copy';
+import { t, tPlural } from './copy';
 
 const answer = (fields: Partial<ChatAnswer> = {}): ChatAnswer => ({
   outcome: 'answered',
@@ -145,5 +148,25 @@ describe('what an answer says', () => {
     );
     expect(chatAnswerText(answer({ outcome: 'off_topic' }))).toBe(t('chat.offTopic'));
     expect(chatAnswerText(answer({ outcome: 'refused' }))).toBe(t('chat.refused'));
+  });
+
+  it('says how many more dishes fit, or who knows about the rest', () => {
+    const conflict = { id: 'a', verdict: 'conflicts' } as const;
+    const fit = { id: 'b', verdict: 'fits' } as const;
+    expect(chatClosingText(answer({ dishes: [fit], more: 3 }))).toBe(tPlural('chat.more', 3));
+    expect(chatClosingText(answer({ dishes: [conflict] }))).toBe(t('chat.otherDishes'));
+    expect(chatClosingText(answer({ dishes: [conflict, fit] }))).toBeNull();
+    expect(chatClosingText(answer({ text: 'Try this.' }))).toBeNull();
+  });
+
+  it('puts every reason for no answer into words', () => {
+    const codes: ChatErrorCode[] = [
+      'unavailable',
+      'daily_limit',
+      'too_many_questions',
+      'session_full',
+      'signed_out',
+    ];
+    for (const code of codes) expect(chatErrorText(code)).not.toBe('');
   });
 });

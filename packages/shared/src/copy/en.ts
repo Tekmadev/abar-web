@@ -338,7 +338,9 @@ export const en = {
     preferences: 'Your preferences',
     limitReached: "That's all the questions for now. Your server can help with the rest.",
     error: "Abar couldn't answer just now. Try again, or ask your server.",
-    intro: 'Ask about a dish, a price or what suits you.',
+    intro: 'Ask about a dish, a price or what suits you. Answers are automatic, from this menu.',
+    /** Above a dietary answer: what it was judged by ("For: gluten-free, no peanuts"). */
+    forNeeds: 'For: {needs}',
     /** Dishes by how they stand with what the guest needs, from the restaurant's own tags. */
     verdicts: {
       fits: 'Marked by the restaurant as a match',
@@ -354,14 +356,19 @@ export const en = {
     askServer: "The menu doesn't say. Please ask your server.",
     offTopic: 'I can only help with this menu. Ask me about a dish.',
     refused: "I can't help with that one. Please ask your server.",
-    full: "That's all for this chat. Start a new one to keep asking.",
+    full: "That's all for this chat. You can start a new one. Mention any allergy again in it.",
+    signedOut:
+      "You've been signed out, so your saved preferences no longer count. Ask again to go on without them.",
     startNew: 'Start a new chat',
     /** What "Confirm with your server" opens: large words to hold up at the table. */
     forServer: {
       title: 'Show this to your server',
+      question: 'My question',
       needs: 'What I need',
-      dishes: 'Please confirm these dishes with the kitchen',
+      dishes: 'Please check these dishes with the kitchen',
+      kitchen: 'Please ask the kitchen',
       noDishes: 'Which dishes can I have?',
+      back: 'Back to the chat',
     },
   },
   reward: {

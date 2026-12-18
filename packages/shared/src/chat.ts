@@ -6,7 +6,7 @@
 
 import type { TagCode } from './constants';
 import { TAG_CODES, tagKind } from './constants';
-import { t } from './copy';
+import { t, tPlural } from './copy';
 
 /** How a dish stands with what the guest needs. `ask`: the menu cannot say. */
 export type ChatVerdict = 'fits' | 'conflicts' | 'ask';
@@ -204,5 +204,27 @@ export function chatAnswerText(answer: ChatAnswer): string | null {
       return t('chat.offTopic');
     case 'refused':
       return t('chat.refused');
+  }
+}
+
+/** The line under an answer's dishes: how many more fit, or who to ask about the rest. */
+export function chatClosingText(answer: ChatAnswer): string | null {
+  if (answer.more > 0) return tPlural('chat.more', answer.more);
+  const shown = (verdict: ChatVerdict) => answer.dishes.some((dish) => dish.verdict === verdict);
+  return shown('conflicts') && !shown('fits') && !shown('ask') ? t('chat.otherDishes') : null;
+}
+
+/** Why a question has no answer, in words. */
+export function chatErrorText(code: ChatErrorCode): string {
+  switch (code) {
+    case 'daily_limit':
+    case 'too_many_questions':
+      return t('chat.limitReached');
+    case 'session_full':
+      return t('chat.full');
+    case 'signed_out':
+      return t('chat.signedOut');
+    case 'unavailable':
+      return t('chat.error');
   }
 }
