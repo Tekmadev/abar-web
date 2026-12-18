@@ -258,43 +258,68 @@ export type Database = {
       };
       chat_messages: {
         Row: {
+          answer_to: string | null;
+          cache_read_tokens: number | null;
+          cache_write_tokens: number | null;
           content: string;
           created_at: string;
+          duration_ms: number | null;
           id: string;
           input_tokens: number | null;
           item_ids: string[];
           model: string | null;
+          outcome: Database['public']['Enums']['chat_outcome'] | null;
           output_tokens: number | null;
           role: Database['public']['Enums']['chat_role'];
           session_id: string;
+          stopped_by: string | null;
           topic: Database['public']['Enums']['chat_topic'] | null;
         };
         ComputedFields: never;
         Insert: {
+          answer_to?: string | null;
+          cache_read_tokens?: number | null;
+          cache_write_tokens?: number | null;
           content: string;
           created_at?: string;
+          duration_ms?: number | null;
           id?: string;
           input_tokens?: number | null;
           item_ids?: string[];
           model?: string | null;
+          outcome?: Database['public']['Enums']['chat_outcome'] | null;
           output_tokens?: number | null;
           role: Database['public']['Enums']['chat_role'];
           session_id: string;
+          stopped_by?: string | null;
           topic?: Database['public']['Enums']['chat_topic'] | null;
         };
         Update: {
+          answer_to?: string | null;
+          cache_read_tokens?: number | null;
+          cache_write_tokens?: number | null;
           content?: string;
           created_at?: string;
+          duration_ms?: number | null;
           id?: string;
           input_tokens?: number | null;
           item_ids?: string[];
           model?: string | null;
+          outcome?: Database['public']['Enums']['chat_outcome'] | null;
           output_tokens?: number | null;
           role?: Database['public']['Enums']['chat_role'];
           session_id?: string;
+          stopped_by?: string | null;
           topic?: Database['public']['Enums']['chat_topic'] | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'chat_messages_answer_to_fkey';
+            columns: ['answer_to'];
+            isOneToOne: true;
+            referencedRelation: 'chat_messages';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'chat_messages_session_id_fkey';
             columns: ['session_id'];
@@ -2482,6 +2507,16 @@ export type Database = {
         Args: { p_name: string; p_pin: string; p_restaurant_id: string };
         Returns: Json;
       };
+      begin_menu_chat: {
+        Args: {
+          p_address: string;
+          p_question: string;
+          p_session_id: string;
+          p_slug: string;
+          p_user_id: string;
+        };
+        Returns: Json;
+      };
       check_reward: { Args: { p_code: string }; Returns: Json };
       claim_points_reward: {
         Args: { p_offer_id: string; p_points_price: number; p_request_id: string };
@@ -2515,6 +2550,23 @@ export type Database = {
       create_merge_ticket: { Args: Record<PropertyKey, never>; Returns: string };
       ensure_guest: { Args: { p_first_name: string }; Returns: string };
       find_guest: { Args: { p_code: string }; Returns: Json };
+      finish_menu_chat: {
+        Args: {
+          p_answer: string;
+          p_cache_read_tokens: number;
+          p_cache_write_tokens: number;
+          p_duration_ms: number;
+          p_input_tokens: number;
+          p_item_ids: string[];
+          p_model: string;
+          p_outcome: Database['public']['Enums']['chat_outcome'];
+          p_output_tokens: number;
+          p_question_id: string;
+          p_stopped_by: string;
+          p_topic: Database['public']['Enums']['chat_topic'];
+        };
+        Returns: undefined;
+      };
       get_latest_app_release: {
         Args: {
           p_platform: Database['public']['Enums']['app_platform'];
@@ -2617,6 +2669,7 @@ export type Database = {
       leave_orders_screen: { Args: Record<PropertyKey, never>; Returns: boolean };
       lock_redeem: { Args: Record<PropertyKey, never>; Returns: boolean };
       mark_restaurant_lead_notified: { Args: { p_lead_id: string }; Returns: undefined };
+      menu_chat_upkeep: { Args: Record<PropertyKey, never>; Returns: Json };
       place_order: { Args: { p_order: Json }; Returns: Json };
       record_restaurant_open: { Args: { p_slug: string }; Returns: undefined };
       redeem_merge_ticket: { Args: { p_token: string }; Returns: Json };
@@ -2716,6 +2769,7 @@ export type Database = {
       app_variant: 'development' | 'preview' | 'production';
       automation_kind:
         'welcome' | 'expiry_reminder' | 'birthday' | 'winback' | 'referral' | 'rating_request';
+      chat_outcome: 'answered' | 'ask_server' | 'off_topic' | 'refused';
       chat_role: 'user' | 'assistant';
       chat_topic: 'general' | 'dietary' | 'recommendation' | 'off_topic';
       consent_channel: 'sms' | 'push' | 'email';
@@ -2884,6 +2938,7 @@ export const Constants = {
         'referral',
         'rating_request',
       ],
+      chat_outcome: ['answered', 'ask_server', 'off_topic', 'refused'],
       chat_role: ['user', 'assistant'],
       chat_topic: ['general', 'dietary', 'recommendation', 'off_topic'],
       consent_channel: ['sms', 'push', 'email'],

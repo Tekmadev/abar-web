@@ -121,10 +121,10 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('service_role', p.oid, 'execute')),
   array[
-    'get_published_menu', 'get_restaurant_profile', 'lead_keep_alive',
-    'mark_restaurant_lead_notified', 'submit_restaurant_lead'
+    'begin_menu_chat', 'finish_menu_chat', 'get_published_menu', 'get_restaurant_profile',
+    'lead_keep_alive', 'mark_restaurant_lead_notified', 'menu_chat_upkeep', 'submit_restaurant_lead'
   ],
-  'the service role can call the diner read functions and the restaurant lead functions, never the ones that act for the signed-in caller'
+  'the service role can call the diner read functions, the restaurant lead functions and the menu chat functions, never the ones that act for the signed-in caller'
 );
 
 select is(
@@ -132,8 +132,11 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('service_role', p.oid, 'execute')
      and not has_function_privilege('authenticated', p.oid, 'execute')),
-  array['lead_keep_alive', 'mark_restaurant_lead_notified', 'submit_restaurant_lead'],
-  'only the restaurant lead functions are reserved for server code'
+  array[
+    'begin_menu_chat', 'finish_menu_chat', 'lead_keep_alive', 'mark_restaurant_lead_notified',
+    'menu_chat_upkeep', 'submit_restaurant_lead'
+  ],
+  'only the restaurant lead and menu chat functions are reserved for server code'
 );
 
 select is(
