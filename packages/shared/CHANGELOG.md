@@ -3,6 +3,24 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.21 (redeeming at the counter, points by spending, offers per channel)
+
+Mostly additions. The removals below are words and fields nothing in the app reads (checked the app's code).
+
+- Database (reaches `abar-dev` when the migration deploy is approved):
+  - Staff redeem rewards on the Orders screen with a PIN (DATA_MODEL, "Staff and redeeming"). Web only, except the next line.
+  - **A live "redeemed" moment:** when a reward's status changes, its guest gets `{ operation: 'UPDATE', record: { id, restaurant_id, status, redeemed_at } }` on the private Realtime topic `reward:<reward id>`. Only that guest can join it.
+  - **Points follow spending** (Shajeed, 2026-12-18): a served order earns 1 point per 10 cents of its subtotal, so $1 is 10 points, unless the restaurant sets another rate. Redeeming a reward earns none. `points_balance` in `get_my_restaurants()` moves when an order is served. An order placed without an account earns nothing.
+  - Two new offers wordings, `offers-email-2026-12` and `offers-sms-2026-12`, one per switch.
+- Schemas (`/schemas`): `RewardBroadcast` and `rewardTopic(rewardId)`; for staff screens, `RedeemScreen`, `UnlockRedeemResult`, `StaffReward`, `CheckRewardResult`, `RedeemRewardResult`, `REWARD_REFUSALS`, `REDEMPTION_RESULTS`, `RedemptionActivity`, `StaffPage`, `StaffMember`, `StaffChangeResult`, `STAFF_ERRORS`, `StaffPin`, `StaffName`. **Changed:** `RestaurantSettings.pointsPerVisit` is now `centsPerPoint` (0 gives no points); `RedeemRewardInput` has `minSpendConfirmed` instead of `pin`.
+- Rules: `pointsForSpend(cents, settings)` shows what an order will earn (the database decides); `isStaffPin`, `isEasyPin`.
+- Constants: `DEFAULT_CENTS_PER_POINT` (10), `MAX_POINTS_PER_SPEND`, and the staff limits (`STAFF_PIN_MIN_LENGTH`, `STAFF_PIN_MAX_LENGTH`, `MAX_STAFF`, `PIN_LIMIT`, `REWARD_CODE_LIMIT`...).
+- Consent: `offersConsent(channel, restaurantName)` gives the sentence to show and the `version` to send for one restaurant's email or text offers. `promoConsentText` is unchanged and stays with the sign-up box, which covers both.
+- Copy (`/copy/app`): `account.email.confirm` ("Confirm email"); `account.dietary.title` and `account.dietary.body`. Each choice's label is the menu's own, `tags.<code>` in `en`.
+- Copy: a new entry point, `@tekmadev/abar-shared/copy/legal` (`tLegal()`, `legalEn`), holds the text of `/privacy` and `/terms`, word for word. **Removed from `en`:** `privacy.*` and `terms.*` (moved there), `redeemResult.*` and `areas.dashboard.*` (now staff copy, reworded). `legal.*` stays in `en`.
+
+**App action:** on the reward screen, join `rewardTopic(reward.id)` as a private channel while the code is showing, and show "redeemed" when `status` is `redeemed`; read `get_my_rewards()` again when the app comes back, since a broadcast can be missed. On the account screen's offers switches, show `offersConsent(channel, name).text` and send its `version` to `update_consent`, instead of the `promo-*` wording. Points replace stamps: show a balance and what the next reward costs, not a number of visits, and promise no points for a visit. Rewards bought with points are not in this release; they come with their own functions and a changelog entry.
+
 ## 0.2.20 (recently opened restaurants for the Scan tab)
 
 Additions only.
