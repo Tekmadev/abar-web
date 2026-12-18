@@ -149,7 +149,8 @@ export const serverEnvSchema = z.object({
   /**
    * "Ask about the menu" on a restaurant's page (lib/chat). Off unless `1` or `true`. Turn it on
    * only once the `menu-chat` Edge Function is deployed and has its Claude API key
-   * (docs/RUNBOOK.md, "Menu chat"). On Vercel it needs SUPABASE_SECRET_KEY (lib/env/menu-chat.ts).
+   * (docs/RUNBOOK.md, "Menu chat"). On Vercel it needs SUPABASE_SECRET_KEY and CRON_SECRET
+   * (lib/env/menu-chat.ts).
    */
   ABAR_MENU_CHAT: flag,
   /** Supabase secret key (`sb_secret_...`) of the project that stores leads. Server only. */
