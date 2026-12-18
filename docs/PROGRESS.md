@@ -2,6 +2,26 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W8a Order alerts on the guest's phone (branch `phase/W8a-order-alerts`)
+
+Shajeed asked for notifications when an order moves, loud enough to work like the pager some restaurants hand out (2026-12-18). Brought forward from W8, ahead of offers and automations.
+
+### Shipped
+
+- **Database** (migration `20261222090000_order_alerts`): whom to tell, once per order and step, and Expo's tickets and receipts, so phones without the app are dropped. Service role only.
+- **Web server:** after an Orders screen accepts an order, marks it ready or cancels it, the guest's phones get a notification through Expo. The screen never waits for it.
+- **Shared** (0.2.25): the `./push` entry point (channels, the pager sound, the words), `OrderPushData`, and the words of the app's full screen (`orderReady.*`).
+- **Tests:** pgTAP `230_order_alerts`, unit tests of the sending, the retries and what is reported.
+
+### Changed from the plan
+
+- No queue and no jobs worker for these: an order alert is sent at once or not at all. Offers and automations still get both, with quiet hours and limits, in the rest of W8.
+
+### Known issues
+
+- Not sent to a real phone yet: that needs the migration in `abar-dev` and the app's push keys in Expo (RUNBOOK, "Order alerts on guests' phones").
+- The ringing needs app version 0.6.0. Until then a ready order is an ordinary notification.
+
 ## W5b The menu chat (branch `phase/W5b-menu-chat`)
 
 Guests ask about the menu on a restaurant's page and get dishes back. Off until Shajeed adds the Claude API key and the evals pass (RUNBOOK, "Menu chat").
