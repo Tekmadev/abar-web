@@ -116,8 +116,8 @@ try {
       (select count(*) from public.redemption_attempts where reward_id = ${uid('one')} and result = 'redeemed'),
       (select visit_count from public.guest_restaurants where guest_id = ${uid('guest')}),
       (select count(*) from public.points_ledger where guest_id = ${uid('guest')})`),
-    [1, 1, 1],
-    'one redemption, one visit and one point are kept',
+    [1, 1, 0],
+    'one redemption and one visit are kept, and no points',
   );
   console.log('ok: eight screens, one code, redeemed once');
 
@@ -134,9 +134,11 @@ try {
     'both rewards are redeemed',
   );
   assert.deepEqual(
-    both.map((answer) => answer.points_earned).sort(),
-    [0, 1],
-    'one of them earns the visit',
+    await counts(
+      `(select visit_count from public.guest_restaurants where guest_id = ${uid('guest')})`,
+    ),
+    [2],
+    'one of them counts the visit',
   );
   console.log('ok: two rewards at once, one visit');
 

@@ -267,10 +267,6 @@ export const staffEn = {
       title: 'Redeemed',
       forGuest: 'For {name}',
       byAt: '{time} by {name}',
-      points: {
-        one: '{name} earned {count} point',
-        other: '{name} earned {count} points',
-      },
       next: 'Next guest',
     },
     /** A code that cannot be redeemed. Nothing is used up. */
@@ -327,6 +323,7 @@ export const staffEn = {
       lastActive: 'Last active',
       never: 'Not yet',
       today: 'Today, {time}',
+      /** On a phone, under the name instead of in a column. */
       count: { one: '{count} reward', other: '{count} rewards' },
       noPin: 'No PIN',
       actions: 'Actions',
@@ -339,13 +336,13 @@ export const staffEn = {
       title: 'No longer here',
       body: 'Their PIN is off. What they redeemed stays in the list.',
       bringBack: 'Bring back',
-      bringBackNamed: 'Bring {name} back',
+      bringBackNamed: 'Bring back {name}',
     },
     form: {
       addTitle: 'Add a person',
       pinTitle: 'New PIN for {name}',
       pinBody: 'Their old PIN stops working right away.',
-      bringBackTitle: 'Bring {name} back',
+      bringBackTitle: 'Bring back {name}',
       bringBackBody: 'Give them a new PIN.',
       name: 'Name',
       nameHint: 'What the team calls them. It shows next to what they redeem.',
@@ -380,7 +377,13 @@ export const staffEn = {
       empty: 'Nothing yet. Redeemed rewards and refused codes show up here.',
       /** Who did it, for a redeemed reward: "Redeemed by Ana". */
       redeemedBy: 'Redeemed by {name}',
+      /** Who tried a code that was refused: "Tried by Ana". */
+      triedBy: 'Tried by {name}',
+      forGuest: 'For {name}',
       code: 'Code {code}',
+      /** Where a wrong PIN was typed: "On Kitchen". */
+      onScreen: 'On {screen}',
+      showAll: 'Show all {count}',
     },
   },
 } as const;

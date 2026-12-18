@@ -155,13 +155,7 @@ export type CheckRewardResult = z.infer<typeof CheckRewardResult>;
 
 /** `redeem_reward()`: the reward is used, or why not. */
 export const RedeemRewardResult = z.union([
-  z.object({
-    ok: z.literal(true),
-    reward: StaffReward,
-    /** What the visit earned: 0 when today's visit was counted already. */
-    points_earned: z.int().min(0),
-    points_balance: z.int(),
-  }),
+  z.object({ ok: z.literal(true), reward: StaffReward }),
   /** The reward needs a minimum spend, and the caller did not say staff checked the bill. */
   z.object({
     ok: z.literal(false),
@@ -185,6 +179,8 @@ export type StaffMember = z.infer<typeof StaffMember>;
 
 /** `get_staff()`: the owner's staff page. Active people come first. */
 export const StaffPage = z.object({
+  /** The restaurant's, which the page's times are shown in. */
+  timezone: z.string().min(1),
   staff: z.array(StaffMember),
   activity: z.array(RedemptionActivity).max(MAX_STAFF_ACTIVITY),
   server_time: Timestamp,

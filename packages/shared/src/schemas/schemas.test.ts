@@ -331,7 +331,7 @@ it('RestaurantSettings is strict', () => {
   expect(
     RestaurantSettings.safeParse({
       quietHours: { start: '21:00', end: '09:00' },
-      pointsPerVisit: 1,
+      centsPerPoint: 10,
     }).success,
   ).toBe(true);
   expect(RestaurantSettings.safeParse({ smsProviderKey: 'x' }).success).toBe(false);

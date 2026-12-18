@@ -12,7 +12,7 @@ import { CONSENT_WORDINGS, consentWording, type ConsentWordingPurpose } from '..
 import {
   ALLERGEN_CODES,
   CODE_ALPHABET,
-  DEFAULT_POINTS_PER_VISIT,
+  DEFAULT_CENTS_PER_POINT,
   DEVICE_PAIRING_MINUTES,
   DIET_CODES,
   ITEM_BADGES,
@@ -20,6 +20,7 @@ import {
   LEAD_LOCALES,
   MAX_DEVICE_LABEL_LENGTH,
   MAX_DONE_ORDERS_ON_BOARD,
+  MAX_POINTS_PER_SPEND,
   MAX_STAFF,
   MAX_STAFF_ACTIVITY,
   MAX_STAFF_NAME_LENGTH,
@@ -274,7 +275,11 @@ describe('staff and redeeming', () => {
     expect(body('private.todays_redemptions')).toMatch(
       new RegExp(`^ {4}${MAX_TODAYS_REDEMPTIONS},$`, 'm'),
     );
-    expect(body('private.points_per_visit')).toContain(`else ${DEFAULT_POINTS_PER_VISIT}\n`);
+  });
+
+  it('points for spending use the same rate and the same most', () => {
+    expect(body('private.points_for_spend')).toContain(`else ${DEFAULT_CENTS_PER_POINT}\n`);
+    expect(body('private.points_for_spend')).toContain(`, ${MAX_POINTS_PER_SPEND})`);
   });
 
   it('staff functions answer with exactly the errors the package knows', () => {

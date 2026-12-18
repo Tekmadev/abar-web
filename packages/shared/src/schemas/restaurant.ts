@@ -162,7 +162,8 @@ export const RestaurantSettings = z.strictObject({
   quietHours: z.strictObject({ start: TimeOfDay, end: TimeOfDay }).optional(),
   defaultExpiryDays: z.int().min(1).max(MAX_REWARD_EXPIRY_DAYS).optional(),
   frequencyCapDays: z.int().min(1).max(30).optional(),
-  pointsPerVisit: z.int().min(0).max(100).optional(),
+  /** What a guest spends, before tax and tip, to earn one point; 0 gives no points. */
+  centsPerPoint: z.int().min(0).max(100_000).optional(),
 });
 export type RestaurantSettings = z.infer<typeof RestaurantSettings>;
 

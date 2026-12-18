@@ -9,7 +9,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(151);
+select plan(153);
 
 -- The Orders screens in this file: two at A, one at B, each an anonymous session.
 insert into auth.users (id, aud, role, is_anonymous, raw_app_meta_data, raw_user_meta_data,
@@ -302,8 +302,6 @@ select is(
 insert into answers values ('redeemed', public.redeem_reward('ABC234'));
 select is((select answer ->> 'ok' from answers where name = 'redeemed'), 'true', 'a valid code is redeemed');
 select is((select answer #>> '{reward,redeemed_by}' from answers where name = 'redeemed'), 'Ana', 'by the person the screen is unlocked for');
-select is((select answer ->> 'points_earned' from answers where name = 'redeemed'), '1', 'the visit earns one point');
-select is((select answer ->> 'points_balance' from answers where name = 'redeemed'), '11', 'on top of the guest''s others');
 select is((select answer #>> '{reward,guest,visit_number}' from answers where name = 'redeemed'), '2', 'and it is the visit the check said');
 
 insert into answers values ('again', public.redeem_reward('ABC234'));
@@ -329,17 +327,15 @@ select is(
   2, 'the visit is counted'
 );
 select is(
-  (select count(*)::int from public.points_ledger where guest_id = tests.uid('guest_g') and reason = 'visit' and delta = 1
-     and created_by = (select (answer #>> '{staff,id}')::uuid from answers where name = 'ana')),
-  1, 'with one line in the ledger, naming who'
+  (select points_balance from public.guest_restaurants where guest_id = tests.uid('guest_g') and restaurant_id = tests.uid('rest_a')),
+  10, 'but redeeming earns no points: those are for spending'
 );
 
--- The same evening: no second visit, no second point.
+-- The same evening: no second visit.
 select tests.authenticate_as_anonymous('tablet_1');
 insert into answers values ('second', public.redeem_reward('TDAY22'));
 select is((select answer ->> 'ok' from answers where name = 'second'), 'true', 'a second reward the same day is redeemed');
-select is((select answer ->> 'points_earned' from answers where name = 'second'), '0', 'without a second visit');
-select is((select answer #>> '{reward,guest,visit_number}' from answers where name = 'second'), '2', 'it is still the same one');
+select is((select answer #>> '{reward,guest,visit_number}' from answers where name = 'second'), '2', 'without a second visit');
 
 -- Refusals redeem nothing.
 select is(public.redeem_reward('XPRD22') ->> 'error', 'expired', 'an expired reward is not redeemed');
@@ -491,6 +487,13 @@ select ok(
   'and the last tries, wrong PINs too, with their screen'
 );
 select ok((select answer::text !~ '\$2[abxy]\$' from answers where name = 'page'), 'never a hash');
+select tests.as_postgres();
+select is(
+  (select answer ->> 'timezone' from answers where name = 'page'),
+  (select timezone from public.restaurants where id = tests.uid('rest_a')),
+  'and the time zone its times are read in'
+);
+select tests.authenticate_as('owner_a');
 select throws_ok($$ select public.get_staff(tests.uid('rest_b')) $$, '42501', null, 'not another restaurant''s');
 select tests.authenticate_as_anonymous('tablet_1');
 select throws_ok($$ select public.get_staff(tests.uid('rest_a')) $$, '42501', null, 'an Orders screen does not see it');
@@ -508,30 +511,50 @@ select is(
   array[true, false, false, true], 'a visit is another day, at least four hours later'
 );
 select is(
-  (select array_agg(private.points_per_visit(s::jsonb) order by n)
-   from (values (1, '{}'), (2, '{"pointsPerVisit":5}'), (3, '{"pointsPerVisit":0}'),
-     (4, '{"pointsPerVisit":101}'), (5, '{"pointsPerVisit":"9"}'), (6, '{"pointsPerVisit":2.5}')) v (n, s)),
-  array[1, 5, 0, 1, 1, 1], 'a restaurant sets 0 to 100 points a visit, else it is 1'
+  (select array_agg(private.points_for_spend(s::jsonb, 4275) order by n)
+   from (values (1, '{}'), (2, '{"centsPerPoint":100}'), (3, '{"centsPerPoint":0}'),
+     (4, '{"centsPerPoint":100001}'), (5, '{"centsPerPoint":"9"}'), (6, '{"centsPerPoint":2.5}'),
+     (7, '{"centsPerPoint":5000}')) v (n, s)),
+  array[427, 42, 0, 427, 427, 427, 0], 'ten points for each dollar, or what the restaurant sets'
+);
+select is(
+  (select array_agg(private.points_for_spend('{"centsPerPoint":1}', cents) order by n)
+   from (values (1, null), (2, -500), (3, 0), (4, 99), (5, 100000000)) v (n, cents)),
+  array[0, 0, 0, 99, 100000], 'nothing spent earns nothing, and one order has a most'
 );
 
--- H has ordered at B; serving the order is a visit there, worth B's points.
-update public.restaurants set settings = '{"pointsPerVisit":5}' where id = tests.uid('rest_b');
+-- H has ordered at B; serving the order is a visit there, and earns B's points for its total.
+update public.restaurants set settings = '{"centsPerPoint":50}' where id = tests.uid('rest_b');
+create temp table order_h as
+  select subtotal_cents / 50 as points from public.orders where id = tests.uid('order_h_b');
+select ok((select points > 1 from order_h), 'the order is worth some points');
 update public.orders set status = 'accepted' where id = tests.uid('order_h_b');
 update public.orders set status = 'ready' where id = tests.uid('order_h_b');
 select is(
-  (select visit_count from public.guest_restaurants where guest_id = tests.uid('guest_h') and restaurant_id = tests.uid('rest_b')),
-  1, 'an order is no visit before it is served'
+  (select visit_count || ':' || points_balance from public.guest_restaurants where guest_id = tests.uid('guest_h') and restaurant_id = tests.uid('rest_b')),
+  '1:10', 'an order is no visit and earns nothing before it is served'
 );
 update public.orders set status = 'served' where id = tests.uid('order_h_b');
 select is(
   (select visit_count || ':' || points_balance from public.guest_restaurants where guest_id = tests.uid('guest_h') and restaurant_id = tests.uid('rest_b')),
-  '2:15', 'a served order counts a visit and its points'
+  (select '2:' || 10 + points from order_h), 'a served order counts a visit and earns its points'
 );
 select is(
-  (select delta from public.points_ledger where order_id = tests.uid('order_h_b')), 5, 'the ledger names the order'
+  (select delta || ':' || reason from public.points_ledger where order_id = tests.uid('order_h_b')),
+  (select points || ':order' from order_h), 'the ledger names the order'
+);
+select throws_ok(
+  $$insert into public.points_ledger (guest_id, restaurant_id, delta, reason, order_id)
+    values (tests.uid('guest_h'), tests.uid('rest_b'), 1, 'order', tests.uid('order_h_b'))$$,
+  '23505', null, 'an order earns once'
 );
 select tests.authenticate_as_anonymous('tablet_b');
-select is(public.redeem_reward('GHJ789') ->> 'points_earned', '0', 'a reward redeemed at the same meal adds none');
+select is(public.redeem_reward('GHJ789') ->> 'ok', 'true', 'a reward is redeemed at the same meal');
+select tests.as_postgres();
+select is(
+  (select visit_count || ':' || points_balance from public.guest_restaurants where guest_id = tests.uid('guest_h') and restaurant_id = tests.uid('rest_b')),
+  (select '2:' || 10 + points from order_h), 'which adds no visit and no points'
+);
 
 -- ---------------------------------------------------------------------------------------------
 -- The diner's phone hears it

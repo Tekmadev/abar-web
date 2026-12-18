@@ -124,8 +124,10 @@ export const REWARD_CODE_LIMIT = { tries: 10, minutes: 10 } as const;
 export const MAX_TODAYS_REDEMPTIONS = 5;
 /** How much redemption activity the owner's staff page lists. */
 export const MAX_STAFF_ACTIVITY = 50;
-/** `restaurants.settings.pointsPerVisit` when a restaurant has not set it. */
-export const DEFAULT_POINTS_PER_VISIT = 1;
+/** `restaurants.settings.centsPerPoint` when a restaurant has not set it: 10 points per dollar. */
+export const DEFAULT_CENTS_PER_POINT = 10;
+/** The most points one order or bill earns (one line of `points_ledger`). */
+export const MAX_POINTS_PER_SPEND = 100_000;
 
 /** Messaging (build plan section 10). */
 export const DEFAULT_QUIET_HOURS = { start: '21:00', end: '09:00' } as const;

@@ -233,10 +233,6 @@ export const en = {
       title: 'Welcome to {restaurant}',
       comingSoon: 'The menu and your welcome gift are coming soon.',
     },
-    dashboard: {
-      title: 'Abar for restaurants',
-      comingSoon: 'Your dashboard is on its way. Sign-up opens soon.',
-    },
     orders: {
       title: 'Orders',
       comingSoon: 'The Orders screen is on its way.',

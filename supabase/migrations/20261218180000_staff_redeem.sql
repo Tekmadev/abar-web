@@ -3,11 +3,12 @@
 -- Redeeming happens on the restaurant's Orders screen (a device an owner signed in once, W6). A
 -- staff member unlocks it with their own PIN (unlock_redeem), then checks a guest's code
 -- (check_reward) and redeems it (redeem_reward) until they lock it or leave it alone for five
--- minutes. Everything is decided here: the PIN, the reward's rules, the limits after wrong tries
--- and the points. Every redemption and every refused code or PIN is kept in redemption_attempts.
+-- minutes. Everything is decided here: the PIN, the reward's rules and the limits after wrong
+-- tries. Every redemption and every refused code or PIN is kept in redemption_attempts.
 --
 -- A visit is counted once per guest and restaurant a day, when a reward is redeemed or an order is
--- served, and earns the restaurant's points per visit (restaurants.settings.pointsPerVisit).
+-- served. Points are for what a guest spends: a served order earns them from its total
+-- (restaurants.settings.centsPerPoint). Redeeming a reward earns none.
 
 -- ---------------------------------------------------------------------------------------------
 -- Who is at the screen
@@ -213,8 +214,9 @@ as $$
   )
 $$;
 
--- A restaurant's points per visit: its setting (0 to 100), else 1.
-create function private.points_per_visit(p_settings jsonb)
+-- The points a restaurant gives for an amount spent: one for every centsPerPoint (its setting,
+-- 0 to 100000, where 0 gives none; else 10, so a dollar is 10 points), whole points only.
+create function private.points_for_spend(p_settings jsonb, p_cents int)
 returns int
 language sql
 immutable
@@ -222,24 +224,25 @@ parallel safe
 set search_path = ''
 as $$
   select case
-    when jsonb_typeof(p_settings -> 'pointsPerVisit') = 'number'
-      and (p_settings ->> 'pointsPerVisit') ~ '^[0-9]{1,3}$'
-      and (p_settings ->> 'pointsPerVisit')::int <= 100
-    then (p_settings ->> 'pointsPerVisit')::int
-    else 1
+    when p_cents is null or p_cents <= 0 or rate.cents = 0 then 0
+    -- The most one line of the ledger holds.
+    else least(p_cents / rate.cents, 100000)
   end
+  from (
+    select case
+      when jsonb_typeof(p_settings -> 'centsPerPoint') = 'number'
+        and (p_settings ->> 'centsPerPoint') ~ '^[0-9]{1,6}$'
+        and (p_settings ->> 'centsPerPoint')::int <= 100000
+      then (p_settings ->> 'centsPerPoint')::int
+      else 10
+    end as cents
+  ) rate
 $$;
 
--- Counts a visit, once a day, and adds its points. Answers the points added (0 when today's visit
--- was counted already). The update takes the row's lock, so an order served and a reward redeemed
--- at the same moment count one visit.
-create function private.record_visit(
-  p_guest_id uuid,
-  p_restaurant_id uuid,
-  p_order_id uuid default null,
-  p_created_by uuid default null
-)
-returns int
+-- Counts a visit, once a day. The update takes the row's lock, so an order served and a reward
+-- redeemed at the same moment count one visit.
+create function private.record_visit(p_guest_id uuid, p_restaurant_id uuid)
+returns void
 language plpgsql
 volatile
 security definer
@@ -247,9 +250,8 @@ set search_path = ''
 as $$
 declare
   v_timezone text;
-  v_points int;
 begin
-  select r.timezone, private.points_per_visit(r.settings) into strict v_timezone, v_points
+  select r.timezone into strict v_timezone
   from public.restaurants r
   where r.id = p_restaurant_id;
 
@@ -262,25 +264,36 @@ begin
   where gr.guest_id = p_guest_id
     and gr.restaurant_id = p_restaurant_id
     and private.is_new_visit(gr.last_visit_at, v_timezone);
-  if not found or v_points = 0 then
-    return 0;
-  end if;
-
-  insert into public.points_ledger (guest_id, restaurant_id, delta, reason, order_id, created_by)
-  values (p_guest_id, p_restaurant_id, v_points, 'visit', p_order_id, p_created_by);
-  return v_points;
 end;
 $$;
 
--- A served order is a visit, when it belongs to a guest (a diner with an account).
+-- An order earns its points once, whatever happens to it later.
+create unique index points_ledger_order_earns_once on public.points_ledger (order_id)
+  where reason = 'order';
+
+-- A served order is a visit and earns points, when it belongs to a guest (a diner with an
+-- account). Its subtotal is the server's own sum of its lines, before tax and tip.
 create function private.count_served_order()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_points int;
 begin
-  perform private.record_visit(new.guest_id, new.restaurant_id, new.id, (select auth.uid()));
+  perform private.record_visit(new.guest_id, new.restaurant_id);
+  if not private.has_feature(new.restaurant_id, 'loyalty_points') then
+    return null;
+  end if;
+  select private.points_for_spend(r.settings, new.subtotal_cents) into strict v_points
+  from public.restaurants r
+  where r.id = new.restaurant_id;
+  if v_points > 0 then
+    insert into public.points_ledger (guest_id, restaurant_id, delta, reason, order_id, created_by)
+    values (new.guest_id, new.restaurant_id, v_points, 'order', new.id, (select auth.uid()))
+    on conflict (order_id) where reason = 'order' do nothing;
+  end if;
   return null;
 end;
 $$;
@@ -690,8 +703,7 @@ begin
 end;
 $$;
 
--- Redeems a guest's code, once: { ok: true, reward, points_earned, points_balance }, or
--- { ok: false, error } as check_reward(), and 'confirm_min_spend' when the reward needs a minimum
+-- Redeems a guest's code, once: { ok: true, reward }, or { ok: false, error } as check_reward(), and 'confirm_min_spend' when the reward needs a minimum
 -- spend that the caller has not said staff checked on the bill (Abar does not see bills).
 create function public.redeem_reward(p_code text, p_min_spend_confirmed boolean default false)
 returns jsonb
@@ -705,7 +717,6 @@ declare
   v_device public.devices;
   v_staff public.staff;
   v_reward public.rewards;
-  v_points int;
 begin
   select * into v_found from private.open_reward(p_code, true);
   if v_found.refused is not null then
@@ -732,17 +743,12 @@ begin
   returning * into v_reward;
 
   perform private.log_redemption(v_device, v_staff.id, v_reward.code, 'redeemed', v_reward.id);
-  v_points := private.record_visit(v_reward.guest_id, v_reward.restaurant_id, null, v_staff.id);
+  perform private.record_visit(v_reward.guest_id, v_reward.restaurant_id);
   update public.staff set last_used_at = now() where id = v_staff.id;
 
   return jsonb_build_object(
     'ok', true,
-    'reward', private.staff_reward_json(v_reward, (v_found.restaurant).timezone),
-    'points_earned', v_points,
-    'points_balance', (
-      select gr.points_balance from public.guest_restaurants gr
-      where gr.guest_id = v_reward.guest_id and gr.restaurant_id = v_reward.restaurant_id
-    )
+    'reward', private.staff_reward_json(v_reward, (v_found.restaurant).timezone)
   );
 end;
 $$;
@@ -804,6 +810,7 @@ as $$
 begin
   perform private.require_member(p_restaurant_id);
   return jsonb_build_object(
+    'timezone', (select r.timezone from public.restaurants r where r.id = p_restaurant_id),
     'staff', coalesce((
       select jsonb_agg(private.staff_json(s) order by s.active desc, s.display_name, s.created_at, s.id)
       from public.staff s
@@ -1066,8 +1073,9 @@ revoke all on function private.log_redemption(public.devices, uuid, text, public
   from public, anon, authenticated, service_role;
 revoke all on function private.is_new_visit(timestamptz, text)
   from public, anon, authenticated, service_role;
-revoke all on function private.points_per_visit(jsonb) from public, anon, authenticated, service_role;
-revoke all on function private.record_visit(uuid, uuid, uuid, uuid)
+revoke all on function private.points_for_spend(jsonb, int)
+  from public, anon, authenticated, service_role;
+revoke all on function private.record_visit(uuid, uuid)
   from public, anon, authenticated, service_role;
 revoke all on function private.count_served_order() from public, anon, authenticated, service_role;
 revoke all on function private.reward_refusal(public.rewards, text)

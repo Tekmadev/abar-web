@@ -72,7 +72,7 @@ insert into public.restaurants (
   '{"colors":{"primary":"#A3162B","onPrimary":"#FFFFFF","primarySoft":"#F9E1E4","headerBg":"#A3162B","onHeader":"#FFFFFF"},"source":"owner_pick"}',
   '[{"day":0,"open":"12:00","close":"21:00"},{"day":2,"open":"11:30","close":"22:00"},{"day":3,"open":"11:30","close":"22:00"},{"day":4,"open":"11:30","close":"22:00"},{"day":5,"open":"11:30","close":"23:00"},{"day":6,"open":"12:00","close":"23:00"}]',
   'abar_screen', null, 'square', 'https://www.example.com/reviews/bella-casa',
-  '{"quietHours":{"start":"21:00","end":"09:00"},"defaultExpiryDays":14,"pointsPerVisit":1}',
+  '{"quietHours":{"start":"21:00","end":"09:00"},"defaultExpiryDays":14,"centsPerPoint":10}',
   pg_temp.sid('owner')
 ),
 (
@@ -594,10 +594,10 @@ from (values ('priya', 'K7M3QP', 'active', interval '2 days'),
 insert into public.points_ledger (guest_id, restaurant_id, delta, reason, created_by, created_at)
 select pg_temp.sid('guest:' || p.name), pg_temp.sid('bella-casa'), p.delta, p.reason::public.points_reason,
   pg_temp.sid('owner'), now() - p.age
-from (values ('priya', 1, 'visit', interval '2 days'),
-  ('marco', 9, 'visit', interval '6 days'),
-  ('marco', -5, 'redeem', interval '5 days'),
-  ('aisha', 3, 'visit', interval '45 days')) as p (name, delta, reason, age);
+from (values ('priya', 427, 'order', interval '2 days'),
+  ('marco', 1800, 'order', interval '6 days'),
+  ('marco', -1000, 'redeem', interval '5 days'),
+  ('aisha', 650, 'order', interval '45 days')) as p (name, delta, reason, age);
 
 -- ---------------------------------------------------------------------------------------------
 -- Two orders today at Bella Casa (table 12), one still new and one being prepared
