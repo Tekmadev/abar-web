@@ -35,11 +35,14 @@ export const StaffName = z.string().trim().min(1).max(MAX_STAFF_NAME_LENGTH);
 export const RedeemingStaff = z.object({ id: Uuid, name: z.string().min(1) });
 export type RedeemingStaff = z.infer<typeof RedeemingStaff>;
 
-/** One thing that happened with a code or a PIN, as staff and owners read it. */
+/** What the activity lists hold: every try with a code or a PIN, and every bill. */
+export const ACTIVITY_RESULTS = [...REDEMPTION_RESULTS, 'points', 'points_undone'] as const;
+
+/** One thing that happened at the counter, as staff and owners read it. */
 export const RedemptionActivity = z.object({
   id: Uuid,
   at: Timestamp,
-  result: z.enum(REDEMPTION_RESULTS),
+  result: z.enum(ACTIVITY_RESULTS),
   /** The code as it was tried; null for a PIN, which is never kept. */
   code: z.string().nullable(),
   staff_name: z.string().nullable(),
@@ -48,6 +51,10 @@ export const RedemptionActivity = z.object({
   /** What the reward gives, in the offer's words ("A free tiramisu with your first meal."). */
   reward: z.string().nullable(),
   guest_first_name: z.string().nullable(),
+  /** For a bill: the points it gave, and the bill as staff typed it. */
+  points: z.int().nullable().default(null),
+  amount_cents: Cents.nullable().default(null),
+  currency: CurrencyCode.nullable().default(null),
 });
 export type RedemptionActivity = z.infer<typeof RedemptionActivity>;
 
@@ -72,6 +79,8 @@ export const RedeemScreen = z.object({
   staff_ready: z.boolean(),
   /** After too many wrong PINs: when the next one may be tried. */
   locked_until: Timestamp.nullable(),
+  /** What a point costs here; null when this restaurant gives no points for spending. */
+  cents_per_point: z.int().min(1).nullable().default(null),
   today: z.array(RedemptionActivity).max(MAX_TODAYS_REDEMPTIONS),
   server_time: Timestamp,
 });
@@ -165,6 +174,104 @@ export const RedeemRewardResult = z.union([
   ...RedeemRefused,
 ]);
 export type RedeemRewardResult = z.infer<typeof RedeemRewardResult>;
+
+/** A bill typed earlier on the same visit. */
+export const RecentBill = z.object({
+  at: Timestamp,
+  amount_cents: Cents,
+  points: z.int().min(1),
+  staff_name: z.string().nullable(),
+});
+export type RecentBill = z.infer<typeof RecentBill>;
+
+const CounterRefused = [
+  z.object({
+    ok: z.literal(false),
+    /** As for reward codes. `not_found`: no guest has this account code. */
+    error: z.enum(['signed_out', 'locked', 'not_found']),
+  }),
+  z.object({ ok: z.literal(false), error: z.literal('rate_limited'), retry_at: Timestamp }),
+] as const;
+
+/** `find_guest()`: whose account code was scanned, before their bill is typed. */
+export const FindGuestResult = z.union([
+  z.object({
+    ok: z.literal(true),
+    guest: z.object({
+      first_name: z.string(),
+      /** Null for someone new to this restaurant. */
+      joined_at: Timestamp.nullable(),
+      visit_number: z.int().min(1),
+      points_balance: z.int().min(0),
+    }),
+    /** What they ordered through Abar on this visit, which comes off the bill. */
+    order_cents: Cents,
+    recent_bill: RecentBill.nullable(),
+  }),
+  ...CounterRefused,
+]);
+export type FindGuestResult = z.infer<typeof FindGuestResult>;
+
+/** What a bill gave a guest. */
+export const BillReceipt = z.object({
+  id: Uuid,
+  /** Null once the guest's account is deleted. */
+  guest_first_name: z.string().nullable(),
+  amount_cents: Cents,
+  order_cents: Cents,
+  currency: CurrencyCode,
+  points: z.int().min(1),
+  /** The guest's points at this restaurant now. */
+  points_balance: z.int().min(0),
+  undo_until: Timestamp,
+  undone: z.boolean(),
+});
+export type BillReceipt = z.infer<typeof BillReceipt>;
+
+/** `add_bill()`: the points were given, or why not. */
+export const AddBillResult = z.union([
+  z.object({ ok: z.literal(true), bill: BillReceipt }),
+  z.object({
+    ok: z.literal(false),
+    /** `no_points`: the restaurant gives none, or the Abar orders cover the whole bill. */
+    error: z.enum(['invalid_amount', 'no_points']),
+  }),
+  /** This visit has a bill already: is this another one? */
+  z.object({
+    ok: z.literal(false),
+    error: z.literal('confirm_again'),
+    recent_bill: RecentBill,
+  }),
+  ...CounterRefused,
+]);
+export type AddBillResult = z.infer<typeof AddBillResult>;
+
+/** `undo_bill()`: the points were taken back, or why not. */
+export const UndoBillResult = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), bill: BillReceipt }),
+  z.object({
+    ok: z.literal(false),
+    /** `spent`: the guest has used the points. */
+    error: z.enum(['signed_out', 'locked', 'not_found', 'too_late', 'spent']),
+  }),
+]);
+export type UndoBillResult = z.infer<typeof UndoBillResult>;
+
+/** What Realtime sends on `points:<guest id>` when a guest's points change. */
+export const PointsBroadcast = z.object({
+  operation: z.literal('INSERT'),
+  record: z.object({
+    restaurant_id: Uuid,
+    /** How many points came (or went, below zero). */
+    delta: z.int(),
+    reason: z.string(),
+    points_balance: z.int().min(0),
+  }),
+});
+export type PointsBroadcast = z.infer<typeof PointsBroadcast>;
+
+/** The private Realtime topic of a guest's points, which only they may join (`guests.id`). */
+export const pointsTopic = (guestId: string): string => `points:${guestId}`;
 
 /** Someone who may redeem: `get_staff()`. Whether they have a PIN, never the PIN. */
 export const StaffMember = z.object({

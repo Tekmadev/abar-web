@@ -171,6 +171,91 @@ export type Database = {
           },
         ];
       };
+      bills: {
+        Row: {
+          amount_cents: number;
+          created_at: string;
+          currency: string;
+          device_id: string | null;
+          guest_id: string | null;
+          id: string;
+          order_cents: number;
+          points: number;
+          request_id: string;
+          restaurant_id: string;
+          staff_id: string | null;
+          undone_at: string | null;
+          undone_by_staff_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          created_at?: string;
+          currency: string;
+          device_id?: string | null;
+          guest_id?: string | null;
+          id?: string;
+          order_cents?: number;
+          points: number;
+          request_id: string;
+          restaurant_id: string;
+          staff_id?: string | null;
+          undone_at?: string | null;
+          undone_by_staff_id?: string | null;
+        };
+        Update: {
+          amount_cents?: number;
+          created_at?: string;
+          currency?: string;
+          device_id?: string | null;
+          guest_id?: string | null;
+          id?: string;
+          order_cents?: number;
+          points?: number;
+          request_id?: string;
+          restaurant_id?: string;
+          staff_id?: string | null;
+          undone_at?: string | null;
+          undone_by_staff_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'bills_device_id_restaurant_id_fkey';
+            columns: ['device_id', 'restaurant_id'];
+            isOneToOne: false;
+            referencedRelation: 'devices';
+            referencedColumns: ['id', 'restaurant_id'];
+          },
+          {
+            foreignKeyName: 'bills_guest_id_fkey';
+            columns: ['guest_id'];
+            isOneToOne: false;
+            referencedRelation: 'guests';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'bills_restaurant_id_fkey';
+            columns: ['restaurant_id'];
+            isOneToOne: false;
+            referencedRelation: 'restaurants';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'bills_staff_id_restaurant_id_fkey';
+            columns: ['staff_id', 'restaurant_id'];
+            isOneToOne: false;
+            referencedRelation: 'staff';
+            referencedColumns: ['id', 'restaurant_id'];
+          },
+          {
+            foreignKeyName: 'bills_undone_by_staff_id_restaurant_id_fkey';
+            columns: ['undone_by_staff_id', 'restaurant_id'];
+            isOneToOne: false;
+            referencedRelation: 'staff';
+            referencedColumns: ['id', 'restaurant_id'];
+          },
+        ];
+      };
       chat_messages: {
         Row: {
           content: string;
@@ -1505,6 +1590,7 @@ export type Database = {
       };
       points_ledger: {
         Row: {
+          bill_id: string | null;
           created_at: string;
           created_by: string | null;
           delta: number;
@@ -1517,6 +1603,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          bill_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           delta: number;
@@ -1528,6 +1615,7 @@ export type Database = {
           seq?: never;
         };
         Update: {
+          bill_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           delta?: number;
@@ -1539,6 +1627,13 @@ export type Database = {
           seq?: never;
         };
         Relationships: [
+          {
+            foreignKeyName: 'points_ledger_bill_id_fkey';
+            columns: ['bill_id'];
+            isOneToOne: false;
+            referencedRelation: 'bills';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'points_ledger_guest_id_fkey';
             columns: ['guest_id'];
@@ -2354,6 +2449,10 @@ export type Database = {
       };
     };
     Functions: {
+      add_bill: {
+        Args: { p_again?: boolean; p_amount_cents: number; p_code: string; p_request_id: string };
+        Returns: Json;
+      };
       add_staff: {
         Args: { p_name: string; p_pin: string; p_restaurant_id: string };
         Returns: Json;
@@ -2386,6 +2485,7 @@ export type Database = {
       };
       create_merge_ticket: { Args: Record<PropertyKey, never>; Returns: string };
       ensure_guest: { Args: { p_first_name: string }; Returns: string };
+      find_guest: { Args: { p_code: string }; Returns: Json };
       get_latest_app_release: {
         Args: {
           p_platform: Database['public']['Enums']['app_platform'];
@@ -2401,6 +2501,7 @@ export type Database = {
       };
       get_managed_restaurants: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_account: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_my_account_code: { Args: Record<PropertyKey, never>; Returns: string };
       get_my_order: { Args: { p_order_id: string }; Returns: Json };
       get_my_orders: {
         Args: { p_active_only?: boolean; p_before?: string; p_limit?: number };
@@ -2549,6 +2650,7 @@ export type Database = {
           outcome: string;
         }[];
       };
+      undo_bill: { Args: { p_bill_id: string }; Returns: Json };
       unlock_redeem: { Args: { p_pin: string }; Returns: Json };
       unregister_push_token: { Args: { p_expo_push_token: string }; Returns: undefined };
       update_consent: {
@@ -2590,7 +2692,7 @@ export type Database = {
       order_channel: 'web' | 'app';
       order_status: 'new' | 'accepted' | 'preparing' | 'ready' | 'served' | 'cancelled';
       ordering_mode: 'abar_screen' | 'abar_screen_printer' | 'loyalty_only';
-      points_reason: 'visit' | 'order' | 'redeem' | 'adjustment' | 'referral';
+      points_reason: 'visit' | 'order' | 'redeem' | 'adjustment' | 'referral' | 'bill';
       pos_provider:
         'square' | 'toast' | 'clover' | 'lightspeed' | 'touchbistro' | 'moneris' | 'other' | 'none';
       print_job_status: 'queued' | 'printing' | 'done' | 'failed';
@@ -2759,7 +2861,7 @@ export const Constants = {
       order_channel: ['web', 'app'],
       order_status: ['new', 'accepted', 'preparing', 'ready', 'served', 'cancelled'],
       ordering_mode: ['abar_screen', 'abar_screen_printer', 'loyalty_only'],
-      points_reason: ['visit', 'order', 'redeem', 'adjustment', 'referral'],
+      points_reason: ['visit', 'order', 'redeem', 'adjustment', 'referral', 'bill'],
       pos_provider: [
         'square',
         'toast',

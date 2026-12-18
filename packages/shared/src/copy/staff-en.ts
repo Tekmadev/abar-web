@@ -229,17 +229,65 @@ export const staffEn = {
       ready: 'Looking for a QR code',
       type: 'Type the code instead',
       switchCamera: 'Switch camera',
-      wrongCode: "That isn't an Abar reward. Ask the guest to open their reward.",
+      wrongCode:
+        "That isn't an Abar reward or account. Ask the guest to open their reward, or their account for points.",
       deniedTitle: "The camera isn't allowed here",
       deniedBody: "Allow the camera for this site in the browser's settings, or type the code.",
       noneTitle: 'No camera to use',
       noneBody: 'Type the code instead.',
     },
+    /** The two things staff do with a guest's code. */
+    modes: { label: 'What do you want to do?', reward: 'Redeem a reward', points: 'Give points' },
+    /**
+     * Points for a bill: staff scan the guest's account code, type the bill and give the points.
+     */
+    points: {
+      title: 'Give points',
+      body: "Scan the QR code in the guest's Abar account, or type its 8 characters.",
+      label: 'Account code',
+      check: 'Find guest',
+      notFound: 'No guest with that code. Check each letter with the guest, or scan it.',
+      /** `{count}` is the guest's points at this restaurant. */
+      balance: { one: '{count} point here', other: '{count} points here' },
+      bill: 'Bill before tax and tip',
+      billHint: 'In {currency}',
+      /** What the guest ordered through Abar on this visit, which earns by itself. */
+      ordered: '{amount} ordered through Abar comes off. It earns its own points.',
+      give: { one: 'Give {count} point', other: 'Give {count} points' },
+      /** The button before there is an amount. */
+      giveNone: 'Give points',
+      cancel: 'Cancel',
+      recent: {
+        title: 'This visit already has a bill of {amount}',
+        body: '{name} gave the points at {time}',
+        bodyNoName: 'The points were given at {time}',
+        again: 'This is another bill',
+      },
+      errors: {
+        invalid_amount: 'Enter a bill of up to {max}.',
+        no_points: 'Nothing is left to give points for on this bill.',
+        too_late: 'It has been more than {minutes} minutes, so these points stay.',
+        spent: 'The guest has used these points already.',
+        not_found: "We couldn't find this bill any more.",
+      },
+      done: {
+        title: { one: '{count} point given', other: '{count} points given' },
+        forGuest: 'For {name}',
+        /** The bill as it was typed: "Bill of $64.95". */
+        bill: 'Bill of {amount}',
+        balance: {
+          one: 'They have {count} point here now.',
+          other: 'They have {count} points here now.',
+        },
+        undo: 'Undo',
+        undone: 'The points were taken back.',
+      },
+    },
     today: {
       title: 'Today',
-      empty: 'Rewards you redeem today show up here.',
+      empty: 'Rewards you redeem and points you give today show up here.',
     },
-    /** One or two words for what happened, keyed by `redemption_result`. */
+    /** One or two words for what happened, keyed by `redemption_result`, and for bills. */
     outcome: {
       redeemed: 'Redeemed',
       not_found: 'Unknown code',
@@ -249,6 +297,8 @@ export const staffEn = {
       not_valid_now: 'Not valid right now',
       invalid_pin: 'Wrong PIN',
       rate_limited: 'Too many tries',
+      points: 'Points given',
+      points_undone: 'Points taken back',
     },
     verify: {
       valid: 'Valid',
@@ -383,6 +433,12 @@ export const staffEn = {
       code: 'Code {code}',
       /** Where a wrong PIN was typed: "On Kitchen". */
       onScreen: 'On {screen}',
+      /** Who gave points for a bill: "Given by Ana". */
+      givenBy: 'Given by {name}',
+      /** A bill's line: "640 points · $64.00 bill". */
+      points: { one: '{count} point', other: '{count} points' },
+      pointsUndone: { one: '{count} point taken back', other: '{count} points taken back' },
+      bill: '{amount} bill',
       showAll: 'Show all {count}',
     },
   },
