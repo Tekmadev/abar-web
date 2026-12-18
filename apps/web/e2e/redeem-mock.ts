@@ -261,8 +261,6 @@ export function answerRedeem(
         {
           ok: true,
           reward: { ...shown, redeemed_by: staff.name },
-          points_earned: 1,
-          points_balance: reward.guest.visits,
         },
       ];
     }
@@ -271,12 +269,12 @@ export function answerRedeem(
 
 const refusedChange = (error: StaffError) => [200, { ok: false, error }] as const;
 
-/** The Staff page's functions. `managed`: the restaurants the caller runs, as slug by id. */
+/** The Staff page's functions. `managed`: the restaurants the caller runs, by id. */
 export function answerStaff(
   state: RedeemState,
   name: string,
   args: Record<string, unknown>,
-  managed: ReadonlyMap<string, string>,
+  managed: ReadonlyMap<string, { slug: string; timezone: string }>,
 ): Answer {
   const notAllowed = [403, { code: '42501', message: 'permission denied' }] as const;
   const member = (person: MockStaff): StaffMember => ({
@@ -296,16 +294,21 @@ export function answerStaff(
     const taken = withPin(state, slug).some((each) => each.pin === pin && each.id !== id);
     return taken ? 'pin_taken' : null;
   };
-  const slug = managed.get(typeof args.p_restaurant_id === 'string' ? args.p_restaurant_id : '');
+  const restaurant = managed.get(
+    typeof args.p_restaurant_id === 'string' ? args.p_restaurant_id : '',
+  );
+  const slug = restaurant?.slug;
   const person = state.staff.find(
-    (each) => each.id === args.p_staff_id && [...managed.values()].includes(each.slug),
+    (each) =>
+      each.id === args.p_staff_id && [...managed.values()].some((run) => run.slug === each.slug),
   );
   switch (name) {
     case 'rpc/get_staff': {
-      if (slug === undefined) return notAllowed;
+      if (restaurant === undefined) return notAllowed;
       return [
         200,
         {
+          timezone: restaurant.timezone,
           staff: state.staff
             .filter((each) => each.slug === slug)
             .map(member)

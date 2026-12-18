@@ -683,7 +683,7 @@ async function answerDiner(
       const managed = new Map(
         managedRestaurants(seed, diner).map(({ profile }) => [
           String(profile.id),
-          String(profile.slug),
+          { slug: String(profile.slug), timezone: String(profile.timezone) },
         ]),
       );
       const [status, body] = answerStaff(state.redeem, name, args, managed);

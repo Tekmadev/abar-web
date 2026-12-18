@@ -60,8 +60,14 @@ export interface AnalyticsEvents {
    * `unavailable`, `invalid`). Never the code.
    */
   reward_checked: { restaurant: string; method: 'typed' | 'scanned'; result: string };
-  /** A reward was redeemed (D3). `points`: what the visit earned, 0 when today's was counted. */
-  reward_redeemed: { restaurant: string; points: number };
+  /** A reward was redeemed (D3). */
+  reward_redeemed: { restaurant: string };
+  /** An owner or manager gave someone new a PIN on the Staff page (C6). Never who. */
+  staff_added: { restaurant: string };
+  /** They gave someone a new PIN, or brought a person back with one. */
+  staff_pin_set: { restaurant: string };
+  /** They stopped someone's PIN. */
+  staff_removed: { restaurant: string };
   /** "Claim my gift" on a restaurant's welcome offer (A1). `restaurant` is its slug. */
   welcome_claim_started: { restaurant: string };
   /**

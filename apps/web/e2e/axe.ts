@@ -6,6 +6,12 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /** Runs axe on the page as it is once its animations have finished, and expects nothing. */
 export async function expectNoViolations(page: Page) {
+  // Colours that change while axe reads the page (an order arriving from another test) would be
+  // caught half-way: with reduced motion they change at once, as for people who ask for that.
+  const reduced = await page.evaluate(
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   // Let open and close animations finish: half-faded text would fail the contrast check.
   // Looping animations (spinners, skeleton shimmer) never finish, so they are left out.
   await page.waitForFunction(() =>
@@ -15,6 +21,7 @@ export async function expectNoViolations(page: Page) {
       .every((animation) => animation.playState !== 'running'),
   );
   const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  if (!reduced) await page.emulateMedia({ reducedMotion: null });
   // Each with where it is and axe's reason (the colours and ratio, for contrast), so a failure
   // in CI says what to fix.
   expect(

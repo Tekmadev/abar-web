@@ -1,4 +1,4 @@
-import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { RewardRefusal, StaffReward } from '@tekmadev/abar-shared/schemas';
 import { Check, X } from 'lucide-react';
 import type { Ref } from 'react';
@@ -12,15 +12,12 @@ const headingClasses = 'font-heading text-display text-balance focus-visible:out
 /** D3: the reward is redeemed. Green to the edges, so it reads from across the counter. */
 export function RedeemDone({
   reward,
-  points,
   by,
   timeZone,
   headingRef,
   onNext,
 }: {
   reward: StaffReward;
-  /** What the visit earned; 0 when today's visit was counted already. */
-  points: number;
   by: string;
   timeZone: string;
   headingRef?: Ref<HTMLHeadingElement>;
@@ -50,11 +47,6 @@ export function RedeemDone({
               time: clockTime(reward.redeemed_at, timeZone),
               name: by,
             })}
-          </p>
-        )}
-        {points === 0 ? null : (
-          <p className="text-body font-semibold">
-            {tStaffPlural('redeem.done.points', points, { name })}
           </p>
         )}
       </div>

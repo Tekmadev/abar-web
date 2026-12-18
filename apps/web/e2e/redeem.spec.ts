@@ -91,7 +91,7 @@ test('a staff member redeems a reward, and the same code is refused after', asyn
 
   await button(page, tStaff('redeem.verify.redeem')).click();
   await expect(heading(page, tStaff('redeem.done.title'))).toBeFocused();
-  await expect(page.getByText('Maya earned 1 point')).toBeVisible();
+  await expect(page.getByText(tStaff('redeem.done.forGuest', { name: 'Maya' }))).toBeVisible();
   await expectNoViolations(page);
 
   await button(page, tStaff('redeem.done.next')).click();
@@ -156,7 +156,11 @@ test('five wrong PINs lock the screen, also after a reload', async ({ page, requ
 test('leaving the page locks it', async ({ page, request, baseURL }) => {
   await openRedeem(page, request, baseURL);
   await unlock(page);
-  await page.getByRole('link', { name: tStaff('redeem.backToOrders'), exact: true }).click();
+  // Its words are the number of new orders when any wait, and another test may place one.
+  await page
+    .getByRole('navigation', { name: tStaff('redeem.backToOrders') })
+    .getByRole('link')
+    .click();
   await expect(heading(page, 'Bella Casa · Orders')).toBeVisible();
   await page.getByRole('link', { name: tStaff('redeem.open') }).click();
   await expect(heading(page, tStaff('redeem.pin.title'))).toBeVisible();

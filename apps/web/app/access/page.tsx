@@ -137,6 +137,14 @@ const START_WORDS: Record<
     title: tStaff('access.start.orders.title'),
     body: () => tStaff('access.start.orders.body'),
   },
+  staff: {
+    title: tStaff('access.start.staff.title'),
+    body: () => tStaff('access.start.staff.body'),
+  },
+  redeem: {
+    title: tStaff('access.start.redeem.title'),
+    body: () => tStaff('access.start.redeem.body'),
+  },
   openingSoon: {
     title: tStaff('access.start.openingSoon.title'),
     body: (domain) => tStaff('access.start.openingSoon.body', { domain }),

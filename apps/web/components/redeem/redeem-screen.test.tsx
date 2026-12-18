@@ -83,8 +83,6 @@ describe('the redeem screen', () => {
     actions.redeemRewardAction.mockResolvedValue({
       ok: true,
       reward: { ...REWARD, redeemed_at: '2026-12-17T01:16:00Z', redeemed_by: 'Ana' },
-      points_earned: 1,
-      points_balance: 3,
     });
     show();
     expect(screen.getByText(tStaff('redeem.locked'))).toBeInTheDocument();
@@ -108,7 +106,7 @@ describe('the redeem screen', () => {
       minSpendConfirmed: false,
     });
     expect(screen.getByText('8:16 p.m. by Ana')).toBeInTheDocument();
-    expect(screen.getByText('Sam earned 1 point')).toBeInTheDocument();
+    expect(screen.getByText('For Sam')).toBeInTheDocument();
     expect(play).toHaveBeenCalledWith('redeemed');
 
     await user.click(button(tStaff('redeem.done.next')));

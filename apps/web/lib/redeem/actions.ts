@@ -1,11 +1,9 @@
 'use server';
 
 import { RedeemRewardInput, StaffPin } from '@tekmadev/abar-shared/schemas';
-import { after } from 'next/server';
 
-import { UserApiError } from '@/lib/auth/user-api';
+import { answerAs } from '@/lib/auth/answer-as';
 import { currentDevice } from '@/lib/orders-screen/server';
-import { reportServerError } from '@/lib/report-server-error';
 
 import { checkReward, getRedeemScreen, lockRedeem, redeemReward, unlockRedeem } from './api';
 import type {
@@ -21,33 +19,9 @@ import type {
  * reported or kept.
  */
 
-const AREA = 'redeem';
-
-interface NotDone {
-  ok: false;
-  error: 'signed_out' | 'unavailable';
-}
-
 /** Runs a call as this browser's Orders screen. */
-async function asScreen<T>(run: (accessToken: string) => Promise<T>): Promise<T | NotDone> {
-  try {
-    const device = await currentDevice();
-    if (device === null) return { ok: false, error: 'signed_out' };
-    return await run(device.accessToken);
-  } catch (error) {
-    if (error instanceof UserApiError && error.failure === 'signed_out') {
-      return { ok: false, error: 'signed_out' };
-    }
-    // The network at the restaurant drops now and then: not worth a report each time. An answer
-    // that does not match the schema is, and carries its cause.
-    const offline =
-      error instanceof UserApiError &&
-      error.failure === 'unavailable' &&
-      !(error.cause instanceof Error && error.cause.name === 'ZodError');
-    if (!offline) after(() => reportServerError(error, AREA));
-    return { ok: false, error: 'unavailable' };
-  }
-}
+const asScreen = <T>(run: (accessToken: string) => Promise<T>) =>
+  answerAs(currentDevice, 'redeem', run);
 
 /** The screen again: who it is unlocked for, and today's redemptions. */
 export async function loadRedeemScreenAction(): Promise<RedeemScreenResult> {

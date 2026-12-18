@@ -118,7 +118,7 @@ test.describe('with team access', () => {
     await expect(homeHeading(page)).toBeVisible();
     await page.goto('/dashboard');
     await expect(
-      page.getByRole('heading', { level: 1, name: t('areas.dashboard.title') }),
+      page.getByRole('heading', { level: 1, name: tStaff('dashboard.signIn.title') }),
     ).toBeVisible();
     await page.goto('/orders');
     await expect(
@@ -140,6 +140,8 @@ test.describe('with team access', () => {
       `/q/${MOCK.tableCode}`,
       '/r/bella-casa/welcome',
       '/orders',
+      '/dashboard/staff',
+      '/orders/redeem',
       '/opening-soon',
     ];
     await expect(links).toHaveCount(hrefs.length);

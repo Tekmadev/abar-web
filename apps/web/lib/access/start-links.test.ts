@@ -29,7 +29,7 @@ describe('teamStartOrigin', () => {
 });
 
 describe('teamStartLinks', () => {
-  it('lists the test restaurant, a table scan, the welcome gift, the Orders screen and the opening-soon page', () => {
+  it('lists the test restaurant, a table scan, the welcome gift, the staff screens and the opening-soon page', () => {
     expect(
       teamStartLinks({
         host: 'orders.abar.food',
@@ -42,6 +42,8 @@ describe('teamStartLinks', () => {
       { key: 'table', href: 'https://abar.food/q/7KQ2MXPA' },
       { key: 'welcome', href: 'https://abar.food/r/bella-casa/welcome' },
       { key: 'orders', href: 'https://abar.food/orders' },
+      { key: 'staff', href: 'https://abar.food/dashboard/staff' },
+      { key: 'redeem', href: 'https://abar.food/orders/redeem' },
       { key: 'openingSoon', href: 'https://abar.food/opening-soon' },
     ]);
   });
@@ -54,7 +56,7 @@ describe('teamStartLinks', () => {
         restaurantSlug: undefined,
         tableCode: undefined,
       }).map(({ key }) => key),
-    ).toEqual(['orders', 'openingSoon']);
+    ).toEqual(['orders', 'staff', 'redeem', 'openingSoon']);
   });
 
   it('leaves the table scan out until its code is set, and lists it on its own', () => {
@@ -65,7 +67,7 @@ describe('teamStartLinks', () => {
         restaurantSlug: 'bella-casa',
         tableCode: undefined,
       }).map(({ key }) => key),
-    ).toEqual(['restaurant', 'welcome', 'orders', 'openingSoon']);
+    ).toEqual(['restaurant', 'welcome', 'orders', 'staff', 'redeem', 'openingSoon']);
     expect(
       teamStartLinks({
         host: 'localhost:3101',
@@ -76,6 +78,8 @@ describe('teamStartLinks', () => {
     ).toEqual([
       { key: 'table', href: 'http://localhost:3101/q/7KQ2MXPA' },
       { key: 'orders', href: 'http://localhost:3101/orders' },
+      { key: 'staff', href: 'http://localhost:3101/dashboard/staff' },
+      { key: 'redeem', href: 'http://localhost:3101/orders/redeem' },
       { key: 'openingSoon', href: 'http://localhost:3101/opening-soon' },
     ]);
   });

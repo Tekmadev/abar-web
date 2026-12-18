@@ -1,7 +1,7 @@
 'use client';
 
 import { Dialog } from 'radix-ui';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 
 import { cn } from '@/lib/cn';
 
@@ -19,6 +19,8 @@ export interface ModalProps {
   children?: ReactNode;
   /** Buttons at the bottom. Put the main action last. */
   actions?: ReactNode;
+  /** Gets the focus on opening: a form's first field. Without it, the close button does. */
+  initialFocus?: RefObject<HTMLElement | null>;
   className?: string;
 }
 
@@ -32,9 +34,10 @@ export function Modal({
   description,
   children,
   actions,
+  initialFocus,
   className,
 }: ModalProps) {
-  const returnFocus = useReturnFocus();
+  const returnFocus = useReturnFocus(initialFocus);
   const container = usePortalContainer();
   return (
     <Dialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>

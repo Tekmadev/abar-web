@@ -57,7 +57,7 @@ type Step =
   /** `at`: the database's time when it was looked up, for the days left. */
   | { kind: 'check'; reward: StaffReward; at: number }
   | { kind: 'refused'; reason: RewardRefusal; reward: StaffReward; at: number }
-  | { kind: 'done'; reward: StaffReward; points: number };
+  | { kind: 'done'; reward: StaffReward };
 
 /** Too many wrong PINs or unknown codes: when the next one may be tried. */
 interface Wait {
@@ -327,9 +327,9 @@ export function RedeemScreenView({
     if (result.ok) {
       play('redeemed');
       vibrate(120);
-      track('reward_redeemed', { restaurant: restaurant.slug, points: result.points_earned });
+      track('reward_redeemed', { restaurant: restaurant.slug });
       readToday();
-      setStep({ kind: 'done', reward: result.reward, points: result.points_earned });
+      setStep({ kind: 'done', reward: result.reward });
       return;
     }
     switch (result.error) {
@@ -387,7 +387,6 @@ export function RedeemScreenView({
       <ThemeScope theme={colors} className="flex min-h-dvh flex-col bg-bg">
         <RedeemDone
           reward={step.reward}
-          points={step.points}
           by={step.reward.redeemed_by ?? staff?.name ?? ''}
           timeZone={timezone}
           headingRef={headingRef}
