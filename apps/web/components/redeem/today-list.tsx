@@ -1,7 +1,7 @@
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { RedemptionActivity } from '@tekmadev/abar-shared/schemas';
 
-import { activityRow, clockTime } from '@/lib/redeem/labels';
+import { activityRow, clockTime, wentThrough } from '@/lib/redeem/labels';
 
 import { ActivityRow } from './activity-row';
 
@@ -21,7 +21,7 @@ export function TodayList({ items, timeZone }: { items: RedemptionActivity[]; ti
             return (
               <ActivityRow
                 key={item.id}
-                done={item.result === 'redeemed'}
+                done={wentThrough(item)}
                 title={title}
                 detail={detail}
                 at={item.at}

@@ -1,12 +1,14 @@
 /**
  * Staff redeem and the owner's Staff page in the Supabase stand-in (supabase-mock.ts): staff and
- * their PINs, unlocking a screen, checking and redeeming a code, and what happened, with the
- * database's rules (docs/DATA_MODEL.md, "Staff and redeeming") from the shared package. It leaves
+ * their PINs, unlocking a screen, checking and redeeming a code, points for a guest's bill, and
+ * what happened, with the database's rules (docs/DATA_MODEL.md, "Staff and redeeming") from the shared package. It leaves
  * out what no test needs: the limits' windows never end, and a visit always earns a point.
  */
 import { randomUUID } from 'node:crypto';
 
 import {
+  BILL_UNDO_MINUTES,
+  MAX_BILL_CENTS,
   MAX_STAFF_ACTIVITY,
   MAX_STAFF_NAME_LENGTH,
   MAX_TODAYS_REDEMPTIONS,
@@ -18,9 +20,13 @@ import {
   isEasyPin,
   isStaffPin,
   localMoment,
+  normalizeAccountCode,
   normalizeRewardCode,
+  pointsForSpend,
 } from '@tekmadev/abar-shared/rules';
 import type {
+  BillReceipt,
+  RecentBill,
   RedemptionActivity,
   RedemptionResult,
   RewardRules,
@@ -51,6 +57,25 @@ export interface MockReward {
   guest: { firstName: string; joinedAt: Date; visits: number };
 }
 
+/** A guest with an account code, at Bella Casa. */
+export interface MockGuest {
+  code: string;
+  firstName: string;
+  points: number;
+  /** What they ordered through Abar on this visit, until a bill counts it. */
+  orderCents: number;
+  visits: number;
+  recentBill: RecentBill | null;
+}
+
+interface MockBill {
+  id: string;
+  requestId: string;
+  guest: MockGuest;
+  attempt: Attempt;
+  receipt: BillReceipt;
+}
+
 /** An Orders screen, as supabase-mock.ts keeps it. */
 export interface MockScreen {
   id: string;
@@ -70,6 +95,8 @@ export interface RedeemState {
   attempts: Attempt[];
   /** Who each screen is unlocked for. */
   unlocked: Map<string, string>;
+  guests: MockGuest[];
+  bills: MockBill[];
 }
 
 /** Bella Casa's people. The other restaurants have nobody with a PIN. */
@@ -86,6 +113,8 @@ export function newRedeemState(): RedeemState {
     })),
     attempts: [],
     unlocked: new Map(),
+    guests: [],
+    bills: [],
   };
 }
 
@@ -111,6 +140,9 @@ function log(
       screen: screen.label,
       reward: about.reward?.description ?? null,
       guest_first_name: about.reward?.guest.firstName ?? null,
+      points: null,
+      amount_cents: null,
+      currency: null,
     },
   });
 }
@@ -124,7 +156,10 @@ const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).t
 
 const today = (state: RedeemState, slug: string) =>
   state.attempts
-    .filter((attempt) => attempt.slug === slug && attempt.activity.reward !== null)
+    .filter(
+      ({ slug: at, activity }) =>
+        at === slug && (activity.reward !== null || activity.points !== null),
+    )
     .slice(0, MAX_TODAYS_REDEMPTIONS)
     .map((attempt) => attempt.activity);
 
@@ -148,6 +183,105 @@ function staffReward(reward: MockReward): StaffReward {
       visit_number: reward.guest.visits + 1,
     },
   };
+}
+
+/** $1 is 10 points. */
+const CENTS_PER_POINT = 10;
+
+/** Finding a guest by their account code, and the points for their bill. */
+function answerBill(
+  state: RedeemState,
+  name: string,
+  args: Record<string, unknown>,
+  screen: MockScreen,
+  staff: MockStaff,
+  currency: string,
+): Answer {
+  if (name === 'rpc/undo_bill') {
+    const bill = state.bills.find((each) => each.id === args.p_bill_id);
+    if (bill === undefined) return [200, { ok: false, error: 'not_found' }];
+    if (!bill.receipt.undone) {
+      bill.guest.points -= bill.receipt.points;
+      bill.guest.recentBill = null;
+      bill.attempt.activity.result = 'points_undone';
+      bill.receipt = { ...bill.receipt, undone: true, points_balance: bill.guest.points };
+    }
+    return [200, { ok: true, bill: bill.receipt }];
+  }
+  if (tries(state, screen, 'not_found') >= REWARD_CODE_LIMIT.tries) {
+    const until = inMinutes(REWARD_CODE_LIMIT.minutes);
+    return [200, { ok: false, error: 'rate_limited', retry_at: until }];
+  }
+  const code = normalizeAccountCode(typeof args.p_code === 'string' ? args.p_code : '');
+  const guest = state.guests.find((each) => each.code === code);
+  if (guest === undefined) {
+    log(state, screen, 'not_found', { staff });
+    return [200, { ok: false, error: 'not_found' }];
+  }
+  if (name === 'rpc/find_guest') {
+    return [
+      200,
+      {
+        ok: true,
+        guest: {
+          first_name: guest.firstName,
+          joined_at:
+            guest.visits === 0 ? null : new Date(Date.now() - 30 * 86_400_000).toISOString(),
+          visit_number: guest.visits + 1,
+          points_balance: guest.points,
+        },
+        order_cents: guest.orderCents,
+        recent_bill: guest.recentBill,
+      },
+    ];
+  }
+  const again = state.bills.find((each) => each.requestId === args.p_request_id);
+  if (again !== undefined) return [200, { ok: true, bill: again.receipt }];
+  const amount = typeof args.p_amount_cents === 'number' ? args.p_amount_cents : 0;
+  if (amount < 1 || amount > MAX_BILL_CENTS) return [200, { ok: false, error: 'invalid_amount' }];
+  if (guest.recentBill !== null && args.p_again !== true) {
+    return [200, { ok: false, error: 'confirm_again', recent_bill: guest.recentBill }];
+  }
+  const points = pointsForSpend(amount - guest.orderCents, { centsPerPoint: CENTS_PER_POINT });
+  if (points === 0) return [200, { ok: false, error: 'no_points' }];
+  const at = new Date().toISOString();
+  guest.points += points;
+  guest.recentBill = { at, amount_cents: amount, points, staff_name: staff.name };
+  staff.lastUsedAt = at;
+  const id = randomUUID();
+  const attempt: Attempt = {
+    slug: screen.slug,
+    screenId: screen.id,
+    staffId: staff.id,
+    activity: {
+      id,
+      at,
+      result: 'points',
+      code: null,
+      staff_name: staff.name,
+      screen: screen.label,
+      reward: null,
+      guest_first_name: guest.firstName,
+      points,
+      amount_cents: amount,
+      currency,
+    },
+  };
+  state.attempts.unshift(attempt);
+  const receipt: BillReceipt = {
+    id,
+    guest_first_name: guest.firstName,
+    amount_cents: amount,
+    order_cents: guest.orderCents,
+    currency,
+    points,
+    points_balance: guest.points,
+    undo_until: inMinutes(BILL_UNDO_MINUTES),
+    undone: false,
+  };
+  guest.orderCents = 0;
+  state.bills.push({ id, requestId: String(args.p_request_id), guest, attempt, receipt });
+  return [200, { ok: true, bill: receipt }];
 }
 
 /** The screen's functions. `screen` is null when the caller is not an active Orders screen. */
@@ -188,6 +322,8 @@ export function answerRedeem(
             tries(state, active.screen, 'invalid_pin') >= PIN_LIMIT.tries
               ? inMinutes(PIN_LIMIT.minutes)
               : null,
+          // A restaurant gives points unless it says not to; here every one does.
+          cents_per_point: CENTS_PER_POINT,
           today: staff === undefined ? [] : today(state, slug),
           server_time: new Date().toISOString(),
         },
@@ -217,6 +353,13 @@ export function answerRedeem(
     }
     case 'rpc/lock_redeem': {
       return [200, active !== null && state.unlocked.delete(active.screen.id)];
+    }
+    case 'rpc/find_guest':
+    case 'rpc/add_bill':
+    case 'rpc/undo_bill': {
+      if (active === null) return signedOut;
+      if (staff === undefined) return [200, { ok: false, error: 'locked' }];
+      return answerBill(state, name, args, active.screen, staff, String(active.profile.currency));
     }
     default: {
       // rpc/check_reward and rpc/redeem_reward

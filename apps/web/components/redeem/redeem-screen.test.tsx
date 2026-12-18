@@ -4,8 +4,16 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ANA, fakeActivity, fakeRedeemScreen, fakeStaffReward } from '@/test/redeem-fixture';
+import {
+  ANA,
+  fakeActivity,
+  fakeBill,
+  fakeFoundGuest,
+  fakeRedeemScreen,
+  fakeStaffReward,
+} from '@/test/redeem-fixture';
 
+import type { ScannedCode } from './qr-scanner';
 import { RedeemScreenView } from './redeem-screen';
 
 const track = vi.hoisted(() => vi.fn());
@@ -19,6 +27,9 @@ const actions = vi.hoisted(() => ({
   lockRedeemAction: vi.fn(() => Promise.resolve()),
   checkRewardAction: vi.fn(),
   redeemRewardAction: vi.fn(),
+  findGuestAction: vi.fn(),
+  addBillAction: vi.fn(),
+  undoBillAction: vi.fn(),
 }));
 vi.mock('@/lib/redeem/actions', () => actions);
 const play = vi.hoisted(() => vi.fn());
@@ -29,15 +40,25 @@ vi.mock('@/components/orders/use-waiting-orders', () => ({
   useWaitingOrders: () => waiting.count,
 }));
 vi.mock('./qr-scanner', () => ({
-  QrScanner: ({ onCode }: { onCode: (code: string) => void }) => (
-    <button
-      type="button"
-      onClick={() => {
-        onCode('K7M4XP');
-      }}
-    >
-      the camera sees a reward
-    </button>
+  QrScanner: ({ onCode }: { onCode: (scanned: ScannedCode) => void }) => (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          onCode({ kind: 'reward', code: 'K7M4XP' });
+        }}
+      >
+        the camera sees a reward
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          onCode({ kind: 'points', code: 'K7M4XP2H' });
+        }}
+      >
+        the camera sees an account
+      </button>
+    </>
   ),
 }));
 
@@ -313,5 +334,204 @@ describe('the redeem screen', () => {
     expect(screen.getByRole('link', { name: '2 new orders' })).toHaveAttribute('href', '/orders');
     await user.type(code(), 'K7M4XP');
     await heading(tStaff('ordersScreen.signedOut.title'));
+  });
+});
+
+describe('points for a bill', () => {
+  const bill = () => screen.getByLabelText(tStaff('redeem.points.bill'));
+  const accountCode = () => screen.getByLabelText(tStaff('redeem.points.label'));
+  const give = (points: number) => button(tStaffPlural('redeem.points.give', points));
+  async function scanAccount() {
+    await user.click(button(tStaff('redeem.code.scan')));
+    await user.click(button('the camera sees an account'));
+    await heading('Sam');
+  }
+
+  it('goes from the account code to the points, then on to the next guest', async () => {
+    actions.findGuestAction.mockResolvedValue({ ok: true, ...fakeFoundGuest() });
+    actions.addBillAction.mockResolvedValue({ ok: true, bill: fakeBill() });
+    show({ staff: ANA });
+    await user.click(screen.getByRole('tab', { name: tStaff('redeem.modes.points') }));
+    await heading(tStaff('redeem.points.title'));
+    await user.type(accountCode(), 'k7m4xp2h');
+    await heading('Sam');
+    expect(actions.findGuestAction).toHaveBeenCalledExactlyOnceWith('K7M4XP2H');
+    expect(screen.getByText(/1,280 points here/)).toBeInTheDocument();
+    expect(bill()).toHaveFocus();
+    expect(button(tStaff('redeem.points.giveNone'))).toBeDisabled();
+
+    // The points show before they are given, so a mistyped amount does too.
+    await user.type(bill(), '64.95');
+    expect(give(649)).toBeEnabled();
+    await user.type(bill(), '{Enter}');
+    expect(await heading('649 points given')).toHaveFocus();
+    expect(actions.addBillAction).toHaveBeenCalledExactlyOnceWith({
+      code: 'K7M4XP2H',
+      amountCents: 6495,
+      requestId: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
+      again: false,
+    });
+    expect(screen.getByText('They have 1,929 points here now.')).toBeInTheDocument();
+    expect(screen.getByText('Bill of $64.95')).toBeInTheDocument();
+    expect(play).toHaveBeenCalledWith('redeemed');
+
+    await user.click(button(tStaff('redeem.done.next')));
+    await heading(tStaff('redeem.points.title'));
+    expect(accountCode()).toHaveValue('');
+  });
+
+  it('reads an account whichever code staff were about to scan', async () => {
+    actions.findGuestAction.mockResolvedValue({ ok: true, ...fakeFoundGuest() });
+    show({ staff: ANA });
+    await scanAccount();
+    expect(track).toHaveBeenCalledWith('guest_scanned', {
+      restaurant: 'bella-casa',
+      method: 'scanned',
+      result: 'found',
+    });
+    await user.click(button(tStaff('redeem.points.cancel')));
+    await heading(tStaff('redeem.points.title'));
+    expect(actions.addBillAction).not.toHaveBeenCalled();
+  });
+
+  it('takes off what was ordered through Abar', async () => {
+    actions.findGuestAction.mockResolvedValue({
+      ok: true,
+      ...fakeFoundGuest({ order_cents: 2000 }),
+    });
+    show({ staff: ANA });
+    await scanAccount();
+    expect(screen.getByText(/^\$20\.00 ordered through Abar comes off/)).toBeInTheDocument();
+    await user.type(bill(), '20');
+    expect(button(tStaff('redeem.points.giveNone'))).toBeDisabled();
+    await user.type(bill(), '{Backspace}{Backspace}64.95');
+    expect(give(449)).toBeEnabled();
+  });
+
+  it('keeps the request id when the network fails, so trying again gives the points once', async () => {
+    actions.findGuestAction.mockResolvedValue({ ok: true, ...fakeFoundGuest() });
+    actions.addBillAction
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ ok: true, bill: fakeBill() });
+    show({ staff: ANA });
+    await scanAccount();
+    await user.type(bill(), '64.95');
+    await user.click(give(649));
+    expect(await screen.findByText(tStaff('redeem.failed'))).toBeInTheDocument();
+    expect(bill()).toHaveValue('64.95');
+    await user.click(give(649));
+    await heading('649 points given');
+    const ids = actions.addBillAction.mock.calls.map(
+      ([input]) => (input as { requestId: string }).requestId,
+    );
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(1);
+  });
+
+  it('asks whether a second bill on one visit is another one', async () => {
+    const recent = {
+      at: '2026-12-17T01:10:00Z',
+      amount_cents: 4000,
+      points: 400,
+      staff_name: 'Leo',
+    };
+    actions.findGuestAction.mockResolvedValue({
+      ok: true,
+      ...fakeFoundGuest({ recent_bill: recent }),
+    });
+    actions.addBillAction.mockResolvedValue({ ok: true, bill: fakeBill() });
+    show({ staff: ANA });
+    await scanAccount();
+    expect(screen.getByText('This visit already has a bill of $40.00')).toBeInTheDocument();
+    expect(screen.getByText('Leo gave the points at 8:10 p.m.')).toBeInTheDocument();
+    expect(screen.queryByLabelText(tStaff('redeem.points.bill'))).not.toBeInTheDocument();
+    await user.click(button(tStaff('redeem.points.recent.again')));
+    expect(bill()).toHaveFocus();
+    await user.type(bill(), '64.95{Enter}');
+    await heading('649 points given');
+    expect(actions.addBillAction).toHaveBeenCalledWith(expect.objectContaining({ again: true }));
+  });
+
+  it('shows the bill another screen typed first, and keeps the amount', async () => {
+    const recent = {
+      at: '2026-12-17T01:15:30Z',
+      amount_cents: 6495,
+      points: 649,
+      staff_name: null,
+    };
+    actions.findGuestAction.mockResolvedValue({ ok: true, ...fakeFoundGuest() });
+    actions.addBillAction.mockResolvedValue({
+      ok: false,
+      error: 'confirm_again',
+      recent_bill: recent,
+    });
+    show({ staff: ANA });
+    await scanAccount();
+    await user.type(bill(), '64.95{Enter}');
+    expect(await screen.findByText('The points were given at 8:15 p.m.')).toBeInTheDocument();
+    await user.click(button(tStaff('redeem.points.recent.again')));
+    expect(bill()).toHaveValue('64.95');
+  });
+
+  it('takes the points back, or says why it cannot', async () => {
+    actions.findGuestAction.mockResolvedValue({ ok: true, ...fakeFoundGuest() });
+    actions.addBillAction.mockResolvedValue({ ok: true, bill: fakeBill() });
+    actions.undoBillAction
+      .mockResolvedValueOnce({ ok: false, error: 'spent' })
+      .mockResolvedValueOnce({ ok: false, error: 'too_late' })
+      .mockResolvedValueOnce({ ok: true, bill: fakeBill({ undone: true }) });
+    show({ staff: ANA });
+    await scanAccount();
+    await user.type(bill(), '64.95{Enter}');
+    await heading('649 points given');
+    const undo = () => user.click(button(tStaff('redeem.points.done.undo')));
+    await undo();
+    expect(await screen.findByText(tStaff('redeem.points.errors.spent'))).toBeInTheDocument();
+    await undo();
+    expect(
+      await screen.findByText('It has been more than 10 minutes, so these points stay.'),
+    ).toBeInTheDocument();
+    await undo();
+    expect(await screen.findByText(tStaff('redeem.points.done.undone'))).toBeInTheDocument();
+    expect(actions.undoBillAction).toHaveBeenLastCalledWith(fakeBill().id);
+    expect(track).toHaveBeenCalledWith('points_undone', { restaurant: 'bella-casa' });
+  });
+
+  it('goes on with the account after the PIN when the screen had locked itself', async () => {
+    actions.findGuestAction
+      .mockResolvedValueOnce({ ok: false, error: 'locked' })
+      .mockResolvedValueOnce({ ok: true, ...fakeFoundGuest() });
+    actions.unlockRedeemAction.mockResolvedValue({ ok: true, staff: ANA, today: [] });
+    show({ staff: ANA });
+    await user.click(button(tStaff('redeem.code.scan')));
+    await user.click(button('the camera sees an account'));
+    expect(await screen.findByText(tStaff('redeem.lockedAgain'))).toBeInTheDocument();
+    await typePin();
+    await heading('Sam');
+  });
+
+  it('keeps an unknown account code to fix a letter, and refuses a bill that is too big', async () => {
+    actions.findGuestAction
+      .mockResolvedValueOnce({ ok: false, error: 'not_found' })
+      .mockResolvedValueOnce({ ok: true, ...fakeFoundGuest() });
+    show({ staff: ANA });
+    await user.click(screen.getByRole('tab', { name: tStaff('redeem.modes.points') }));
+    await user.type(accountCode(), 'K7M4XP2J');
+    expect(await screen.findByText(tStaff('redeem.points.notFound'))).toBeInTheDocument();
+    expect(accountCode()).toHaveValue('K7M4XP2J');
+    await user.type(accountCode(), '{Backspace}H');
+    await heading('Sam');
+    await user.type(bill(), '5000.01');
+    expect(screen.getByText('Enter a bill of up to $5,000.')).toBeInTheDocument();
+    expect(button(tStaff('redeem.points.giveNone'))).toBeDisabled();
+  });
+
+  it('only redeems where the restaurant gives no points', async () => {
+    show({ staff: ANA, cents_per_point: null });
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    await user.click(button(tStaff('redeem.code.scan')));
+    await user.click(button('the camera sees an account'));
+    expect(await screen.findByText(tStaff('redeem.points.off'))).toBeInTheDocument();
+    expect(actions.findGuestAction).not.toHaveBeenCalled();
   });
 });

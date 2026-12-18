@@ -1,6 +1,6 @@
-import { tStaff } from '@tekmadev/abar-shared/copy/staff';
+import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 import { localMoment } from '@tekmadev/abar-shared/rules';
-import type { RedemptionActivity, StaffReward } from '@tekmadev/abar-shared/schemas';
+import type { RedemptionActivity } from '@tekmadev/abar-shared/schemas';
 
 import { DINER_LOCALE, timeOfDay } from '@/lib/restaurants/labels';
 import { rewardDate } from '@/lib/welcome/labels';
@@ -35,16 +35,39 @@ export function redeemedWhen(iso: string, timeZone: string, now: Date): string {
 }
 
 /** "First visit", or "Visit 3 · joined Dec. 9". */
-export function guestLine(guest: StaffReward['guest'], timeZone: string, now: Date): string {
-  if (guest.visit_number === 1) return tStaff('redeem.verify.guest.firstVisit');
+export function guestLine(
+  guest: { visit_number: number; joined_at: string | null },
+  timeZone: string,
+  now: Date,
+): string {
+  if (guest.visit_number === 1 || guest.joined_at === null)
+    return tStaff('redeem.verify.guest.firstVisit');
   return [
     tStaff('redeem.verify.guest.visit', { number: guest.visit_number }),
     tStaff('redeem.verify.guest.joined', { date: shortDate(guest.joined_at, timeZone, now) }),
   ].join(' · ');
 }
 
+/** "640 points", or "640 points taken back" once undone: what a bill gave. */
+export function billPointsLabel(item: RedemptionActivity): string {
+  return tStaffPlural(
+    item.result === 'points_undone'
+      ? 'staffPage.activity.pointsUndone'
+      : 'staffPage.activity.points',
+    item.points ?? 0,
+  );
+}
+
+/** Whether something went through: a reward redeemed, or points given that still stand. */
+export const wentThrough = (item: RedemptionActivity): boolean =>
+  item.result === 'redeemed' || item.result === 'points';
+
 /** A row of the "Today" list: the guest, then what they got or, when it was refused, why not. */
 export function activityRow(item: RedemptionActivity): { title: string; detail: string } {
+  if (item.result === 'points' || item.result === 'points_undone') {
+    const points = billPointsLabel(item);
+    return { title: item.guest_first_name ?? points, detail: points };
+  }
   const outcome = tStaff(`redeem.outcome.${item.result}`);
   return {
     title: item.guest_first_name ?? outcome,

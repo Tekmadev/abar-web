@@ -1,9 +1,24 @@
 /** @vitest-environment node */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ANA, fakeRedeemScreen, fakeStaffReward } from '@/test/redeem-fixture';
+import {
+  ANA,
+  fakeBill,
+  fakeFoundGuest,
+  fakeRedeemScreen,
+  fakeStaffReward,
+} from '@/test/redeem-fixture';
 
-import { checkReward, getRedeemScreen, lockRedeem, redeemReward, unlockRedeem } from './api';
+import {
+  addBill,
+  checkReward,
+  findGuest,
+  getRedeemScreen,
+  lockRedeem,
+  redeemReward,
+  undoBill,
+  unlockRedeem,
+} from './api';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/env/public', () => ({
@@ -45,6 +60,42 @@ describe('staff redeem database calls', () => {
     });
     respond(null);
     await expect(getRedeemScreen('screen-token')).resolves.toBeNull();
+  });
+
+  it('reads a screen from before bills, until the database has them', async () => {
+    const { cents_per_point, ...before } = fakeRedeemScreen();
+    expect(cents_per_point).toBe(10);
+    respond(before);
+    await expect(getRedeemScreen('screen-token')).resolves.toMatchObject({ cents_per_point: null });
+  });
+
+  it('finds a guest, gives the points for their bill and takes them back', async () => {
+    respond({ ok: true, ...fakeFoundGuest() });
+    await expect(findGuest('screen-token', 'K7M4XP2H')).resolves.toMatchObject({
+      guest: { first_name: 'Sam' },
+    });
+    expect(lastCall()).toMatchObject({
+      path: '/rest/v1/rpc/find_guest',
+      body: { p_code: 'K7M4XP2H' },
+    });
+    const requestId = 'a2f1c1de-5b52-4d0e-9f53-0c7a1f8b6d11';
+    respond({ ok: true, bill: fakeBill() });
+    await expect(
+      addBill('screen-token', { code: 'K7M4XP2H', amountCents: 6495, requestId, again: false }),
+    ).resolves.toEqual({ ok: true, bill: fakeBill() });
+    expect(lastCall()).toMatchObject({
+      path: '/rest/v1/rpc/add_bill',
+      body: { p_code: 'K7M4XP2H', p_amount_cents: 6495, p_request_id: requestId, p_again: false },
+    });
+    respond({ ok: false, error: 'spent' });
+    await expect(undoBill('screen-token', fakeBill().id)).resolves.toEqual({
+      ok: false,
+      error: 'spent',
+    });
+    expect(lastCall()).toMatchObject({
+      path: '/rest/v1/rpc/undo_bill',
+      body: { p_bill_id: fakeBill().id },
+    });
   });
 
   it('unlocks with a PIN and locks', async () => {

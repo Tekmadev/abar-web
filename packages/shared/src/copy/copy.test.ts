@@ -359,6 +359,17 @@ describe('formatCopy', () => {
     expect(formatCopy('No vars')).toBe('No vars');
     expect(formatCopy('{count} days', { count: 0 })).toBe('0 days');
   });
+
+  it('puts a comma in a count from a thousand up, and in no other number', () => {
+    const points = (count: number) => formatCopy('{count} points', { count });
+    expect([999, 1000, 12_800, 1_234_567].map(points)).toEqual([
+      '999 points',
+      '1,000 points',
+      '12,800 points',
+      '1,234,567 points',
+    ]);
+    expect(formatCopy('in {year}', { year: 2026 })).toBe('in 2026');
+  });
 });
 
 describe('CopyShape', () => {

@@ -124,7 +124,7 @@ The Orders screen is `orders.abar.food` (on previews and in development, `/order
 
 1. An owner or manager opens the Staff page (`dashboard.abar.food`, or `/dashboard/staff` on previews and with team access) and signs in with their mobile number and the texted code.
 2. **Add a person** asks for a name and a PIN of 4 to 6 digits (**Pick one for me** suggests one). The PIN shows once after saving; nobody can read it again, only set a new one.
-3. On the restaurant's Orders screen (set up as above), **Redeem a reward** opens the redeem page (`/orders/redeem`). The staff member types their PIN, then types or scans the guest's code, checks what the reward gives and redeems it. Scanning needs the camera permission; typing always works.
+3. On the restaurant's Orders screen (set up as above), **Rewards and points** opens the redeem page (`/orders/redeem`). The staff member types their PIN, then types or scans the guest's code, checks what the reward gives and redeems it. Scanning needs the camera permission; typing always works.
 4. The page locks after five minutes without use, when it is left, and with **Lock**.
 
 - **"Too many wrong PINs":** the screen waits up to 15 minutes after 5 wrong PINs; the Orders screen keeps working. Another screen is not affected.

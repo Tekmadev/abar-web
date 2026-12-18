@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { fakeActivity, fakeStaffReward } from '@/test/redeem-fixture';
 
-import { activityRow, clockTime, guestLine, redeemedWhen, shortDate } from './labels';
+import { activityRow, clockTime, guestLine, redeemedWhen, shortDate, wentThrough } from './labels';
 
 const TORONTO = 'America/Toronto';
 const NOW = new Date('2026-12-17T01:16:00Z');
@@ -26,6 +26,7 @@ describe('redeem labels', () => {
   it('tells a first visit from the ones after', () => {
     const { guest } = fakeStaffReward();
     expect(guestLine({ ...guest, visit_number: 1 }, TORONTO, NOW)).toBe('First visit');
+    expect(guestLine({ visit_number: 1, joined_at: null }, TORONTO, NOW)).toBe('First visit');
     expect(guestLine(guest, TORONTO, NOW)).toMatch(/^Visit 3 · joined Dec\.? 9$/);
   });
 
@@ -42,5 +43,19 @@ describe('redeem labels', () => {
       title: 'Wrong PIN',
       detail: 'Wrong PIN',
     });
+  });
+
+  it('gives the points of a bill, and whether they still stand', () => {
+    const bill = fakeActivity({ result: 'points', code: null, reward: null, points: 1280 });
+    const undone = { ...bill, result: 'points_undone' as const };
+    expect(activityRow(bill)).toEqual({ title: 'Sam', detail: '1,280 points' });
+    expect(activityRow(undone)).toEqual({ title: 'Sam', detail: '1,280 points taken back' });
+    expect(activityRow({ ...bill, guest_first_name: null, points: 1 })).toEqual({
+      title: '1 point',
+      detail: '1 point',
+    });
+    expect(
+      [bill, undone, fakeActivity(), fakeActivity({ result: 'expired' })].map(wentThrough),
+    ).toEqual([true, false, true, false]);
   });
 });

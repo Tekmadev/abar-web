@@ -1,6 +1,9 @@
 'use client';
 
 import {
+  ACCOUNT_CODE_LENGTH,
+  BILL_UNDO_MINUTES,
+  MAX_BILL_CENTS,
   REWARD_CODE_LENGTH,
   STAFF_PIN_MAX_LENGTH,
   STAFF_PIN_MIN_LENGTH,
@@ -8,6 +11,7 @@ import {
 } from '@tekmadev/abar-shared/constants';
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 import type {
+  BillReceipt,
   RedeemingStaff,
   RedeemScreen,
   RedemptionActivity,
@@ -26,29 +30,48 @@ import { useKitchenSound } from '@/components/orders/use-kitchen-sound';
 import { useWaitingOrders } from '@/components/orders/use-waiting-orders';
 import { useWakeLock } from '@/components/orders/use-wake-lock';
 import { ThemeScope } from '@/components/theme/theme-scope';
+import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { CodeInput } from '@/components/ui/code-input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PinPad } from '@/components/ui/pin-pad';
+import {
+  SegmentedTab,
+  SegmentedTabs,
+  SegmentedTabsContent,
+  SegmentedTabsList,
+} from '@/components/ui/segmented-tabs';
 import { track } from '@/lib/analytics/client';
 import { cn } from '@/lib/cn';
 import {
+  addBillAction,
   checkRewardAction,
+  findGuestAction,
   loadRedeemScreenAction,
   lockRedeemAction,
   redeemRewardAction,
+  undoBillAction,
   unlockRedeemAction,
 } from '@/lib/redeem/actions';
 import { clockTime } from '@/lib/redeem/labels';
 import { REWARD_CODE_KIND } from '@/lib/redeem/reward-code-kind';
+import { formatMoney } from '@/lib/restaurants/labels';
 
+import { type FoundGuest, GuestBill } from './guest-bill';
 import { QrScanner } from './qr-scanner';
-import { RedeemDone, RedeemRefused } from './redeem-result';
+import { PointsGiven, RedeemDone, RedeemRefused } from './redeem-result';
 import { RewardCheck } from './reward-check';
 import { TodayList } from './today-list';
 
 /** After this long without a touch the screen goes back to the orders, locked. */
 const IDLE_MS = STAFF_UNLOCK_MINUTES * 60_000;
+
+/** What a code is for: a reward to redeem, or an account to give points to. */
+type Mode = 'reward' | 'points';
+const CODE_LENGTHS: Record<Mode, number> = {
+  reward: REWARD_CODE_LENGTH,
+  points: ACCOUNT_CODE_LENGTH,
+};
 
 type Step =
   | { kind: 'pin' }
@@ -57,7 +80,10 @@ type Step =
   /** `at`: the database's time when it was looked up, for the days left. */
   | { kind: 'check'; reward: StaffReward; at: number }
   | { kind: 'refused'; reason: RewardRefusal; reward: StaffReward; at: number }
-  | { kind: 'done'; reward: StaffReward };
+  | { kind: 'done'; reward: StaffReward }
+  /** `requestId` is this bill's own, so trying again after a failure gives its points once. */
+  | { kind: 'bill'; code: string; found: FoundGuest; at: number; requestId: string }
+  | { kind: 'given'; bill: BillReceipt };
 
 /** Too many wrong PINs or unknown codes: when the next one may be tried. */
 interface Wait {
@@ -83,9 +109,10 @@ function vibrate(pattern: number | number[]): void {
 
 /**
  * Staff redeem (D1 to D3) on the restaurant's Orders screen. A staff member unlocks it with
- * their PIN, types or scans a guest's code, checks the reward and redeems it. The database
- * decides every step; this only shows its answers. It locks when someone leaves it, and after
- * five minutes without a touch it goes back to the orders.
+ * their PIN, types or scans a guest's code, checks the reward and redeems it, or scans a guest's
+ * account and gives points for their bill. The database decides every step; this only shows its
+ * answers. It locks when someone leaves it, and after five minutes without a touch it goes back
+ * to the orders.
  */
 export function RedeemScreenView({
   initial,
@@ -108,6 +135,8 @@ export function RedeemScreenView({
     initial.locked_until === null ? null : { for: 'pin', until: initial.locked_until },
   );
   const [pin, setPin] = useState('');
+  const centsPerPoint = initial.cents_per_point;
+  const [mode, setMode] = useState<Mode>('reward');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -194,13 +223,14 @@ export function RedeemScreenView({
   }, [wait]);
 
   // Each step starts where it is used: the PIN, the code, or the heading that says what happened.
+  // The bill step finds its own place (GuestBill).
   const headingRef = useRef<HTMLHeadingElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
   const firstStep = useRef(true);
   useEffect(() => {
     if (step.kind === 'code') {
       codeRef.current?.focus();
-    } else if (!firstStep.current) {
+    } else if (!firstStep.current && step.kind !== 'bill') {
       headingRef.current?.focus();
     }
     firstStep.current = false;
@@ -235,7 +265,109 @@ export function RedeemScreenView({
     vibrate([60, 80, 60]);
   };
 
+  /** Answers that end any step the same way. Whether this was one of them. */
+  const stopped = (
+    result: { error: string } | { error: 'rate_limited'; retry_at: string },
+  ): boolean => {
+    if (result.error === 'signed_out') {
+      setSignedOut(true);
+    } else if (result.error === 'locked') {
+      lockScreen(tStaff('redeem.lockedAgain'));
+    } else if (result.error === 'rate_limited' && 'retry_at' in result) {
+      setCode('');
+      setWait({ for: 'code', until: result.retry_at });
+      setStep({ kind: 'code' });
+    } else if (result.error === 'unavailable' || result.error === 'invalid') {
+      setError(tStaff('redeem.failed'));
+    } else {
+      return false;
+    }
+    return true;
+  };
+
+  const findGuest = async (value: string, method: 'typed' | 'scanned') => {
+    if (centsPerPoint === null) {
+      setStep({ kind: 'code' });
+      refuse(tStaff('redeem.points.off'));
+      return;
+    }
+    setMode('points');
+    setCode(value);
+    const result = await ask(findGuestAction(value));
+    track('guest_scanned', {
+      restaurant: restaurant.slug,
+      method,
+      result: result.ok ? 'found' : result.error,
+    });
+    if (result.ok) {
+      vibrate(30);
+      setStep({
+        kind: 'bill',
+        code: value,
+        found: result,
+        at: Date.now() + skew.current,
+        requestId: crypto.randomUUID(),
+      });
+      return;
+    }
+    if (result.error !== 'locked') setStep({ kind: 'code' });
+    if (!stopped(result)) refuse(tStaff('redeem.points.notFound'));
+  };
+
+  const giveBill = async (
+    from: Extract<Step, { kind: 'bill' }>,
+    amountCents: number,
+    again: boolean,
+  ) => {
+    const { code: account, requestId } = from;
+    const result = await ask(addBillAction({ code: account, amountCents, requestId, again }));
+    if (result.ok) {
+      play('redeemed');
+      vibrate(120);
+      track('points_given', { restaurant: restaurant.slug });
+      readToday();
+      setStep({ kind: 'given', bill: result.bill });
+      return;
+    }
+    if (stopped(result)) return;
+    if (result.error === 'confirm_again') {
+      // Another screen was quicker: staff see its bill first.
+      setStep({ ...from, found: { ...from.found, recent_bill: result.recent_bill } });
+    } else if (result.error === 'not_found') {
+      setStep({ kind: 'code' });
+      refuse(tStaff('redeem.points.notFound'));
+    } else if (result.error === 'invalid_amount') {
+      refuse(
+        tStaff('redeem.points.errors.invalid_amount', {
+          max: formatMoney(MAX_BILL_CENTS, currency, true),
+        }),
+      );
+    } else {
+      refuse(tStaff('redeem.points.errors.no_points'));
+    }
+  };
+
+  const undoBill = async (bill: BillReceipt) => {
+    const result = await ask(undoBillAction(bill.id));
+    if (result.ok) {
+      track('points_undone', { restaurant: restaurant.slug });
+      readToday();
+      next();
+      setNotice(tStaff('redeem.points.done.undone'));
+      return;
+    }
+    if (stopped(result)) return;
+    if (result.error === 'too_late') {
+      refuse(tStaff('redeem.points.errors.too_late', { minutes: BILL_UNDO_MINUTES }));
+    } else if (result.error === 'spent') {
+      refuse(tStaff('redeem.points.errors.spent'));
+    } else {
+      refuse(tStaff('redeem.points.errors.not_found'));
+    }
+  };
+
   const check = async (value: string, method: 'typed' | 'scanned') => {
+    setMode('reward');
     setCode(value);
     const result = await ask(checkRewardAction(value));
     track('reward_checked', {
@@ -293,8 +425,9 @@ export function RedeemScreenView({
       setToday(result.today);
       track('redeem_unlocked', { restaurant: restaurant.slug });
       // A code typed before the screen locked itself goes on where it was.
-      if (code.length === REWARD_CODE_LENGTH) await check(code, 'typed');
-      else setStep({ kind: 'code' });
+      if (code.length !== CODE_LENGTHS[mode]) setStep({ kind: 'code' });
+      else if (mode === 'points') await findGuest(code, 'typed');
+      else await check(code, 'typed');
       return;
     }
     switch (result.error) {
@@ -367,11 +500,13 @@ export function RedeemScreenView({
     }
   };
 
-  const next = () => {
+  const look = mode === 'points' ? findGuest : check;
+
+  function next() {
     setCode('');
     setError(null);
     setStep({ kind: 'code' });
-  };
+  }
 
   const lockNow = () => {
     setCode('');
@@ -391,6 +526,21 @@ export function RedeemScreenView({
           timeZone={timezone}
           headingRef={headingRef}
           onNext={next}
+        />
+      </ThemeScope>
+    );
+  }
+
+  if (step.kind === 'given') {
+    return (
+      <ThemeScope theme={colors} className="flex min-h-dvh flex-col bg-bg">
+        <PointsGiven
+          bill={step.bill}
+          busy={busy}
+          error={error}
+          headingRef={headingRef}
+          onNext={next}
+          onUndo={() => void undoBill(step.bill)}
         />
       </ThemeScope>
     );
@@ -464,7 +614,12 @@ export function RedeemScreenView({
                   title={tStaff('redeem.scan.title')}
                   body={tStaff('redeem.scan.body')}
                 />
-                <QrScanner busy={busy} onCode={(value) => void check(value, 'scanned')} />
+                <QrScanner
+                  busy={busy}
+                  onCode={(scanned) =>
+                    void (scanned.kind === 'points' ? findGuest : check)(scanned.code, 'scanned')
+                  }
+                />
                 <Button
                   variant="secondary"
                   size="lg"
@@ -478,65 +633,38 @@ export function RedeemScreenView({
                 </Button>
               </>
             ) : (
-              <form
-                noValidate
-                className="flex flex-col gap-5"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (!busy && code.length === REWARD_CODE_LENGTH) void check(code, 'typed');
-                }}
-              >
-                <StepTitle
-                  headingRef={headingRef}
-                  title={tStaff('redeem.code.title')}
-                  body={tStaff('redeem.code.body')}
-                />
-                <CodeInput
-                  ref={codeRef}
-                  kind={REWARD_CODE_KIND}
-                  size="lg"
-                  length={REWARD_CODE_LENGTH}
-                  label={tStaff('redeem.code.label')}
-                  hint={null}
-                  value={code}
-                  error={error ?? undefined}
-                  onValueChange={(value) => {
+              <>
+                {notice === null ? null : <Banner tone="success" title={notice} />}
+                <CodeEntry
+                  mode={mode}
+                  // A restaurant that gives no points only redeems rewards here.
+                  givesPoints={centsPerPoint !== null}
+                  onModeChange={(chosen) => {
+                    setMode(chosen);
+                    setCode('');
+                    setError(null);
+                    setNotice(null);
+                  }}
+                  code={code}
+                  onCodeChange={(value) => {
                     setCode(value);
                     setError(null);
                   }}
-                  onRejected={() => {
+                  onCode={(value) => void look(value, 'typed')}
+                  onWrongCharacter={() => {
                     setError(tStaff('redeem.code.badCharacter'));
                   }}
-                  onComplete={(value) => {
-                    if (!busy) void check(value, 'typed');
+                  onScan={() => {
+                    setError(null);
+                    setNotice(null);
+                    setStep({ kind: 'scan' });
                   }}
+                  busy={busy}
+                  error={error}
+                  headingRef={headingRef}
+                  codeRef={codeRef}
                 />
-                <div className="flex flex-col gap-3">
-                  <Button
-                    type="submit"
-                    variant="ink"
-                    size="lg"
-                    fullWidth
-                    loading={busy}
-                    disabled={busy || code.length < REWARD_CODE_LENGTH}
-                  >
-                    {tStaff('redeem.code.check')}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="lg"
-                    fullWidth
-                    disabled={busy}
-                    leadingIcon={<ScanLine />}
-                    onClick={() => {
-                      setError(null);
-                      setStep({ kind: 'scan' });
-                    }}
-                  >
-                    {tStaff('redeem.code.scan')}
-                  </Button>
-                </div>
-              </form>
+              </>
             )}
           </div>
           <TodayList items={today} timeZone={timezone} />
@@ -558,6 +686,18 @@ export function RedeemScreenView({
               onRedeem={() => void redeem(step.reward)}
               onCancel={next}
             />
+          ) : step.kind === 'bill' ? (
+            <GuestBill
+              found={step.found}
+              currency={currency}
+              centsPerPoint={centsPerPoint ?? 0}
+              timeZone={timezone}
+              now={new Date(step.at)}
+              busy={busy}
+              error={error}
+              onGive={(amountCents, again) => void giveBill(step, amountCents, again)}
+              onCancel={next}
+            />
           ) : (
             <RedeemRefused
               reason={step.reason}
@@ -571,6 +711,118 @@ export function RedeemScreenView({
         </main>
       )}
     </ThemeScope>
+  );
+}
+
+/**
+ * D1: a guest's code, typed or scanned. Where the restaurant gives points, staff choose first
+ * whether they redeem a reward or give points; the camera reads both kinds either way.
+ */
+function CodeEntry({
+  mode,
+  givesPoints,
+  onModeChange,
+  code,
+  onCodeChange,
+  onCode,
+  onWrongCharacter,
+  onScan,
+  busy,
+  error,
+  headingRef,
+  codeRef,
+}: {
+  mode: Mode;
+  givesPoints: boolean;
+  onModeChange: (mode: Mode) => void;
+  code: string;
+  onCodeChange: (code: string) => void;
+  /** A whole code was typed, or "Check code" pressed. */
+  onCode: (code: string) => void;
+  onWrongCharacter: () => void;
+  onScan: () => void;
+  busy: boolean;
+  error: string | null;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  codeRef: RefObject<HTMLInputElement | null>;
+}) {
+  const length = CODE_LENGTHS[mode];
+  const points = mode === 'points';
+  const form = (
+    <form
+      noValidate
+      className="flex flex-col gap-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!busy && code.length === length) onCode(code);
+      }}
+    >
+      <StepTitle
+        headingRef={headingRef}
+        title={tStaff(points ? 'redeem.points.title' : 'redeem.code.title')}
+        body={tStaff(points ? 'redeem.points.body' : 'redeem.code.body')}
+      />
+      <CodeInput
+        ref={codeRef}
+        kind={REWARD_CODE_KIND}
+        size="lg"
+        groupEvery={points ? 4 : undefined}
+        length={length}
+        label={tStaff(points ? 'redeem.points.label' : 'redeem.code.label')}
+        hint={null}
+        value={code}
+        error={error ?? undefined}
+        onValueChange={onCodeChange}
+        onRejected={onWrongCharacter}
+        onComplete={(value) => {
+          if (!busy) onCode(value);
+        }}
+      />
+      <div className="flex flex-col gap-3">
+        <Button
+          type="submit"
+          variant="ink"
+          size="lg"
+          fullWidth
+          loading={busy}
+          disabled={busy || code.length < length}
+        >
+          {tStaff(points ? 'redeem.points.check' : 'redeem.code.check')}
+        </Button>
+        <Button
+          variant="secondary"
+          size="lg"
+          fullWidth
+          disabled={busy}
+          leadingIcon={<ScanLine />}
+          onClick={onScan}
+        >
+          {tStaff('redeem.code.scan')}
+        </Button>
+      </div>
+    </form>
+  );
+  if (!givesPoints) return form;
+  return (
+    <SegmentedTabs
+      value={mode}
+      onValueChange={(value) => {
+        onModeChange(value === 'points' ? 'points' : 'reward');
+      }}
+      className="flex flex-col gap-6"
+    >
+      <SegmentedTabsList label={tStaff('redeem.modes.label')} className="flex w-full">
+        <SegmentedTab value="reward" className="flex-1">
+          {tStaff('redeem.modes.reward')}
+        </SegmentedTab>
+        <SegmentedTab value="points" className="flex-1">
+          {tStaff('redeem.modes.points')}
+        </SegmentedTab>
+      </SegmentedTabsList>
+      <SegmentedTabsContent value={mode} tabIndex={-1} className="focus-visible:outline-none">
+        {form}
+      </SegmentedTabsContent>
+    </SegmentedTabs>
   );
 }
 

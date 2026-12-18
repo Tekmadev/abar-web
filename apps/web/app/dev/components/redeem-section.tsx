@@ -11,6 +11,7 @@ import {
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 import { type ReactNode, useState } from 'react';
 
+import { GuestBill } from '@/components/redeem/guest-bill';
 import { RedeemRefused } from '@/components/redeem/redeem-result';
 import { RewardCheck } from '@/components/redeem/reward-check';
 import { TodayList } from '@/components/redeem/today-list';
@@ -19,6 +20,7 @@ import { PinPad } from '@/components/ui/pin-pad';
 import { REWARD_CODE_KIND } from '@/lib/redeem/reward-code-kind';
 
 import {
+  EXAMPLE_GUEST,
   EXAMPLE_REDEMPTIONS,
   EXAMPLE_REWARD,
   EXAMPLE_REWARD_NOW,
@@ -61,7 +63,7 @@ export function RedeemSection({
   Section: (props: { id: string; title: string; children: ReactNode }) => ReactNode;
 }) {
   return (
-    <Section id="redeem" title="Redeeming a reward">
+    <Section id="redeem" title="Redeeming rewards and giving points">
       <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
         <ExamplePinPad start="" label="PIN pad, empty" />
         <ExamplePinPad start="48" label="Wrong PIN" error={tStaffPlural('redeem.pin.wrong', 3)} />
@@ -108,6 +110,37 @@ export function RedeemSection({
           now={EXAMPLE_REWARD_NOW}
           onNext={nothing}
         />
+      </div>
+      <p className="text-small text-muted">
+        A guest&apos;s bill, and one typed earlier on the same visit
+      </p>
+      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+        {[
+          EXAMPLE_GUEST,
+          {
+            ...EXAMPLE_GUEST,
+            recent_bill: {
+              at: '2026-12-19T00:05:00Z',
+              amount_cents: 6400,
+              points: 640,
+              staff_name: 'Ana',
+            },
+          },
+        ].map((found) => (
+          <GuestBill
+            key={found.recent_bill === null ? 'first' : 'second'}
+            found={found}
+            currency="CAD"
+            centsPerPoint={10}
+            timeZone={EXAMPLE_REWARD_TIME_ZONE}
+            now={EXAMPLE_REWARD_NOW}
+            busy={false}
+            error={null}
+            onGive={nothing}
+            onCancel={nothing}
+            takesFocus={false}
+          />
+        ))}
       </div>
       <TodayList items={EXAMPLE_REDEMPTIONS} timeZone={EXAMPLE_REWARD_TIME_ZONE} />
     </Section>

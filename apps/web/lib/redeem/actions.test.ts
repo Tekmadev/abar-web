@@ -4,7 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as UserApi from '@/lib/auth/user-api';
 import { UserApiError } from '@/lib/auth/user-api';
 import { fakeSession } from '@/test/auth-fixture';
-import { ANA, fakeRedeemScreen, fakeStaffReward } from '@/test/redeem-fixture';
+import {
+  ANA,
+  fakeBill,
+  fakeFoundGuest,
+  fakeRedeemScreen,
+  fakeStaffReward,
+} from '@/test/redeem-fixture';
 
 const scheduled: (() => unknown)[] = [];
 vi.mock('next/server', () => ({
@@ -18,6 +24,9 @@ const mocks = vi.hoisted(() => ({
   lockRedeem: vi.fn(),
   checkReward: vi.fn(),
   redeemReward: vi.fn(),
+  findGuest: vi.fn(),
+  addBill: vi.fn(),
+  undoBill: vi.fn(),
   currentDevice: vi.fn(),
   reportServerError: vi.fn(() => Promise.resolve()),
 }));
@@ -27,6 +36,9 @@ vi.mock('./api', () => ({
   lockRedeem: mocks.lockRedeem,
   checkReward: mocks.checkReward,
   redeemReward: mocks.redeemReward,
+  findGuest: mocks.findGuest,
+  addBill: mocks.addBill,
+  undoBill: mocks.undoBill,
 }));
 vi.mock('@/lib/orders-screen/server', () => ({ currentDevice: mocks.currentDevice }));
 vi.mock('@/lib/auth/user-api', async (original) => ({
@@ -35,10 +47,13 @@ vi.mock('@/lib/auth/user-api', async (original) => ({
 vi.mock('@/lib/report-server-error', () => ({ reportServerError: mocks.reportServerError }));
 
 const {
+  addBillAction,
   checkRewardAction,
+  findGuestAction,
   loadRedeemScreenAction,
   lockRedeemAction,
   redeemRewardAction,
+  undoBillAction,
   unlockRedeemAction,
 } = await import('./actions');
 
@@ -105,6 +120,48 @@ describe('staff redeem actions', () => {
       ok: false,
       error: 'invalid',
     });
+  });
+
+  it('finds a guest by a whole account code, as they read it out', async () => {
+    mocks.findGuest.mockResolvedValue({ ok: true, ...fakeFoundGuest() });
+    await expect(findGuestAction('k7m4-xp2h')).resolves.toMatchObject({ ok: true });
+    expect(mocks.findGuest).toHaveBeenCalledExactlyOnceWith(SCREEN.accessToken, 'K7M4XP2H');
+    for (const code of ['K7M4XP', '', null, { code: 'K7M4XP2H' }]) {
+      await expect(findGuestAction(code)).resolves.toEqual({ ok: false, error: 'invalid' });
+    }
+    expect(mocks.findGuest).toHaveBeenCalledOnce();
+  });
+
+  it('gives points only for a real amount with its own request id, and undoes by id', async () => {
+    const bill = {
+      code: 'K7M4-XP2H',
+      amountCents: 6495,
+      requestId: 'a2f1c1de-5b52-4d0e-9f53-0c7a1f8b6d11',
+    };
+    mocks.addBill.mockResolvedValue({ ok: true, bill: fakeBill() });
+    await expect(addBillAction(bill)).resolves.toMatchObject({ ok: true });
+    expect(mocks.addBill).toHaveBeenCalledExactlyOnceWith(SCREEN.accessToken, {
+      ...bill,
+      code: 'K7M4XP2H',
+      again: false,
+    });
+    for (const wrong of [
+      { ...bill, amountCents: 0 },
+      { ...bill, amountCents: 64.95 },
+      { ...bill, amountCents: 500_001 },
+      { ...bill, requestId: '1' },
+      // The database works the points out; nobody sends them.
+      { ...bill, points: 5000 },
+      null,
+    ]) {
+      await expect(addBillAction(wrong)).resolves.toEqual({ ok: false, error: 'invalid' });
+    }
+    expect(mocks.addBill).toHaveBeenCalledOnce();
+
+    mocks.undoBill.mockResolvedValue({ ok: true, bill: fakeBill({ undone: true }) });
+    await expect(undoBillAction(fakeBill().id)).resolves.toMatchObject({ ok: true });
+    await expect(undoBillAction('1')).resolves.toEqual({ ok: false, error: 'invalid' });
+    expect(mocks.undoBill).toHaveBeenCalledExactlyOnceWith(SCREEN.accessToken, fakeBill().id);
   });
 
   it('answers when the network or the session fails, and reports only what is a fault', async () => {

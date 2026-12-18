@@ -77,7 +77,7 @@ describe('the Staff page', () => {
     expect(field('pin')).toHaveValue('730215');
     await user.click(save());
     expect(actions.addStaffAction).toHaveBeenCalledWith(BELLA.id, 'Priya', '730215');
-    expect(await screen.findByText('Priya can redeem now. Their PIN is 730215.')).toBeVisible();
+    expect(await screen.findByText('Priya can start now. Their PIN is 730215.')).toBeVisible();
     expect(screen.getByText(tStaff('staffPage.tellThem'))).toBeVisible();
     await closed();
     expect(button(tStaff('staffPage.add'))).toHaveFocus();
@@ -167,7 +167,7 @@ describe('the Staff page', () => {
     await user.click(button('Bring back Leo'));
     expect(screen.getByRole('dialog', { name: 'Bring back Leo' })).toBeInTheDocument();
     await user.type(field('pin'), '5093{Enter}');
-    expect(await screen.findByText('Leo can redeem now. Their PIN is 5093.')).toBeVisible();
+    expect(await screen.findByText('Leo can start now. Their PIN is 5093.')).toBeVisible();
   });
 
   it('marks someone who has no PIN yet', () => {

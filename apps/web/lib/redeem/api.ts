@@ -1,10 +1,14 @@
 import 'server-only';
 
 import {
+  type AddBillInput,
+  AddBillResult,
   CheckRewardResult,
+  FindGuestResult,
   type RedeemRewardInput,
   RedeemRewardResult,
   RedeemScreen,
+  UndoBillResult,
   UnlockRedeemResult,
 } from '@tekmadev/abar-shared/schemas';
 import { z } from 'zod';
@@ -53,4 +57,33 @@ export async function redeemReward(
     p_min_spend_confirmed: input.minSpendConfirmed,
   });
   return parse(RedeemRewardResult, answer, 'redeem_reward');
+}
+
+/** Whose account code this is, before their bill is typed. */
+export async function findGuest(accessToken: string, code: string): Promise<FindGuestResult> {
+  return parse(
+    FindGuestResult,
+    await call('find_guest', accessToken, { p_code: code }),
+    'find_guest',
+  );
+}
+
+/** Gives a guest the points for a bill, once per request id. */
+export async function addBill(accessToken: string, input: AddBillInput): Promise<AddBillResult> {
+  const answer = await call('add_bill', accessToken, {
+    p_code: input.code,
+    p_amount_cents: input.amountCents,
+    p_request_id: input.requestId,
+    p_again: input.again,
+  });
+  return parse(AddBillResult, answer, 'add_bill');
+}
+
+/** Takes a bill's points back, within its ten minutes. */
+export async function undoBill(accessToken: string, billId: string): Promise<UndoBillResult> {
+  return parse(
+    UndoBillResult,
+    await call('undo_bill', accessToken, { p_bill_id: billId }),
+    'undo_bill',
+  );
 }

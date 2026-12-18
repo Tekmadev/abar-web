@@ -1,10 +1,12 @@
-import { tStaff } from '@tekmadev/abar-shared/copy/staff';
-import type { RewardRefusal, StaffReward } from '@tekmadev/abar-shared/schemas';
+import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
+import type { BillReceipt, RewardRefusal, StaffReward } from '@tekmadev/abar-shared/schemas';
 import { Check, X } from 'lucide-react';
 import type { Ref } from 'react';
 
+import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { clockTime, redeemedWhen } from '@/lib/redeem/labels';
+import { formatMoney } from '@/lib/restaurants/labels';
 import { rewardDate, whenLines } from '@/lib/welcome/labels';
 
 const headingClasses = 'font-heading text-display text-balance focus-visible:outline-none';
@@ -53,6 +55,73 @@ export function RedeemDone({
       <Button variant="secondary" size="lg" fullWidth className="max-w-md" onClick={onNext}>
         {tStaff('redeem.done.next')}
       </Button>
+    </main>
+  );
+}
+
+/**
+ * The points for a bill are given: the same green, with the number to say to the guest. "Undo" is
+ * there for a wrong amount, as long as the database allows it.
+ */
+export function PointsGiven({
+  bill,
+  busy,
+  error,
+  headingRef,
+  onNext,
+  onUndo,
+}: {
+  bill: BillReceipt;
+  busy: boolean;
+  /** "Undo" did not go through, and why. */
+  error: string | null;
+  headingRef?: Ref<HTMLHeadingElement>;
+  onNext: () => void;
+  onUndo: () => void;
+}) {
+  return (
+    <main
+      id="main"
+      className="flex flex-1 flex-col items-center gap-8 bg-success px-screen py-10 text-center text-on-success"
+    >
+      <div className="my-auto flex max-w-lg flex-col items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="mb-3 flex size-28 animate-pop-in items-center justify-center rounded-pill bg-on-success text-success"
+        >
+          <Check className="size-16" strokeWidth={3} />
+        </span>
+        <h1 ref={headingRef} tabIndex={-1} className={`${headingClasses} tabular-nums`}>
+          {tStaffPlural('redeem.points.done.title', bill.points)}
+        </h1>
+        {bill.guest_first_name === null ? null : (
+          <p className="font-heading text-h2">
+            {tStaff('redeem.points.done.forGuest', { name: bill.guest_first_name })}
+          </p>
+        )}
+        <p className="text-h3 tabular-nums">
+          {tStaffPlural('redeem.points.done.balance', bill.points_balance)}
+        </p>
+        <p className="text-body tabular-nums">
+          {tStaff('redeem.points.done.bill', {
+            amount: formatMoney(bill.amount_cents, bill.currency),
+          })}
+        </p>
+      </div>
+      <div className="flex w-full max-w-md flex-col gap-3">
+        {error === null ? null : <Banner tone="danger" title={error} className="text-start" />}
+        <Button variant="secondary" size="lg" fullWidth disabled={busy} onClick={onNext}>
+          {tStaff('redeem.done.next')}
+        </Button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onUndo}
+          className="min-h-touch rounded-pill text-body font-semibold underline underline-offset-4 focus-visible:focus-ring disabled:opacity-40"
+        >
+          {tStaff('redeem.points.done.undo')}
+        </button>
+      </div>
     </main>
   );
 }

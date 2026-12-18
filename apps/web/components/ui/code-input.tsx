@@ -45,6 +45,8 @@ export type CodeInputProps = Omit<
   kind?: CodeKind;
   /** `lg`: taller boxes that share the width, for a screen that is all about the code. */
   size?: 'md' | 'lg';
+  /** A wider gap after every so many boxes, as a long code is written ("K7M4-XP2H"). */
+  groupEvery?: number;
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
@@ -67,6 +69,7 @@ export function CodeInput({
   length = 6,
   kind = DIGITS,
   size = 'md',
+  groupEvery,
   value,
   defaultValue = '',
   onValueChange,
@@ -87,7 +90,14 @@ export function CodeInput({
 
   return (
     <Field label={label} htmlFor={inputId} hint={hintText} error={error} className={className}>
-      <div className={cn('relative flex gap-2', size === 'lg' ? 'w-full' : 'w-fit')}>
+      <div
+        className={cn(
+          'relative flex',
+          // Eight boxes still fit a narrow phone.
+          length > 6 ? 'gap-1.5' : 'gap-2',
+          size === 'lg' ? 'w-full' : 'w-fit',
+        )}
+      >
         {Array.from({ length }, (_, index) => {
           const digit = code[index];
           const isActive = focused && index === activeIndex;
@@ -100,6 +110,7 @@ export function CodeInput({
                 size === 'lg' ? 'h-16 min-w-0 flex-1' : 'h-14 w-12',
                 kind.mono ? 'font-mono text-code-large tracking-normal' : 'font-heading text-h1',
                 'transition-shadow duration-(--abar-duration-fast) ease-move',
+                groupEvery !== undefined && index > 0 && index % groupEvery === 0 && 'ml-2',
                 isActive && 'ring-ink',
                 error && 'ring-danger',
                 disabled && 'bg-sunken text-muted',

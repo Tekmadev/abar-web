@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
+
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
-import { tStaff } from '@tekmadev/abar-shared/copy/staff';
-import { rewardQrPayload } from '@tekmadev/abar-shared/rules';
+import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
+import { accountQrPayload, rewardQrPayload } from '@tekmadev/abar-shared/rules';
 import { encode } from 'uqr';
 
 import { encodeSession } from '../lib/auth/session';
@@ -171,9 +173,8 @@ test('leaving the page locks it', async ({ page, request, baseURL }) => {
   await expect(heading(page, tStaff('redeem.pin.title'))).toBeVisible();
 });
 
-test("the camera reads the guest's QR code", async ({ page, request, baseURL }) => {
-  const { code } = await makeReward(request);
-  // The camera shows a still picture with the guest's code in it, as a phone held up to it would.
+/** The camera shows a still picture with a QR code in it, as a phone held up to it would. */
+async function showCamera(page: Page, payload: string) {
   await page.addInitScript(
     ({ rows }) => {
       const pixel = 8;
@@ -203,8 +204,13 @@ test("the camera reads the guest's QR code", async ({ page, request, baseURL }) 
       };
       Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: media });
     },
-    { rows: encode(rewardQrPayload(code)).data },
+    { rows: encode(payload).data },
   );
+}
+
+test("the camera reads the guest's QR code", async ({ page, request, baseURL }) => {
+  const { code } = await makeReward(request);
+  await showCamera(page, rewardQrPayload(code));
   await openRedeem(page, request, baseURL);
   await unlock(page);
   await button(page, tStaff('redeem.code.scan')).click();
@@ -212,6 +218,95 @@ test("the camera reads the guest's QR code", async ({ page, request, baseURL }) 
     timeout: 15_000,
   });
   await expect(button(page, tStaff('redeem.verify.redeem'))).toBeVisible();
+});
+
+const accountField = (page: Page) =>
+  page.getByRole('textbox', { name: tStaff('redeem.points.label') });
+const billField = (page: Page) => page.getByRole('textbox', { name: tStaff('redeem.points.bill') });
+const given = (page: Page, points: number) =>
+  heading(page, tStaffPlural('redeem.points.done.title', points));
+
+test("staff scan a guest's account and give the points for their bill", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  const { code } = await make<{ code: string }>(request, 'guests', {
+    first_name: 'Noor',
+    points: 1280,
+    order_cents: 2000,
+  });
+  await showCamera(page, accountQrPayload(code));
+  await openRedeem(page, request, baseURL);
+  await unlock(page);
+  // The camera reads an account whichever of the two staff had chosen.
+  await button(page, tStaff('redeem.code.scan')).click();
+  await expect(heading(page, 'Noor')).toBeVisible({ timeout: 15_000 });
+  await expect(billField(page)).toBeFocused();
+  await expect(page.getByText('1,280 points here')).toBeVisible();
+  await expectNoViolations(page);
+
+  await page.keyboard.type('64.95');
+  await expect(button(page, tStaffPlural('redeem.points.give', 449))).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(given(page, 449)).toBeFocused();
+  await expect(page.getByText('They have 1,729 points here now.')).toBeVisible();
+  await expectNoViolations(page);
+  await button(page, tStaff('redeem.done.next')).click();
+  await expect(accountField(page)).toBeFocused();
+});
+
+test('a second bill on one visit is asked about, and can be undone', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  // Other tests give points at Bella Casa at the same time.
+  const name = `Tariq ${randomUUID().slice(0, 4)}`;
+  const { code } = await make<{ code: string }>(request, 'guests', { first_name: name });
+  await openRedeem(page, request, baseURL);
+  await unlock(page);
+  await page.getByRole('tab', { name: tStaff('redeem.modes.points') }).click();
+  await expect(heading(page, tStaff('redeem.points.title'))).toBeVisible();
+  await expectNoViolations(page);
+  // As the guest reads it out: small letters, with the dash it is shown with.
+  await accountField(page).pressSequentially(`${code.slice(0, 4)}-${code.slice(4)}`.toLowerCase());
+  await billField(page).fill('40');
+  await button(page, tStaffPlural('redeem.points.give', 400)).click();
+  await expect(given(page, 400)).toBeVisible();
+  await button(page, tStaff('redeem.done.next')).click();
+
+  await accountField(page).fill(code);
+  await expect(
+    page.getByText(tStaff('redeem.points.recent.title', { amount: '$40.00' })),
+  ).toBeVisible();
+  await expect(billField(page)).toBeHidden();
+  await expectNoViolations(page);
+  await button(page, tStaff('redeem.points.recent.again')).click();
+  await billField(page).fill('12.50');
+  await button(page, tStaffPlural('redeem.points.give', 125)).click();
+  await expect(given(page, 125)).toBeVisible();
+
+  await button(page, tStaff('redeem.points.done.undo')).click();
+  await expect(page.getByText(tStaff('redeem.points.done.undone')).first()).toBeVisible();
+  const today = page.getByRole('listitem').filter({ hasText: name });
+  await expect(
+    today.filter({ hasText: tStaffPlural('staffPage.activity.pointsUndone', 125) }),
+  ).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test('an unknown account code stays on the screen to fix a letter', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  await openRedeem(page, request, baseURL);
+  await unlock(page);
+  await page.getByRole('tab', { name: tStaff('redeem.modes.points') }).click();
+  await accountField(page).fill('ABCDEFGH');
+  await expect(accountField(page)).toHaveAccessibleDescription(tStaff('redeem.points.notFound'));
+  await expect(accountField(page)).toHaveValue('ABCDEFGH');
 });
 
 test('only the Orders area may use the camera', async ({ request }) => {

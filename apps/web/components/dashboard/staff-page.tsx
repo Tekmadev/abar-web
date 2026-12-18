@@ -13,7 +13,7 @@ import { Tag } from '@/components/ui/tag';
 import { TextButton } from '@/components/ui/text-button';
 import { track } from '@/lib/analytics/client';
 import { activityDays, activityLine, dayOrTime } from '@/lib/dashboard/labels';
-import { clockTime } from '@/lib/redeem/labels';
+import { clockTime, wentThrough } from '@/lib/redeem/labels';
 
 import { RemoveStaffModal, StaffPinModal, type StaffPinTask } from './staff-modals';
 
@@ -305,7 +305,7 @@ function Activity({ page, now, className }: { page: StaffPage; now: Date; classN
                 {day.items.map((item) => (
                   <ActivityRow
                     key={item.id}
-                    done={item.result === 'redeemed'}
+                    done={wentThrough(item)}
                     {...activityLine(item)}
                     at={item.at}
                     when={clockTime(item.at, page.timezone)}

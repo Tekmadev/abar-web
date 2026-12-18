@@ -54,8 +54,8 @@ export const staffEn = {
         body: 'An owner or manager adds people and their PINs here, and sees what was redeemed.',
       },
       redeem: {
-        title: 'Redeem a reward',
-        body: "Staff type or scan a guest's code. Open it on a device set up as the Orders screen.",
+        title: 'Rewards and points',
+        body: "Staff type or scan a guest's code to redeem a reward or give points. Open it on a device set up as the Orders screen.",
       },
       openingSoon: {
         title: 'Opening-soon page',
@@ -175,11 +175,12 @@ export const staffEn = {
   },
   /**
    * Staff redeem (orders.abar.food/redeem), on the restaurant's Orders screen: a staff member
-   * unlocks it with their PIN, types or scans a guest's code, checks the reward and redeems it.
+   * unlocks it with their PIN, types or scans a guest's code, checks the reward and redeems it,
+   * or gives a guest the points for their bill.
    */
   redeem: {
     /** The button on the Orders screen, and the page's name. */
-    open: 'Redeem a reward',
+    open: 'Rewards and points',
     /** The header: "Bella Casa · Rewards". */
     title: '{restaurant} · Rewards',
     signedInAs: 'Signed in as {name}',
@@ -190,7 +191,7 @@ export const staffEn = {
     newOrders: { one: '{count} new order', other: '{count} new orders' },
     pin: {
       title: 'Enter your PIN',
-      body: 'So the restaurant knows who redeemed what.',
+      body: 'So the restaurant knows who did what.',
       label: 'PIN',
       hint: '4 to 6 digits',
       /** For screen readers: how much of the PIN is typed. */
@@ -246,11 +247,12 @@ export const staffEn = {
       body: "Scan the QR code in the guest's Abar account, or type its 8 characters.",
       label: 'Account code',
       check: 'Find guest',
-      notFound: 'No guest with that code. Check each letter with the guest, or scan it.',
+      notFound: 'No guest with that code. Check each letter, or scan it.',
+      /** An account was scanned where the restaurant gives no points. */
+      off: "That's a guest's account. This restaurant doesn't give points yet.",
       /** `{count}` is the guest's points at this restaurant. */
       balance: { one: '{count} point here', other: '{count} points here' },
       bill: 'Bill before tax and tip',
-      billHint: 'In {currency}',
       /** What the guest ordered through Abar on this visit, which earns by itself. */
       ordered: '{amount} ordered through Abar comes off. It earns its own points.',
       give: { one: 'Give {count} point', other: 'Give {count} points' },
@@ -356,15 +358,15 @@ export const staffEn = {
     },
     loadFailed: "We couldn't load this page. Check the connection and try again.",
   },
-  /** C6: who may redeem rewards, and what was redeemed. */
+  /** C6: who may redeem rewards and give points, and what they did. */
   staffPage: {
     title: 'Staff',
-    body: 'Everyone who redeems rewards has their own PIN, so you can see who redeemed what.',
+    body: 'Everyone who redeems rewards or gives points has their own PIN, so you can see who did what.',
     add: 'Add a person',
-    openRedeem: 'Open redeem page',
+    openRedeem: 'Open rewards page',
     empty: {
-      title: 'Add the people who redeem rewards',
-      body: 'Give each person a PIN. They type it on the Orders screen before they redeem.',
+      title: 'Add the people who work the counter',
+      body: 'Give each person a PIN. They type it on the Orders screen before they redeem a reward or give points.',
     },
     list: {
       label: 'People with a PIN',
@@ -384,7 +386,7 @@ export const staffEn = {
     },
     former: {
       title: 'No longer here',
-      body: 'Their PIN is off. What they redeemed stays in the list.',
+      body: 'Their PIN is off. What they did stays in the list.',
       bringBack: 'Bring back',
       bringBackNamed: 'Bring back {name}',
     },
@@ -395,20 +397,20 @@ export const staffEn = {
       bringBackTitle: 'Bring back {name}',
       bringBackBody: 'Give them a new PIN.',
       name: 'Name',
-      nameHint: 'What the team calls them. It shows next to what they redeem.',
+      nameHint: 'What the team calls them. It shows next to what they do.',
       pin: 'PIN',
       pinHint: '4 to 6 digits, different for each person.',
       suggest: 'Pick one for me',
       save: 'Save',
       cancel: 'Cancel',
     },
-    added: '{name} can redeem now. Their PIN is {pin}.',
+    added: '{name} can start now. Their PIN is {pin}.',
     pinSaved: "{name}'s new PIN is {pin}.",
     tellThem: "Tell them in person. You won't see it here again.",
     removed: "{name}'s PIN is off.",
     remove: {
       title: 'Remove {name}?',
-      body: 'Their PIN stops working right away. What they redeemed stays in the list, and you can bring them back.',
+      body: 'Their PIN stops working right away. What they did stays in the list, and you can bring them back.',
       confirm: 'Remove',
       keep: 'Keep',
     },
@@ -422,9 +424,9 @@ export const staffEn = {
       failed: "That didn't go through. Check the connection and try again.",
     },
     activity: {
-      title: 'Redemption activity',
+      title: 'Activity',
       body: 'The last 30 days',
-      empty: 'Nothing yet. Redeemed rewards and refused codes show up here.',
+      empty: 'Nothing yet. Redeemed rewards, points and refused codes show up here.',
       /** Who did it, for a redeemed reward: "Redeemed by Ana". */
       redeemedBy: 'Redeemed by {name}',
       /** Who tried a code that was refused: "Tried by Ana". */
