@@ -5,7 +5,9 @@
 //   2. two screens redeem two rewards of one guest at once: one visit;
 //   3. twelve wrong PINs at once on one screen: only five are tried;
 //   4. one bill sent four times at once: the points are given once;
-//   5. two screens type a guest's bill at once: one gives the points, the other asks first.
+//   5. two screens type a guest's bill at once: one gives the points, the other asks first;
+//   6. one purchase with points sent four times at once: one reward, paid for once;
+//   7. two purchases at once with points for one: one reward.
 //
 //   pnpm test:race          against the local Supabase stack (`supabase db start`)
 //
@@ -70,8 +72,12 @@ insert into private.staff_unlocks (device_id, staff_id, expires_at)
 select d.id, ${uid('staff')}, now() + interval '5 minutes' from public.devices d where d.restaurant_id = ${uid('restaurant')};
 insert into public.offers (id, restaurant_id, kind, title, reward_description)
 values (${uid('offer')}, ${uid('restaurant')}, 'welcome', 'Welcome gift', 'A free dessert');
-insert into public.guests (id, user_id, first_name, phone_e164)
-values (${uid('guest')}, ${uid('guest')}, 'Mary', '${PHONE}');
+insert into public.offers (id, restaurant_id, kind, title, reward_description, points_price)
+values (${uid('treat')}, ${uid('restaurant')}, 'custom', 'Free coffee', '', 500);
+insert into public.guests (id, user_id, first_name, phone_e164, email)
+values (${uid('guest')}, ${uid('guest')}, 'Mary', '${PHONE}', 'mary@example.test');
+insert into public.legal_acceptances (guest_id, terms_version, privacy_version, source)
+values (${uid('guest')}, 'terms-2026-12', 'privacy-2026-12', 'app_sign_up');
 insert into public.rewards (id, offer_id, guest_id, restaurant_id, code, expires_at, rules_snapshot)
 select id, ${uid('offer')}, ${uid('guest')}, ${uid('restaurant')}, code, now() + interval '14 days', '{}'
 from (values (${uid('one')}, 'RACE22'), (${uid('two')}, 'RACE33'), (${uid('three')}, 'RACE44')) r (id, code);
@@ -91,19 +97,19 @@ delete from auth.users where id in (${uid('guest')}, ${SCREENS.map((n) => uid(`t
 commit;`;
 
 /**
- * One call as an Orders screen. The transaction stays open a moment after it, so every other
- * call has started before the first one commits.
+ * One call as an Orders screen, or as the guest. The transaction stays open a moment after it, so
+ * every other call has started before the first one commits.
  */
-const asScreen = (n, call) => `
+const as = (who, call) => `
 begin;
-select set_config('request.jwt.claims', json_build_object('sub', ${uid(`tablet ${n}`)}, 'role', 'authenticated', 'is_anonymous', true)::text, true) \\g /dev/null
+select set_config('request.jwt.claims', json_build_object('sub', ${uid(who === 'guest' ? who : `tablet ${who}`)}, 'role', 'authenticated', 'is_anonymous', ${who !== 'guest'})::text, true) \\g /dev/null
 set local role authenticated;
 select ${call};
 select pg_sleep(0.4) \\g /dev/null
 commit;`;
 
 const answersOf = async (calls) =>
-  (await Promise.all(calls.map(([n, call]) => run(asScreen(n, call))))).map((text) =>
+  (await Promise.all(calls.map(([who, call]) => run(as(who, call))))).map((text) =>
     JSON.parse(text),
   );
 const counts = async (sql) => JSON.parse(await run(`select json_build_array(${sql});`));
@@ -190,6 +196,28 @@ try {
   );
   assert.deepEqual(await counts(`${bills}, ${points}`), [2, 1049], 'the bill counts once');
   console.log("ok: two screens, one guest's bill, points given once");
+
+  const buy = (request) => [
+    'guest',
+    `public.claim_points_reward(${uid('treat')}, 500, ${uid(request)})`,
+  ];
+  const bought = `(select count(*) from public.rewards where offer_id = ${uid('treat')})`;
+  const sent = await answersOf(Array.from({ length: 4 }, () => buy('treat one')));
+  assert.ok(
+    sent.every((answer) => answer.ok && answer.reward.id === sent[0].reward.id),
+    'each answer is the same reward',
+  );
+  assert.deepEqual(await counts(`${bought}, ${points}`), [1, 549], 'it is paid for once');
+  console.log('ok: one purchase sent four times, points taken once');
+
+  const two = await answersOf([buy('treat two'), buy('treat three')]);
+  assert.deepEqual(
+    two.map((answer) => answer.error ?? 'bought').sort(),
+    ['bought', 'not_enough_points'],
+    'points for one reward buy one',
+  );
+  assert.deepEqual(await counts(`${bought}, ${points}`), [2, 49], 'and never go below zero');
+  console.log('ok: two purchases at once, points for one');
 } finally {
   await run(cleanUp);
 }
