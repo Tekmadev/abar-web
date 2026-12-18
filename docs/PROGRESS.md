@@ -2,6 +2,32 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W7 Staff redeem and staff management, first part (branch `phase/W7-staff-redeem`)
+
+Staff redeem a guest's reward at the counter, owners decide who may, and served orders earn points by what was spent.
+
+### Shipped
+
+- **Database** (migration `20261218180000_staff_redeem`): staff PINs (bcrypt, unique per restaurant, easy ones refused, 50 people), `unlock_redeem`, `lock_redeem`, `get_redeem_screen`, `check_reward`, `redeem_reward`, and for owners and managers `get_staff`, `add_staff`, `set_staff_pin`, `remove_staff`. Lockouts per screen: 5 wrong PINs in 15 minutes, 10 unknown codes in 10 minutes. A code is redeemed once whatever happens at the same moment. Visits count once a day; a served order earns points from its subtotal, once. A reward's change is broadcast to its guest (`reward:<id>`).
+- **Web, redeem** (`/orders/redeem`, D1 to D3): PIN, then a typed or scanned code, what the reward gives and what to check, then "Redeemed" or the reason it cannot be used. Locks after five minutes and on leaving.
+- **Web, Staff page** (`/dashboard/staff`, C6): an owner or manager signs in with a texted code, adds people, sets PINs, removes and brings back, and sees the last 30 days of redemptions and refusals. `/dashboard` opens it until the dashboard has a home page (C1).
+- **Shared** (0.2.21): schemas, rules and staff copy for both; `pointsForSpend`; offers wordings per channel with `offersConsent` (migration `20261218190000_offer_wordings`); the app's "Confirm email" and dietary words; the legal pages' text in its own entry point.
+- **Page weight:** the privacy notice and terms left the words every diner page downloads, and the build no longer copies those words into two files of one page (`turbopackChunking` in `next.config.ts`). The menu page loads about 197.6 KB of scripts, under its 200 KB budget.
+- **Tests:** pgTAP `190_staff_redeem`; `pnpm test:race` with real connections (eight screens, one code, one success), also in CI; unit tests; e2e for valid, expired, already used, wrong restaurant, wrong day, the PIN lockout and the Staff page, with axe.
+- **Docs:** DATA_MODEL, "Staff and redeeming"; RUNBOOK, "Staff PINs and redeeming rewards"; DESIGN; ANALYTICS.
+
+### Changed from the plan
+
+- The plan's default was one stamp per visit. Shajeed decided on 2026-12-18 that points follow spending: $1 is 10 points, a reward costs 1,000 points unless the restaurant sets another price, and guests choose from several rewards (OPEN_QUESTIONS Q5).
+- W7 comes in three pull requests: this one; then the guest's account code that a cashier scans to give points for a bill; then each restaurant's list of rewards bought with points.
+- The plan's device token in a header is not used: an Orders screen is already a paired session of its own (W6).
+
+### Known issues
+
+- Points have no screen of their own on the web yet, and nothing can be bought with them until the third part.
+- An order placed before the diner has an account earns nothing (Q82).
+- Filled buttons get paler under a mouse pointer, just under the contrast WCAG asks (Q73). The fix changes every button, so it waits for Shajeed's yes.
+
 ## Recently opened restaurants for the app's Scan tab, after W6 (branch `feat/recent-restaurants`)
 
 Shajeed asked that a restaurant a diner scans shows on the app's Scan tab (or Home), among the top 3 recent ones. Opening a restaurant must not count as joining it.

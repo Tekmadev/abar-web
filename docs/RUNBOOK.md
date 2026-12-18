@@ -120,6 +120,17 @@ The Orders screen is `orders.abar.food` (on previews and in development, `/order
 - **"This screen is signed out"**: someone signed it out ("Sign out this screen") or revoked it. "Set it up" starts again from step 1.
 - **The domain:** `orders.abar.food` must be added to the Vercel project first (Q21). Until then use the preview address with `/orders`.
 
+### Staff PINs and redeeming rewards
+
+1. An owner or manager opens the Staff page (`dashboard.abar.food`, or `/dashboard/staff` on previews and with team access) and signs in with their mobile number and the texted code.
+2. **Add a person** asks for a name and a PIN of 4 to 6 digits (**Pick one for me** suggests one). The PIN shows once after saving; nobody can read it again, only set a new one.
+3. On the restaurant's Orders screen (set up as above), **Redeem a reward** opens the redeem page (`/orders/redeem`). The staff member types their PIN, then types or scans the guest's code, checks what the reward gives and redeems it. Scanning needs the camera permission; typing always works.
+4. The page locks after five minutes without use, when it is left, and with **Lock**.
+
+- **"Too many wrong PINs":** the screen waits up to 15 minutes after 5 wrong PINs; the Orders screen keeps working. Another screen is not affected.
+- **Someone left:** Staff page, **Remove**. Their PIN stops at once and their redemptions keep their name. **Bring back** gives them a new PIN.
+- **A forgotten PIN:** **New PIN** on the Staff page.
+
 ## Releasing the shared package
 
 1. Bump `packages/shared/package.json` and add a `CHANGELOG.md` entry that tells the app what to update.
@@ -157,8 +168,8 @@ While abar.food shows only the opening-soon page, the Abar team can open the who
 
 2. In the Vercel project, Settings, Environment Variables: add `ABAR_TEAM_ACCESS_CODE` and `ABAR_TEAM_ACCESS_SECRET` for **Production only**, marked **Sensitive**. Never put them in the repo, an issue, a pull request or a chat. Previews do not need them: they already show the real app.
 3. Redeploy production (Deployments, the latest production deployment, Redeploy). Vercel gives new values only to new deployments. The build stops with a message, and abar.food keeps the previous deployment, if only one of the two is set or the secret is shorter than 16 characters.
-4. Open `abar.food/access`, enter the code and choose **Open the site**. The page now says access is on and lists what there is to test, each with its full address: the test restaurant's page and welcome gift, the Orders screen and the opening-soon page as everyone else sees it. **Sign out on this device** is at the foot. The home page (`abar.food/`) is still a placeholder.
-5. Optional: add `ABAR_TEAM_RESTAURANT_SLUG` for **Production** (not sensitive): the slug of the restaurant the team tests with, as in `abar.food/r/<slug>`. The list links to its page and welcome gift; without it, the list has the Orders screen and the opening-soon page only. A Vercel setting, not code, so no real restaurant's name sits in this public repo. Redeploy production after changing it.
+4. Open `abar.food/access`, enter the code and choose **Open the site**. The page now says access is on and lists what there is to test, each with its full address: the test restaurant's page and welcome gift, the Orders screen, the Staff page, staff redeem and the opening-soon page as everyone else sees it. **Sign out on this device** is at the foot. The home page (`abar.food/`) is still a placeholder.
+5. Optional: add `ABAR_TEAM_RESTAURANT_SLUG` for **Production** (not sensitive): the slug of the restaurant the team tests with, as in `abar.food/r/<slug>`. The list links to its page and welcome gift; without it, the list has only the parts that belong to no one restaurant (the Orders screen, the Staff page, staff redeem and the opening-soon page). A Vercel setting, not code, so no real restaurant's name sits in this public repo. Redeploy production after changing it.
 6. Optional: add `ABAR_TEAM_TABLE_CODE` for **Production** (not sensitive): one of that restaurant's table QR codes, the eight characters after `abar.food/q/` (as printed under the code; case and dashes do not matter). The list then has a **Table QR code** link, which opens the menu with the table set, the way a diner's scan does. The restaurant's owner finds the codes with its tables. Redeploy production after changing it; a value that is not a QR code stops the build, and abar.food keeps the previous deployment.
 
 **Each device** (phone, laptop, another browser) needs the code once. After 30 days the browser shows the opening-soon page again; enter the code again at `/access`. Private windows forget it when closed. The page needs JavaScript. A link opened on a device without the code (a table's QR code scanned on a phone, say) shows the opening-soon page, as for everyone; if the code is entered at `/access` within the hour, the device then goes on to that link instead of the list (`lib/access/return-to.ts`). Nothing on the public page changes.

@@ -2,7 +2,7 @@
 // Redeeming at the same moment, with real connections (pgTAP runs on one, so it cannot):
 //
 //   1. eight Orders screens redeem one code at once: exactly one succeeds;
-//   2. two screens redeem two rewards of one guest at once: one visit, one point;
+//   2. two screens redeem two rewards of one guest at once: one visit;
 //   3. twelve wrong PINs at once on one screen: only five are tried.
 //
 //   pnpm test:race          against the local Supabase stack (`supabase db start`)

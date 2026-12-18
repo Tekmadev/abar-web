@@ -703,8 +703,9 @@ begin
 end;
 $$;
 
--- Redeems a guest's code, once: { ok: true, reward }, or { ok: false, error } as check_reward(), and 'confirm_min_spend' when the reward needs a minimum
--- spend that the caller has not said staff checked on the bill (Abar does not see bills).
+-- Redeems a guest's code, once: { ok: true, reward }, or { ok: false, error } as check_reward(),
+-- and 'confirm_min_spend' when the reward needs a minimum spend that the caller has not said staff
+-- checked on the bill (Abar does not see bills).
 create function public.redeem_reward(p_code text, p_min_spend_confirmed boolean default false)
 returns jsonb
 language plpgsql
