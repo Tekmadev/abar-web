@@ -3,6 +3,22 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.22 (the account's QR code, and points for a bill)
+
+A guest who did not order with Abar shows their account's QR code when they pay; the cashier scans it, types the bill and the guest gets their points (Shajeed, 2026-12-18). Additions, and one change to how counts are written.
+
+- Database (reaches `abar-dev` when the migration deploy is approved):
+  - `get_my_account_code()` (signed in; POST): the caller's code, 8 characters, the same one at every restaurant for as long as the account exists. Null without a guest profile. It only lets staff give points, never take them.
+  - **A live "points" moment:** every change of a guest's points is sent as `{ operation: 'INSERT', record: { restaurant_id, delta, reason, points_balance } }` on the private Realtime topic `points:<guest id>`. Only that guest can join it. `reason` is `bill` for a scanned account, `order` for a served order; `delta` is negative when points are taken back or spent.
+  - Staff screens only: `find_guest`, `add_bill`, `undo_bill`, and `get_redeem_screen` with `cents_per_point`.
+- Rules: `accountQrPayload(code)` is what the QR code holds (`abar://guest/<code>`); `formatAccountCode(code)` writes it as `ABCD-EFGH` for the text under it. Also `isAccountCode`, `normalizeAccountCode`, `parseAccountQrPayload`.
+- Schemas (`/schemas`): `AccountCode`, `PointsBroadcast`, `pointsTopic(guestId)`; for staff screens, `FindGuestResult`, `AddBillResult`, `UndoBillResult`, `BillReceipt`, `RecentBill`, `AccountCodeInput`, `AddBillInput`, `ACTIVITY_RESULTS`. The `points_reason` enum has a new value, `bill`.
+- Constants: `ACCOUNT_CODE_LENGTH` (8), `MAX_BILL_CENTS`, `BILL_UNDO_MINUTES`.
+- Copy (`/copy/app`): `accountCode.*` (title, "Show my code", what it is for, the points that arrived).
+- **Changed:** a `{count}` from 1,000 up is written with a comma ("1,280 points") by `t`, `tPlural`, `tApp` and `tAppPlural`. Other numbers are as before.
+
+**App action:** show the code as a QR code (`accountQrPayload`) on a screen that is quick to reach, with `formatAccountCode` under it for staff to type, at full brightness, and keep the last code on the phone so it shows without a connection. While that screen is open, join `pointsTopic(guestId)` as a private channel and show `accountCode.earned` when points arrive; read `get_my_restaurants()` again when the app comes back, since a broadcast can be missed. The app's own scanner can ignore `abar://guest/` codes. Rewards bought with points come next, with their own functions and a changelog entry.
+
 ## 0.2.21 (redeeming at the counter, points by spending, offers per channel)
 
 Mostly additions. The removals below are words and fields nothing in the app reads (checked the app's code).

@@ -1,6 +1,6 @@
 /**
- * English copy only the React Native app shows: the account screen and the Scan tab's recently
- * opened restaurants. Diner words the web shows too stay in `en` (`./en`), and staff words in
+ * English copy only the React Native app shows: the account screen, the account's QR code and the
+ * Scan tab's recently opened restaurants. Diner words the web shows too stay in `en` (`./en`), and staff words in
  * `staffEn` (`./staff-en`).
  *
  * It lives apart because `en` is one object: every web page that calls `t()` in the browser
@@ -76,6 +76,24 @@ export const appEn = {
     help: 'Help',
     saved: 'Saved',
     saveFailed: "We couldn't save that. Try again.",
+  },
+  /**
+   * The account's QR code (get_my_account_code, accountQrPayload), which staff scan when the guest
+   * pays, to give points for a bill that was not ordered with Abar. `label` names the characters
+   * under the QR code (formatAccountCode), which staff can type instead. `earned` shows when the
+   * points arrive (pointsTopic).
+   */
+  accountCode: {
+    title: 'Your code',
+    open: 'Show my code',
+    body: 'Show this when you pay. Staff scan it to add your points.',
+    label: 'Account code',
+    earned: { one: '{count} point from {restaurant}', other: '{count} points from {restaurant}' },
+    balance: {
+      one: 'You have {count} point there now.',
+      other: 'You have {count} points there now.',
+    },
+    loadFailed: "We couldn't load your code. Check the connection and try again.",
   },
   /**
    * The Scan tab, below the camera (the camera's own words are `en.app.scan`). `recent` lists the

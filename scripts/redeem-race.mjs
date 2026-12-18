@@ -3,7 +3,9 @@
 //
 //   1. eight Orders screens redeem one code at once: exactly one succeeds;
 //   2. two screens redeem two rewards of one guest at once: one visit;
-//   3. twelve wrong PINs at once on one screen: only five are tried.
+//   3. twelve wrong PINs at once on one screen: only five are tried;
+//   4. one bill sent four times at once: the points are given once;
+//   5. two screens type a guest's bill at once: one gives the points, the other asks first.
 //
 //   pnpm test:race          against the local Supabase stack (`supabase db start`)
 //
@@ -49,6 +51,8 @@ const tag = `race-${Date.now().toString(36)}${randomInt(36 ** 3).toString(36)}`;
 const uid = (name) =>
   `overlay(overlay(md5('${tag}:${name}') placing '4' from 13) placing '8' from 17)::uuid`;
 const SCREENS = Array.from({ length: 8 }, (_, index) => index + 1);
+/** An account code of this run's own: they are one of a kind in the whole database. */
+const ACCOUNT = Array.from({ length: 8 }, () => '23456789ABCDEFGH'[randomInt(16)]).join('');
 const PHONE = `+1416555${String(100 + randomInt(100)).padStart(4, '0')}`;
 
 const setup = `
@@ -71,12 +75,14 @@ values (${uid('guest')}, ${uid('guest')}, 'Mary', '${PHONE}');
 insert into public.rewards (id, offer_id, guest_id, restaurant_id, code, expires_at, rules_snapshot)
 select id, ${uid('offer')}, ${uid('guest')}, ${uid('restaurant')}, code, now() + interval '14 days', '{}'
 from (values (${uid('one')}, 'RACE22'), (${uid('two')}, 'RACE33'), (${uid('three')}, 'RACE44')) r (id, code);
+insert into private.account_codes (guest_id, code) values (${uid('guest')}, '${ACCOUNT}');
 commit;`;
 
 const cleanUp = `
 begin;
 set local abar.allow_append_only_change = 'on';
 delete from public.points_ledger where restaurant_id = ${uid('restaurant')};
+delete from public.bills where restaurant_id = ${uid('restaurant')};
 delete from public.redemption_attempts where restaurant_id = ${uid('restaurant')};
 delete from public.rewards where restaurant_id = ${uid('restaurant')};
 delete from public.guests where id = ${uid('guest')};
@@ -157,6 +163,33 @@ try {
     'only five of the twelve were tried',
   );
   console.log('ok: twelve wrong PINs at once, five tried');
+
+  const bill = (cents, request) => `public.add_bill('${ACCOUNT}', ${cents}, ${uid(request)})`;
+  const points = `(select points_balance from public.guest_restaurants where guest_id = ${uid('guest')})`;
+  const bills = `(select count(*) from public.bills where guest_id = ${uid('guest')})`;
+  const resent = await answersOf(Array.from({ length: 4 }, () => [4, bill(6495, 'bill one')]));
+  assert.ok(
+    resent.every((answer) => answer.ok && answer.bill.id === resent[0].bill.id),
+    'each answer is the same bill',
+  );
+  assert.deepEqual(await counts(`${bills}, ${points}`), [1, 649], 'its points are given once');
+  console.log('ok: one bill sent four times, points given once');
+
+  // That visit is over; on the next one two screens type the bill.
+  await run(
+    `update public.bills set created_at = now() - interval '1 day' where guest_id = ${uid('guest')};`,
+  );
+  const typed = await answersOf([
+    [5, bill(4000, 'bill two')],
+    [6, bill(4000, 'bill three')],
+  ]);
+  assert.deepEqual(
+    typed.map((answer) => answer.error ?? 'given').sort(),
+    ['confirm_again', 'given'],
+    'one screen gives the points and the other asks whether it is another bill',
+  );
+  assert.deepEqual(await counts(`${bills}, ${points}`), [2, 1049], 'the bill counts once');
+  console.log("ok: two screens, one guest's bill, points given once");
 } finally {
   await run(cleanUp);
 }

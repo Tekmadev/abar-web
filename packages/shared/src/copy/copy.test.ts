@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { type AppCopyKey, appEn, tApp } from './app';
+import { type AppCopyKey, appEn, tApp, tAppPlural } from './app';
 import * as dinerCopy from './index';
 import {
   type CopyKey,
@@ -462,6 +462,9 @@ describe('app copy', () => {
       'Connected as nora@example.test',
     );
     expect(tApp('scan.recent.open', { restaurant: 'Bella Casa' })).toBe('Open Bella Casa');
+    expect(tAppPlural('accountCode.earned', 1280, { restaurant: 'Bella Casa' })).toBe(
+      '1,280 points from Bella Casa',
+    );
   });
 
   it('type-checks keys and placeholders', () => {

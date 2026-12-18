@@ -2,6 +2,24 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W7 Points for a bill, second part (branch `phase/W7-account-code`)
+
+A guest who did not order with Abar shows the QR code of their account when they pay. The cashier scans it, types the bill, and the guest has their points.
+
+### Shipped
+
+- **Database** (migration `20261219090000_account_code`): account codes (one per guest, `get_my_account_code`), `bills`, `find_guest`, `add_bill` and `undo_bill` on an unlocked Orders screen, bills in the redeem screen's "Today" and the Staff page's activity, and the live topic `points:<guest id>`.
+- **Web, redeem** (`/orders/redeem`): "Redeem a reward" and "Give points" at the top. Scan or type the account code, see who it is, type the bill, give the points, undo a mistake. The camera reads either kind of code whichever is chosen.
+- **Web, Staff page:** every bill with its points, its amount and who typed it, also the ones taken back.
+- **UI kit:** `MoneyInput`; `CodeInput` can group its boxes. Counts from 1,000 up have a comma.
+- **Shared** (0.2.22): codes, schemas, rules and the app's words for the code (`accountCode.*`).
+- **Tests:** pgTAP `200_account_code`; `pnpm test:race` types one bill on two screens at once; unit tests; e2e with a scanned and a typed code, a second bill, undo, an unknown code and the Staff page, with axe.
+
+### Known issues
+
+- Only the app will show a guest their code; the web has no account page (Q85).
+- "Before tax and tip", the $5,000 limit and the 10 minutes to undo are defaults chosen while building (Q84).
+
 ## W7 Staff redeem and staff management, first part (branch `phase/W7-staff-redeem`)
 
 Staff redeem a guest's reward at the counter, owners decide who may, and served orders earn points by what was spent.
@@ -25,7 +43,7 @@ Staff redeem a guest's reward at the counter, owners decide who may, and served 
 ### Known issues
 
 - Points have no screen of their own on the web yet, and nothing can be bought with them until the third part.
-- An order placed before the diner has an account earns nothing (Q82).
+- An order placed before the diner has an account earns nothing by itself (Q82); the second part's bill covers it.
 - Filled buttons get paler under a mouse pointer, just under the contrast WCAG asks (Q73). The fix changes every button, so it waits for Shajeed's yes.
 
 ## Recently opened restaurants for the app's Scan tab, after W6 (branch `feat/recent-restaurants`)
