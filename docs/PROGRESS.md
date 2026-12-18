@@ -2,6 +2,31 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W5b The menu chat (branch `phase/W5b-menu-chat`)
+
+Guests ask about the menu on a restaurant's page and get dishes back. Off until Shajeed adds the Claude API key and the evals pass (RUNBOOK, "Menu chat").
+
+### Shipped
+
+- **Database** (migration `20261221090000_menu_chat`): `begin_menu_chat`, `finish_menu_chat` and `menu_chat_upkeep`, for the Edge Function and the daily job only. Limits per conversation, account, address and restaurant; contact details taken out of questions; conversations deleted after 90 days.
+- **Edge Function `menu-chat`:** Claude reads the question and picks dishes; code decides what the guest sees. Answers about diets and allergens are verdicts from confirmed tags, never Claude's words (docs/AI.md, "Safety").
+- **Web:** the "Ask about the menu" bar, the chat sheet, "Show this to your server", and `/r/<slug>/ask`. Dishes in an answer are the menu's own rows, with "+" only when they fit.
+- **Shared** (0.2.24): the `./chat` entry point, limits and words.
+- **Daily job:** clean-up and a cost check, after the keep-alive query.
+- **Jobs that wait for approval:** "Function deploy (abar-dev)" deploys this one function and nothing else; "Menu chat evals" asks the test questions with a cost limit.
+- **Tests:** pgTAP `220_menu_chat`; Deno tests, with 75 eval cases that also run against a Claude that gets everything wrong; unit tests; e2e against the real handler with Claude played by the stand-in, with axe.
+
+### Changed from the plan
+
+- No tools for Claude: the whole menu is in the cached prompt and tags are filtered in code. One call per question.
+- The assistant writes nothing about diets or allergens (Q88).
+- The web chat goes through the site's own server, not from the browser to Supabase, so the gate before launch covers it.
+
+### Known issues
+
+- No run against Claude yet. The evals have to pass before `ABAR_MENU_CHAT` is set.
+- Claude's own sentences are English only (Q91). The privacy notice for launch has to name the conversations (Q89).
+
 ## W7 Rewards for points, third part (branch `phase/W7-points-rewards`)
 
 Each restaurant sets what guests can get for their points, and what each costs. A guest picks one in the app, and staff redeem it like any other reward.

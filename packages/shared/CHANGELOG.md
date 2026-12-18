@@ -3,6 +3,17 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.24 (the menu chat)
+
+Guests ask about a restaurant's menu and get dishes back (docs/AI.md). Additions, and some reworded `chat.*` lines nothing used yet.
+
+- A new entry point, `@tekmadev/abar-shared/chat`, with what the `menu-chat` Edge Function sends: the types `ChatEvent`, `ChatAnswer`, `ChatDish`, `ChatVerdict`, `ChatOutcome` and `ChatErrorCode`; `chatEventReader()` turns the pieces of the stream into events and leaves out anything unexpected; `chatErrorCode(body)` reads an error answer; and for the screen, `chatDishGroups(answer)`, `chatClosingText(answer)`, `chatNeedLabel(code)`, `chatErrorText(code)` and `chatAnswerText(answer)`, the sentence it opens with.
+- Constants: `CHAT_MAX_QUESTION_LENGTH` (500), `CHAT_MAX_MESSAGES_PER_ADDRESS`, `CHAT_MAX_MESSAGES_PER_RESTAURANT_PER_DAY`. `CHAT_MAX_MESSAGES_PER_SESSION` (20) and the 60 a day for an account are as before.
+- Copy (`/copy`): `chat.*`, every word of the chat: the verdicts, the closing lines, the errors, and `chat.forServer.*` for the screen to show to a server.
+- Database (reaches `abar-dev` when the migration deploy is approved): the chat's functions are for the Edge Function only. The app calls none of them.
+
+**App action:** none until the chat is released. Then: `POST <Supabase URL>/functions/v1/menu-chat` with `MenuChatInput`, the publishable key in `apikey` and the guest's token in `authorization`, and read the events with `chatEventReader()`. Draw an answer from the menu the app already has: dishes by id, grouped by `chatDishGroups`, with "+" only for `fits` or no verdict. When `confirm` is true, show `safety.allergenDisclaimer` and "Confirm with your server". Never write another sentence about allergens around it. Keep `session_id` for the next question.
+
 ## 0.2.23 (rewards guests get with points)
 
 Each restaurant sets several rewards with a price in points, 1,000 to start with (Shajeed, 2026-12-18). The guest picks the one they want; nothing is given by itself when a balance reaches a price. Additions only, and one reworded line.
