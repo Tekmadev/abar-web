@@ -6,7 +6,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(58);
+select plan(60);
 
 create temp table answers (name text primary key, answer jsonb);
 grant all on answers to anon, authenticated, service_role;
@@ -207,6 +207,14 @@ select is(
 select is(
   jsonb_array_length(tests.ask('fourth', null, 'Hm?', tests.answer('first', '{session_id}')::uuid) -> 'history'),
   2, 'a question that got no answer is left out'
+);
+select is(
+  tests.answer('fourth', '{earlier_questions}')::jsonb -> -1, '"Sure?"'::jsonb,
+  'but still counts as something they said: it may have named an allergy'
+);
+select is(
+  jsonb_array_length(tests.answer('fourth', '{earlier_questions}')::jsonb), 3,
+  'as does every question before it, without the one just asked'
 );
 
 -- ---------------------------------------------------------------------------------------------

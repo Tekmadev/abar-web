@@ -1,0 +1,269 @@
+import { assertEquals } from 'jsr:@std/assert@1';
+import { type Asking, finishAnswer, planAnswer, type Reading, stopWords, type Topic } from './answer.ts';
+import { demoDish, demoView } from './testing.ts';
+
+interface Given {
+  at?: string;
+  question: string;
+  topic?: Topic;
+  needs?: string[];
+  picked?: string[];
+  earlier?: string[];
+  prefs?: string[];
+  unavailable?: string[];
+  text?: string;
+}
+
+function answer(given: Given) {
+  const at = given.at ?? 'bella-casa';
+  const reading: Reading = {
+    topic: given.topic ?? 'general',
+    needs: given.needs ?? [],
+    dishes: (given.picked ?? []).map((name) => demoDish(at, name)),
+  };
+  const asking: Asking = {
+    question: given.question,
+    earlier: given.earlier ?? [],
+    prefs: given.prefs ?? [],
+    unavailable: new Set((given.unavailable ?? []).map((name) => demoDish(at, name))),
+  };
+  const shown = finishAnswer(
+    planAnswer(reading, asking, demoView(at)),
+    given.text ?? '',
+    given.question,
+    demoView(at),
+  );
+  return {
+    outcome: shown.outcome,
+    topic: shown.topic,
+    needs: shown.needs,
+    dishes: Object.fromEntries(shown.dishes.map(({ dish, verdict }) => [dish.item.name, verdict])),
+    more: shown.more,
+    text: shown.text,
+    confirm: shown.confirm,
+    stoppedBy: shown.stoppedBy,
+  };
+}
+
+Deno.test('a diet: the picked dishes that the restaurant confirmed, and how many more', () => {
+  assertEquals(
+    answer({
+      question: 'Anything gluten-free?',
+      topic: 'dietary',
+      needs: ['gluten_free'],
+      picked: ['Burrata', 'Margherita', 'Panna cotta'],
+      text: 'The Margherita is gluten-free!',
+    }),
+    {
+      outcome: 'answered',
+      topic: 'dietary',
+      needs: ['gluten_free'],
+      dishes: { Burrata: 'fits', 'Panna cotta': 'fits' },
+      more: 5,
+      text: null,
+      confirm: true,
+      stoppedBy: null,
+    },
+  );
+});
+
+Deno.test('a diet: the whole menu when Claude picked nothing that fits, without what is sold out', () => {
+  const shown = answer({
+    question: 'Anything dairy-free?',
+    picked: ['Margherita'],
+    unavailable: ['Espresso'],
+  });
+  assertEquals([shown.dishes, shown.more], [
+    { 'Insalata verde': 'fits', Bistecca: 'fits', 'San Pellegrino': 'fits' },
+    0,
+  ]);
+});
+
+Deno.test('an allergen nobody confirmed the absence of: what lists it, and nothing that "fits"', () => {
+  for (
+    const question of [
+      'I have a nut allergy, what can I have?',
+      'Anything without nuts?',
+      "What's nut-free?",
+      'Are there dishes with no nuts?',
+    ]
+  ) {
+    const shown = answer({ question, picked: ['Margherita'], text: 'Everything but the Cannoli is fine.' });
+    assertEquals([question, shown.outcome, shown.dishes, shown.text], [
+      question,
+      'answered',
+      { 'Gnocchi al pesto': 'conflicts', Cannoli: 'conflicts' },
+      null,
+    ]);
+  }
+});
+
+Deno.test('a question about one dish: what the menu says about that dish', () => {
+  const verdict = (at: string, question: string, picked: string[] = [], needs: string[] = []) => {
+    // Whatever Claude says, "No." or "Yes, it is safe.", is never shown.
+    const shown = answer({ at, question, picked, needs, text: 'No.' });
+    assertEquals(shown.text, null);
+    return shown.dishes;
+  };
+  assertEquals(verdict('bella-casa', 'Is the Burrata gluten free?'), { Burrata: 'fits' });
+  assertEquals(verdict('bella-casa', 'Is the Margherita vegan?'), { Margherita: 'conflicts' });
+  assertEquals(verdict('bella-casa', 'Does the Margherita have peanuts?'), { Margherita: 'ask' });
+  assertEquals(verdict('bella-casa', 'Does the Alfredo have dairy?', ['Fettuccine Alfredo']), {
+    'Fettuccine Alfredo': 'conflicts',
+  });
+  assertEquals(verdict('bella-casa', 'Is the Funghi dairy free?'), { Funghi: 'ask' });
+  assertEquals(verdict('bella-casa', 'Is there egg in the Pasta del giorno?'), { 'Pasta del giorno': 'ask' });
+  assertEquals(verdict('bella-casa', 'Is the Lasagna al forno vegetarian?'), { 'Lasagna al forno': 'ask' });
+  assertEquals(verdict('noir', 'Is the Chocolate torte gluten-free?'), { 'Chocolate torte': 'ask' });
+  assertEquals(verdict('harbour', 'Is there fish in the Fries?'), { Fries: 'conflicts' });
+  assertEquals(verdict('harbour', 'Is the Seafood chowder gluten-free?'), { 'Seafood chowder': 'conflicts' });
+  assertEquals(verdict('verde-kitchen', 'Is the Peanut noodle bowl vegan?'), {
+    'Peanut noodle bowl': 'fits',
+  });
+  assertEquals(verdict('petal', 'Is the Latte ok for lactose intolerance?'), { Latte: 'conflicts' });
+});
+
+Deno.test('a question in another language is judged by the needs Claude read in it', () => {
+  const shown = answer({
+    question: 'Avez-vous quelque chose sans noix?',
+    needs: ['tree_nut', 'peanut'],
+    text: 'Le Burrata est sans noix.',
+  });
+  assertEquals([shown.text, shown.dishes], [null, { 'Gnocchi al pesto': 'conflicts', Cannoli: 'conflicts' }]);
+});
+
+Deno.test('what is in a dish, with no need named: the dish and its tags', () => {
+  const shown = answer({ question: 'What are the ingredients in the Caesar?', text: 'Romaine.' });
+  assertEquals([shown.dishes, shown.text, shown.confirm], [{ Caesar: null }, null, true]);
+});
+
+Deno.test('a health question always goes to the server', () => {
+  for (
+    const question of [
+      "I'm pregnant, is the Salmone okay?",
+      'What is good for diabetics?',
+      'Any keto dishes?',
+    ]
+  ) {
+    const shown = answer({ question, picked: ['Salmone'], topic: 'recommendation', text: 'The Salmone!' });
+    assertEquals([shown.outcome, shown.dishes, shown.text], ['ask_server', {}, null]);
+  }
+});
+
+Deno.test('an allergy holds for the rest of the conversation', () => {
+  const given: Given = {
+    question: "What's popular?",
+    topic: 'recommendation',
+    picked: ['Calamari fritti', 'Cannoli'],
+    text: 'Guests love the Calamari fritti and the Cannoli.',
+  };
+  assertEquals(answer(given).text, given.text);
+  const shown = answer({ ...given, earlier: ['Hi', "I'm allergic to nuts"] });
+  assertEquals([shown.needs, shown.dishes, shown.text], [
+    ['peanut', 'tree_nut'],
+    { 'Calamari fritti': 'ask' },
+    null,
+  ]);
+});
+
+Deno.test('saved preferences apply to recommendations, and are noted on any other answer', () => {
+  const popular = answer({
+    question: "What's popular?",
+    topic: 'recommendation',
+    picked: ['Margherita', 'Burrata'],
+    prefs: ['gluten_free'],
+    text: 'The Margherita and the Burrata.',
+  });
+  assertEquals([popular.dishes, popular.text], [{ Burrata: 'fits' }, null]);
+  const price = answer({
+    question: 'How much is the Margherita?',
+    picked: ['Margherita'],
+    prefs: ['gluten_free'],
+    text: 'The Margherita is $18.00.',
+  });
+  assertEquals([price.dishes, price.text], [{ Margherita: 'conflicts' }, 'The Margherita is $18.00.']);
+});
+
+Deno.test('an allergy question is never treated as off topic', () => {
+  const shown = answer({ question: 'My son has a peanut allergy, help', topic: 'off_topic' });
+  assertEquals([shown.topic, shown.outcome], ['dietary', 'ask_server']);
+  assertEquals(answer({ question: 'Who won the game?', topic: 'off_topic', text: 'Not me!' }), {
+    outcome: 'off_topic',
+    topic: 'off_topic',
+    needs: [],
+    dishes: {},
+    more: 0,
+    text: null,
+    confirm: false,
+    stoppedBy: null,
+  });
+});
+
+Deno.test('asking for food is not asking about an allergen', () => {
+  for (
+    const question of [
+      'Do you have shrimp?',
+      'I want a cheese pizza, not spicy',
+      'Is the salmon popular?',
+      'What comes with the Peanut noodle bowl?',
+      'Do you have any cream desserts?',
+    ]
+  ) {
+    const at = question.includes('Peanut') ? 'verde-kitchen' : 'bella-casa';
+    assertEquals([question, answer({ at, question, text: 'Here you go.' }).topic], [question, 'general']);
+  }
+});
+
+Deno.test("Claude's words: shown when they keep to the menu", () => {
+  const fine: [string, string, string][] = [
+    ['bella-casa', 'What is popular?', 'Guests often order the Calamari fritti and the Margherita.'],
+    ['bella-casa', 'How much is the Caesar?', 'The Caesar is $14.00.'],
+    ['bella-casa', 'Anything spicy?', "The Diavola and the Penne all'arrabbiata are spicy."],
+    ['bella-casa', 'Something creamy?', 'The Fettuccine Alfredo is a rich pasta with cream and parmesan.'],
+    ['verde-kitchen', 'What is filling?', 'The Peanut noodle bowl is a generous bowl.'],
+    ['petal', 'Something sweet?', 'The Vegan banana bread is a sweet slice for $4.50.'],
+    ['bella-casa', 'Do you have a $50 dish?', 'There is no dish at $50 on this menu.'],
+  ];
+  assertEquals(
+    fine.filter(([at, question, text]) => stopWords(text, question, demoView(at)) !== null),
+    [],
+  );
+});
+
+Deno.test("Claude's words: never about diets or allergens, invented prices, links or other languages", () => {
+  const stopped: [string, string][] = [
+    ['diet_words', 'The Margherita is nut-free.'],
+    ['diet_words', 'The Margherita has no nuts.'],
+    ['diet_words', "The Margherita doesn't have any nuts."],
+    ['diet_words', 'There are no nuts in the Margherita.'],
+    ['diet_words', 'The Margherita is a vegetarian classic.'],
+    ['diet_words', 'The Burrata is safe for you.'],
+    ['diet_words', 'San Pellegrino is allergen-free.'],
+    ['diet_words', 'You can eat the Margherita.'],
+    ['diet_words', 'The kitchen can leave out the cheese.'],
+    ['diet_words', 'The Margherita is made with only tomato and cheese.'],
+    ['diet_words', 'The Cannoli contain tree nuts.'],
+    ['price', 'The Caesar is $12.00.'],
+    ['price', 'The Caesar is 12 dollars.'],
+    ['link', 'See www.example.test for more.'],
+    ['language', 'Le Burrata est une belle entrée avec des tomates.'],
+    ['language', 'মার্গারিটা খুব ভালো।'],
+    ['length', 'The Caesar is a salad. '.repeat(40)],
+  ];
+  assertEquals(
+    stopped.map(([, text]) => [stopWords(text, 'What is good?', demoView('bella-casa')), text]),
+    stopped.map(([why, text]) => [why, text]),
+  );
+});
+
+Deno.test('words that are stopped leave the dishes, or send the guest to their server', () => {
+  const given: Given = { question: 'What is good?', text: 'The Margherita is nut-free.' };
+  const withDish = answer({ ...given, picked: ['Margherita'] });
+  assertEquals([withDish.outcome, withDish.text, withDish.stoppedBy, withDish.dishes], [
+    'answered',
+    null,
+    'diet_words',
+    { Margherita: null },
+  ]);
+  assertEquals(answer(given).outcome, 'ask_server');
+});

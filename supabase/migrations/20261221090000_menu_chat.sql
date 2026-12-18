@@ -14,15 +14,15 @@
 -- What an answer turned out to be, and what it cost
 -- ---------------------------------------------------------------------------------------------
 
--- answered: Claude's words, which passed the checks. ask_server: they did not pass, or the menu
--- cannot say, so the diner was sent to their server. off_topic: not about the menu. refused:
--- Claude declined. Only `answered` shows Claude's own words.
+-- answered: dishes, the menu's own tags for them, or Claude's words where those passed the checks.
+-- ask_server: the menu cannot say, so the diner was sent to their server. off_topic: not about the
+-- menu. refused: Claude declined.
 create type public.chat_outcome as enum ('answered', 'ask_server', 'off_topic', 'refused');
 
 alter table public.chat_messages
   add column answer_to uuid unique references public.chat_messages (id) on delete cascade,
   add column outcome public.chat_outcome,
-  -- The check that stopped Claude's words (supabase/functions/menu-chat/safety.ts).
+  -- Why Claude's words were left out (supabase/functions/menu-chat/answer.ts).
   add column stopped_by text check (stopped_by ~ '^[a-z_]{1,40}$'),
   add column cache_read_tokens integer check (cache_read_tokens >= 0),
   add column cache_write_tokens integer check (cache_write_tokens >= 0),
@@ -31,7 +31,7 @@ alter table public.chat_messages
 comment on column public.chat_messages.input_tokens is
   'Tokens read at the full price. Those from the prompt cache are in cache_read_tokens and cache_write_tokens.';
 comment on column public.chat_messages.content is
-  'What was asked or answered, without phone numbers or email addresses. Empty when the diner saw a fixed text (outcome).';
+  'What was asked or answered, without phone numbers or email addresses. Empty when the diner saw a fixed text (outcome); for a dietary question, which tags were looked up and what was shown.';
 comment on column public.chat_sessions.message_count is 'How many questions the diner asked in it.';
 
 -- ---------------------------------------------------------------------------------------------
@@ -248,6 +248,13 @@ begin
     'question', v_question,
     'questions_left', c_session_questions - v_session.message_count,
     'dietary_prefs', to_jsonb(coalesce(v_guest.dietary_prefs, '{}'::text[])),
+    -- Everything asked before in this conversation, answered or not: an allergy mentioned in the
+    -- first question still counts in the last one.
+    'earlier_questions', coalesce((
+      select jsonb_agg(m.content order by m.created_at)
+      from public.chat_messages m
+      where m.session_id = v_session.id and m.role = 'user' and m.id <> v_question_id
+    ), '[]'::jsonb),
     -- The last 6 questions that were answered, oldest first.
     'history', coalesce((
       select jsonb_agg(
