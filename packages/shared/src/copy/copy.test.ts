@@ -15,6 +15,7 @@ import {
   tPlural,
 } from './index';
 import { type LegalCopyKey, legalEn, tLegal } from './legal';
+import { pushEn } from './push-en';
 import { type StaffCopyKey, staffEn, type StaffPluralKey, tStaff, tStaffPlural } from './staff';
 
 function leaves(node: unknown, path: string[] = []): [string, string][] {
@@ -24,9 +25,9 @@ function leaves(node: unknown, path: string[] = []): [string, string][] {
   );
 }
 
-// Diner copy (`en`), staff copy (`staffEn`), app-only copy (`appEn`) and the legal pages' text
-// (`legalEn`) follow the same rules.
-const all = [...leaves(en), ...leaves(staffEn), ...leaves(appEn), ...leaves(legalEn)];
+// Diner copy (`en`), staff copy (`staffEn`), app-only copy (`appEn`), the legal pages' text
+// (`legalEn`) and the notifications' words (`pushEn`) follow the same rules.
+const all = [en, staffEn, appEn, legalEn, pushEn].flatMap((catalog) => leaves(catalog));
 
 describe('copy catalog', () => {
   it('has strings', () => {
@@ -440,6 +441,17 @@ describe('legal copy', () => {
     tLegal('terms.contactBody');
     const loose = tLegal as (key: string) => string;
     expect(() => loose('privacy.nope')).toThrow(/Missing legal copy key: privacy.nope/);
+  });
+});
+
+describe('notification copy', () => {
+  it('stays out of the diner copy module, which every diner page downloads', () => {
+    expect(Object.keys(dinerCopy)).not.toContain('pushEn');
+  });
+
+  it('says the same about a ready order as the app does on its full screen', () => {
+    expect(appEn.orderReady.title).toBe(pushEn.order.ready.title);
+    expect(appEn.orderReady.body).toBe(pushEn.order.ready.body);
   });
 });
 

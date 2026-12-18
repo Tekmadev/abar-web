@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { ORDER_ALERT_STATUSES } from '../push';
 import { Uuid } from './common';
 
 export const AUTOMATION_KINDS = [
@@ -42,3 +43,14 @@ export function parseAutomationConfig<K extends AutomationKindName>(
 ): AutomationConfig<K> {
   return AutomationConfigs[kind].parse(config) as AutomationConfig<K>;
 }
+
+/**
+ * What a notification about an order carries (`data`), for the app to open that order. Later
+ * kinds of notification will have another `type`, which an older app ignores.
+ */
+export const OrderPushData = z.object({
+  type: z.literal('order'),
+  order_id: Uuid,
+  status: z.enum(ORDER_ALERT_STATUSES),
+});
+export type OrderPushData = z.infer<typeof OrderPushData>;

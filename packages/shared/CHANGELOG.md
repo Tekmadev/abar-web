@@ -3,6 +3,25 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.25 (order alerts: the phone as a pager)
+
+The server now sends a notification when a restaurant accepts an order, marks it ready or cancels it (Shajeed, 2026-12-18). Additions only.
+
+- A new entry point, `@tekmadev/abar-shared/push`: `PUSH_CHANNELS` (the Android channel ids, with the new `order-ready`), `ORDER_READY_SOUND` (`order_ready.wav`), `ORDER_READY_MIN_APP_VERSION` (`0.6.0`), `ORDER_ALERT_STATUSES`, and for the server `orderAlertText()` and `hasOrderReadyPager()`.
+- Schemas (`/schemas`): `OrderPushData`, the `data` of these notifications: `{ type: 'order', order_id, status }`, with `status` `accepted`, `ready` or `cancelled`.
+- Copy (`/copy/app`): `orderReady.*`: the full screen's title, body and button (`stop`), and the new channel's name and description.
+- Database (reaches `abar-dev` when the migration deploy is approved): nothing for the app to call. Phones are found through `register_push_token`, so keep its app version current: the server reads it to decide whether a phone can ring.
+
+**What the server sends:** `priority: high`, `ttl` one hour, `tag` and `collapseId` `order-<order id>`, so each step takes the place of the one before. Accepted and cancelled use the channel `orders` and the usual sound. Ready uses `order-ready` and `order_ready.wav`, with `interruptionLevel: time-sensitive`, for app versions from 0.6.0; older ones get `orders`.
+
+**App action:** works with older apps as it is. For the pager, in one build with version 0.6.0 (a native build, because of the sound and the entitlement; if it has to be another version, tell the web thread, since the server goes by it):
+
+1. Add `order_ready.wav`, at most 30 seconds, to the `expo-notifications` config plugin's `sounds`, for both platforms.
+2. Create the Android channel `PUSH_CHANNELS.orderReady` with the highest importance, that sound, a long vibration pattern, lights, and `audioAttributes.usage` `ALARM`, so it rings on vibrate too. A channel's sound cannot be changed once it exists, so get it right before the first release.
+3. Add the iOS time-sensitive notifications entitlement.
+4. When a notification with `OrderPushData` is tapped, open `/orders/<order_id>`.
+5. While the app is open, show the full screen (`orderReady.*`) when an order becomes ready, with the sound, vibration and flashing until "Got it" is tapped, and no notification on top. Respect Reduce Motion: no flashing faster than three times a second in any case.
+
 ## 0.2.24 (the menu chat)
 
 Guests ask about a restaurant's menu and get dishes back (docs/AI.md). Additions, and some reworded `chat.*` lines nothing used yet.

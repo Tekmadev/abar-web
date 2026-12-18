@@ -16,6 +16,7 @@ export default defineConfig({
     chat: 'src/chat.ts',
     consent: 'src/consent.ts',
     legal: 'src/legal.ts',
+    push: 'src/push.ts',
     features: 'src/features.ts',
     phone: 'src/phone.ts',
     constants: 'src/constants.ts',
