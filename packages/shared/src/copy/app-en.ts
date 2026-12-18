@@ -14,7 +14,7 @@ export const appEn = {
    * a new email (`email.pendingCurrent` too while `email_pending_current_link` is true), a texted
    * code for a new number. Offers are per restaurant, so the offers section
    * lists the restaurants the diner joined, each with an email and a text switch; turning one on
-   * shows that restaurant's offers wording (consent.promo in `en`) first.
+   * shows that restaurant's offers wording for the channel first (`offersConsent()`).
    */
   account: {
     title: 'Your account',
@@ -31,6 +31,8 @@ export const appEn = {
       changeBody:
         "We'll send a link to confirm the new address. Your email changes after you open it.",
       send: 'Send link',
+      /** Beside an email that was typed at sign-up and never confirmed: sends the link. */
+      confirm: 'Confirm email',
       inUse: 'This email is already used by another Abar account.',
     },
     phone: {
@@ -41,6 +43,14 @@ export const appEn = {
       inUse: 'This number already has an Abar account.',
     },
     birthday: { add: 'Add your birthday' },
+    /**
+     * A choice for each of `DIET_CODES`, with the menu's own labels (`tags.<code>` in `en`). They
+     * never hide a dish or replace asking: menus can be wrong about what is in one.
+     */
+    dietary: {
+      title: 'Dietary choices',
+      body: 'These help the menu chat suggest dishes for you. Always confirm with your server.',
+    },
     google: {
       title: 'Google',
       connected: 'Connected as {email}',

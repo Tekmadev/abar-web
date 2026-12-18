@@ -8,7 +8,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(62);
+select plan(67);
 
 -- People for this file (fictional; 555-01xx numbers stored without the plus, like Supabase Auth).
 -- pia signed up with her phone. gus signed in with Google first, then confirmed his phone.
@@ -450,6 +450,34 @@ select throws_ok(
 select lives_ok(
   $$select public.update_consent(tests.uid('rest_a'), 'email', true, 'promo-email-2026-12', 'app_settings')$$,
   'guest G turns on email offers from restaurant A'
+);
+-- The account screen's switches: one statement for each channel.
+select lives_ok(
+  $$select public.update_consent(tests.uid('rest_a'), 'email', true, 'offers-email-2026-12', 'app_settings')$$,
+  'or with the statement for emails only'
+);
+select lives_ok(
+  $$select public.update_consent(tests.uid('rest_a'), 'sms', true, 'offers-sms-2026-12', 'app_settings')$$,
+  'and text offers with the statement for texts only'
+);
+select throws_ok(
+  $$select public.update_consent(tests.uid('rest_a'), 'sms', true, 'offers-email-2026-12', 'app_settings')$$,
+  '22023', 'Consent wording offers-email-2026-12 is for email, not sms',
+  'agreeing to emails is no consent to texts'
+);
+select throws_ok(
+  $$select public.update_consent(null, 'email', true, 'offers-email-2026-12', 'app_settings')$$,
+  '22023', 'Consent wording offers-email-2026-12 is a restaurant''s and needs its restaurant',
+  'these too are one restaurant''s'
+);
+select tests.as_postgres();
+select is(
+  (select array_agg(c.channel || ' ' || c.granted || ' ' || c.wording_version || ' ' || (c.wording_text_hash = w.body_sha256)
+     order by c.channel::text)
+   from public.consents c join public.consent_wordings w on w.version = c.wording_version
+   where c.guest_id = tests.uid('guest_g') and c.wording_version like 'offers-%'),
+  array['email true offers-email-2026-12 true', 'sms true offers-sms-2026-12 true'],
+  'each consent keeps its own statement and its hash'
 );
 
 select * from finish();

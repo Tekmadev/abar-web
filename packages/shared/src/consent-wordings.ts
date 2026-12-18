@@ -36,6 +36,20 @@ export const CONSENT_WORDINGS = {
     locale: 'en',
     sha256: '3d38449da41a707d8047a8c108eb2f0b99c6bcd025f3884f51838985f50e1b01',
   },
+  /** A restaurant's offers by text only: the account screen's "Text offers" switch. */
+  offersSms: {
+    version: 'offers-sms-2026-12',
+    channel: 'sms',
+    locale: 'en',
+    sha256: 'd9065c7764aaaa1c36fb9e819c8b25abfe1f8c023afc1fa5eb9aae9ca34b5c4c',
+  },
+  /** A restaurant's offers by email only: the account screen's "Email offers" switch. */
+  offersEmail: {
+    version: 'offers-email-2026-12',
+    channel: 'email',
+    locale: 'en',
+    sha256: '759fa4404e27ff9bfc81035a993885aab86ab33b67a8611ae8d401d54a034e52',
+  },
 } as const;
 
 export type ConsentWordingPurpose = keyof typeof CONSENT_WORDINGS;
@@ -47,12 +61,16 @@ export const CONSENT_WORDING_VERSIONS: {
   push: CONSENT_WORDINGS.push.version,
   promoSms: CONSENT_WORDINGS.promoSms.version,
   promoEmail: CONSENT_WORDINGS.promoEmail.version,
+  offersSms: CONSENT_WORDINGS.offersSms.version,
+  offersEmail: CONSENT_WORDINGS.offersEmail.version,
 };
 
 const TEXT: Readonly<Record<ConsentWordingPurpose, string>> = {
   push: en.consent.push,
   promoSms: en.consent.promo,
   promoEmail: en.consent.promo,
+  offersSms: en.consent.offersSms,
+  offersEmail: en.consent.offersEmail,
 };
 
 export interface ConsentWording {
@@ -91,8 +109,22 @@ export const PROMO_CONSENT_VERSIONS: readonly string[] = [
   CONSENT_WORDINGS.promoEmail.version,
 ];
 
+/** A function, so a name with `$&` or `$1` in it is put in as written. */
+const withRestaurant = (text: string, name: string) => text.replaceAll('{restaurant}', () => name);
+
 /** The offers box as a diner sees it, with the restaurant's name in place. */
 export function promoConsentText(restaurantName: string): string {
-  // A function, so a name with `$&` or `$1` in it is put in as written.
-  return en.consent.promo.replaceAll('{restaurant}', () => restaurantName);
+  return withRestaurant(en.consent.promo, restaurantName);
+}
+
+/**
+ * What a diner agrees to by turning on one restaurant's email or text offers, and the version
+ * `update_consent()` records for it.
+ */
+export function offersConsent(
+  channel: 'email' | 'sms',
+  restaurantName: string,
+): { readonly version: string; readonly text: string } {
+  const wording = consentWording(channel === 'email' ? 'offersEmail' : 'offersSms');
+  return { version: wording.version, text: withRestaurant(wording.text, restaurantName) };
 }

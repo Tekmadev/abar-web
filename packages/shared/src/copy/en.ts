@@ -746,6 +746,14 @@ export const en = {
      */
     promo:
       '{restaurant} may send me offers and news by text and email through Abar, no more than one message every 3 days. Message and data rates may apply. I can reply STOP or unsubscribe at any time.',
+    /**
+     * The same offers for one channel, on the account screen's own switch for each (versions
+     * offers-sms-2026-12 and offers-email-2026-12).
+     */
+    offersSms:
+      '{restaurant} may send me offers and news by text through Abar, no more than one message every 3 days. Message and data rates may apply. I can reply STOP at any time.',
+    offersEmail:
+      '{restaurant} may send me offers and news by email through Abar, no more than one message every 3 days. I can unsubscribe at any time.',
   },
   /** The React Native diner app. */
   app: {
