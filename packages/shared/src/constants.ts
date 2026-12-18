@@ -156,6 +156,11 @@ export const DEFAULT_FREQUENCY_CAP_DAYS = 3;
 export const CHAT_MAX_MESSAGES_PER_SESSION = 20;
 export const CHAT_MAX_MESSAGES_PER_GUEST_PER_DAY = 60;
 export const CHAT_LOG_RETENTION_DAYS = 90;
+export const CHAT_MAX_QUESTION_LENGTH = 500;
+/** Questions without an account, from one address: many guests can share a restaurant's Wi-Fi. */
+export const CHAT_MAX_MESSAGES_PER_ADDRESS = { per10Minutes: 40, perDay: 400 } as const;
+/** What one restaurant's chat can cost in a day, whoever asks. */
+export const CHAT_MAX_MESSAGES_PER_RESTAURANT_PER_DAY = 2000;
 
 /** Restaurant names and slugs. */
 export const SLUG_MIN_LENGTH = 2;
