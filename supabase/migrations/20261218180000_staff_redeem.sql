@@ -396,7 +396,7 @@ as $$
       'code', nullif(a.code_tried, ''),
       'staff_name', s.display_name,
       'screen', d.label,
-      'reward_title', o.title,
+      'reward', o.reward_description,
       'guest_first_name', g.first_name
     ) order by a.created_at desc, a.id
   ), '[]'::jsonb)

@@ -45,7 +45,8 @@ export const RedemptionActivity = z.object({
   staff_name: z.string().nullable(),
   /** The Orders screen it happened on ("Kitchen"). */
   screen: z.string().nullable(),
-  reward_title: z.string().nullable(),
+  /** What the reward gives, in the offer's words ("A free tiramisu with your first meal."). */
+  reward: z.string().nullable(),
   guest_first_name: z.string().nullable(),
 });
 export type RedemptionActivity = z.infer<typeof RedemptionActivity>;
@@ -104,7 +105,9 @@ export type UnlockRedeemResult = z.infer<typeof UnlockRedeemResult>;
 export const StaffReward = z.object({
   id: Uuid,
   code: RewardCode,
+  /** The offer it came with ("Welcome to Bella Casa"). */
   title: z.string(),
+  /** What to give ("A free tiramisu with your first meal."): the line staff need first. */
   description: z.string(),
   /** The reward's own copy of its rules (`rewards.rules_snapshot`). */
   rules: z.object({

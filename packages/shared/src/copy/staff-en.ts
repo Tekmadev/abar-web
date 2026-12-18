@@ -210,13 +210,12 @@ export const staffEn = {
     wait: {
       pinTitle: 'Too many wrong PINs',
       codeTitle: 'Too many unknown codes',
-      /** `{time}` is a clock time, such as 8:31 p.m. */
-      body: 'You can try again at {time}.',
-      tryNow: 'Try again',
+      /** `{time}` is a clock time, such as "8:31 p.m.", whose dot ends the sentence. */
+      body: 'You can try again at {time}',
     },
     code: {
       title: 'Redeem a reward',
-      body: "Type the guest's 6-letter code or scan their QR code.",
+      body: "Type the 6 characters on the guest's reward, or scan their QR code.",
       label: 'Reward code',
       /** Reward codes never use these, so a misread letter is easy to spot. */
       badCharacter: 'Codes never use 0, O, 1, I, L or U. Check it with the guest.',
@@ -227,6 +226,7 @@ export const staffEn = {
       title: "Scan the guest's QR code",
       body: 'Hold their phone in front of the camera.',
       starting: 'Starting the camera',
+      ready: 'Looking for a QR code',
       type: 'Type the code instead',
       switchCamera: 'Switch camera',
       wrongCode: "That isn't an Abar reward. Ask the guest to open their reward.",
@@ -238,8 +238,6 @@ export const staffEn = {
     today: {
       title: 'Today',
       empty: 'Rewards you redeem today show up here.',
-      /** A row's second line when a code was refused: "Free tiramisu · Expired". */
-      refused: '{reward} · {outcome}',
     },
     /** One or two words for what happened, keyed by `redemption_result`. */
     outcome: {
@@ -267,7 +265,7 @@ export const staffEn = {
     },
     done: {
       title: 'Redeemed',
-      forGuest: '{reward} for {name}',
+      forGuest: 'For {name}',
       byAt: '{time} by {name}',
       points: {
         one: '{name} earned {count} point',
@@ -284,13 +282,17 @@ export const staffEn = {
       expired: { title: 'This reward has expired', body: 'It was good until {date}.' },
       already_redeemed: {
         title: 'Already used',
-        body: 'Redeemed on {date} at {time}.',
-        bodyBy: '{name} redeemed it on {date} at {time}.',
+        /** `{when}` is one of the two below. Their time's own dot ("12:33 p.m.") ends the sentence. */
+        body: 'Redeemed {when}',
+        bodyBy: '{name} redeemed it {when}',
+        today: 'today at {time}',
+        onDate: 'on {date} at {time}',
       },
       void: { title: 'This reward was cancelled', body: "It can't be used any more." },
       not_valid_now: { title: 'Not valid right now', body: 'This reward has set times:' },
       another: 'Try another code',
     },
+    loadFailed: "We couldn't open this page. Check the connection and try again.",
     failed: "That didn't go through. Check the connection and try again.",
     lockedAgain: 'The screen locked itself. Enter your PIN to go on.',
   },
@@ -376,15 +378,9 @@ export const staffEn = {
       title: 'Redemption activity',
       body: 'The last 30 days',
       empty: 'Nothing yet. Redeemed rewards and refused codes show up here.',
-      redeemed: '{staff} redeemed {reward} for {guest}',
-      /** A known reward that was refused: "Expired: Free tiramisu for Mary". */
-      refused: '{outcome}: {reward} for {guest}',
-      unknownCode: 'Unknown code {code}',
-      wrongPin: 'Wrong PIN',
-      tooManyTries: 'Too many tries. The screen waited.',
-      /** Where and by whom: "Kitchen · Ana". */
-      where: '{screen} · {staff}',
-      someone: 'Someone',
+      /** Who did it, for a redeemed reward: "Redeemed by Ana". */
+      redeemedBy: 'Redeemed by {name}',
+      code: 'Code {code}',
     },
   },
 } as const;

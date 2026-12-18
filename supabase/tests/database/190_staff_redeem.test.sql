@@ -365,7 +365,7 @@ select is(public.check_reward('ABC234') #>> '{reward,guest,first_name}', 'Hari',
 insert into answers values ('today', public.get_redeem_screen());
 select is((select jsonb_array_length(answer -> 'today') from answers where name = 'today'), 5, 'the screen lists the last five of today');
 select ok(
-  (select bool_and(e ->> 'reward_title' is not null and e ->> 'guest_first_name' is not null)
+  (select bool_and(e ->> 'reward' is not null and e ->> 'guest_first_name' is not null)
    from answers, jsonb_array_elements(answer -> 'today') e where name = 'today'),
   'each with its reward and guest, without wrong PINs and unknown codes'
 );
