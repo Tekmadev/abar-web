@@ -101,12 +101,17 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')),
   array[
-    'claim_welcome', 'complete_device_pairing', 'complete_sign_up', 'create_merge_ticket',
-    'ensure_guest', 'get_latest_app_release', 'get_managed_restaurants', 'get_my_account',
-    'get_my_order', 'get_my_orders', 'get_my_recent_restaurants', 'get_my_restaurants', 'get_my_rewards', 'get_orders_board', 'get_published_menu',
-    'get_restaurant_profile', 'leave_orders_screen', 'place_order', 'record_restaurant_open', 'redeem_merge_ticket',
-    'register_push_token', 'resolve_qr_code', 'set_order_status', 'start_device_pairing',
-    'unregister_push_token', 'update_consent'
+    'add_bill', 'add_staff', 'check_reward', 'claim_points_reward', 'claim_welcome',
+    'complete_device_pairing', 'complete_sign_up', 'create_merge_ticket', 'ensure_guest',
+    'find_guest', 'get_latest_app_release', 'get_managed_restaurants', 'get_my_account',
+    'get_my_account_code', 'get_my_order', 'get_my_orders', 'get_my_points',
+    'get_my_recent_restaurants', 'get_my_restaurants', 'get_my_rewards', 'get_orders_board',
+    'get_points_rewards', 'get_published_menu', 'get_redeem_screen', 'get_restaurant_profile',
+    'get_staff', 'leave_orders_screen', 'lock_redeem', 'place_order', 'record_restaurant_open',
+    'redeem_merge_ticket', 'redeem_reward', 'register_push_token', 'remove_staff',
+    'resolve_qr_code', 'save_points_reward', 'set_order_status', 'set_points_reward_active',
+    'set_staff_pin', 'start_device_pairing', 'undo_bill', 'unlock_redeem', 'unregister_push_token',
+    'update_consent'
   ],
   'signed-in users (anonymous sessions included) can call exactly these public functions'
 );

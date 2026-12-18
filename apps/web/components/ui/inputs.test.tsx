@@ -6,12 +6,47 @@ import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
+import { REWARD_CODE_KIND } from '@/lib/redeem/reward-code-kind';
+
 import { CodeInput } from './code-input';
+import { MoneyInput } from './money-input';
 import { PhoneInput } from './phone-input';
 import { SearchInput } from './search-input';
 import { TextArea } from './text-area';
 import { TextInput } from './text-input';
 import { usePageLive } from './typed-before-hydration';
+
+describe('MoneyInput', () => {
+  function Bill({ error }: { error?: string }) {
+    const [value, setValue] = useState('');
+    return (
+      <MoneyInput
+        label="Bill"
+        currency="CAD"
+        value={value}
+        onValueChange={setValue}
+        error={error}
+      />
+    );
+  }
+
+  it('takes an amount, whatever is typed around it, with the number pad', async () => {
+    render(<Bill />);
+    const input = screen.getByLabelText('Bill');
+    expect(input).toHaveAttribute('inputmode', 'decimal');
+    expect(screen.getByText('$')).toHaveAttribute('aria-hidden', 'true');
+    await userEvent.type(input, '$64,957 CAD');
+    expect(input).toHaveValue('64.95');
+  });
+
+  it('says what is wrong with it', () => {
+    render(<Bill error="Enter a bill of up to $5,000." />);
+    expect(screen.getByLabelText('Bill')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Bill')).toHaveAccessibleDescription(
+      'Enter a bill of up to $5,000.',
+    );
+  });
+});
 
 describe('TextInput', () => {
   it('links the label, hint and error to the input', () => {
@@ -140,6 +175,46 @@ describe('CodeInput', () => {
     render(<CodeInput error="That code didn't work." />);
     expect(screen.getByLabelText('Code')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText("That code didn't work.")).toBeInTheDocument();
+  });
+
+  it('takes another kind of code, and says when a character cannot be in it', async () => {
+    const onComplete = vi.fn();
+    const onRejected = vi.fn();
+    render(
+      <CodeInput
+        label="Reward code"
+        kind={REWARD_CODE_KIND}
+        onComplete={onComplete}
+        onRejected={onRejected}
+      />,
+    );
+    const input = screen.getByLabelText('Reward code');
+    expect(input).toHaveAttribute('inputmode', 'text');
+    expect(input).toHaveAttribute('autocomplete', 'off');
+    await userEvent.type(input, 'k7m-');
+    expect(input).toHaveValue('K7M');
+    expect(onRejected).not.toHaveBeenCalled();
+    await userEvent.type(input, 'o');
+    expect(input).toHaveValue('K7M');
+    expect(onRejected).toHaveBeenCalledOnce();
+    await userEvent.type(input, '4xp');
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith('K7M4XP');
+  });
+
+  it('starts over when someone types on after a refused code', async () => {
+    const onComplete = vi.fn();
+    const { rerender } = render(<CodeInput onComplete={onComplete} />);
+    const input = screen.getByLabelText('Code');
+    await userEvent.type(input, '111222');
+    rerender(<CodeInput onComplete={onComplete} error="That code didn't work." />);
+    await userEvent.type(input, '3');
+    expect(input).toHaveValue('3');
+    // Pasting over a full code checks the new one.
+    await userEvent.clear(input);
+    await userEvent.type(input, '333444');
+    await userEvent.paste('555666');
+    expect(input).toHaveValue('555666');
+    expect(onComplete.mock.calls).toEqual([['111222'], ['333444'], ['555666']]);
   });
 });
 

@@ -3,7 +3,7 @@
 import { t } from '@tekmadev/abar-shared/copy';
 import { X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
-import { type ComponentPropsWithRef, useRef } from 'react';
+import { type ComponentPropsWithRef, type RefObject, useRef } from 'react';
 
 import { cn } from '@/lib/cn';
 
@@ -11,15 +11,20 @@ import { IconButton } from './button';
 
 /**
  * Gives focus back to whatever had it when the dialog opened (a dish's row, a "+"), as Radix
- * does only for its own trigger. Spread on `Dialog.Content`.
+ * does only for its own trigger. Spread on `Dialog.Content`. `initialFocus` is what gets the focus
+ * on opening, a form's first field for example; else it is the first control, the close button.
  */
-export function useReturnFocus() {
+export function useReturnFocus(initialFocus?: RefObject<HTMLElement | null>) {
   const opener = useRef<HTMLElement | null>(null);
   return {
     // Runs before focus moves into the dialog, so the opener still has it.
-    onOpenAutoFocus: () => {
+    onOpenAutoFocus: (event: Event) => {
       const active = document.activeElement;
       opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+      if (initialFocus?.current) {
+        event.preventDefault();
+        initialFocus.current.focus();
+      }
     },
     onCloseAutoFocus: (event: Event) => {
       const target = opener.current;

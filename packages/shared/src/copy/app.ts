@@ -18,7 +18,7 @@ export { appEn };
 /** Every app copy key, such as `account.title`. Read them with `tApp()`. */
 export type AppCopyKey = CopyPaths<typeof appEn>;
 
-/** Keys of counted app phrases (none yet). Read them with `tAppPlural()`. */
+/** Keys of counted app phrases. Read them with `tAppPlural()`. */
 export type AppPluralKey = CopyPluralPaths<typeof appEn>;
 
 /** The `{placeholder}` names an app key's English text uses. */
@@ -70,7 +70,7 @@ export function createAppPluralTranslator(locale: Locale = DEFAULT_LOCALE): Tran
   return (key, count, ...vars) => {
     const forms = lookupPlural(catalog, key) ?? lookupPlural(appEn, key);
     if (forms === undefined) {
-      throw new Error(`Missing app plural copy key: ${String(key)}`);
+      throw new Error(`Missing app plural copy key: ${key}`);
     }
     return formatCopy(forms[pluralCategory[locale](count)], { ...vars[0], count });
   };

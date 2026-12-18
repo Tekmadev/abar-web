@@ -8,7 +8,8 @@
 -- guests with rewards and points, consent records, automations and a couple of orders.
 --
 -- Sign-in: the demo accounts have no password. Locally, sign in as owner@example.com with a
--- magic link (the local mail catcher shows it). Demo staff PIN: 1234.
+-- magic link (the local mail catcher shows it). Demo staff PINs: Maya 4827,
+-- Leo 5093, and 4827 for the one person at each other restaurant.
 
 -- Stable ids so links and tests can rely on them.
 create function pg_temp.sid(p_name text)
@@ -71,7 +72,7 @@ insert into public.restaurants (
   '{"colors":{"primary":"#A3162B","onPrimary":"#FFFFFF","primarySoft":"#F9E1E4","headerBg":"#A3162B","onHeader":"#FFFFFF"},"source":"owner_pick"}',
   '[{"day":0,"open":"12:00","close":"21:00"},{"day":2,"open":"11:30","close":"22:00"},{"day":3,"open":"11:30","close":"22:00"},{"day":4,"open":"11:30","close":"22:00"},{"day":5,"open":"11:30","close":"23:00"},{"day":6,"open":"12:00","close":"23:00"}]',
   'abar_screen', null, 'square', 'https://www.example.com/reviews/bella-casa',
-  '{"quietHours":{"start":"21:00","end":"09:00"},"defaultExpiryDays":14,"pointsPerVisit":1}',
+  '{"quietHours":{"start":"21:00","end":"09:00"},"defaultExpiryDays":14,"centsPerPoint":10}',
   pg_temp.sid('owner')
 ),
 (
@@ -121,9 +122,10 @@ values (pg_temp.sid('bella-casa'), pg_temp.sid('manager'), 'manager');
 
 insert into public.staff (id, restaurant_id, display_name, pin_hash)
 select pg_temp.sid('staff:' || s.r || ':' || s.name), pg_temp.sid(s.r), s.name,
-  extensions.crypt('1234', extensions.gen_salt('bf', 8))
-from (values ('bella-casa', 'Maya'), ('bella-casa', 'Leo'), ('verde', 'Noor'), ('harbour', 'Finn'),
-  ('noir', 'Camille'), ('petal', 'Hana')) as s (r, name);
+  extensions.crypt(s.pin, extensions.gen_salt('bf', 8))
+from (values ('bella-casa', 'Maya', '4827'), ('bella-casa', 'Leo', '5093'),
+  ('verde', 'Noor', '4827'), ('harbour', 'Finn', '4827'), ('noir', 'Camille', '4827'),
+  ('petal', 'Hana', '4827')) as s (r, name, pin);
 
 -- Bella Casa: tables 1 to 12 and three patio tables; the others have six tables each.
 insert into public.dining_tables (id, restaurant_id, label, position)
@@ -540,6 +542,18 @@ insert into public.offers (id, restaurant_id, kind, title, reward_description, r
 update public.offers set valid_start_time = '11:30', valid_end_time = '15:00'
 where id = pg_temp.sid('offer:bella-casa:winback');
 
+-- What Bella Casa's guests can get with their points: $1 is 10 points.
+insert into public.offers (id, restaurant_id, kind, title, reward_description, reward_item_id,
+  points_price, min_spend_cents, dine_in_only, valid_days, expiry_days) values
+  (pg_temp.sid('offer:bella-casa:points-coffee'), pg_temp.sid('bella-casa'), 'custom',
+    'Free espresso', '', null, 400, null, false, null, 30),
+  (pg_temp.sid('offer:bella-casa:points-tiramisu'), pg_temp.sid('bella-casa'), 'custom',
+    'Free tiramisu', 'Made here every morning.', pg_temp.sid('item:bella-casa:Tiramisu'),
+    1000, null, false, null, 30),
+  (pg_temp.sid('offer:bella-casa:points-pizza'), pg_temp.sid('bella-casa'), 'custom',
+    'Any pizza, on us', 'Pick any pizza on the menu.', null, 2500, 3000, true,
+    array[1, 2, 3, 4]::smallint[], 14);
+
 insert into public.automations (restaurant_id, kind, enabled, config) values
   (pg_temp.sid('bella-casa'), 'welcome', true, '{}'),
   (pg_temp.sid('bella-casa'), 'expiry_reminder', true, '{"daysBefore":7}'),
@@ -592,10 +606,10 @@ from (values ('priya', 'K7M3QP', 'active', interval '2 days'),
 insert into public.points_ledger (guest_id, restaurant_id, delta, reason, created_by, created_at)
 select pg_temp.sid('guest:' || p.name), pg_temp.sid('bella-casa'), p.delta, p.reason::public.points_reason,
   pg_temp.sid('owner'), now() - p.age
-from (values ('priya', 1, 'visit', interval '2 days'),
-  ('marco', 9, 'visit', interval '6 days'),
-  ('marco', -5, 'redeem', interval '5 days'),
-  ('aisha', 3, 'visit', interval '45 days')) as p (name, delta, reason, age);
+from (values ('priya', 427, 'order', interval '2 days'),
+  ('marco', 1800, 'order', interval '6 days'),
+  ('marco', -1000, 'redeem', interval '5 days'),
+  ('aisha', 650, 'order', interval '45 days')) as p (name, delta, reason, age);
 
 -- ---------------------------------------------------------------------------------------------
 -- Two orders today at Bella Casa (table 12), one still new and one being prepared

@@ -1,5 +1,5 @@
 import { type BusinessDetailField } from '@tekmadev/abar-shared/business';
-import { t } from '@tekmadev/abar-shared/copy';
+import { tLegal } from '@tekmadev/abar-shared/copy/legal';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -8,41 +8,44 @@ import { legalPageView } from '@/lib/legal/page-view';
 import { TERMS_PATH } from '@/lib/routing/prelaunch';
 
 export const metadata: Metadata = {
-  title: t('privacy.metaTitle'),
+  title: tLegal('privacy.metaTitle'),
 };
 
 function sections(details: Record<BusinessDetailField, string>) {
   return [
     {
-      title: t('privacy.collectTitle'),
-      body: [t('privacy.collectBody'), t('privacy.collectEmailsBody')],
+      title: tLegal('privacy.collectTitle'),
+      body: [tLegal('privacy.collectBody'), tLegal('privacy.collectEmailsBody')],
     },
-    { title: t('privacy.consentTitle'), body: [t('privacy.consentBody')] },
-    { title: t('privacy.useTitle'), body: [t('privacy.useBody'), t('privacy.useLimitsBody')] },
+    { title: tLegal('privacy.consentTitle'), body: [tLegal('privacy.consentBody')] },
     {
-      title: t('privacy.providersTitle'),
-      body: [t('privacy.providersBody'), t('privacy.shareBody', details)],
-    },
-    {
-      title: t('privacy.visitsTitle'),
-      body: [t('privacy.visitsBody'), t('privacy.visitsControlBody')],
+      title: tLegal('privacy.useTitle'),
+      body: [tLegal('privacy.useBody'), tLegal('privacy.useLimitsBody')],
     },
     {
-      title: t('privacy.securityTitle'),
-      body: [t('privacy.securityBody', details), t('privacy.incidentBody')],
+      title: tLegal('privacy.providersTitle'),
+      body: [tLegal('privacy.providersBody'), tLegal('privacy.shareBody', details)],
     },
     {
-      title: t('privacy.keepTitle'),
-      body: [t('privacy.keepBody'), t('privacy.keepWithdrawnBody')],
+      title: tLegal('privacy.visitsTitle'),
+      body: [tLegal('privacy.visitsBody'), tLegal('privacy.visitsControlBody')],
     },
     {
-      title: t('privacy.rightsTitle'),
-      body: [t('privacy.rightsBody', details), t('privacy.rightsNewsBody', details)],
+      title: tLegal('privacy.securityTitle'),
+      body: [tLegal('privacy.securityBody', details), tLegal('privacy.incidentBody')],
     },
-    { title: t('privacy.changesTitle'), body: [t('privacy.changesBody')] },
     {
-      title: t('privacy.contactTitle'),
-      body: [t('privacy.contactBody', details), t('privacy.complaintsBody')],
+      title: tLegal('privacy.keepTitle'),
+      body: [tLegal('privacy.keepBody'), tLegal('privacy.keepWithdrawnBody')],
+    },
+    {
+      title: tLegal('privacy.rightsTitle'),
+      body: [tLegal('privacy.rightsBody', details), tLegal('privacy.rightsNewsBody', details)],
+    },
+    { title: tLegal('privacy.changesTitle'), body: [tLegal('privacy.changesBody')] },
+    {
+      title: tLegal('privacy.contactTitle'),
+      body: [tLegal('privacy.contactBody', details), tLegal('privacy.complaintsBody')],
     },
   ];
 }
@@ -65,22 +68,22 @@ export default function PrivacyPage() {
       <main id="main" className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-screen py-10">
         {notice.kind === 'pending' ? (
           <div className="flex flex-col gap-3">
-            <h1 className="font-heading text-h1 text-ink">{t('privacy.pendingTitle')}</h1>
-            <p className="text-body text-muted">{t('privacy.pendingBody')}</p>
+            <h1 className="font-heading text-h1 text-ink">{tLegal('privacy.pendingTitle')}</h1>
+            <p className="text-body text-muted">{tLegal('privacy.pendingBody')}</p>
           </div>
         ) : (
           <>
             <div className="flex flex-col gap-3">
-              <h1 className="font-heading text-h1 text-ink">{t('privacy.title')}</h1>
-              <p className="text-small text-muted">{t('privacy.updated')}</p>
-              <p className="text-body text-ink">{t('privacy.intro', notice.details)}</p>
-              <p className="text-body text-ink">{t('privacy.audience')}</p>
+              <h1 className="font-heading text-h1 text-ink">{tLegal('privacy.title')}</h1>
+              <p className="text-small text-muted">{tLegal('privacy.updated')}</p>
+              <p className="text-body text-ink">{tLegal('privacy.intro', notice.details)}</p>
+              <p className="text-body text-ink">{tLegal('privacy.audience')}</p>
               <p className="text-body text-ink">
                 <Link
                   href={TERMS_PATH}
                   className="font-semibold text-ink underline underline-offset-2"
                 >
-                  {t('privacy.termsLink')}
+                  {tLegal('privacy.termsLink')}
                 </Link>
               </p>
             </div>

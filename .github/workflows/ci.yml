@@ -133,6 +133,9 @@ jobs:
         run: supabase db start
       - name: Run pgTAP tests
         run: supabase test db
+      - name: Redeem one code from several screens at once
+        if: ${{ !cancelled() }}
+        run: pnpm run test:race
       - name: Check the generated database types match the migrations
         if: ${{ !cancelled() }}
         run: pnpm run db:types --check

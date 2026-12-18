@@ -7,6 +7,7 @@ import {
   CONSENT_WORDINGS,
   consentWording,
   type ConsentWordingPurpose,
+  offersConsent,
   PROMO_CONSENT_VERSIONS,
   promoConsentText,
 } from './consent-wordings';
@@ -63,5 +64,24 @@ describe('consent wordings', () => {
     expect(promoConsentText('Bella Casa')).toMatch(/^Bella Casa may send me offers/);
     expect(promoConsentText('Bella Casa')).not.toMatch(/\{\w+\}/);
     expect(promoConsentText('Café $& Co')).toMatch(/^Café \$& Co may send/);
+  });
+
+  it('the account screen has a statement for each channel, naming only that one', () => {
+    const sms = offersConsent('sms', 'Bella Casa');
+    expect(sms.version).toBe('offers-sms-2026-12');
+    expect(sms.text).toMatch(/^Bella Casa may send me offers and news by text through Abar/);
+    expect(sms.text).toMatch(/Message and data rates may apply. I can reply STOP at any time.$/);
+    expect(sms.text).not.toMatch(/email|unsubscribe/);
+    const email = offersConsent('email', 'Café $& Co');
+    expect(email.version).toBe('offers-email-2026-12');
+    expect(email.text).toMatch(/^Café \$& Co may send me offers and news by email through Abar/);
+    expect(email.text).toMatch(/I can unsubscribe at any time.$/);
+    expect(email.text).not.toMatch(/text|STOP|data rates/);
+    for (const { text } of [sms, email]) {
+      expect(text).toMatch(/no more than one message every 3 days/);
+      expect(text).not.toMatch(/\{\w+\}/);
+    }
+    expect(consentWording('offersSms').channel).toBe('sms');
+    expect(consentWording('offersEmail').channel).toBe('email');
   });
 });

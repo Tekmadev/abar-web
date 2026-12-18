@@ -293,6 +293,15 @@ insert into public.points_ledger (guest_id, restaurant_id, delta, reason)
 select tests.uid(gr.guest), tests.uid(gr.rest), 10, 'visit'
 from (values ('guest_g', 'rest_a'), ('guest_h', 'rest_a'), ('guest_h', 'rest_b')) as gr (guest, rest);
 
+-- A bill from another day, whose points are in the ledger's lines above.
+insert into public.bills (restaurant_id, guest_id, staff_id, request_id, amount_cents, currency,
+  points, created_at)
+values
+  (tests.uid('rest_a'), tests.uid('guest_g'), tests.uid('staff_a'), tests.uid('request_g_a'), 100,
+    'CAD', 10, now() - interval '10 days'),
+  (tests.uid('rest_b'), tests.uid('guest_h'), tests.uid('staff_b'), tests.uid('request_h_b'), 100,
+    'CAD', 10, now() - interval '10 days');
+
 insert into public.referrals (referrer_guest_id, restaurant_id) values
   (tests.uid('guest_g'), tests.uid('rest_a')),
   (tests.uid('guest_h'), tests.uid('rest_b'));

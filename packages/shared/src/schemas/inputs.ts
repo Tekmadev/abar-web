@@ -2,16 +2,23 @@ import { z } from 'zod';
 
 import {
   CODE_ALPHABET,
+  MAX_BILL_CENTS,
   MAX_CANCEL_REASON_LENGTH,
   MAX_CART_LINES,
   MAX_ITEM_NOTES_LENGTH,
   MAX_ITEM_QUANTITY,
   MAX_OPTIONS_PER_LINE,
   MAX_ORDER_NOTES_LENGTH,
+  MAX_POINTS_PRICE,
+  MAX_POINTS_REWARD_DETAILS_LENGTH,
+  MAX_POINTS_REWARD_MIN_SPEND_CENTS,
+  MAX_POINTS_REWARD_TITLE_LENGTH,
+  MAX_REWARD_EXPIRY_DAYS,
   MAX_TABLE_LABEL_LENGTH,
   REWARD_CODE_LENGTH,
 } from '../constants';
 import {
+  AccountCode,
   DaysOfWeek,
   E164Phone,
   ExpoPushToken,
@@ -230,8 +237,9 @@ export const UpdateGuestProfileInput = z.strictObject({
 export type UpdateGuestProfileInput = z.infer<typeof UpdateGuestProfileInput>;
 
 /**
- * Redeeming a reward at the restaurant. The code may be typed with a dash or spaces, or in
- * lowercase; it is normalized to the stored form. The device token travels in a header.
+ * A reward's code as staff enter it on an Orders screen (`check_reward()`, `redeem_reward()`). It
+ * may be typed with a dash or spaces, or in lowercase; it is normalized to the stored form.
+ * `minSpendConfirmed`: staff saw that the bill meets the reward's minimum spend.
  */
 export const RedeemRewardInput = z.strictObject({
   code: z
@@ -243,10 +251,54 @@ export const RedeemRewardInput = z.strictObject({
         .length(REWARD_CODE_LENGTH)
         .regex(new RegExp(`^[${CODE_ALPHABET}]+$`)),
     ),
-  /** The staff member's PIN, 4 to 8 digits. */
-  pin: z.string().regex(/^\d{4,8}$/),
+  minSpendConfirmed: z.boolean().default(false),
 });
 export type RedeemRewardInput = z.infer<typeof RedeemRewardInput>;
+
+/** A guest's account code as staff type or scan it (`find_guest()`), normalized like reward codes. */
+export const AccountCodeInput = z
+  .string()
+  .transform((value) => value.toUpperCase().replace(/[\s-]/g, ''))
+  .pipe(AccountCode);
+
+/**
+ * A bill staff type for a guest's points (`add_bill()`), before tax and tip. `requestId` is made
+ * once per bill, so sending it twice gives points once. `again`: staff saw that this visit has a
+ * bill already, and mean another one.
+ */
+export const AddBillInput = z.strictObject({
+  code: AccountCodeInput,
+  amountCents: z.int().min(1).max(MAX_BILL_CENTS),
+  requestId: Uuid,
+  again: z.boolean().default(false),
+});
+export type AddBillInput = z.infer<typeof AddBillInput>;
+
+/**
+ * Getting a reward with points (`claim_points_reward()`). `pointsPrice` is the price the guest saw,
+ * so a price that changed is never taken. `requestId` is made once per tap on "Get it" and kept
+ * for retries, so the points are taken once.
+ */
+export const ClaimPointsRewardInput = z.strictObject({
+  offerId: Uuid,
+  pointsPrice: z.int().min(1).max(MAX_POINTS_PRICE),
+  requestId: Uuid,
+});
+export type ClaimPointsRewardInput = z.infer<typeof ClaimPointsRewardInput>;
+
+/** A reward for points as an owner writes it (`save_points_reward()`). */
+export const PointsRewardInput = z.strictObject({
+  title: text(MAX_POINTS_REWARD_TITLE_LENGTH),
+  details: z.string().trim().max(MAX_POINTS_REWARD_DETAILS_LENGTH),
+  pointsPrice: z.int().min(1).max(MAX_POINTS_PRICE),
+  /** The bill it can be used on; null for any. */
+  minSpendCents: z.int().min(1).max(MAX_POINTS_REWARD_MIN_SPEND_CENTS).nullable(),
+  dineInOnly: z.boolean(),
+  /** Null for every day. */
+  validDays: DaysOfWeek.nullable(),
+  expiryDays: z.int().min(1).max(MAX_REWARD_EXPIRY_DAYS),
+});
+export type PointsRewardInput = z.infer<typeof PointsRewardInput>;
 
 /** The kinds of phone that get push notifications (the `push_platform` enum). */
 export const PUSH_PLATFORMS = ['ios', 'android'] as const;

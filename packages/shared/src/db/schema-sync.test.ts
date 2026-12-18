@@ -10,24 +10,45 @@ import { describe, expect, it } from 'vitest';
 
 import { CONSENT_WORDINGS, consentWording, type ConsentWordingPurpose } from '../consent-wordings';
 import {
+  ACCOUNT_CODE_LENGTH,
   ALLERGEN_CODES,
+  BILL_UNDO_MINUTES,
   CODE_ALPHABET,
+  DEFAULT_CENTS_PER_POINT,
   DEVICE_PAIRING_MINUTES,
   DIET_CODES,
   ITEM_BADGES,
   LEAD_LIMITS,
   LEAD_LOCALES,
+  MAX_BILL_CENTS,
   MAX_DEVICE_LABEL_LENGTH,
   MAX_DONE_ORDERS_ON_BOARD,
+  MAX_POINTS_PER_SPEND,
+  MAX_POINTS_PRICE,
+  MAX_POINTS_REWARD_DETAILS_LENGTH,
+  MAX_POINTS_REWARD_MIN_SPEND_CENTS,
+  MAX_POINTS_REWARD_TITLE_LENGTH,
+  MAX_POINTS_REWARDS,
+  MAX_REWARD_EXPIRY_DAYS,
+  MAX_STAFF,
+  MAX_STAFF_ACTIVITY,
+  MAX_STAFF_NAME_LENGTH,
+  MAX_TODAYS_REDEMPTIONS,
   ORDER_RATE_LIMIT,
+  PIN_LIMIT,
   QR_CODE_LENGTH,
   QR_CODE_MAX_LENGTH,
   QR_CODE_MIN_LENGTH,
+  REWARD_CODE_LIMIT,
+  STAFF_PIN_MAX_LENGTH,
+  STAFF_PIN_MIN_LENGTH,
+  STAFF_UNLOCK_MINUTES,
   TAG_CODES,
   TAG_STATUSES,
   tagKind,
 } from '../constants';
 import { en } from '../copy';
+import { staffEn } from '../copy/staff';
 import { FEATURES } from '../features';
 import { LEGAL_TEXT_SHA256, LEGAL_VERSIONS } from '../legal';
 import { ORDER_TRANSITIONS } from '../rules/orders';
@@ -35,10 +56,12 @@ import type { CartIssueCode } from '../rules/pricing';
 import { rewardRulesFromOffer } from '../rules/rewards';
 import {
   ACTIVE_ORDER_STATUSES,
+  ACTIVITY_RESULTS,
   APP_PLATFORMS,
   APP_VARIANTS,
   AUTOMATION_KINDS,
   CART_ISSUE_CODES,
+  CLAIM_POINTS_REWARD_ERRORS,
   CLAIM_WELCOME_RESULTS,
   DEVICE_PAIRING_ERRORS,
   LEGAL_ACCEPTANCE_SOURCES,
@@ -50,11 +73,15 @@ import {
   ORDER_STATUSES,
   ORDERING_MODES,
   PLACE_ORDER_ISSUE_CODES,
+  POINTS_REWARD_ERRORS,
   POS_PROVIDERS,
   QR_CODE_KINDS,
+  REDEMPTION_RESULTS,
   RESTAURANT_STATUSES,
+  REWARD_REFUSALS,
   REWARD_STATUSES,
   SET_ORDER_STATUS_ERRORS,
+  STAFF_ERRORS,
   THEME_SOURCES,
 } from '../schemas';
 import { Constants } from '.';
@@ -166,7 +193,9 @@ describe('enum lists match the generated types', () => {
   });
 
   it('every redemption result has copy for staff', () => {
-    expect(Object.keys(en.redeemResult)).toEqual([...enums.redemption_result]);
+    expect(Object.keys(staffEn.redeem.outcome)).toEqual([...ACTIVITY_RESULTS]);
+    expect([...REDEMPTION_RESULTS]).toEqual([...enums.redemption_result]);
+    expect(Object.keys(staffEn.redeem.refused).slice(1, -1)).toEqual([...REWARD_REFUSALS]);
   });
 
   it('theme sources are documented values', () => {
@@ -227,6 +256,97 @@ it('get_my_recent_restaurants() and record_restaurant_open() keep MAX_RECENT_RES
   );
   expect(trim).toContain(`limit ${MAX_RECENT_RESTAURANTS}
 `);
+});
+
+describe('staff and redeeming', () => {
+  const body = (name: string) => between(`create function ${name}(`, '$$;');
+
+  it('PINs have the same length in both places', () => {
+    expect(body('private.is_staff_pin')).toContain(
+      `'^[0-9]{${STAFF_PIN_MIN_LENGTH},${STAFF_PIN_MAX_LENGTH}}$'`,
+    );
+  });
+
+  it('the screen locks itself and waits after wrong tries as the package says', () => {
+    expect(body('private.staff_unlock_time')).toContain(`'${STAFF_UNLOCK_MINUTES} minutes'`);
+    expect(body('private.pin_locked_until')).toContain(
+      `'invalid_pin', ${PIN_LIMIT.tries}, interval '${PIN_LIMIT.minutes} minutes'`,
+    );
+    expect(body('public.unlock_redeem')).toContain(`c_tries constant int := ${PIN_LIMIT.tries};`);
+    expect(body('public.unlock_redeem')).toContain(`interval '${PIN_LIMIT.minutes} minutes'`);
+    expect(body('private.codes_locked_until')).toContain(
+      `'not_found', ${REWARD_CODE_LIMIT.tries}, interval '${REWARD_CODE_LIMIT.minutes} minutes'`,
+    );
+  });
+
+  it('staff names, numbers and lists have the same limits', () => {
+    expect(body('public.add_staff')).toContain(`between 1 and ${MAX_STAFF_NAME_LENGTH}`);
+    expect(body('public.add_staff')).toContain(`) >= ${MAX_STAFF} then`);
+    expect(body('public.set_staff_pin')).toContain(`) >= ${MAX_STAFF} then`);
+    expect(body('public.get_staff')).toContain(`interval '30 days', ${MAX_STAFF_ACTIVITY}, true`);
+    expect(body('private.todays_redemptions')).toMatch(
+      new RegExp(`^ {4}${MAX_TODAYS_REDEMPTIONS},$`, 'm'),
+    );
+  });
+
+  it('points for spending use the same rate and the same most', () => {
+    expect(body('private.cents_per_point')).toContain(`else ${DEFAULT_CENTS_PER_POINT}\n`);
+    const latest = between('create or replace function private.points_for_spend(', '$$;');
+    expect(latest).toContain(`, ${MAX_POINTS_PER_SPEND})`);
+  });
+
+  it('account codes and bills have the same limits', () => {
+    const table = between('create table private.account_codes', ');');
+    expect(table).toContain(`{${ACCOUNT_CODE_LENGTH}}$`);
+    expect(between('create table public.bills', ');')).toContain(
+      `amount_cents between 1 and ${MAX_BILL_CENTS})`,
+    );
+    expect(body('public.add_bill')).toContain(`not between 1 and ${MAX_BILL_CENTS} then`);
+    expect(body('private.bill_undo_time')).toContain(`'${BILL_UNDO_MINUTES} minutes'`);
+  });
+
+  it('staff functions answer with exactly the errors the package knows', () => {
+    const answered = ['public.add_staff', 'public.set_staff_pin', 'public.remove_staff']
+      .flatMap((name) => [...body(name).matchAll(/'error', '([a-z_]+)'/g)])
+      .map((match) => match[1]);
+    const pins = [...body('private.pin_problem').matchAll(/return '([a-z_]+)'/g)].map((m) => m[1]);
+    expect(new Set([...answered, ...pins])).toEqual(new Set(STAFF_ERRORS));
+  });
+
+  it('a reward is refused for the same reasons in the same order as checkRedeemable()', () => {
+    const reasons = [...body('private.reward_refusal').matchAll(/return '([a-z_]+)'/g)];
+    expect(new Set(reasons.map((match) => match[1]))).toEqual(new Set(REWARD_REFUSALS));
+  });
+});
+
+describe('rewards for points', () => {
+  const body = (name: string) => between(`create function ${name}(`, '$$;');
+  const errorsOf = (...names: string[]) =>
+    new Set(
+      names
+        .flatMap((name) => [...body(name).matchAll(/'error', '([a-z_]+)'/g)])
+        .map((match) => match[1]),
+    );
+
+  it('have the same limits', () => {
+    const save = body('public.save_points_reward');
+    expect(save).toContain(`length(v_title) not between 1 and ${MAX_POINTS_REWARD_TITLE_LENGTH} `);
+    expect(save).toContain(`length(v_details) > ${MAX_POINTS_REWARD_DETAILS_LENGTH} `);
+    expect(save).toContain(`p_points_price not between 1 and ${MAX_POINTS_PRICE} `);
+    expect(save).toContain(
+      `p_min_spend_cents not between 1 and ${MAX_POINTS_REWARD_MIN_SPEND_CENTS} `,
+    );
+    expect(save).toContain(`p_expiry_days not between 1 and ${MAX_REWARD_EXPIRY_DAYS} `);
+    expect(sql).toContain(`check (points_price between 1 and ${MAX_POINTS_PRICE})`);
+    expect(body('private.points_rewards_full')).toContain(`) >= ${MAX_POINTS_REWARDS};`);
+  });
+
+  it('answer with exactly the errors the package knows', () => {
+    expect(errorsOf('public.claim_points_reward')).toEqual(new Set(CLAIM_POINTS_REWARD_ERRORS));
+    expect(errorsOf('public.save_points_reward', 'public.set_points_reward_active')).toEqual(
+      new Set(POINTS_REWARD_ERRORS),
+    );
+  });
 });
 
 it('get_my_orders() keeps the active statuses and page size the package knows', () => {

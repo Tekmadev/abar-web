@@ -29,6 +29,12 @@ export function rulesLines(rules: RewardRules, currency: string): string[] {
     );
   }
   if (rules.dineInOnly) lines.push(t('reward.rules.dineIn'));
+  return [...lines, ...whenLines(rules)];
+}
+
+/** When a reward can be used: "On Monday and Tuesday", "From 5 p.m. to 9 p.m."; none for always. */
+export function whenLines(rules: Pick<RewardRules, 'validDays' | 'validTime'>): string[] {
+  const lines: string[] = [];
   if (rules.validDays !== null && rules.validDays.length > 0 && rules.validDays.length < 7) {
     lines.push(t('reward.rules.days', { days: dayList(rules.validDays) }));
   }

@@ -1,23 +1,27 @@
-import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
-import { AbarLogo } from '@/components/brand/abar-logo';
-import { Card } from '@/components/ui/card';
+import { BrandLoader } from '@/components/brand/brand-loader';
+import { StaffArea } from '@/components/dashboard/staff-area';
 
-export const metadata: Metadata = { title: t('areas.dashboard.title') };
+export const metadata: Metadata = {
+  title: tStaff('dashboard.title'),
+  robots: { index: false, follow: false },
+};
 
-/** Placeholder for the owner dashboard (C1 to C10), served on dashboard.abar.food. */
-export default function DashboardPage() {
+/** The dashboard's own address (dashboard.abar.food). Until it has a home page (C1) it opens on
+ * the one page there is, Staff. */
+export default function DashboardPage({ searchParams }: PageProps<'/dashboard'>) {
   return (
-    <main
-      id="main"
-      className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center gap-6 px-6 py-12"
+    <Suspense
+      fallback={
+        <main id="main" className="flex min-h-dvh items-center justify-center">
+          <BrandLoader />
+        </main>
+      }
     >
-      <AbarLogo priority />
-      <Card padding="lg" className="flex flex-col gap-2">
-        <h1 className="font-heading text-h1 text-ink">{t('areas.dashboard.title')}</h1>
-        <p className="text-body text-muted">{t('areas.dashboard.comingSoon')}</p>
-      </Card>
-    </main>
+      <StaffArea searchParams={searchParams} />
+    </Suspense>
   );
 }

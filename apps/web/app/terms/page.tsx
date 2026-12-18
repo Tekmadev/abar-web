@@ -1,5 +1,5 @@
 import { type BusinessDetailField } from '@tekmadev/abar-shared/business';
-import { t } from '@tekmadev/abar-shared/copy';
+import { tLegal } from '@tekmadev/abar-shared/copy/legal';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -8,21 +8,21 @@ import { legalPageView } from '@/lib/legal/page-view';
 import { PRIVACY_PATH } from '@/lib/routing/prelaunch';
 
 export const metadata: Metadata = {
-  title: t('terms.metaTitle'),
+  title: tLegal('terms.metaTitle'),
 };
 
 function sections(details: Record<BusinessDetailField, string>) {
   return [
-    { title: t('terms.aboutTitle'), body: [t('terms.aboutBody', details)] },
-    { title: t('terms.formTitle'), body: [t('terms.formBody')] },
-    { title: t('terms.emailsTitle'), body: [t('terms.emailsBody')] },
-    { title: t('terms.detailsTitle'), body: [t('terms.detailsBody')] },
-    { title: t('terms.fairUseTitle'), body: [t('terms.fairUseBody')] },
-    { title: t('terms.contentTitle'), body: [t('terms.contentBody', details)] },
-    { title: t('terms.liabilityTitle'), body: [t('terms.liabilityBody')] },
-    { title: t('terms.changesTitle'), body: [t('terms.changesBody')] },
-    { title: t('terms.lawTitle'), body: [t('terms.lawBody')] },
-    { title: t('terms.contactTitle'), body: [t('terms.contactBody', details)] },
+    { title: tLegal('terms.aboutTitle'), body: [tLegal('terms.aboutBody', details)] },
+    { title: tLegal('terms.formTitle'), body: [tLegal('terms.formBody')] },
+    { title: tLegal('terms.emailsTitle'), body: [tLegal('terms.emailsBody')] },
+    { title: tLegal('terms.detailsTitle'), body: [tLegal('terms.detailsBody')] },
+    { title: tLegal('terms.fairUseTitle'), body: [tLegal('terms.fairUseBody')] },
+    { title: tLegal('terms.contentTitle'), body: [tLegal('terms.contentBody', details)] },
+    { title: tLegal('terms.liabilityTitle'), body: [tLegal('terms.liabilityBody')] },
+    { title: tLegal('terms.changesTitle'), body: [tLegal('terms.changesBody')] },
+    { title: tLegal('terms.lawTitle'), body: [tLegal('terms.lawBody')] },
+    { title: tLegal('terms.contactTitle'), body: [tLegal('terms.contactBody', details)] },
   ];
 }
 
@@ -46,21 +46,21 @@ export default function TermsPage() {
       <main id="main" className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-screen py-10">
         {terms.kind === 'pending' ? (
           <div className="flex flex-col gap-3">
-            <h1 className="font-heading text-h1 text-ink">{t('terms.pendingTitle')}</h1>
-            <p className="text-body text-muted">{t('terms.pendingBody')}</p>
+            <h1 className="font-heading text-h1 text-ink">{tLegal('terms.pendingTitle')}</h1>
+            <p className="text-body text-muted">{tLegal('terms.pendingBody')}</p>
           </div>
         ) : (
           <>
             <div className="flex flex-col gap-3">
-              <h1 className="font-heading text-h1 text-ink">{t('terms.title')}</h1>
-              <p className="text-small text-muted">{t('terms.updated')}</p>
-              <p className="text-body text-ink">{t('terms.intro')}</p>
+              <h1 className="font-heading text-h1 text-ink">{tLegal('terms.title')}</h1>
+              <p className="text-small text-muted">{tLegal('terms.updated')}</p>
+              <p className="text-body text-ink">{tLegal('terms.intro')}</p>
               <p className="text-body text-ink">
                 <Link
                   href={PRIVACY_PATH}
                   className="font-semibold text-ink underline underline-offset-2"
                 >
-                  {t('terms.privacyLink')}
+                  {tLegal('terms.privacyLink')}
                 </Link>
               </p>
             </div>

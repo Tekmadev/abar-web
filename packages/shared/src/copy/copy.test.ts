@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { type AppCopyKey, appEn, tApp } from './app';
+import { type AppCopyKey, appEn, tApp, tAppPlural } from './app';
 import * as dinerCopy from './index';
 import {
   type CopyKey,
@@ -14,6 +14,7 @@ import {
   t,
   tPlural,
 } from './index';
+import { type LegalCopyKey, legalEn, tLegal } from './legal';
 import { type StaffCopyKey, staffEn, type StaffPluralKey, tStaff, tStaffPlural } from './staff';
 
 function leaves(node: unknown, path: string[] = []): [string, string][] {
@@ -23,8 +24,9 @@ function leaves(node: unknown, path: string[] = []): [string, string][] {
   );
 }
 
-// Diner copy (`en`), staff copy (`staffEn`) and app-only copy (`appEn`) follow the same rules.
-const all = [...leaves(en), ...leaves(staffEn), ...leaves(appEn)];
+// Diner copy (`en`), staff copy (`staffEn`), app-only copy (`appEn`) and the legal pages' text
+// (`legalEn`) follow the same rules.
+const all = [...leaves(en), ...leaves(staffEn), ...leaves(appEn), ...leaves(legalEn)];
 
 describe('copy catalog', () => {
   it('has strings', () => {
@@ -357,6 +359,17 @@ describe('formatCopy', () => {
     expect(formatCopy('No vars')).toBe('No vars');
     expect(formatCopy('{count} days', { count: 0 })).toBe('0 days');
   });
+
+  it('puts a comma in a count from a thousand up, and in no other number', () => {
+    const points = (count: number) => formatCopy('{count} points', { count });
+    expect([999, 1000, 12_800, 1_234_567].map(points)).toEqual([
+      '999 points',
+      '1,000 points',
+      '12,800 points',
+      '1,234,567 points',
+    ]);
+    expect(formatCopy('in {year}', { year: 2026 })).toBe('in 2026');
+  });
 });
 
 describe('CopyShape', () => {
@@ -403,6 +416,33 @@ describe('staff copy', () => {
   });
 });
 
+describe('legal copy', () => {
+  it('stays out of the diner copy module, which every diner page downloads', () => {
+    expect(Object.keys(dinerCopy)).not.toContain('legalEn');
+    expect(Object.keys(en)).not.toContain('privacy');
+    expect(Object.keys(en)).not.toContain('terms');
+  });
+
+  it('looks up keys and fills placeholders with tLegal()', () => {
+    expect(tLegal('privacy.title')).toBe('Privacy notice');
+    expect(
+      tLegal('terms.contactBody', {
+        contactEmail: 'hello@example.com',
+        mailingAddress: '100 Example Street',
+      }),
+    ).toMatch(/hello@example\.com or write to us at 100 Example Street/);
+  });
+
+  it('type-checks keys, and throws on a missing one', () => {
+    expectTypeOf<'privacy.title'>().toExtend<LegalCopyKey>();
+    expectTypeOf<'privacy.title'>().not.toExtend<CopyKey>();
+    // @ts-expect-error a missing placeholder value is a type error
+    tLegal('terms.contactBody');
+    const loose = tLegal as (key: string) => string;
+    expect(() => loose('privacy.nope')).toThrow(/Missing legal copy key: privacy.nope/);
+  });
+});
+
 describe('app copy', () => {
   it('stays out of the diner copy module, which every diner page downloads', () => {
     expect(Object.keys(dinerCopy)).not.toContain('appEn');
@@ -422,6 +462,12 @@ describe('app copy', () => {
       'Connected as nora@example.test',
     );
     expect(tApp('scan.recent.open', { restaurant: 'Bella Casa' })).toBe('Open Bella Casa');
+    expect(tAppPlural('accountCode.earned', 1280, { restaurant: 'Bella Casa' })).toBe(
+      '1,280 points from Bella Casa',
+    );
+    expect(tAppPlural('points.toGoFor', 1, { reward: 'Free tiramisu' })).toBe(
+      '1 point to go for Free tiramisu',
+    );
   });
 
   it('type-checks keys and placeholders', () => {

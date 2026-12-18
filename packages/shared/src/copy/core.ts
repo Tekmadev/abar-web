@@ -22,14 +22,21 @@ export const pluralCategory: Readonly<Record<Locale, (count: number) => keyof Pl
   en: (count) => (count === 1 ? 'one' : 'other'),
 };
 
-/** Replaces `{name}` placeholders. Unknown placeholders are left as they are. */
+/** `1280` -> `1,280`, as English writes it, without `Intl` (see `pluralCategory`). */
+const groupThousands = (count: number) => String(count).replace(/\B(?=(\d{3})+$)/g, ',');
+
+/**
+ * Replaces `{name}` placeholders. Unknown placeholders are left as they are. A `{count}` from a
+ * thousand up gets its comma ("1,280 points"); other numbers (a year, a code) never do.
+ */
 export function formatCopy(
   template: string,
   vars: Readonly<Record<string, string | number>> = {},
 ): string {
   return template.replace(/\{(\w+)\}/g, (whole, name: string) => {
     const value = vars[name];
-    return value === undefined ? whole : String(value);
+    if (value === undefined) return whole;
+    return name === 'count' && typeof value === 'number' ? groupThousands(value) : String(value);
   });
 }
 

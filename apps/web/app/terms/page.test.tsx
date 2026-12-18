@@ -1,5 +1,6 @@
 import type * as Business from '@tekmadev/abar-shared/business';
 import { t } from '@tekmadev/abar-shared/copy';
+import { tLegal } from '@tekmadev/abar-shared/copy/legal';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -50,8 +51,8 @@ const section = (title: string) =>
   screen.getByRole('heading', { level: 2, name: title }).closest('section');
 
 function expectPending() {
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('terms.pendingTitle'));
-  expect(screen.getByText(t('terms.pendingBody'))).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(tLegal('terms.pendingTitle'));
+  expect(screen.getByText(tLegal('terms.pendingBody'))).toBeInTheDocument();
   expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
   expect(screen.queryByText(/Example Company Inc\./)).toBeNull();
   expect(screen.queryByText(/\[missing:/)).toBeNull();
@@ -60,18 +61,18 @@ function expectPending() {
 
 describe('terms page', () => {
   it('has its own title', () => {
-    expect(metadata.title).toBe(t('terms.metaTitle'));
+    expect(metadata.title).toBe(tLegal('terms.metaTitle'));
   });
 
   it('shows the whole terms on the public site once the lead form is on', () => {
     render(<TermsPage />);
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('terms.title'));
-    expect(screen.getByText(t('terms.updated'))).toBeInTheDocument();
-    expect(screen.getByText(t('terms.intro'))).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(tLegal('terms.title'));
+    expect(screen.getByText(tLegal('terms.updated'))).toBeInTheDocument();
+    expect(screen.getByText(tLegal('terms.intro'))).toBeInTheDocument();
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(sectionTitles.map((key) => t(key)));
+    ).toEqual(sectionTitles.map((key) => tLegal(key)));
     expect(screen.queryByText(/\[missing:/)).toBeNull();
     expect(screen.getByRole('link', { name: t('brand.name') })).toHaveAttribute('href', '/');
   });
@@ -83,7 +84,7 @@ describe('terms page', () => {
 
   it('points to the privacy notice', () => {
     render(<TermsPage />);
-    expect(screen.getByRole('link', { name: t('terms.privacyLink') })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: tLegal('terms.privacyLink') })).toHaveAttribute(
       'href',
       '/privacy',
     );
@@ -91,22 +92,24 @@ describe('terms page', () => {
 
   it('names the company behind Abar and how to reach it', () => {
     render(<TermsPage />);
-    expect(section(t('terms.aboutTitle'))).toHaveTextContent(/Example Company Inc\. makes Abar\./);
-    expect(section(t('terms.aboutTitle'))).toHaveTextContent(
+    expect(section(tLegal('terms.aboutTitle'))).toHaveTextContent(
+      /Example Company Inc\. makes Abar\./,
+    );
+    expect(section(tLegal('terms.aboutTitle'))).toHaveTextContent(
       /"we", "us" and "our" mean Example Company Inc\.,/,
     );
     // Owned by the company or used under licence (the fonts and icons are not its own).
-    expect(section(t('terms.contentTitle'))).toHaveTextContent(
+    expect(section(tLegal('terms.contentTitle'))).toHaveTextContent(
       /Example Company Inc\. or its licensors own this site and its content/,
     );
-    expect(section(t('terms.contactTitle'))).toHaveTextContent(
+    expect(section(tLegal('terms.contactTitle'))).toHaveTextContent(
       'email us at hello@example.com or write to us at 100 Example Street, Toronto, ON.',
     );
   });
 
   it('says what the form is and is not, and which emails follow it', () => {
     render(<TermsPage />);
-    const form = section(t('terms.formTitle'));
+    const form = section(tLegal('terms.formTitle'));
     expect(form).toHaveTextContent(/an invitation/);
     expect(form).toHaveTextContent(/does not create an account or buy anything/);
     expect(form).toHaveTextContent(/does not commit you or us to working together/);
@@ -114,7 +117,7 @@ describe('terms page', () => {
     expect(form).toHaveTextContent(/or not at all/);
     // Accepting the terms is itself an agreement: they never say the form makes no contract.
     expect(form).not.toHaveTextContent(/contract/);
-    const emails = section(t('terms.emailsTitle'));
+    const emails = section(tLegal('terms.emailsTitle'));
     // The form emails only the Abar team (lib/leads/notify.ts); the invitation comes later.
     expect(emails).toHaveTextContent(
       /When Abar opens for restaurants, we email you your invitation, then messages to help you get started/,
@@ -126,7 +129,7 @@ describe('terms page', () => {
     // A withdrawn lead is never contacted (RUNBOOK), so no message confirms a withdrawal.
     expect(emails).not.toHaveTextContent(/withdr/);
     expect(emails).toHaveTextContent(/news and offers about Abar only if you tick that box/);
-    expect(section(t('terms.lawTitle'))).toHaveTextContent(
+    expect(section(tLegal('terms.lawTitle'))).toHaveTextContent(
       /laws of Ontario, and the federal laws of Canada that apply there/,
     );
   });
@@ -140,7 +143,7 @@ describe('terms page', () => {
   it('keeps the terms published on the public site with ABAR_LEGAL_PAGES while the lead form is off', () => {
     Object.assign(env, { ABAR_LEAD_FORM: false, ABAR_LEGAL_PAGES: true });
     render(<TermsPage />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('terms.title'));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(tLegal('terms.title'));
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(sectionTitles.length);
     expect(screen.queryByText(/\[missing:/)).toBeNull();
   });
@@ -154,7 +157,7 @@ describe('terms page', () => {
   it('shows the whole terms on previews with the lead form off', () => {
     Object.assign(env, { VERCEL_ENV: 'preview', ABAR_LEAD_FORM: false });
     render(<TermsPage />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('terms.title'));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(tLegal('terms.title'));
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(sectionTitles.length);
     expect(screen.queryByText(/\[missing:/)).toBeNull();
   });
@@ -163,9 +166,11 @@ describe('terms page', () => {
     Object.assign(env, { VERCEL_ENV: undefined, NODE_ENV: 'development', ABAR_LEAD_FORM: false });
     Object.assign(details, { legalName: null, mailingAddress: null });
     render(<TermsPage />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('terms.title'));
-    expect(section(t('terms.aboutTitle'))).toHaveTextContent(/\[missing: legalName\] makes Abar/);
-    expect(section(t('terms.contactTitle'))).toHaveTextContent(/\[missing: mailingAddress\]/);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(tLegal('terms.title'));
+    expect(section(tLegal('terms.aboutTitle'))).toHaveTextContent(
+      /\[missing: legalName\] makes Abar/,
+    );
+    expect(section(tLegal('terms.contactTitle'))).toHaveTextContent(/\[missing: mailingAddress\]/);
   });
 
   it('reads well with the real business details', async () => {

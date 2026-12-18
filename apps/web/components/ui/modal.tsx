@@ -1,7 +1,7 @@
 'use client';
 
 import { Dialog } from 'radix-ui';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 
 import { cn } from '@/lib/cn';
 
@@ -19,6 +19,8 @@ export interface ModalProps {
   children?: ReactNode;
   /** Buttons at the bottom. Put the main action last. */
   actions?: ReactNode;
+  /** Gets the focus on opening: a form's first field. Without it, the close button does. */
+  initialFocus?: RefObject<HTMLElement | null>;
   className?: string;
 }
 
@@ -32,9 +34,10 @@ export function Modal({
   description,
   children,
   actions,
+  initialFocus,
   className,
 }: ModalProps) {
-  const returnFocus = useReturnFocus();
+  const returnFocus = useReturnFocus(initialFocus);
   const container = usePortalContainer();
   return (
     <Dialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
@@ -47,6 +50,8 @@ export function Modal({
           className={cn(
             'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2*var(--abar-screen-margin))] w-[calc(100vw-2*var(--abar-screen-margin))] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto',
             'rounded-sheet bg-surface p-6 text-ink shadow-float',
+            // A field that gets the focus in a long form shows with its label, off the edge.
+            'scroll-py-24',
             'focus-visible:outline-none data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in',
             className,
           )}

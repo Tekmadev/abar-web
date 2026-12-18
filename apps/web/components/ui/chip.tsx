@@ -7,10 +7,23 @@ export type ChipProps = Omit<ComponentPropsWithRef<'button'>, 'aria-pressed'> & 
   /** Toggle chips (filters, quick replies). Selected chips also show a check. */
   selected?: boolean;
   icon?: ReactNode;
+  /**
+   * One of a row that shares the width, such as the days of the week: it fills its cell and keeps
+   * its size when selected, so no check; the dark fill tells it apart.
+   */
+  compact?: boolean;
 };
 
 /** 40px pill with a 48px touch target, as on the canvas (`.chip`, `.chip.on`). */
-export function Chip({ selected, icon, className, children, type, ...props }: ChipProps) {
+export function Chip({
+  selected,
+  icon,
+  compact = false,
+  className,
+  children,
+  type,
+  ...props
+}: ChipProps) {
   return (
     <button
       type={type ?? 'button'}
@@ -21,12 +34,13 @@ export function Chip({ selected, icon, className, children, type, ...props }: Ch
         'focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-40',
         'after:absolute after:-inset-x-0 after:-inset-y-1 after:content-[""]',
         '[&_svg]:size-4',
+        compact && 'w-full justify-center px-0',
         selected && 'bg-ink text-surface ring-0 hover:bg-ink',
         className,
       )}
       {...props}
     >
-      {selected ? <Check aria-hidden="true" strokeWidth={3} /> : icon}
+      {selected && !compact ? <Check aria-hidden="true" strokeWidth={3} /> : icon}
       {children}
     </button>
   );

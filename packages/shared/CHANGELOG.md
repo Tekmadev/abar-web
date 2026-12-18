@@ -3,6 +3,58 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.23 (rewards guests get with points)
+
+Each restaurant sets several rewards with a price in points, 1,000 to start with (Shajeed, 2026-12-18). The guest picks the one they want; nothing is given by itself when a balance reaches a price. Additions only, and one reworded line.
+
+- Database (reaches `abar-dev` when the migration deploy is approved):
+  - `get_my_points(p_slug)` (signed in): the caller's points at each restaurant they joined, newest visit first, each with the rewards on offer there, cheapest first (`MyPoints`). With `p_slug`, that restaurant alone, also before they joined it. A paused restaurant keeps the points and lists no rewards. `cents_per_point` says how points are earned (10 is 10 points per dollar; null gives none).
+  - `claim_points_reward(p_offer_id, p_points_price, p_request_id)` (POST): takes the points and gives the reward, together or not at all (`ClaimPointsRewardResult`). Send the price the guest saw and one new id per purchase, and keep the id for retries: the same id answers with the same reward and takes nothing more. No points are taken with an error: `not_enough_points`, `price_changed` (with the new price), `unavailable` (stopped, ended, or the restaurant is not live) or `sign_up_needed` (as `claim_welcome` says it).
+  - The reward is an ordinary one: in `get_my_rewards()`, with a code staff redeem, and of the kind `custom`, so older apps show it too. `get_my_rewards()` has a new column, `points_spent` (null for a gift). `reward_description` may be empty for these.
+  - A reward now keeps the title and description it was given with, when the restaurant changes the offer later.
+  - For the dashboard only: `get_points_rewards`, `save_points_reward`, `set_points_reward_active`.
+- Schemas (`/schemas`): `PointsReward`, `RestaurantPoints`, `MyPoints`, `ClaimPointsRewardInput`, `ClaimPointsRewardResult`, `CLAIM_POINTS_REWARD_ERRORS`, and `MyReward.points_spent` (optional). For staff screens, `ManagedPointsReward`, `PointsRewardsPage`, `PointsRewardInput`, `PointsRewardChangeResult`, `POINTS_REWARD_ERRORS`, and `StaffReward.points_spent`.
+- Rules: `nextPointsReward(balance, rewards)`: the cheapest reward the guest cannot afford yet, which progress counts toward; null when they can have any.
+- Constants: `DEFAULT_POINTS_PRICE` (1,000), `DEFAULT_POINTS_REWARD_EXPIRY_DAYS` (30), `MAX_POINTS_PRICE`, `MAX_POINTS_REWARDS` and the form's limits.
+- Copy (`/copy/app`): `points.*`, every word of the list, the confirmation, the result and the errors.
+- **Reworded:** `app.onboarding.rewards.body` in `en` speaks of points on what a guest spends, not of visits.
+
+**App action:** in the Rewards tab, list each restaurant's rewards from `get_my_points()` with `points.balance`, and show `points.toGoFor` for `nextPointsReward()`. "Get it" asks first (`points.confirm.*`), because the points are gone once it goes through; then call `claim_points_reward` with the price on the screen. On `price_changed`, show the new price and ask again. Show `points_balance` from the answer, and open the reward. The balance also moves on `pointsTopic(guestId)`, with `reason` `redeem` and a `delta` below zero.
+
+## 0.2.22 (the account's QR code, and points for a bill)
+
+A guest who did not order with Abar shows their account's QR code when they pay; the cashier scans it, types the bill and the guest gets their points (Shajeed, 2026-12-18). Additions, and one change to how counts are written.
+
+- Database (reaches `abar-dev` when the migration deploy is approved):
+  - `get_my_account_code()` (signed in; POST): the caller's code, 8 characters, the same one at every restaurant for as long as the account exists. Null without a guest profile. It only lets staff give points, never take them.
+  - **A live "points" moment:** every change of a guest's points is sent as `{ operation: 'INSERT', record: { restaurant_id, delta, reason, points_balance } }` on the private Realtime topic `points:<guest id>`. Only that guest can join it. `reason` is `bill` for a scanned account, `order` for a served order; `delta` is negative when points are taken back or spent.
+  - Staff screens only: `find_guest`, `add_bill`, `undo_bill`, and `get_redeem_screen` with `cents_per_point`.
+- Rules: `accountQrPayload(code)` is what the QR code holds (`abar://guest/<code>`); `formatAccountCode(code)` writes it as `ABCD-EFGH` for the text under it. Also `isAccountCode`, `normalizeAccountCode`, `parseAccountQrPayload`.
+- Schemas (`/schemas`): `AccountCode`, `PointsBroadcast`, `pointsTopic(guestId)`; for staff screens, `FindGuestResult`, `AddBillResult`, `UndoBillResult`, `BillReceipt`, `RecentBill`, `AccountCodeInput`, `AddBillInput`, `ACTIVITY_RESULTS`. The `points_reason` enum has a new value, `bill`.
+- Constants: `ACCOUNT_CODE_LENGTH` (8), `MAX_BILL_CENTS`, `BILL_UNDO_MINUTES`.
+- Copy (`/copy/app`): `accountCode.*` (title, "Show my code", what it is for, the points that arrived).
+- **Changed:** a `{count}` from 1,000 up is written with a comma ("1,280 points") by `t`, `tPlural`, `tApp` and `tAppPlural`. Other numbers are as before.
+
+**App action:** show the code as a QR code (`accountQrPayload`) on a screen that is quick to reach, with `formatAccountCode` under it for staff to type, at full brightness, and keep the last code on the phone so it shows without a connection. While that screen is open, join `pointsTopic(guestId)` as a private channel and show `accountCode.earned` when points arrive; read `get_my_restaurants()` again when the app comes back, since a broadcast can be missed. The app's own scanner can ignore `abar://guest/` codes. Rewards bought with points are in 0.2.23.
+
+## 0.2.21 (redeeming at the counter, points by spending, offers per channel)
+
+Mostly additions. The removals below are words and fields nothing in the app reads (checked the app's code).
+
+- Database (reaches `abar-dev` when the migration deploy is approved):
+  - Staff redeem rewards on the Orders screen with a PIN (DATA_MODEL, "Staff and redeeming"). Web only, except the next line.
+  - **A live "redeemed" moment:** when a reward's status changes, its guest gets `{ operation: 'UPDATE', record: { id, restaurant_id, status, redeemed_at } }` on the private Realtime topic `reward:<reward id>`. Only that guest can join it.
+  - **Points follow spending** (Shajeed, 2026-12-18): a served order earns 1 point per 10 cents of its subtotal, so $1 is 10 points, unless the restaurant sets another rate. Redeeming a reward earns none. `points_balance` in `get_my_restaurants()` moves when an order is served. An order placed without an account earns nothing.
+  - Two new offers wordings, `offers-email-2026-12` and `offers-sms-2026-12`, one per switch.
+- Schemas (`/schemas`): `RewardBroadcast` and `rewardTopic(rewardId)`; for staff screens, `RedeemScreen`, `UnlockRedeemResult`, `StaffReward`, `CheckRewardResult`, `RedeemRewardResult`, `REWARD_REFUSALS`, `REDEMPTION_RESULTS`, `RedemptionActivity`, `StaffPage`, `StaffMember`, `StaffChangeResult`, `STAFF_ERRORS`, `StaffPin`, `StaffName`. **Changed:** `RestaurantSettings.pointsPerVisit` is now `centsPerPoint` (0 gives no points); `RedeemRewardInput` has `minSpendConfirmed` instead of `pin`.
+- Rules: `pointsForSpend(cents, settings)` shows what an order will earn (the database decides); `isStaffPin`, `isEasyPin`.
+- Constants: `DEFAULT_CENTS_PER_POINT` (10), `MAX_POINTS_PER_SPEND`, and the staff limits (`STAFF_PIN_MIN_LENGTH`, `STAFF_PIN_MAX_LENGTH`, `MAX_STAFF`, `PIN_LIMIT`, `REWARD_CODE_LIMIT`...).
+- Consent: `offersConsent(channel, restaurantName)` gives the sentence to show and the `version` to send for one restaurant's email or text offers. `promoConsentText` is unchanged and stays with the sign-up box, which covers both.
+- Copy (`/copy/app`): `account.email.confirm` ("Confirm email"); `account.dietary.title` and `account.dietary.body`. Each choice's label is the menu's own, `tags.<code>` in `en`.
+- Copy: a new entry point, `@tekmadev/abar-shared/copy/legal` (`tLegal()`, `legalEn`), holds the text of `/privacy` and `/terms`, word for word. **Removed from `en`:** `privacy.*` and `terms.*` (moved there), `redeemResult.*` and `areas.dashboard.*` (now staff copy, reworded). `legal.*` stays in `en`.
+
+**App action:** on the reward screen, join `rewardTopic(reward.id)` as a private channel while the code is showing, and show "redeemed" when `status` is `redeemed`; read `get_my_rewards()` again when the app comes back, since a broadcast can be missed. On the account screen's offers switches, show `offersConsent(channel, name).text` and send its `version` to `update_consent`, instead of the `promo-*` wording. Points replace stamps: show a balance and what the next reward costs, not a number of visits, and promise no points for a visit. Rewards bought with points are not in this release; they come with their own functions and a changelog entry.
+
 ## 0.2.20 (recently opened restaurants for the Scan tab)
 
 Additions only.

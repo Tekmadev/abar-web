@@ -52,6 +52,40 @@ export interface AnalyticsEvents {
    * `other`, never the words typed.
    */
   order_status_changed: { restaurant: string; to: string; reason?: string };
+  /** A staff member unlocked the redeem screen with their PIN (D1). Never who. */
+  redeem_unlocked: { restaurant: string };
+  /**
+   * A guest's code was looked up (D1). `result`: `valid`, or why not (`not_found`, `expired`,
+   * `already_redeemed`, `void`, `not_valid_now`, `rate_limited`, `locked`, `signed_out`,
+   * `unavailable`, `invalid`). Never the code.
+   */
+  reward_checked: { restaurant: string; method: 'typed' | 'scanned'; result: string };
+  /** A reward was redeemed (D3). */
+  reward_redeemed: { restaurant: string };
+  /**
+   * A guest's account code was looked up to give them points. `result`: `found`, or why not
+   * (`not_found`, `rate_limited`, `locked`, `signed_out`, `unavailable`, `invalid`). Never the
+   * code, the guest or the bill.
+   */
+  guest_scanned: { restaurant: string; method: 'typed' | 'scanned'; result: string };
+  /** Staff gave a guest points for a bill. Never the amount. */
+  points_given: { restaurant: string };
+  /** They took them back. */
+  points_undone: { restaurant: string };
+  /** An owner or manager gave someone new a PIN on the Staff page (C6). Never who. */
+  staff_added: { restaurant: string };
+  /** They gave someone a new PIN, or brought a person back with one. */
+  staff_pin_set: { restaurant: string };
+  /** They stopped someone's PIN. */
+  staff_removed: { restaurant: string };
+  /**
+   * An owner or manager added a reward for points on the Rewards page (C5), changed one, stopped
+   * offering it or offered it again. Its price, never its name.
+   */
+  points_reward_added: { restaurant: string; points_price: number };
+  points_reward_changed: { restaurant: string; points_price: number };
+  points_reward_stopped: { restaurant: string; points_price: number };
+  points_reward_offered: { restaurant: string; points_price: number };
   /** "Claim my gift" on a restaurant's welcome offer (A1). `restaurant` is its slug. */
   welcome_claim_started: { restaurant: string };
   /**

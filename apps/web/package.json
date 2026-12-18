@@ -19,6 +19,7 @@
     "@tekmadev/abar-shared": "workspace:*",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
+    "jsqr": "1.4.0",
     "lucide-react": "1.89.0",
     "next": "16.5.1",
     "posthog-js": "1.458.7",

@@ -2,6 +2,68 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W7 Rewards for points, third part (branch `phase/W7-points-rewards`)
+
+Each restaurant sets what guests can get for their points, and what each costs. A guest picks one in the app, and staff redeem it like any other reward.
+
+### Shipped
+
+- **Database** (migration `20261220090000_points_rewards`): a price in points on `custom` offers, `get_my_points`, `claim_points_reward` (the points and the reward together, once per purchase), and for owners and managers `get_points_rewards`, `save_points_reward` and `set_points_reward_active`. A reward keeps the words it was given with.
+- **Web, Rewards page** (`/dashboard/rewards`, the first part of C5): add, change, stop and offer again, with every price also in dollars spent. The dashboard's menu has Rewards, Staff and Orders.
+- **Web, redeem:** a reward bought with points shows what to give and "Paid with 1,000 points".
+- **Shared** (0.2.23): schemas, `nextPointsReward`, and the app's words (`points.*`). The onboarding line about rewards speaks of spending, not of visits.
+- **UI kit:** `Chip` has `compact`; a long form in a `Modal` keeps the focused field off its edge.
+- **Tests:** pgTAP `210_points_rewards`; `pnpm test:race` sends one purchase four times at once and two purchases with points for one; unit tests; e2e for the Rewards page and for redeeming such a reward, with axe.
+
+### Known issues
+
+- Guests pick rewards in the app only. The web shows a reward it was sent a link to, as before.
+- The form has no photo and no hours yet, and nobody can undo a purchase (Q87).
+
+## W7 Points for a bill, second part (branch `phase/W7-account-code`)
+
+A guest who did not order with Abar shows the QR code of their account when they pay. The cashier scans it, types the bill, and the guest has their points.
+
+### Shipped
+
+- **Database** (migration `20261219090000_account_code`): account codes (one per guest, `get_my_account_code`), `bills`, `find_guest`, `add_bill` and `undo_bill` on an unlocked Orders screen, bills in the redeem screen's "Today" and the Staff page's activity, and the live topic `points:<guest id>`.
+- **Web, redeem** (`/orders/redeem`): "Redeem a reward" and "Give points" at the top. Scan or type the account code, see who it is, type the bill, give the points, undo a mistake. The camera reads either kind of code whichever is chosen.
+- **Web, Staff page:** every bill with its points, its amount and who typed it, also the ones taken back.
+- **UI kit:** `MoneyInput`; `CodeInput` can group its boxes. Counts from 1,000 up have a comma.
+- **Shared** (0.2.22): codes, schemas, rules and the app's words for the code (`accountCode.*`).
+- **Tests:** pgTAP `200_account_code`; `pnpm test:race` types one bill on two screens at once; unit tests; e2e with a scanned and a typed code, a second bill, undo, an unknown code and the Staff page, with axe.
+
+### Known issues
+
+- Only the app will show a guest their code; the web has no account page (Q85).
+- "Before tax and tip", the $5,000 limit and the 10 minutes to undo are defaults chosen while building (Q84).
+
+## W7 Staff redeem and staff management, first part (branch `phase/W7-staff-redeem`)
+
+Staff redeem a guest's reward at the counter, owners decide who may, and served orders earn points by what was spent.
+
+### Shipped
+
+- **Database** (migration `20261218180000_staff_redeem`): staff PINs (bcrypt, unique per restaurant, easy ones refused, 50 people), `unlock_redeem`, `lock_redeem`, `get_redeem_screen`, `check_reward`, `redeem_reward`, and for owners and managers `get_staff`, `add_staff`, `set_staff_pin`, `remove_staff`. Lockouts per screen: 5 wrong PINs in 15 minutes, 10 unknown codes in 10 minutes. A code is redeemed once whatever happens at the same moment. Visits count once a day; a served order earns points from its subtotal, once. A reward's change is broadcast to its guest (`reward:<id>`).
+- **Web, redeem** (`/orders/redeem`, D1 to D3): PIN, then a typed or scanned code, what the reward gives and what to check, then "Redeemed" or the reason it cannot be used. Locks after five minutes and on leaving.
+- **Web, Staff page** (`/dashboard/staff`, C6): an owner or manager signs in with a texted code, adds people, sets PINs, removes and brings back, and sees the last 30 days of redemptions and refusals. `/dashboard` opens it until the dashboard has a home page (C1).
+- **Shared** (0.2.21): schemas, rules and staff copy for both; `pointsForSpend`; offers wordings per channel with `offersConsent` (migration `20261218190000_offer_wordings`); the app's "Confirm email" and dietary words; the legal pages' text in its own entry point.
+- **Page weight:** the privacy notice and terms left the words every diner page downloads, and the build no longer copies those words into two files of one page (`turbopackChunking` in `next.config.ts`). The menu page loads about 197.6 KB of scripts, under its 200 KB budget.
+- **Tests:** pgTAP `190_staff_redeem`; `pnpm test:race` with real connections (eight screens, one code, one success), also in CI; unit tests; e2e for valid, expired, already used, wrong restaurant, wrong day, the PIN lockout and the Staff page, with axe.
+- **Docs:** DATA_MODEL, "Staff and redeeming"; RUNBOOK, "Staff PINs and redeeming rewards"; DESIGN; ANALYTICS.
+
+### Changed from the plan
+
+- The plan's default was one stamp per visit. Shajeed decided on 2026-12-18 that points follow spending: $1 is 10 points, a reward costs 1,000 points unless the restaurant sets another price, and guests choose from several rewards (OPEN_QUESTIONS Q5).
+- W7 comes in three pull requests: this one; then the guest's account code that a cashier scans to give points for a bill; then each restaurant's list of rewards bought with points.
+- The plan's device token in a header is not used: an Orders screen is already a paired session of its own (W6).
+
+### Known issues
+
+- Points have no screen of their own on the web yet. The third part adds what guests can get for them.
+- An order placed before the diner has an account earns nothing by itself (Q82); the second part's bill covers it.
+- Filled buttons get paler under a mouse pointer, just under the contrast WCAG asks (Q73). The fix changes every button, so it waits for Shajeed's yes.
+
 ## Recently opened restaurants for the app's Scan tab, after W6 (branch `feat/recent-restaurants`)
 
 Shajeed asked that a restaurant a diner scans shows on the app's Scan tab (or Home), among the top 3 recent ones. Opening a restaurant must not count as joining it.

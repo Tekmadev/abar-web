@@ -171,6 +171,91 @@ export type Database = {
           },
         ];
       };
+      bills: {
+        Row: {
+          amount_cents: number;
+          created_at: string;
+          currency: string;
+          device_id: string | null;
+          guest_id: string | null;
+          id: string;
+          order_cents: number;
+          points: number;
+          request_id: string;
+          restaurant_id: string;
+          staff_id: string | null;
+          undone_at: string | null;
+          undone_by_staff_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          created_at?: string;
+          currency: string;
+          device_id?: string | null;
+          guest_id?: string | null;
+          id?: string;
+          order_cents?: number;
+          points: number;
+          request_id: string;
+          restaurant_id: string;
+          staff_id?: string | null;
+          undone_at?: string | null;
+          undone_by_staff_id?: string | null;
+        };
+        Update: {
+          amount_cents?: number;
+          created_at?: string;
+          currency?: string;
+          device_id?: string | null;
+          guest_id?: string | null;
+          id?: string;
+          order_cents?: number;
+          points?: number;
+          request_id?: string;
+          restaurant_id?: string;
+          staff_id?: string | null;
+          undone_at?: string | null;
+          undone_by_staff_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'bills_device_id_restaurant_id_fkey';
+            columns: ['device_id', 'restaurant_id'];
+            isOneToOne: false;
+            referencedRelation: 'devices';
+            referencedColumns: ['id', 'restaurant_id'];
+          },
+          {
+            foreignKeyName: 'bills_guest_id_fkey';
+            columns: ['guest_id'];
+            isOneToOne: false;
+            referencedRelation: 'guests';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'bills_restaurant_id_fkey';
+            columns: ['restaurant_id'];
+            isOneToOne: false;
+            referencedRelation: 'restaurants';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'bills_staff_id_restaurant_id_fkey';
+            columns: ['staff_id', 'restaurant_id'];
+            isOneToOne: false;
+            referencedRelation: 'staff';
+            referencedColumns: ['id', 'restaurant_id'];
+          },
+          {
+            foreignKeyName: 'bills_undone_by_staff_id_restaurant_id_fkey';
+            columns: ['undone_by_staff_id', 'restaurant_id'];
+            isOneToOne: false;
+            referencedRelation: 'staff';
+            referencedColumns: ['id', 'restaurant_id'];
+          },
+        ];
+      };
       chat_messages: {
         Row: {
           content: string;
@@ -1237,6 +1322,7 @@ export type Database = {
           kind: Database['public']['Enums']['offer_kind'];
           min_spend_cents: number | null;
           per_guest_limit: number;
+          points_price: number | null;
           restaurant_id: string;
           reward_description: string;
           reward_item_id: string | null;
@@ -1258,6 +1344,7 @@ export type Database = {
           kind: Database['public']['Enums']['offer_kind'];
           min_spend_cents?: number | null;
           per_guest_limit?: number;
+          points_price?: number | null;
           restaurant_id: string;
           reward_description: string;
           reward_item_id?: string | null;
@@ -1278,6 +1365,7 @@ export type Database = {
           kind?: Database['public']['Enums']['offer_kind'];
           min_spend_cents?: number | null;
           per_guest_limit?: number;
+          points_price?: number | null;
           restaurant_id?: string;
           reward_description?: string;
           reward_item_id?: string | null;
@@ -1505,6 +1593,7 @@ export type Database = {
       };
       points_ledger: {
         Row: {
+          bill_id: string | null;
           created_at: string;
           created_by: string | null;
           delta: number;
@@ -1513,10 +1602,12 @@ export type Database = {
           order_id: string | null;
           reason: Database['public']['Enums']['points_reason'];
           restaurant_id: string;
+          reward_id: string | null;
           seq: number;
         };
         ComputedFields: never;
         Insert: {
+          bill_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           delta: number;
@@ -1525,9 +1616,11 @@ export type Database = {
           order_id?: string | null;
           reason: Database['public']['Enums']['points_reason'];
           restaurant_id: string;
+          reward_id?: string | null;
           seq?: never;
         };
         Update: {
+          bill_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           delta?: number;
@@ -1536,9 +1629,17 @@ export type Database = {
           order_id?: string | null;
           reason?: Database['public']['Enums']['points_reason'];
           restaurant_id?: string;
+          reward_id?: string | null;
           seq?: never;
         };
         Relationships: [
+          {
+            foreignKeyName: 'points_ledger_bill_id_fkey';
+            columns: ['bill_id'];
+            isOneToOne: false;
+            referencedRelation: 'bills';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'points_ledger_guest_id_fkey';
             columns: ['guest_id'];
@@ -1558,6 +1659,13 @@ export type Database = {
             columns: ['restaurant_id'];
             isOneToOne: false;
             referencedRelation: 'restaurants';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'points_ledger_reward_id_fkey';
+            columns: ['reward_id'];
+            isOneToOne: false;
+            referencedRelation: 'rewards';
             referencedColumns: ['id'];
           },
         ];
@@ -2178,50 +2286,62 @@ export type Database = {
         Row: {
           code: string;
           created_at: string;
+          description: string;
           expires_at: string;
           guest_id: string;
           id: string;
           issued_at: string;
           offer_id: string;
+          points_spent: number | null;
           redeemed_at: string | null;
           redeemed_by_staff_id: string | null;
           redeemed_device_id: string | null;
+          request_id: string | null;
           restaurant_id: string;
           rules_snapshot: NonNullable<Json>;
           status: Database['public']['Enums']['reward_status'];
+          title: string;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
           code: string;
           created_at?: string;
+          description: string;
           expires_at: string;
           guest_id: string;
           id?: string;
           issued_at?: string;
           offer_id: string;
+          points_spent?: number | null;
           redeemed_at?: string | null;
           redeemed_by_staff_id?: string | null;
           redeemed_device_id?: string | null;
+          request_id?: string | null;
           restaurant_id: string;
           rules_snapshot: NonNullable<Json>;
           status?: Database['public']['Enums']['reward_status'];
+          title: string;
           updated_at?: string;
         };
         Update: {
           code?: string;
           created_at?: string;
+          description?: string;
           expires_at?: string;
           guest_id?: string;
           id?: string;
           issued_at?: string;
           offer_id?: string;
+          points_spent?: number | null;
           redeemed_at?: string | null;
           redeemed_by_staff_id?: string | null;
           redeemed_device_id?: string | null;
+          request_id?: string | null;
           restaurant_id?: string;
           rules_snapshot?: NonNullable<Json>;
           status?: Database['public']['Enums']['reward_status'];
+          title?: string;
           updated_at?: string;
         };
         Relationships: [
@@ -2354,6 +2474,19 @@ export type Database = {
       };
     };
     Functions: {
+      add_bill: {
+        Args: { p_again?: boolean; p_amount_cents: number; p_code: string; p_request_id: string };
+        Returns: Json;
+      };
+      add_staff: {
+        Args: { p_name: string; p_pin: string; p_restaurant_id: string };
+        Returns: Json;
+      };
+      check_reward: { Args: { p_code: string }; Returns: Json };
+      claim_points_reward: {
+        Args: { p_offer_id: string; p_points_price: number; p_request_id: string };
+        Returns: Json;
+      };
       claim_welcome: {
         Args: {
           p_promo_wording_versions?: string[];
@@ -2381,6 +2514,7 @@ export type Database = {
       };
       create_merge_ticket: { Args: Record<PropertyKey, never>; Returns: string };
       ensure_guest: { Args: { p_first_name: string }; Returns: string };
+      find_guest: { Args: { p_code: string }; Returns: Json };
       get_latest_app_release: {
         Args: {
           p_platform: Database['public']['Enums']['app_platform'];
@@ -2396,11 +2530,13 @@ export type Database = {
       };
       get_managed_restaurants: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_account: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_my_account_code: { Args: Record<PropertyKey, never>; Returns: string };
       get_my_order: { Args: { p_order_id: string }; Returns: Json };
       get_my_orders: {
         Args: { p_active_only?: boolean; p_before?: string; p_limit?: number };
         Returns: Json;
       };
+      get_my_points: { Args: { p_slug?: string }; Returns: Json };
       get_my_recent_restaurants: {
         Args: { p_limit?: number };
         Returns: {
@@ -2438,6 +2574,7 @@ export type Database = {
           issued_at: string;
           logo_path: string;
           page_theme: Json;
+          points_spent: number;
           redeemed_at: string;
           restaurant_name: string;
           restaurant_slug: string;
@@ -2450,7 +2587,9 @@ export type Database = {
         }[];
       };
       get_orders_board: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_points_rewards: { Args: { p_restaurant_id: string }; Returns: Json };
       get_published_menu: { Args: { p_slug: string }; Returns: Json };
+      get_redeem_screen: { Args: Record<PropertyKey, never>; Returns: Json };
       get_restaurant_profile: {
         Args: { p_slug: string };
         Returns: {
@@ -2473,12 +2612,15 @@ export type Database = {
           welcome_offer: Json;
         }[];
       };
+      get_staff: { Args: { p_restaurant_id: string }; Returns: Json };
       lead_keep_alive: { Args: Record<PropertyKey, never>; Returns: number };
       leave_orders_screen: { Args: Record<PropertyKey, never>; Returns: boolean };
+      lock_redeem: { Args: Record<PropertyKey, never>; Returns: boolean };
       mark_restaurant_lead_notified: { Args: { p_lead_id: string }; Returns: undefined };
       place_order: { Args: { p_order: Json }; Returns: Json };
       record_restaurant_open: { Args: { p_slug: string }; Returns: undefined };
       redeem_merge_ticket: { Args: { p_token: string }; Returns: Json };
+      redeem_reward: { Args: { p_code: string; p_min_spend_confirmed?: boolean }; Returns: Json };
       register_push_token: {
         Args: {
           p_app_version?: string;
@@ -2487,6 +2629,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      remove_staff: { Args: { p_staff_id: string }; Returns: Json };
       resolve_qr_code: {
         Args: { p_code: string };
         Returns: {
@@ -2497,6 +2640,20 @@ export type Database = {
           table_label: string;
         }[];
       };
+      save_points_reward: {
+        Args: {
+          p_details: string;
+          p_dine_in_only: boolean;
+          p_expiry_days: number;
+          p_min_spend_cents: number;
+          p_points_price: number;
+          p_restaurant_id: string;
+          p_reward_id: string;
+          p_title: string;
+          p_valid_days: number[];
+        };
+        Returns: Json;
+      };
       set_order_status: {
         Args: {
           p_from: Database['public']['Enums']['order_status'];
@@ -2506,6 +2663,8 @@ export type Database = {
         };
         Returns: Json;
       };
+      set_points_reward_active: { Args: { p_active: boolean; p_reward_id: string }; Returns: Json };
+      set_staff_pin: { Args: { p_pin: string; p_staff_id: string }; Returns: Json };
       start_device_pairing: { Args: { p_label: string; p_restaurant_id: string }; Returns: string };
       submit_restaurant_lead: {
         Args: {
@@ -2538,6 +2697,8 @@ export type Database = {
           outcome: string;
         }[];
       };
+      undo_bill: { Args: { p_bill_id: string }; Returns: Json };
+      unlock_redeem: { Args: { p_pin: string }; Returns: Json };
       unregister_push_token: { Args: { p_expo_push_token: string }; Returns: undefined };
       update_consent: {
         Args: {
@@ -2578,7 +2739,7 @@ export type Database = {
       order_channel: 'web' | 'app';
       order_status: 'new' | 'accepted' | 'preparing' | 'ready' | 'served' | 'cancelled';
       ordering_mode: 'abar_screen' | 'abar_screen_printer' | 'loyalty_only';
-      points_reason: 'visit' | 'order' | 'redeem' | 'adjustment' | 'referral';
+      points_reason: 'visit' | 'order' | 'redeem' | 'adjustment' | 'referral' | 'bill';
       pos_provider:
         'square' | 'toast' | 'clover' | 'lightspeed' | 'touchbistro' | 'moneris' | 'other' | 'none';
       print_job_status: 'queued' | 'printing' | 'done' | 'failed';
@@ -2747,7 +2908,7 @@ export const Constants = {
       order_channel: ['web', 'app'],
       order_status: ['new', 'accepted', 'preparing', 'ready', 'served', 'cancelled'],
       ordering_mode: ['abar_screen', 'abar_screen_printer', 'loyalty_only'],
-      points_reason: ['visit', 'order', 'redeem', 'adjustment', 'referral'],
+      points_reason: ['visit', 'order', 'redeem', 'adjustment', 'referral', 'bill'],
       pos_provider: [
         'square',
         'toast',

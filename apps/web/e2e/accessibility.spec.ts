@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
+import { tLegal } from '@tekmadev/abar-shared/copy/legal';
 import { DEMO_THEME_IDS } from '@tekmadev/abar-shared/theme';
 
 import { expectNoViolations } from './axe';
@@ -43,8 +44,8 @@ for (const path of [
 // The legal pages in full, never their short "being finalised" view: e2e builds have dev
 // pages, where both pages always show (lib/legal/page-view.ts).
 for (const [path, title] of [
-  ['/privacy', t('privacy.title')],
-  ['/terms', t('terms.title')],
+  ['/privacy', tLegal('privacy.title')],
+  ['/terms', tLegal('terms.title')],
 ] as const) {
   test(`no accessibility violations on ${path}, in full`, async ({ page }) => {
     await page.goto(path);

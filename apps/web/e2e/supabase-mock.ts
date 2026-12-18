@@ -30,6 +30,14 @@
  * private topic, and every order placed or moved is broadcast there, as the database's trigger
  * does. `POST /mock/realtime/drop` closes every Realtime socket, as a dropped connection does.
  *
+ * And staff redeem and the owner's Staff page (W7, redeem-mock.ts): `MOCK_STAFF` may redeem at
+ * Bella Casa; the codes are the welcome gifts diners claimed and the rewards a test makes with
+ * `POST /mock/rewards`. A redeemed reward shows as redeemed to its diner. `POST /mock/screens`
+ * (`{ "slug", "label" }`) gives the session of a new Orders screen and `POST /mock/sessions`
+ * (`{ "phone" }`) that of someone signed in, so each test has its own (all with the key).
+ * `POST /mock/guests` (`{ "first_name", "points", "order_cents", "visits" }`) makes a guest with an
+ * account code, which staff scan to give them points for a bill.
+ *
  * And the restaurants a signed-in diner opened (`record_restaurant_open`), which a test reads with
  * `GET /mock/recent-restaurants?phone=<E.164>` (with the key), newest first.
  *
@@ -41,7 +49,7 @@ import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
-import { canTransition, priceCart } from '@tekmadev/abar-shared/rules';
+import { canTransition, priceCart, rewardRulesFromOffer } from '@tekmadev/abar-shared/rules';
 import {
   type CartLineInput,
   MAX_RECENT_RESTAURANTS,
@@ -49,10 +57,21 @@ import {
   type PlacedOrder,
   type PublishedMenu,
   restaurantOrdersTopic,
+  type RewardRules,
+  type WelcomeOffer,
 } from '@tekmadev/abar-shared/schemas';
 
-// With its extension: Node runs this file as it is (type stripping), without a bundler.
+// With their extensions: Node runs this file as it is (type stripping), without a bundler.
 import { attachRealtime, type RealtimeMock } from './realtime-mock.ts';
+import {
+  answerRedeem,
+  answerStaff,
+  type MockGuest,
+  type MockReward,
+  newRedeemState,
+  type RedeemState,
+} from './redeem-mock.ts';
+import { answerPointsRewards, type MockPointsReward, newPointsRewards } from './rewards-mock.ts';
 
 export const SUPABASE_MOCK_PORT = Number(process.env.SUPABASE_MOCK_PORT ?? '3199');
 export const SUPABASE_MOCK_URL = `http://127.0.0.1:${String(SUPABASE_MOCK_PORT)}`;
@@ -178,9 +197,10 @@ async function readJson(request: IncomingMessage): Promise<Record<string, unknow
   }
 }
 
-/** The reward code alphabet and length (packages/shared/src/constants.ts). */
+/** The code alphabet and lengths (packages/shared/src/constants.ts). */
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
 const REWARD_CODE_LENGTH = 6;
+const ACCOUNT_CODE_LENGTH = 8;
 const SESSION_SECONDS = 3600;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -202,13 +222,9 @@ interface Diner {
   signedUp: boolean;
 }
 
-interface StoredReward {
-  id: string;
-  code: string;
+interface StoredReward extends MockReward {
   dinerId: string;
-  slug: string;
   issuedAt: Date;
-  expiresAt: Date;
 }
 
 interface StoredOrder {
@@ -249,6 +265,11 @@ interface DinerState {
   pairings: Map<string, { slug: string; label: string; expiresAt: number }>;
   /** Restaurants each diner opened, newest first (`record_restaurant_open`). */
   recent: Map<string, string[]>;
+  redeem: RedeemState;
+  /** Rewards a test made (`POST /mock/rewards`), no diner's. */
+  madeRewards: MockReward[];
+  /** The rewards for points on the owner's Rewards page. */
+  pointsRewards: MockPointsReward[];
   /** Set once the server listens: broadcasts go through it. */
   realtime: RealtimeMock | null;
 }
@@ -269,6 +290,9 @@ function newState(): DinerState {
     screens: new Map(),
     pairings: new Map(),
     recent: new Map(),
+    redeem: newRedeemState(),
+    madeRewards: [],
+    pointsRewards: newPointsRewards(),
     realtime: null,
   };
 }
@@ -314,11 +338,8 @@ function bearerDiner(state: DinerState, request: IncomingMessage): Diner | undef
   return id === undefined ? undefined : state.diners.get(id);
 }
 
-function rewardCode(): string {
-  return Array.from(
-    { length: REWARD_CODE_LENGTH },
-    () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)],
-  ).join('');
+function randomCode(length: number): string {
+  return Array.from({ length }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
 }
 
 const E164 = /^\+[1-9]\d{7,14}$/;
@@ -509,7 +530,7 @@ async function answerDiner(
   url: URL,
 ): Promise<boolean> {
   const name =
-    /^\/rest\/v1\/(guests|legal_acceptances|rpc\/(?:complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|leave_orders_screen|record_restaurant_open))$/.exec(
+    /^\/rest\/v1\/(guests|legal_acceptances|rpc\/(?:complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open))$/.exec(
       url.pathname,
     )?.[1];
   if (name === undefined) return false;
@@ -640,6 +661,49 @@ async function answerDiner(
     case 'rpc/set_order_status':
     case 'rpc/leave_orders_screen': {
       const [status, body] = answerScreen(state, seed, diner, name, args);
+      send(response, status, body);
+      return true;
+    }
+    case 'rpc/get_redeem_screen':
+    case 'rpc/unlock_redeem':
+    case 'rpc/lock_redeem':
+    case 'rpc/check_reward':
+    case 'rpc/redeem_reward':
+    case 'rpc/find_guest':
+    case 'rpc/add_bill':
+    case 'rpc/undo_bill': {
+      const screen = state.screens.get(diner.id);
+      const [status, body] = answerRedeem(
+        state.redeem,
+        name,
+        args,
+        screen?.active === true ? screen : null,
+        screen === undefined ? undefined : seed.profiles[screen.slug],
+        [...state.rewards.values(), ...state.madeRewards],
+      );
+      send(response, status, body);
+      return true;
+    }
+    case 'rpc/get_staff':
+    case 'rpc/add_staff':
+    case 'rpc/set_staff_pin':
+    case 'rpc/remove_staff':
+    case 'rpc/get_points_rewards':
+    case 'rpc/save_points_reward':
+    case 'rpc/set_points_reward_active': {
+      const managed = new Map(
+        managedRestaurants(seed, diner).map(({ profile }) => [
+          String(profile.id),
+          {
+            slug: String(profile.slug),
+            timezone: String(profile.timezone),
+            currency: String(profile.currency),
+          },
+        ]),
+      );
+      const [status, body] = name.includes('points_reward')
+        ? answerPointsRewards(state.pointsRewards, name, args, managed)
+        : answerStaff(state.redeem, name, args, managed);
       send(response, status, body);
       return true;
     }
@@ -782,6 +846,17 @@ function broadcastOrder(state: DinerState, operation: 'INSERT' | 'UPDATE', order
   state.realtime?.broadcast(restaurantOrdersTopic(order.restaurant_id), operation, payload);
 }
 
+/** The restaurants this account runs: those of `MANAGED`, for each of `MOCK.ownerPhones`. */
+function managedRestaurants(seed: SeedAnswers, diner: Diner) {
+  const runs =
+    !diner.anonymous && (MOCK.ownerPhones as readonly (string | null)[]).includes(diner.phone);
+  if (!runs) return [];
+  return MANAGED.flatMap(({ slug, role }) => {
+    const profile = seed.profiles[slug];
+    return profile === undefined ? [] : [{ profile, role }];
+  });
+}
+
 const refused = [403, { code: '42501', message: 'permission denied' }] as const;
 
 /** The Orders screen's functions (DATA_MODEL, "Orders screens"), as the caller. */
@@ -792,13 +867,7 @@ function answerScreen(
   name: string,
   args: Record<string, unknown>,
 ): readonly [number, unknown] {
-  const managed =
-    diner.anonymous || !(MOCK.ownerPhones as readonly (string | null)[]).includes(diner.phone)
-      ? []
-      : MANAGED.flatMap(({ slug, role }) => {
-          const profile = seed.profiles[slug];
-          return profile === undefined ? [] : [{ profile, role }];
-        });
+  const managed = managedRestaurants(seed, diner);
   const screen = state.screens.get(diner.id);
   const active = screen?.active === true ? screen : undefined;
   switch (name) {
@@ -928,7 +997,7 @@ function claimWelcome(
   if (!diner.signedUp) return ['sign_up_needed', null];
   const profile = seed.profiles[slug];
   if (profile?.status !== 'live') return ['unavailable', null];
-  const offer = profile.welcome_offer as { expiry_days: number } | null;
+  const offer = profile.welcome_offer as WelcomeOffer | null;
   if (offer === null) return ['no_offer', null];
   const key = `${diner.phone ?? ''} ${slug}`;
   const existing = state.rewards.get(key);
@@ -941,11 +1010,17 @@ function claimWelcome(
   const issuedAt = new Date();
   const reward: StoredReward = {
     id: randomUUID(),
-    code: rewardCode(),
+    code: randomCode(REWARD_CODE_LENGTH),
     dinerId: diner.id,
     slug,
+    title: offer.title,
+    description: offer.reward_description,
+    rules: rewardRulesFromOffer({ kind: 'welcome', ...offer }),
     issuedAt,
     expiresAt: new Date(issuedAt.getTime() + offer.expiry_days * DAY_MS),
+    redeemedAt: null,
+    redeemedBy: null,
+    guest: { firstName: diner.firstName ?? '', joinedAt: issuedAt, visits: 0 },
   };
   state.rewards.set(key, reward);
   return ['claimed', reward.id];
@@ -954,27 +1029,17 @@ function claimWelcome(
 /** A reward as `get_my_rewards()` returns it, with the offer's rules as they were. */
 function myReward(seed: SeedAnswers, diner: Diner, reward: StoredReward) {
   const profile = seed.profiles[reward.slug] ?? {};
-  const offer = (profile.welcome_offer ?? {}) as Record<string, unknown>;
-  const start = offer.valid_start_time as string | null;
-  const end = offer.valid_end_time as string | null;
   const theme = profile.theme as { colors?: unknown } | null | undefined;
   return {
     id: reward.id,
     code: reward.code,
-    status: 'active',
+    status: reward.redeemedAt === null ? 'active' : 'redeemed',
     issued_at: reward.issuedAt.toISOString(),
     expires_at: reward.expiresAt.toISOString(),
-    redeemed_at: null,
-    rules_snapshot: {
-      kind: 'welcome',
-      minSpendCents: offer.min_spend_cents ?? null,
-      dineInOnly: offer.dine_in_only ?? false,
-      validDays: offer.valid_days ?? null,
-      validTime: start && end ? { start: start.slice(0, 5), end: end.slice(0, 5) } : null,
-      expiryDays: offer.expiry_days ?? 14,
-    },
-    title: offer.title ?? '',
-    reward_description: offer.reward_description ?? '',
+    redeemed_at: reward.redeemedAt?.toISOString() ?? null,
+    rules_snapshot: reward.rules,
+    title: reward.title,
+    reward_description: reward.description,
     restaurant_slug: reward.slug,
     restaurant_name: profile.name ?? '',
     logo_path: profile.logo_path ?? null,
@@ -984,6 +1049,77 @@ function myReward(seed: SeedAnswers, diner: Diner, reward: StoredReward) {
     currency: profile.currency ?? 'CAD',
     timezone: profile.timezone ?? 'America/Toronto',
   };
+}
+
+/** `POST /mock/rewards`: a reward at a restaurant, claimed by nobody in particular. */
+function makeReward(state: DinerState, input: Record<string, unknown>): MockReward {
+  const days = typeof input.days_left === 'number' ? input.days_left : 13;
+  const reward: MockReward = {
+    id: randomUUID(),
+    code: randomCode(REWARD_CODE_LENGTH),
+    slug: 'bella-casa',
+    title: typeof input.title === 'string' ? input.title : 'Happy birthday',
+    description:
+      typeof input.description === 'string'
+        ? input.description
+        : 'A free dessert in your birthday week.',
+    ...(typeof input.points_spent === 'number' ? { pointsSpent: input.points_spent } : {}),
+    rules: {
+      kind: typeof input.points_spent === 'number' ? 'custom' : 'birthday',
+      minSpendCents: null,
+      dineInOnly: false,
+      validDays: null,
+      validTime: null,
+      expiryDays: 14,
+      ...(input.rules as Partial<RewardRules> | undefined),
+    },
+    expiresAt: new Date(Date.now() + days * DAY_MS),
+    redeemedAt: null,
+    redeemedBy: null,
+    guest: {
+      firstName: typeof input.first_name === 'string' ? input.first_name : 'Sam',
+      joinedAt: new Date(Date.now() - 30 * DAY_MS),
+      visits: 2,
+    },
+  };
+  if (typeof input.slug === 'string') reward.slug = input.slug;
+  state.madeRewards.push(reward);
+  return reward;
+}
+
+/** `POST /mock/guests`: a guest at Bella Casa, for staff to give points to. */
+function makeGuest(state: DinerState, input: Record<string, unknown>): MockGuest {
+  const count = (value: unknown, otherwise: number) =>
+    typeof value === 'number' ? value : otherwise;
+  const guest: MockGuest = {
+    code: randomCode(ACCOUNT_CODE_LENGTH),
+    firstName: typeof input.first_name === 'string' ? input.first_name : 'Sam',
+    points: count(input.points, 0),
+    orderCents: count(input.order_cents, 0),
+    visits: count(input.visits, 2),
+    recentBill: null,
+  };
+  state.redeem.guests.push(guest);
+  return guest;
+}
+
+/** The session of a new Orders screen, without pairing one by hand. */
+function makeScreen(state: DinerState, input: Record<string, unknown>) {
+  const diner = newDiner(state, { anonymous: true });
+  state.screens.set(diner.id, {
+    id: randomUUID(),
+    label: typeof input.label === 'string' ? input.label : 'Counter',
+    slug: typeof input.slug === 'string' ? input.slug : 'bella-casa',
+    active: true,
+  });
+  return newSession(state, diner);
+}
+
+/** The session of the person with this number, without texting them a code. */
+function makeSession(state: DinerState, input: Record<string, unknown>) {
+  const phone = typeof input.phone === 'string' ? input.phone : '';
+  const known = state.diners.get(state.dinerByPhone.get(phone) ?? '');
+  return newSession(state, known ?? newDiner(state, { phone }));
 }
 
 /** Counts per function, so a test can check that a scan was counted once. */
@@ -1019,6 +1155,22 @@ export function createSupabaseMock(): Server {
       if (request.method === 'POST' && url.pathname === '/mock/realtime/drop') {
         state.realtime?.dropAll();
         send(response, 200, { ok: true });
+        return;
+      }
+      if (request.method === 'POST' && url.pathname === '/mock/rewards') {
+        send(response, 200, makeReward(state, await readJson(request)));
+        return;
+      }
+      if (request.method === 'POST' && url.pathname === '/mock/guests') {
+        send(response, 200, makeGuest(state, await readJson(request)));
+        return;
+      }
+      if (request.method === 'POST' && url.pathname === '/mock/screens') {
+        send(response, 200, makeScreen(state, await readJson(request)));
+        return;
+      }
+      if (request.method === 'POST' && url.pathname === '/mock/sessions') {
+        send(response, 200, makeSession(state, await readJson(request)));
         return;
       }
       const moving = /^\/mock\/orders\/([0-9a-f-]{36})$/.exec(url.pathname)?.[1];

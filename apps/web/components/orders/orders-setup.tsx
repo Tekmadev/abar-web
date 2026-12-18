@@ -1,44 +1,28 @@
 'use client';
 
-import { t, tPlural } from '@tekmadev/abar-shared/copy';
+import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
-import { formatNanp } from '@tekmadev/abar-shared/phone';
 import type { ManagedRestaurant } from '@tekmadev/abar-shared/schemas';
 import { Store } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { type ReactNode, type SubmitEvent, useEffect, useId, useRef, useState } from 'react';
+import { type RefObject, type SubmitEvent, useEffect, useId, useRef, useState } from 'react';
 
+import { OwnerSignIn, STEP_TITLE_ID, StepHeading } from '@/components/auth/owner-sign-in';
 import { AbarLogo } from '@/components/brand/abar-logo';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { ChoiceRow } from '@/components/ui/choice-row';
-import { CodeInput } from '@/components/ui/code-input';
 import { EmptyState } from '@/components/ui/empty-state';
-import { PhoneInput } from '@/components/ui/phone-input';
 import { TextButton } from '@/components/ui/text-button';
 import { TextInput } from '@/components/ui/text-input';
-import { usePageLive } from '@/components/ui/typed-before-hydration';
-import { useResendWait } from '@/components/ui/use-resend-wait';
 import { track } from '@/lib/analytics/client';
-import type { AuthError } from '@/lib/auth/gotrue';
-import {
-  pairDeviceAction,
-  sendOwnerCodeAction,
-  signOutOwnerAction,
-  verifyOwnerCodeAction,
-} from '@/lib/orders-screen/actions';
+import { pairDeviceAction, signOutOwnerAction } from '@/lib/orders-screen/actions';
 import type { PairDeviceError, SetupStart } from '@/lib/orders-screen/flow';
 
 type Step =
-  | { kind: 'phone' }
-  | { kind: 'code'; phone: string; digits: string }
+  /** `back`: they came back to it, so its heading takes the focus. */
+  | { kind: 'sign_in'; back: boolean }
   | { kind: 'choose'; signedInAs: string | null; restaurants: ManagedRestaurant[] };
-
-const STEP_TITLE_ID = 'orders-setup-step';
-
-function authMessage(error: AuthError): string {
-  return error === 'phone_exists' ? t('errors.generic') : t(`signInError.${error}`);
-}
 
 function pairMessage(error: PairDeviceError): string {
   switch (error) {
@@ -61,10 +45,9 @@ export function OrdersSetup({ start }: { start: SetupStart }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>(
     start.step === 'phone'
-      ? { kind: 'phone' }
+      ? { kind: 'sign_in', back: false }
       : { kind: 'choose', signedInAs: start.signedInAs, restaurants: start.restaurants },
   );
-  const [phone, setPhone] = useState<{ digits: string; e164?: string }>({ digits: '' });
   const [notice, setNotice] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstStep = useRef(true);
@@ -74,14 +57,13 @@ export function OrdersSetup({ start }: { start: SetupStart }) {
       firstStep.current = false;
       return;
     }
-    if (step.kind !== 'code') headingRef.current?.focus();
+    if (step.kind === 'choose') headingRef.current?.focus();
   }, [step.kind]);
 
   const switchAccount = async () => {
     await signOutOwnerAction();
-    setPhone({ digits: '' });
     setNotice(null);
-    setStep({ kind: 'phone' });
+    setStep({ kind: 'sign_in', back: true });
   };
 
   return (
@@ -96,29 +78,13 @@ export function OrdersSetup({ start }: { start: SetupStart }) {
         </h1>
         <p className="text-body text-pretty text-muted">{tStaff('ordersScreen.setup.body')}</p>
       </div>
-      {step.kind === 'phone' ? (
-        <PhoneStep
-          headingRef={headingRef}
+      {step.kind === 'sign_in' ? (
+        <OwnerSignIn
+          phoneTitle={tStaff('ordersScreen.setup.phoneTitle')}
           notice={notice}
-          digits={phone.digits}
-          e164={phone.e164}
-          onDigits={(digits, e164) => {
-            setPhone({ digits, e164 });
-          }}
-          onSent={(e164) => {
-            setNotice(null);
-            setStep({ kind: 'code', phone: e164, digits: phone.digits });
-          }}
-        />
-      ) : step.kind === 'code' ? (
-        <CodeStep
-          headingRef={headingRef}
-          phone={step.phone}
-          digits={step.digits}
-          onBack={() => {
-            setStep({ kind: 'phone' });
-          }}
+          focusOnShow={step.back}
           onVerified={(signedInAs, restaurants) => {
+            setNotice(null);
             setStep({ kind: 'choose', signedInAs, restaurants });
           }}
         />
@@ -130,7 +96,7 @@ export function OrdersSetup({ start }: { start: SetupStart }) {
           onUseAnother={() => void switchAccount()}
           onSignedOut={() => {
             setNotice(t('signInError.session_expired'));
-            setStep({ kind: 'phone' });
+            setStep({ kind: 'sign_in', back: true });
           }}
           onPaired={() => {
             router.refresh();
@@ -138,184 +104,6 @@ export function OrdersSetup({ start }: { start: SetupStart }) {
         />
       )}
     </main>
-  );
-}
-
-function StepHeading({
-  headingRef,
-  title,
-  body,
-}: {
-  headingRef: React.RefObject<HTMLHeadingElement | null>;
-  title: string;
-  body?: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <h2
-        ref={headingRef}
-        id={STEP_TITLE_ID}
-        tabIndex={-1}
-        className="font-heading text-h2 text-ink focus-visible:outline-none"
-      >
-        {title}
-      </h2>
-      {body === undefined ? null : <p className="text-body text-muted">{body}</p>}
-    </div>
-  );
-}
-
-function PhoneStep({
-  headingRef,
-  notice,
-  digits,
-  e164,
-  onDigits,
-  onSent,
-}: {
-  headingRef: React.RefObject<HTMLHeadingElement | null>;
-  notice: string | null;
-  digits: string;
-  e164: string | undefined;
-  onDigits: (digits: string, e164: string | undefined) => void;
-  onSent: (e164: string) => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | undefined>();
-  const live = usePageLive();
-
-  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (e164 === undefined) {
-      setError(t('signInError.invalid_phone'));
-      return;
-    }
-    setBusy(true);
-    setError(undefined);
-    const result = await sendOwnerCodeAction({ phone: e164 });
-    setBusy(false);
-    if (result.ok) {
-      onSent(e164);
-      return;
-    }
-    setError(authMessage(result.error));
-  };
-
-  return (
-    <section className="flex flex-col gap-5" aria-labelledby={STEP_TITLE_ID}>
-      <StepHeading headingRef={headingRef} title={tStaff('ordersScreen.setup.phoneTitle')} />
-      {notice === null ? null : <Banner tone="warning" title={notice} />}
-      <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
-        <PhoneInput
-          value={digits}
-          onValueChange={onDigits}
-          hint={t('fields.mobileNumberHint')}
-          error={error}
-          autoComplete="tel-national"
-          required
-        />
-        <Button type="submit" size="lg" fullWidth loading={busy} disabled={!live || busy}>
-          {t('signIn.sendCode')}
-        </Button>
-      </form>
-    </section>
-  );
-}
-
-function CodeStep({
-  headingRef,
-  phone,
-  digits,
-  onBack,
-  onVerified,
-}: {
-  headingRef: React.RefObject<HTMLHeadingElement | null>;
-  phone: string;
-  digits: string;
-  onBack: () => void;
-  onVerified: (signedInAs: string | null, restaurants: ManagedRestaurant[]) => void;
-}) {
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | undefined>();
-  const [status, setStatus] = useState('');
-  const { secondsLeft, restart } = useResendWait();
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
-  const verify = async (value: string) => {
-    if (busy || value.length < 6) return;
-    setBusy(true);
-    setError(undefined);
-    const result = await verifyOwnerCodeAction({ phone, code: value });
-    if (result.ok) {
-      onVerified(result.signedInAs, result.restaurants);
-      return;
-    }
-    setBusy(false);
-    setError(authMessage(result.error));
-  };
-
-  const resend = async () => {
-    setStatus('');
-    setError(undefined);
-    const result = await sendOwnerCodeAction({ phone });
-    if (result.ok) {
-      restart();
-      setStatus(t('signIn.codeResent'));
-      return;
-    }
-    setError(authMessage(result.error));
-  };
-
-  return (
-    <section className="flex flex-col gap-5" aria-labelledby={STEP_TITLE_ID}>
-      <StepHeading
-        headingRef={headingRef}
-        title={t('signIn.codeTitle')}
-        body={t('signIn.codeSentTo', { phone: `+1 ${formatNanp(digits)}` })}
-      />
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void verify(code);
-        }}
-        className="flex flex-col gap-4"
-      >
-        <CodeInput
-          ref={inputRef}
-          value={code}
-          onValueChange={setCode}
-          onComplete={(value) => void verify(value)}
-          error={error}
-          hint={null}
-          autoComplete="one-time-code"
-        />
-        <Button type="submit" size="lg" fullWidth loading={busy} disabled={code.length < 6}>
-          {t('signIn.verify')}
-        </Button>
-      </form>
-      <div className="flex flex-col items-start">
-        {secondsLeft > 0 ? (
-          <p className="flex min-h-touch items-center text-small text-muted">
-            {tPlural('signIn.resendIn', secondsLeft)}
-          </p>
-        ) : (
-          <TextButton size="touch" onClick={() => void resend()}>
-            {t('signIn.resend')}
-          </TextButton>
-        )}
-        <TextButton size="touch" onClick={onBack}>
-          {t('signIn.changeNumber')}
-        </TextButton>
-        <p role="status" className="text-small text-muted">
-          {status}
-        </p>
-      </div>
-    </section>
   );
 }
 
@@ -327,7 +115,7 @@ function ChooseStep({
   onSignedOut,
   onPaired,
 }: {
-  headingRef: React.RefObject<HTMLHeadingElement | null>;
+  headingRef: RefObject<HTMLHeadingElement | null>;
   signedInAs: string | null;
   restaurants: ManagedRestaurant[];
   onUseAnother: () => void;

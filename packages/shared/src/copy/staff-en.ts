@@ -1,6 +1,6 @@
 /**
- * English copy for staff screens: the restaurant's Orders screen now, staff redeem (W7) and the
- * dashboard next, and the Abar team's own access page. Diner and app copy is `en` (`./en`).
+ * English copy for staff screens: the restaurant's Orders screen, staff redeem, the owner
+ * dashboard, and the Abar team's own access page. Diner and app copy is `en` (`./en`).
  *
  * It lives apart because `en` is one object: every web page that calls `t()` in the browser
  * downloads all of it, and diner pages have a script budget. Read it with `tStaff()` and
@@ -48,6 +48,18 @@ export const staffEn = {
       orders: {
         title: 'Orders screen',
         body: "The restaurant's tablet. An owner or manager signs in with their mobile number.",
+      },
+      staff: {
+        title: 'Staff page',
+        body: 'An owner or manager adds people and their PINs here, and sees what was redeemed.',
+      },
+      rewards: {
+        title: 'Rewards page',
+        body: 'An owner or manager sets what guests can get for their points.',
+      },
+      redeem: {
+        title: 'Redeem screen',
+        body: "Staff type or scan a guest's code to redeem a reward or give points. Open it on a device set up as the Orders screen.",
       },
       openingSoon: {
         title: 'Opening-soon page',
@@ -163,6 +175,356 @@ export const staffEn = {
       notOwnerTitle: "This account doesn't run a restaurant on Abar",
       notOwnerBody: 'Sign in with the account your restaurant uses on Abar.',
       failed: "We couldn't set up this screen. Please try again.",
+    },
+  },
+  /**
+   * Staff redeem (orders.abar.food/redeem), on the restaurant's Orders screen: a staff member
+   * unlocks it with their PIN, types or scans a guest's code, checks the reward and redeems it,
+   * or gives a guest the points for their bill.
+   */
+  redeem: {
+    /** The button on the Orders screen, and the page's name. */
+    open: 'Rewards and points',
+    /** The header: "Bella Casa · Rewards". */
+    title: '{restaurant} · Rewards',
+    signedInAs: 'Signed in as {name}',
+    locked: 'Locked',
+    lock: 'Lock',
+    backToOrders: 'Orders',
+    /** The way back while orders wait to be accepted on the Orders screen. */
+    newOrders: { one: '{count} new order', other: '{count} new orders' },
+    pin: {
+      title: 'Enter your PIN',
+      body: 'So the restaurant knows who did what.',
+      label: 'PIN',
+      hint: '4 to 6 digits',
+      /** For screen readers: how much of the PIN is typed. */
+      typed: { one: '{count} digit typed', other: '{count} digits typed' },
+      delete: 'Delete the last digit',
+      unlock: 'Unlock',
+      wrong: {
+        one: "That PIN isn't right. {count} try left.",
+        other: "That PIN isn't right. {count} tries left.",
+      },
+    },
+    noStaff: {
+      title: 'Nobody has a PIN yet',
+      body: 'An owner or manager adds the team on the Staff page, then each person unlocks this with their own PIN.',
+      action: 'Open the Staff page',
+    },
+    wait: {
+      pinTitle: 'Too many wrong PINs',
+      codeTitle: 'Too many unknown codes',
+      /** `{time}` is a clock time, such as "8:31 p.m.", whose dot ends the sentence. */
+      body: 'You can try again at {time}',
+    },
+    code: {
+      title: 'Redeem a reward',
+      body: "Type the 6 characters on the guest's reward, or scan their QR code.",
+      label: 'Reward code',
+      /** Reward codes never use these, so a misread letter is easy to spot. */
+      badCharacter: 'Codes never use 0, O, 1, I, L or U. Check it with the guest.',
+      check: 'Check code',
+      scan: 'Scan QR code',
+    },
+    scan: {
+      title: "Scan the guest's QR code",
+      body: 'Hold their phone in front of the camera.',
+      starting: 'Starting the camera',
+      ready: 'Looking for a QR code',
+      type: 'Type the code instead',
+      switchCamera: 'Switch camera',
+      wrongCode:
+        "That isn't an Abar reward or account. Ask the guest to open their reward, or their account for points.",
+      deniedTitle: "The camera isn't allowed here",
+      deniedBody: "Allow the camera for this site in the browser's settings, or type the code.",
+      noneTitle: 'No camera to use',
+      noneBody: 'Type the code instead.',
+    },
+    /** The two things staff do with a guest's code. */
+    modes: { label: 'What do you want to do?', reward: 'Redeem a reward', points: 'Give points' },
+    /**
+     * Points for a bill: staff scan the guest's account code, type the bill and give the points.
+     */
+    points: {
+      title: 'Give points',
+      body: "Scan the QR code in the guest's Abar account, or type its 8 characters.",
+      label: 'Account code',
+      check: 'Find guest',
+      notFound: 'No guest with that code. Check each letter, or scan it.',
+      /** An account was scanned where the restaurant gives no points. */
+      off: "That's a guest's account. This restaurant doesn't give points yet.",
+      /** `{count}` is the guest's points at this restaurant. */
+      balance: { one: '{count} point here', other: '{count} points here' },
+      bill: 'Bill before tax and tip',
+      /** What the guest ordered through Abar on this visit, which earns by itself. */
+      ordered: '{amount} ordered through Abar comes off. It earns its own points.',
+      give: { one: 'Give {count} point', other: 'Give {count} points' },
+      /** The button before there is an amount. */
+      giveNone: 'Give points',
+      cancel: 'Cancel',
+      recent: {
+        title: 'This visit already has a bill of {amount}',
+        body: '{name} gave the points at {time}',
+        bodyNoName: 'The points were given at {time}',
+        again: 'This is another bill',
+      },
+      errors: {
+        invalid_amount: 'Enter a bill of up to {max}.',
+        no_points: 'Nothing is left to give points for on this bill.',
+        too_late: 'It has been more than {minutes} minutes, so these points stay.',
+        spent: 'The guest has used these points already.',
+        not_found: "We couldn't find this bill any more.",
+      },
+      done: {
+        title: { one: '{count} point given', other: '{count} points given' },
+        forGuest: 'For {name}',
+        /** The bill as it was typed: "Bill of $64.95". */
+        bill: 'Bill of {amount}',
+        balance: {
+          one: 'They have {count} point here now.',
+          other: 'They have {count} points here now.',
+        },
+        undo: 'Undo',
+        undone: 'The points were taken back.',
+      },
+    },
+    today: {
+      title: 'Today',
+      empty: 'Rewards you redeem and points you give today show up here.',
+    },
+    /** One or two words for what happened, keyed by `redemption_result`, and for bills. */
+    outcome: {
+      redeemed: 'Redeemed',
+      not_found: 'Unknown code',
+      expired: 'Expired',
+      already_redeemed: 'Already used',
+      void: 'Cancelled',
+      not_valid_now: 'Not valid right now',
+      invalid_pin: 'Wrong PIN',
+      rate_limited: 'Too many tries',
+      points: 'Points given',
+      points_undone: 'Points taken back',
+    },
+    verify: {
+      valid: 'Valid',
+      guest: {
+        firstVisit: 'First visit',
+        visit: 'Visit {number}',
+        joined: 'joined {date}',
+      },
+      minSpend: 'Check that the bill is {amount} or more',
+      dineIn: 'Only when they eat here',
+      /** In place of the offer's name, for a reward the guest got with points. */
+      paidWith: { one: 'Paid with {count} point', other: 'Paid with {count} points' },
+      expires: 'Expires {date}',
+      redeem: 'Redeem',
+      cancel: "Don't redeem",
+    },
+    done: {
+      title: 'Redeemed',
+      forGuest: 'For {name}',
+      byAt: '{time} by {name}',
+      next: 'Next guest',
+    },
+    /** A code that cannot be redeemed. Nothing is used up. */
+    refused: {
+      not_found: {
+        title: 'No reward with that code',
+        body: 'Check each letter with the guest, or scan their QR code.',
+      },
+      expired: { title: 'This reward has expired', body: 'It was good until {date}.' },
+      already_redeemed: {
+        title: 'Already used',
+        /** `{when}` is one of the two below. Their time's own dot ("12:33 p.m.") ends the sentence. */
+        body: 'Redeemed {when}',
+        bodyBy: '{name} redeemed it {when}',
+        today: 'today at {time}',
+        onDate: 'on {date} at {time}',
+      },
+      void: { title: 'This reward was cancelled', body: "It can't be used any more." },
+      not_valid_now: { title: 'Not valid right now', body: 'This reward has set times:' },
+      another: 'Try another code',
+    },
+    loadFailed: "We couldn't open this page. Check the connection and try again.",
+    failed: "That didn't go through. Check the connection and try again.",
+    lockedAgain: 'The screen locked itself. Enter your PIN to go on.',
+  },
+  /** The owner dashboard (dashboard.abar.food), for owners and managers. */
+  dashboard: {
+    /** The browser tab and, for screen readers, the menu's name. */
+    title: 'Restaurant dashboard',
+    nav: { label: 'Dashboard', rewards: 'Rewards', staff: 'Staff', orders: 'Orders' },
+    role: { owner: 'Owner', manager: 'Manager' },
+    switchRestaurant: 'Restaurant',
+    signOut: 'Sign out',
+    signIn: {
+      title: 'Sign in to your restaurant',
+      body: 'Use the mobile number your restaurant has on Abar. We text you a code.',
+    },
+    loadFailed: "We couldn't load this page. Check the connection and try again.",
+  },
+  /** C5, its first part: the rewards guests can get with their points, set by the restaurant. */
+  rewardsPage: {
+    title: 'Rewards',
+    /** Then how points are earned, or that they are not. */
+    body: 'Guests pick one of these when they have the points.',
+    rate: {
+      one: 'They earn {count} point for every {amount} they spend.',
+      other: 'They earn {count} points for every {amount} they spend.',
+    },
+    noRate: "This restaurant gives no points right now, so guests can't save up for them.",
+    add: 'Add a reward',
+    empty: {
+      title: 'Give guests something to save up for',
+      body: 'Add a few rewards, like a free coffee or a free dessert. Each has its own price in points, and guests pick the one they want in the Abar app.',
+    },
+    points: { one: '{count} point', other: '{count} points' },
+    list: {
+      label: 'Rewards on offer',
+      reward: 'Reward',
+      price: 'Price',
+      /** How often guests got it, and how often they used it. */
+      picked: 'Picked',
+      used: 'Used',
+      /** On a phone, under the reward instead of in columns. */
+      counts: 'Picked {picked} · used {used}',
+      /** Under the price: what a guest spends to have that many points. */
+      spend: '{amount} spent',
+      useWithin: { one: 'Use within {count} day', other: 'Use within {count} days' },
+      minSpend: 'On a bill of {amount} or more',
+      actions: 'Actions',
+      edit: 'Edit',
+      editNamed: 'Edit {reward}',
+      stop: 'Stop',
+      stopNamed: 'Stop offering {reward}',
+    },
+    former: {
+      title: 'Not on offer',
+      body: 'Guests who already picked one can still use it.',
+      offerAgain: 'Offer again',
+      offerAgainNamed: 'Offer again: {reward}',
+    },
+    form: {
+      addTitle: 'Add a reward',
+      editTitle: 'Edit reward',
+      editBody: 'Guests who already picked it keep it as it was.',
+      name: 'What the guest gets',
+      nameHint: 'Like "Free tiramisu".',
+      details: 'Details',
+      price: 'Price in points',
+      /** Under the price, as it is typed. */
+      priceSpend: 'Reached after spending {amount}.',
+      expiry: 'Days to use it',
+      expiryHint: 'From the day they pick it.',
+      minSpend: 'Minimum bill',
+      minSpendHint: 'Leave it empty for any bill.',
+      dineIn: 'Only when they eat here',
+      someDays: 'Only on some days',
+      days: 'Days it can be used',
+      save: 'Save',
+      cancel: 'Cancel',
+    },
+    added: 'Guests can pick "{reward}" now.',
+    saved: '"{reward}" is saved.',
+    stopped: '"{reward}" is off the list.',
+    offeredAgain: '"{reward}" is on offer again.',
+    errors: {
+      not_found: "That reward isn't on the list any more.",
+      invalid_title: 'Say what the guest gets, in up to 80 letters.',
+      invalid_details: 'Use up to 300 letters.',
+      invalid_price: 'Enter a price from 1 to 100,000 points.',
+      invalid_min_spend: 'Enter up to {amount}, or leave it empty.',
+      invalid_days: 'Pick at least one day.',
+      invalid_expiry: 'Enter a number of days from 1 to 365.',
+      too_many: 'A restaurant can offer {max} rewards. Stop offering one first.',
+      failed: "That didn't go through. Check the connection and try again.",
+    },
+  },
+  /** C6: who may redeem rewards and give points, and what they did. */
+  staffPage: {
+    title: 'Staff',
+    body: 'Everyone who redeems rewards or gives points has their own PIN, so you can see who did what.',
+    add: 'Add a person',
+    openRedeem: 'Open redeem screen',
+    empty: {
+      title: 'Add the people who work the counter',
+      body: 'Give each person a PIN. They type it on the Orders screen before they redeem a reward or give points.',
+    },
+    list: {
+      label: 'People with a PIN',
+      name: 'Name',
+      redeemed: 'Redeemed in 30 days',
+      lastActive: 'Last active',
+      never: 'Not yet',
+      today: 'Today, {time}',
+      /** On a phone, under the name instead of in a column. */
+      count: { one: '{count} reward', other: '{count} rewards' },
+      noPin: 'No PIN',
+      actions: 'Actions',
+      newPin: 'New PIN',
+      newPinFor: 'New PIN for {name}',
+      remove: 'Remove',
+      removeNamed: 'Remove {name}',
+    },
+    former: {
+      title: 'No longer here',
+      body: 'Their PIN is off. What they did stays in the list.',
+      bringBack: 'Bring back',
+      bringBackNamed: 'Bring back {name}',
+    },
+    form: {
+      addTitle: 'Add a person',
+      pinTitle: 'New PIN for {name}',
+      pinBody: 'Their old PIN stops working right away.',
+      bringBackTitle: 'Bring back {name}',
+      bringBackBody: 'Give them a new PIN.',
+      name: 'Name',
+      nameHint: 'What the team calls them. It shows next to what they do.',
+      pin: 'PIN',
+      pinHint: '4 to 6 digits, different for each person.',
+      suggest: 'Pick one for me',
+      save: 'Save',
+      cancel: 'Cancel',
+    },
+    added: '{name} can start now. Their PIN is {pin}.',
+    pinSaved: "{name}'s new PIN is {pin}.",
+    tellThem: "Tell them in person. You won't see it here again.",
+    removed: "{name}'s PIN is off.",
+    remove: {
+      title: 'Remove {name}?',
+      body: 'Their PIN stops working right away. What they did stays in the list, and you can bring them back.',
+      confirm: 'Remove',
+      keep: 'Keep',
+    },
+    errors: {
+      not_found: "That person isn't on the list any more.",
+      invalid_name: 'Enter a name of up to 60 letters.',
+      invalid_pin: 'A PIN is 4 to 6 digits.',
+      easy_pin: 'That PIN is too easy to guess. Pick another.',
+      pin_taken: 'Someone here has that PIN already. Pick another.',
+      too_many: 'A restaurant can have {max} people with a PIN. Remove someone first.',
+      failed: "That didn't go through. Check the connection and try again.",
+    },
+    activity: {
+      title: 'Activity',
+      body: 'The last 30 days',
+      empty: 'Nothing yet. Redeemed rewards, points and refused codes show up here.',
+      /** Who did it, for a redeemed reward: "Redeemed by Ana". */
+      redeemedBy: 'Redeemed by {name}',
+      /** Who tried a code that was refused: "Tried by Ana". */
+      triedBy: 'Tried by {name}',
+      forGuest: 'For {name}',
+      code: 'Code {code}',
+      /** Where a wrong PIN was typed: "On Kitchen". */
+      onScreen: 'On {screen}',
+      /** Who gave points for a bill: "Given by Ana". */
+      givenBy: 'Given by {name}',
+      /** A bill's line: "640 points · $64.00 bill". */
+      points: { one: '{count} point', other: '{count} points' },
+      pointsUndone: { one: '{count} point taken back', other: '{count} points taken back' },
+      bill: '{amount} bill',
+      showAll: 'Show all {count}',
     },
   },
 } as const;

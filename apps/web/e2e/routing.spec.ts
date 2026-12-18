@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
+import { tLegal } from '@tekmadev/abar-shared/copy/legal';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 
 test.describe('areas', () => {
   test('home page', async ({ page }) => {
@@ -10,10 +12,10 @@ test.describe('areas', () => {
     await expect(page).toHaveTitle(t('brand.name'));
   });
 
-  test('dashboard placeholder', async ({ page }) => {
+  test('the dashboard asks an owner to sign in', async ({ page }) => {
     await page.goto('/dashboard');
     await expect(
-      page.getByRole('heading', { level: 1, name: t('areas.dashboard.title') }),
+      page.getByRole('heading', { level: 1, name: tStaff('dashboard.signIn.title') }),
     ).toBeVisible();
   });
 
@@ -65,24 +67,26 @@ test.describe('areas', () => {
     // finalised" view here.
     const response = await page.goto('/privacy');
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveTitle(`${t('privacy.metaTitle')} · ${t('brand.name')}`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('privacy.title'));
-    await expect(page.getByText(t('privacy.updated'))).toBeVisible();
+    await expect(page).toHaveTitle(`${tLegal('privacy.metaTitle')} · ${t('brand.name')}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(tLegal('privacy.title'));
+    await expect(page.getByText(tLegal('privacy.updated'))).toBeVisible();
     await expect(
-      page.getByRole('heading', { level: 2, name: t('privacy.contactTitle') }),
+      page.getByRole('heading', { level: 2, name: tLegal('privacy.contactTitle') }),
     ).toBeVisible();
-    await expect(page.getByText(t('privacy.pendingTitle'))).toHaveCount(0);
+    await expect(page.getByText(tLegal('privacy.pendingTitle'))).toHaveCount(0);
   });
 
   test('terms of use', async ({ page }) => {
     // Published on the same rule as the privacy notice, so in full here too.
     const response = await page.goto('/terms');
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveTitle(`${t('terms.metaTitle')} · ${t('brand.name')}`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('terms.title'));
-    await expect(page.getByText(t('terms.updated'))).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: t('terms.lawTitle') })).toBeVisible();
-    await expect(page.getByText(t('terms.pendingTitle'))).toHaveCount(0);
+    await expect(page).toHaveTitle(`${tLegal('terms.metaTitle')} · ${t('brand.name')}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(tLegal('terms.title'));
+    await expect(page.getByText(tLegal('terms.updated'))).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 2, name: tLegal('terms.lawTitle') }),
+    ).toBeVisible();
+    await expect(page.getByText(tLegal('terms.pendingTitle'))).toHaveCount(0);
   });
 
   test('unknown pages return 404', async ({ page }) => {
@@ -96,7 +100,7 @@ test.describe('host routing', () => {
   test('the dashboard host serves the dashboard at its root', async ({ request }) => {
     const response = await request.get('/', { headers: { host: 'dashboard.abar.food' } });
     expect(response.status()).toBe(200);
-    expect(await response.text()).toContain(t('areas.dashboard.title'));
+    expect(await response.text()).toContain(tStaff('dashboard.title'));
   });
 
   test('a dashboard path on the diner host moves to the dashboard host in one hop', async ({

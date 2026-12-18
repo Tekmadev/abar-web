@@ -12,7 +12,7 @@ import {
   TimeZoneName,
   Uuid,
 } from './common';
-import { ReadPageTheme, RestaurantTheme } from './restaurant';
+import { ReadPageTheme, RESTAURANT_STATUSES, RestaurantTheme } from './restaurant';
 
 export const OFFER_KINDS = ['welcome', 'birthday', 'winback', 'referral', 'custom'] as const;
 export const REWARD_STATUSES = ['active', 'redeemed', 'expired', 'void'] as const;
@@ -116,5 +116,92 @@ export const MyReward = z.object({
    */
   currency: CurrencyCode.optional(),
   timezone: TimeZoneName.optional(),
+  /**
+   * What the guest paid for it in points; null for a reward that was a gift. Missing from a
+   * database before shared 0.2.23.
+   */
+  points_spent: z.int().min(1).nullable().optional(),
 });
 export type MyReward = z.infer<typeof MyReward>;
+
+/** A reward guests can get with points. Its rules are the ones its reward will have. */
+export const PointsReward = z.object({
+  id: Uuid,
+  /** What the guest gets: "Free tiramisu". */
+  title: z.string().min(1),
+  /** More about it, or an empty string. */
+  description: z.string(),
+  photo_path: z.string().nullable(),
+  points_price: z.int().min(1),
+  min_spend_cents: Cents.nullable(),
+  dine_in_only: z.boolean(),
+  /** Null means every day. */
+  valid_days: DaysOfWeek.nullable(),
+  /** Null means all day. */
+  valid_time: TimeWindow.nullable(),
+  /** How long the guest has to use it, from when they get it. */
+  expiry_days: z.int().min(1).max(MAX_REWARD_EXPIRY_DAYS),
+});
+export type PointsReward = z.infer<typeof PointsReward>;
+
+/** A diner's points at one restaurant, and what they can get for them. */
+export const RestaurantPoints = z.object({
+  slug: Slug,
+  name: z.string(),
+  logo_path: z.string().nullable(),
+  theme: RestaurantTheme.nullable(),
+  page_theme: ReadPageTheme,
+  /** A paused restaurant keeps the points and lists no rewards. */
+  status: z.enum(RESTAURANT_STATUSES),
+  currency: CurrencyCode,
+  timezone: TimeZoneName,
+  points_balance: z.int().min(0),
+  /** What one point costs to earn: 10 is 10 points per dollar. Null gives no points. */
+  cents_per_point: z.int().min(1).nullable(),
+  /** Cheapest first, the ones the diner cannot afford yet too. */
+  rewards: z.array(PointsReward),
+});
+export type RestaurantPoints = z.infer<typeof RestaurantPoints>;
+
+/**
+ * `get_my_points()`: every restaurant the diner joined, newest visit first. With `p_slug`, that
+ * restaurant alone, also before they joined it.
+ */
+export const MyPoints = z.array(RestaurantPoints);
+export type MyPoints = z.infer<typeof MyPoints>;
+
+/** Why `claim_points_reward()` gave no reward. No points are taken then. */
+export const CLAIM_POINTS_REWARD_ERRORS = [
+  /** No guest profile, no email, or the terms are not accepted yet. */
+  'sign_up_needed',
+  /** The restaurant stopped offering it, or is not live. */
+  'unavailable',
+  /** The price is not the one the guest saw: show the new one and ask again. */
+  'price_changed',
+  'not_enough_points',
+] as const;
+export type ClaimPointsRewardError = (typeof CLAIM_POINTS_REWARD_ERRORS)[number];
+
+/** What `claim_points_reward()` answers. */
+export const ClaimPointsRewardResult = z.union([
+  z.object({
+    ok: z.literal(true),
+    /** As `get_my_rewards()` lists it, with its code. */
+    reward: MyReward,
+    /** What is left. */
+    points_balance: z.int().min(0),
+  }),
+  z.object({ ok: z.literal(false), error: z.enum(['sign_up_needed', 'unavailable']) }),
+  z.object({
+    ok: z.literal(false),
+    error: z.literal('price_changed'),
+    points_price: z.int().min(1),
+  }),
+  z.object({
+    ok: z.literal(false),
+    error: z.literal('not_enough_points'),
+    points_balance: z.int().min(0),
+    points_price: z.int().min(1),
+  }),
+]);
+export type ClaimPointsRewardResult = z.infer<typeof ClaimPointsRewardResult>;

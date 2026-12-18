@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
+import { tLegal } from '@tekmadev/abar-shared/copy/legal';
 import { ABAR_INSTAGRAM_URL } from '@tekmadev/abar-shared/rules';
 
 // /dev/opening-soon is the opening-soon page with the restaurant lead form on, with fictional
@@ -186,7 +187,7 @@ test.describe('restaurant lead form', () => {
     }
     await footer.getByRole('link', { name: t('legal.privacyLink'), exact: true }).click();
     await expect(page).toHaveURL(/\/privacy$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('privacy.title'));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(tLegal('privacy.title'));
   });
 });
 

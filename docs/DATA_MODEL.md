@@ -30,7 +30,7 @@ The database behind Abar: every table, column, enum, index, trigger and row leve
 - **Guests** read and update their own `guests` row (not the phone number, which comes from the verified sign-in) and read their own restaurant relationships, rewards, points, consents, referrals, orders and ratings. Owners never read the `guests` table directly; guest lists for the dashboard come through server functions in W7.
 - **Public.** `anon` can select only `tags`, and execute only `get_restaurant_profile(slug)`, `get_published_menu(slug)` and `unregister_push_token(token)`. The first two are security definer functions that return safe columns of live and paused restaurants (members also see their drafts), published menus only, and owner-confirmed tags only. The third only disables a push token the caller already knows.
 - **Anonymous sessions.** Supabase anonymous sign-in (browsing in the app before claiming) gives the role `authenticated`, so every policy keyed on `auth.uid()` treats an anonymous session like any account: it sees its own orders and push tokens and nothing else. Functions that need a real account check both the JWT `is_anonymous` claim and `auth.users.is_anonymous` (`private.require_user`), so a token issued before the account was linked to a phone cannot slip through.
-- **Staff and devices** have no table access. An Orders screen is an anonymous Supabase session that an owner or manager paired with the restaurant (`devices.auth_user_id`, see The Orders screen); it reads and moves its restaurant's orders only through `get_orders_board` and `set_order_status`. Redemption and staff PIN checks come later (W7).
+- **Staff and devices** have no table access. An Orders screen is an anonymous Supabase session that an owner or manager paired with the restaurant (`devices.auth_user_id`, see The Orders screen); it reads and moves its restaurant's orders only through `get_orders_board` and `set_order_status`. It redeems rewards only while a staff member has unlocked it with their PIN (see Staff and redeeming). `private.staff_unlocks` holds who that is; no client can read it.
 - **Server-only writes.** `consents`, `points_ledger`, `redemption_attempts`, `order_events` and `audit_log` are append-only: a trigger refuses every update and delete, and clients cannot insert. An admin function can lift the guard for one transaction by setting `abar.allow_append_only_change`. `consent_wordings` is immutable the same way, and only migrations add to it. Rewards, orders, order items, messages, print jobs and chat logs are also written only by server code. `consent_wordings`, `merge_tickets` and the chat logs have no client access at all.
 - **Restaurant leads** (`restaurant_leads`, `lead_submission_attempts`) have no client access at all, and even the service role reaches them only through three functions, with the few column privileges those functions need (see below).
 - **Helpers** live in the `private` schema, which clients can use but not change. Security definer functions pin `search_path = ''`.
@@ -52,7 +52,8 @@ The database behind Abar: every table, column, enum, index, trigger and row leve
 ### Rewards and points
 
 - `points_ledger` is the source of truth; `guest_restaurants.points_balance` is kept in step by a trigger and can never go below zero.
-- `rewards.rules_snapshot` copies the offer's rules at issue time, so editing an offer never changes a reward a guest already holds.
+- `rewards.rules_snapshot`, `title` and `description` copy the offer's rules and words at issue time, so editing an offer never changes a reward a guest already holds.
+- Points follow spending (Shajeed, 2026-12-18): one point for every `restaurants.settings.centsPerPoint` spent before tax and tip, 10 cents when the restaurant has not set it, so $1 is 10 points; 0 gives none. A served order earns its points once, and so does a bill staff type after scanning the guest's account code (see Staff and redeeming). Redeeming a reward earns none. Guests spend them on the rewards the restaurant sets (see Rewards for points).
 - Every redemption attempt, successful or not, is recorded in `redemption_attempts` for rate limiting and abuse checks.
 - `current_consents` (a security invoker view) gives the latest consent per guest, restaurant and channel.
 
@@ -169,13 +170,36 @@ The Orders screen's functions (see The Orders screen) act for the caller too: an
 | `set_order_status(order_id, from, to, reason)` | an Orders screen, or a member             | `{ ok: true, order }`, or `{ ok: false, error, order? }`: `not_found`, `changed`, `not_allowed` or `reason_required`.            |
 | `leave_orders_screen()`                        | an Orders screen                          | Whether a screen was signed out (`false` when the caller is not one).                                                            |
 
+Redeeming and giving points at the counter, and the Staff page (see Staff and redeeming). The first eight act for the calling Orders screen, the rest for the calling owner or manager.
+
+| Function                                                            | Who                                 | Returns                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_redeem_screen()`                                               | an Orders screen                    | The restaurant, the device, who it is unlocked for, whether anyone has a PIN (`staff_ready`), `locked_until`, what a point costs there (`cents_per_point`, null when it gives none), what happened today while unlocked and `server_time`; null for anyone else. |
+| `unlock_redeem(pin)`                                                | an Orders screen                    | `{ ok: true, staff, today }`, or `{ ok: false, error }`: `signed_out`, `no_staff`, `invalid_pin` (with `tries_left`) or `rate_limited` (with `retry_at`).                                                                                                        |
+| `lock_redeem()`                                                     | an Orders screen                    | Whether it was unlocked.                                                                                                                                                                                                                                         |
+| `check_reward(code)`                                                | an unlocked Orders screen           | `{ ok: true, reward }` when the code can be redeemed now, else `{ ok: false, error }`: `signed_out`, `locked`, `rate_limited`, `not_found`, or `expired`, `already_redeemed`, `void` or `not_valid_now` with the reward. Uses nothing up.                        |
+| `redeem_reward(code, min_spend_confirmed)`                          | an unlocked Orders screen           | As `check_reward`, after redeeming the code, plus `confirm_min_spend` when the reward has a minimum spend nobody confirmed.                                                                                                                                      |
+| `find_guest(code)`                                                  | an unlocked Orders screen           | Whose account code this is: `{ ok: true, guest, order_cents, recent_bill }`, or `{ ok: false, error }`: `signed_out`, `locked`, `rate_limited` or `not_found`. Changes nothing for the guest.                                                                    |
+| `add_bill(code, amount_cents, request_id, again)`                   | an unlocked Orders screen           | `{ ok: true, bill }` after giving the points, once per `request_id`; else an error as above, or `invalid_amount`, `no_points`, or `confirm_again` with `recent_bill`.                                                                                            |
+| `undo_bill(bill_id)`                                                | an unlocked Orders screen           | `{ ok: true, bill }` after taking the points back, or `{ ok: false, error }`: `signed_out`, `locked`, `not_found`, `too_late` or `spent`.                                                                                                                        |
+| `get_staff(restaurant_id)`                                          | the restaurant's owner or a manager | `{ timezone, staff, activity, server_time }`: everyone who works or worked there (never a PIN, only whether there is one) and the last 50 redemptions, refusals and bills of 30 days. 42501 for anyone else.                                                     |
+| `add_staff(restaurant_id, name, pin)`                               | the restaurant's owner or a manager | `{ ok: true, staff }`, or `{ ok: false, error }`: `invalid_name`, `too_many`, `invalid_pin`, `easy_pin` or `pin_taken`. 42501 for anyone else.                                                                                                                   |
+| `set_staff_pin(staff_id, pin)`                                      | the restaurant's owner or a manager | The same, plus `not_found`. Also brings back someone who was removed.                                                                                                                                                                                            |
+| `remove_staff(staff_id)`                                            | the restaurant's owner or a manager | `{ ok: true, staff }` or `{ ok: false, error: 'not_found' }`.                                                                                                                                                                                                    |
+| `get_points_rewards(restaurant_id)`                                 | the restaurant's owner or a manager | `{ currency, timezone, cents_per_point, rewards }`: every reward for points, on offer or not, with how often guests got it and used it (see Rewards for points). 42501 for anyone else.                                                                          |
+| `save_points_reward(restaurant_id, reward_id, title, details, ...)` | the restaurant's owner or a manager | Adds a reward for points (`reward_id` null) or changes one: `{ ok: true, reward }`, or `{ ok: false, error }`: `not_found`, `too_many` or `invalid_` with the field. 42501 for anyone else.                                                                      |
+| `set_points_reward_active(reward_id, active)`                       | the restaurant's owner or a manager | `{ ok: true, reward }`, or `{ ok: false, error }`: `not_found` or `too_many`.                                                                                                                                                                                    |
+
 Signing up and claiming a welcome gift (see Sign-up and the welcome gift) also act for the caller, a real account with a confirmed phone.
 
-| Function                                                                                                    | Who                              | Returns                                                                                                                                                    |
-| ----------------------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `complete_sign_up(first_name, email, terms_version, privacy_version, source, birthday_month, birthday_day)` | signed in with a confirmed phone | The caller's guest id. Sets the name, email and (optional) birthday and records the accepted terms and privacy notice.                                     |
-| `claim_welcome(slug, source, promo_wording_versions, qr_code)`                                              | signed in with a confirmed phone | One row `(result, reward_id)`: `claimed`, `already_claimed`, `claimed_on_another_account`, `no_offer`, `unavailable` or `sign_up_needed`.                  |
-| `get_my_rewards()`                                                                                          | signed in                        | The caller's rewards with their offer's title and description and the restaurant's slug, name, logo, colors, `currency` and `timezone`, active ones first. |
+| Function                                                                                                    | Who                               | Returns                                                                                                                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `complete_sign_up(first_name, email, terms_version, privacy_version, source, birthday_month, birthday_day)` | signed in with a confirmed phone  | The caller's guest id. Sets the name, email and (optional) birthday and records the accepted terms and privacy notice.                                                                                               |
+| `claim_welcome(slug, source, promo_wording_versions, qr_code)`                                              | signed in with a confirmed phone  | One row `(result, reward_id)`: `claimed`, `already_claimed`, `claimed_on_another_account`, `no_offer`, `unavailable` or `sign_up_needed`.                                                                            |
+| `get_my_account_code()`                                                                                     | signed in                         | The caller's account code (see Points for a bill), made the first time they ask. Null without a guest profile.                                                                                                       |
+| `get_my_rewards()`                                                                                          | signed in                         | The caller's rewards with their title and description, what they cost in points (`points_spent`, null for a gift) and the restaurant's slug, name, logo, colors, `currency` and `timezone`, active ones first.       |
+| `get_my_points(slug)`                                                                                       | signed in                         | The caller's points at each restaurant they joined, or at the one named, with the rewards they can get there (see Rewards for points).                                                                               |
+| `claim_points_reward(offer_id, points_price, request_id)`                                                   | signed in with a finished sign-up | `{ ok: true, reward, points_balance }`, once per `request_id`, or `{ ok: false, error }`: `sign_up_needed`, `unavailable`, `price_changed` (with the price) or `not_enough_points` (with the balance and the price). |
 
 ## Sign-in, consent and push (app M2)
 
@@ -249,7 +273,7 @@ Migration `20261214030000_app_scan_and_home` adds what the app's Scan tab, "Ente
 
 ### Home
 
-`get_my_restaurants()` lists the restaurants of the caller's guest profile. Anonymous sessions have no guest profile until they sign in with a phone number, so their Home shows the empty state. Progress to the next reward is not returned yet: the points rule is still open (Q5) and comes with W4.
+`get_my_restaurants()` lists the restaurants of the caller's guest profile. Anonymous sessions have no guest profile until they sign in with a phone number, so their Home shows the empty state. Progress to the next reward is not returned yet: it comes with each restaurant's list of rewards bought with points (Q5).
 
 ### Recently opened restaurants
 
@@ -321,6 +345,70 @@ Migration `20261216090000_orders_screen` turns a tablet into a restaurant's Orde
 - **Live.** A screen may join its restaurant's private Realtime topic `orders:<restaurant id>` (`private.can_join_topic`), which `orders_broadcast` already sends every new order and change to. The screen reads the board again on each message, every 30 seconds, and when it comes back online.
 - **Signing out.** `leave_orders_screen()` revokes the caller's device (`revoked_at`, `device.left` in the audit log). Revoking a device in the dashboard (W7) will do the same. A revoked screen reads no board, moves no order and joins no topic.
 
+## Staff and redeeming
+
+Migrations `20261218180000_staff_redeem` and `20261219090000_account_code` (W7). Staff redeem a guest's reward or give points for a bill on the restaurant's Orders screen, and owners and managers decide who may. Every decision is the database's: the PIN, the reward's rules, the limits and that a code works once.
+
+### PINs
+
+- A PIN is 4 to 6 digits, stored as a bcrypt hash and unique within the restaurant, because the PIN alone says who is at the screen. The PINs people try first are refused (one digit repeated, digits counting up or down). At most 50 people have one. The shared constants and rules (`STAFF_PIN_*`, `isStaffPin`, `isEasyPin`) are checked against the migration.
+- `remove_staff` sets `staff.active` to false: the PIN's hash is deleted and any screen the person had unlocked locks at once. Their name stays on what they redeemed. `set_staff_pin` brings them back.
+- Adding, changing and removing people is written to `audit_log` (`staff.added`, `staff.pin_set`, `staff.removed`), without the PIN.
+
+### Unlocking a screen
+
+`unlock_redeem(pin)` writes one row per device in `private.staff_unlocks`. It lasts five minutes and every check or redemption starts the five minutes again; `lock_redeem()`, leaving the page, a new PIN and removing the person end it. Revoking the device (or `leave_orders_screen`) ends it too, since a revoked device is no longer a screen.
+
+### Checking and redeeming
+
+1. `check_reward(code)` looks the code up at the screen's own restaurant. Another restaurant's code is `not_found`, the same as one that never existed. Staff see the reward, its rules, and the guest's first name and visits there: nothing else about the guest.
+2. `redeem_reward(code)` runs the same checks again with the reward's row locked, so of several tablets redeeming one code at the same moment exactly one succeeds and the others get `already_redeemed`. `scripts/redeem-race.mjs` proves it with real connections.
+3. The rules come from `rewards.rules_snapshot`, in the restaurant's time zone (`private.reward_refusal`, the same cases as the shared `checkRedeemable`). Abar does not see bills, so a minimum spend is a question for staff: `confirm_min_spend` until they say yes.
+
+### Points for a bill
+
+A guest who did not order with Abar shows the QR code of their account (Shajeed, 2026-12-18). Staff scan it on the unlocked screen, type the bill and the guest has the points.
+
+1. **The account code** (`private.account_codes`, `get_my_account_code()`): 8 characters of the reward code alphabet, one per guest for every restaurant. The QR code holds `abar://guest/<code>` (shared `accountQrPayload`). It only lets staff give points, so a photo of someone's code can do them no harm.
+2. `find_guest(code)` shows staff the guest's first name, visits and points at this restaurant, nothing else, with what they ordered through Abar on this visit and a bill already typed on it.
+3. `add_bill(code, amount_cents, request_id, again)` writes a `bills` row with who typed it, and a `points_ledger` line with reason `bill`. The amount is before tax and tip, at most $5,000 (`MAX_BILL_CENTS`). The guest's Abar orders from the last four hours come off it (`private.orders_for_bill`), since they earn their own points when served; `private.bill_orders` remembers them, so the next bill does not take them off again. It counts the visit.
+4. **Once per bill.** The screen makes a `request_id` for each bill and sends the same one when it tries again. Bills of one guest at one restaurant are taken one at a time (an advisory lock), and a second one within four hours answers `confirm_again` until staff say it is another bill, so two tablets typing the same bill give its points once (`scripts/redeem-race.mjs`).
+5. `undo_bill(bill_id)` takes the points back for ten minutes (`BILL_UNDO_MINUTES`), while the guest still has them. The bill stays, with `undone_at` and who undid it.
+
+Guests read their own bills and members their restaurant's (RLS); only these functions write.
+
+### Rewards for points
+
+Each restaurant offers several rewards, each with its own price in points, 1,000 to start with; the guest picks one (Shajeed, 2026-12-18). Nothing is given by itself when a balance reaches a price.
+
+1. **An offer with a price.** A reward for points is an `offers` row of the kind `custom` with a `points_price` (1 to 100,000). Its title says what the guest gets; its description may be empty. Clients cannot write the price: owners and managers go through `save_points_reward` and `set_points_reward_active`, up to 20 on offer at a time. `active` is the "on offer" switch, and nothing is deleted.
+2. `get_my_points(slug)` gives a guest their balance at each restaurant with what they can get there, cheapest first, the ones they cannot afford yet too. Shared `nextPointsReward` picks the one their progress counts toward. A paused restaurant keeps the points and lists nothing.
+3. `claim_points_reward(offer_id, points_price, request_id)` takes the points and gives the reward in one transaction. The guest sends the price they saw: another price answers `price_changed` and takes nothing. The balance is checked under a lock, so two purchases at once cannot spend the same points.
+4. **Once per purchase.** The app makes a `request_id` for each tap on "Get it" and keeps it for retries: the same id answers with the same reward. One per guest in `rewards`, and one `points_ledger` line per reward (`reward_id`). `scripts/redeem-race.mjs` sends one purchase four times at once, and two purchases with points for one.
+5. **What they hold is an ordinary reward**: a code, rules and an expiry (30 days unless the restaurant sets another number), redeemed by staff like a gift. `rewards.points_spent` says what it cost. Points do not come back when it expires.
+
+A purchase needs a finished sign-up (`private.is_signed_up`), as the welcome gift does.
+
+### Limits
+
+| What          | Limit, per screen | Then                                                                     |
+| ------------- | ----------------- | ------------------------------------------------------------------------ |
+| Wrong PINs    | 5 in 15 minutes   | `rate_limited` with `retry_at`, the right PIN included                   |
+| Unknown codes | 10 in 10 minutes  | `rate_limited` with `retry_at`. Reward and account codes count together. |
+
+Tries are taken one at a time per screen (an advisory lock), so many at once cannot pass the limit. A right answer does not reset the count. `redemption_attempts` keeps every redemption and refusal; a wrong PIN is recorded as a wrong PIN, never the digits.
+
+### Visits and points
+
+- A visit counts once per guest and restaurant: a new one needs another local day and at least four hours since the last. Redeeming a reward, serving an order and typing a bill all count it (`private.record_visit`).
+- The trigger `orders_count_visit` runs when an order becomes `served` and belongs to a guest: it counts the visit and, when the restaurant has the `loyalty_points` feature, adds a `points_ledger` line with reason `order` for the order's subtotal (`private.points_for_spend`). A unique index keeps it to one line per order. An order placed without an account has no guest, so it earns nothing.
+
+### Live updates
+
+A change of a reward's status is broadcast on the private Realtime topic `reward:<reward id>` as `{ operation: 'UPDATE', record: { id, restaurant_id, status, redeemed_at } }` (shared `rewardTopic`, `RewardBroadcast`). Only the guest who holds the reward can join it.
+
+Every line of the points ledger is broadcast on `points:<guest id>` as `{ operation: 'INSERT', record: { restaurant_id, delta, reason, points_balance } }` (shared `pointsTopic`, `PointsBroadcast`), so a guest sees their points arrive while the cashier is still there. Only that guest can join it.
+
 ## The account screen
 
 Migration `20261216200000_account_settings` backs the app's "Your account" screen: the diner's details, Google sign-in, offers and notifications, and their orders.
@@ -351,7 +439,7 @@ The app changes the number with `updateUser({ phone })`, which keeps it in `auth
 
 ### Offers and notifications
 
-`consents.push` is the Abar-wide notifications choice. `consents.restaurants` lists every restaurant the guest has joined (`guest_restaurants`), by name: `restaurant_id`, `name`, `slug`, and the latest `email`, `sms` and `push` choice for that restaurant. Each choice is `{ granted, wording_version }`, or null when the guest never answered (from `current_consents`). Offers are per restaurant: `update_consent` refuses a restaurant's wording (one whose text names `{restaurant}`, such as `promo-sms-2026-12` and `promo-email-2026-12`) without a restaurant (22023). Changes go through `update_consent` as before.
+`consents.push` is the Abar-wide notifications choice. `consents.restaurants` lists every restaurant the guest has joined (`guest_restaurants`), by name: `restaurant_id`, `name`, `slug`, and the latest `email`, `sms` and `push` choice for that restaurant. Each choice is `{ granted, wording_version }`, or null when the guest never answered (from `current_consents`). Offers are per restaurant: `update_consent` refuses a restaurant's wording (one whose text names `{restaurant}`: `promo-sms-2026-12` and `promo-email-2026-12` from the sign-up box, which covers both channels in one sentence, and `offers-sms-2026-12` and `offers-email-2026-12` from the account screen, one sentence per switch) without a restaurant (22023). Changes go through `update_consent` as before.
 
 ### Orders
 
@@ -363,10 +451,10 @@ These are designed but not built in W1, because they belong to the feature that 
 
 - Creating a restaurant and its first owner: the onboarding function (W2).
 - Publishing a draft menu, menu import and the AI tag suggestions (W3).
-- Staff PINs and redemption (W7). Placing an order and the Orders screen arrived with W6 (above). `devices.device_token_hash` is unused: Orders screens sign in as anonymous sessions instead.
+- Rewards bought with points: the next part of W7. Placing an order and the Orders screen arrived with W6, staff PINs, redemption and points for a bill with W7 (above). `devices.device_token_hash` is unused: Orders screens sign in as anonymous sessions instead.
 - Consent changes from settings and the push primer, and push token registration, arrived early with app sign-in support (above). Claiming a welcome reward arrived with W4 (above).
 - A cleanup job that deletes anonymous accounts once their things have moved (or after a long time unused), and old merge tickets.
-- Guest lists and stats for owners (W7). Messaging and the jobs worker (W8). Chat log purge after 90 days (W5).
+- Guest lists and stats for owners. Messaging and the jobs worker (W8). Chat log purge after 90 days (W5).
 - Deleting a guest account or a restaurant: append-only tables block cascades on purpose; the admin functions that anonymize and delete come with the privacy flows (W8, W9).
 - Restaurant leads: the invitation email, its unsubscribe link (which will set `withdrawn_at`) and onboarding prefilled from a lead come with the email step (W2). The purge of leads who never sign up, 24 months after they submit the form, is not automated yet.
 
@@ -374,12 +462,14 @@ These are designed but not built in W1, because they belong to the feature that 
 
 - `supabase/tests/database/*.test.sql` are pgTAP tests, run by `supabase test db` (CI starts a local stack with every migration and `seed.sql` first). `helpers.psql` builds a small fictional world (two live restaurants, a draft one, owners, a manager, two guests, a stranger and two anonymous sessions) and helpers to act as each of them: `tests.authenticate_as(name)` for a signed-in account and `tests.authenticate_as_anonymous(name)` for an anonymous session (the JWT `is_anonymous` claim set to true).
 - `010_privileges` checks RLS is on everywhere and what `anon`, `authenticated` and the service role can touch at all. `020_rls_visibility` counts what each person, an anonymous session included, can read in every table (null where the role has no access at all), and fails when a table or view in `public` is missing from its list. `030` to `060` try allowed and denied writes per area. `070_public_api` covers the public functions. `080_restaurant_leads` covers the lead tables and functions: who may call them, created and duplicate submissions, the rate limits, the checks (including the required terms and privacy notice versions, and the patterns for where a lead came from) and the keep-alive count. `090_app_sign_in_support` covers consent wordings, push tokens, `ensure_guest`, `update_consent` and merge tickets. `140_link_google_on_merge` covers `private.is_google_only`, merge tickets from Google-only accounts, when redeeming links Google (the email rules) and when it does not, and what moves. `100_app_scan_and_home` covers `resolve_qr_code` (normalizing, what it hides, scan counting), `get_my_restaurants` and the media bucket. `110_app_releases` covers who may read and add builds, the checks, and which build is the latest. `120_restaurant_page_theme` covers the page colors column, reading it through both functions, and that no client may write it. `130_welcome_claim` covers the legal versions and acceptances, `complete_sign_up` (who may call it, every check), `claim_welcome` (each result, one gift per number per restaurant across accounts, the copied rules, consents, the queued message, and that a refused claim writes nothing) and `get_my_rewards`. `150_place_order` covers who may place and read an order, the server's prices and snapshots, retries, payloads it refuses, a typed table, every issue code, the opening hours and section windows, free choices, the rate limit, kitchen tickets, and who may join which Realtime channel. `160_orders_screen` covers who may list and pair restaurants, each pairing answer (once, in time, anonymous only, from someone who still runs the restaurant), the board (its restaurant only, oldest first, today's done orders), every `set_order_status` answer and the device on its events, the Realtime topic, and signing out and revoking. `170_account_settings` covers the account email rule (who may write it, sign-up, a confirmed new email, Google added, moved, re-saved and disconnected), a confirmed new number, that the triggers never block Supabase Auth, `get_my_account`, `get_my_orders` (own orders, paging, the active filter, the limit) and `update_consent` refusing a restaurant's wording without its restaurant.
-- `pnpm db:types` regenerates `packages/shared/src/db/database.types.ts`; CI fails when it is out of date.
+- `190_staff_redeem` covers PINs, every refusal of a code, the lockouts, visits, points and the Staff page's functions. `pnpm test:race` (`scripts/redeem-race.mjs`) redeems one code from eight connections at once, and types one guest's bill on two screens at once, which pgTAP's single connection cannot; CI runs it after pgTAP, and it refuses any database that is not on this machine.
+- `200_account_code` covers the account code (one per guest, who may read it), bills (the amount, the orders that come off, the same request twice, a second bill on a visit, a restaurant that gives no points), taking one back, who may read bills, the activity, and who may join a guest's points topic.
+- `pnpm db:types` regenerates `packages/shared/src/db/database.types.ts`; CI fails when it is out of date. Without Docker, point `ABAR_TYPES_DB_URL` at a local Postgres that has every migration.
 - `packages/shared/src/db/schema-sync.test.ts` fails when the shared constants (tag codes, badges, code alphabet, features, order transitions, enum lists, the order issue codes and rate limit) drift from the migrations.
 
 ## Demo data
 
-`supabase/seed.sql` is fictional: five restaurants matching the canvas themes (Bella Casa with a full menu, Verde Kitchen, Harbour, Noir with dark page colors, and Petal), a demo owner (`owner@example.com`) and manager, staff with PIN 1234, tables and QR codes, offers and automations, three guests with rewards, points and consent history, and two of today's orders at Bella Casa. Phone numbers are in the 555-01xx fiction range.
+`supabase/seed.sql` is fictional: five restaurants matching the canvas themes (Bella Casa with a full menu, Verde Kitchen, Harbour, Noir with dark page colors, and Petal), a demo owner (`owner@example.com`) and manager, staff with PINs (Maya 4827 and Leo 5093 at Bella Casa, 4827 for the one person at each other restaurant), tables and QR codes, offers and automations, three guests with rewards, points and consent history, and two of today's orders at Bella Casa. Phone numbers are in the 555-01xx fiction range.
 
 ## Reference
 
@@ -407,7 +497,7 @@ Generated from the migrations by `supabase/scripts/data-model-reference.sql`.
 | `order_channel`           | `web`, `app`                                                                                                   |
 | `order_status`            | `new`, `accepted`, `preparing`, `ready`, `served`, `cancelled`                                                 |
 | `ordering_mode`           | `abar_screen`, `abar_screen_printer`, `loyalty_only`                                                           |
-| `points_reason`           | `visit`, `order`, `redeem`, `adjustment`, `referral`                                                           |
+| `points_reason`           | `visit`, `order`, `redeem`, `adjustment`, `referral`, `bill`                                                   |
 | `pos_provider`            | `square`, `toast`, `clover`, `lightspeed`, `touchbistro`, `moneris`, `other`, `none`                           |
 | `print_job_status`        | `queued`, `printing`, `done`, `failed`                                                                         |
 | `printer_provider`        | `star_cloudprnt`, `epson_sdp`                                                                                  |
@@ -511,6 +601,33 @@ Policies:
 - members delete availability windows (DELETE, authenticated)
 - members read availability windows (SELECT, authenticated)
 - members update availability windows (UPDATE, authenticated)
+
+### `bills`
+
+Bills that earned a guest points at the counter, typed by staff after scanning the guest's account code.
+
+| Column               | Type                     | Null | Default             |
+| -------------------- | ------------------------ | ---- | ------------------- |
+| `id`                 | uuid                     | no   | `gen_random_uuid()` |
+| `restaurant_id`      | uuid                     | no   |                     |
+| `guest_id`           | uuid                     | yes  |                     |
+| `staff_id`           | uuid                     | yes  |                     |
+| `device_id`          | uuid                     | yes  |                     |
+| `request_id`         | uuid                     | no   |                     |
+| `amount_cents`       | integer                  | no   |                     |
+| `order_cents`        | integer                  | no   | `0`                 |
+| `currency`           | text                     | no   |                     |
+| `points`             | integer                  | no   |                     |
+| `created_at`         | timestamp with time zone | no   | `now()`             |
+| `undone_at`          | timestamp with time zone | yes  |                     |
+| `undone_by_staff_id` | uuid                     | yes  |                     |
+
+Indexes: `bills_device_idx`, `bills_guest_idx`, `bills_pkey`, `bills_restaurant_id_request_id_key`, `bills_restaurant_idx`, `bills_staff_idx`, `bills_undone_by_staff_idx`
+
+Policies:
+
+- guests read their own bills (SELECT, authenticated)
+- members read their restaurant's bills (SELECT, authenticated)
 
 ### `chat_messages`
 
@@ -1064,8 +1181,9 @@ Policies:
 | `ends_at`            | timestamp with time zone | yes  |                     |
 | `created_at`         | timestamp with time zone | no   | `now()`             |
 | `updated_at`         | timestamp with time zone | no   | `now()`             |
+| `points_price`       | integer                  | yes  |                     |
 
-Indexes: `offers_id_restaurant_id_key`, `offers_one_active_welcome`, `offers_pkey`, `offers_restaurant_idx`
+Indexes: `offers_id_restaurant_id_key`, `offers_one_active_welcome`, `offers_pkey`, `offers_points_idx`, `offers_restaurant_idx`
 
 Triggers: `offers_audit`, `offers_set_updated_at`
 
@@ -1150,7 +1268,7 @@ Policies:
 
 Indexes: `orders_guest_idx`, `orders_id_restaurant_id_key`, `orders_pkey`, `orders_restaurant_active_idx`, `orders_restaurant_id_local_date_daily_number_key`, `orders_table_idx`, `orders_user_id_idempotency_key_key`, `orders_user_idx`
 
-Triggers: `orders_assign_daily_number`, `orders_broadcast`, `orders_check_change`, `orders_record_event`, `orders_set_updated_at`
+Triggers: `orders_assign_daily_number`, `orders_broadcast`, `orders_check_change`, `orders_count_visit`, `orders_record_event`, `orders_set_updated_at`
 
 Policies:
 
@@ -1170,10 +1288,12 @@ Policies:
 | `order_id`      | uuid                     | yes  |                     |
 | `created_by`    | uuid                     | yes  |                     |
 | `created_at`    | timestamp with time zone | no   | `clock_timestamp()` |
+| `bill_id`       | uuid                     | yes  |                     |
+| `reward_id`     | uuid                     | yes  |                     |
 
-Indexes: `points_ledger_guest_idx`, `points_ledger_order_idx`, `points_ledger_pkey`, `points_ledger_restaurant_idx`, `points_ledger_seq_key`
+Indexes: `points_ledger_bill_once`, `points_ledger_guest_idx`, `points_ledger_order_earns_once`, `points_ledger_order_idx`, `points_ledger_pkey`, `points_ledger_restaurant_idx`, `points_ledger_reward_once`, `points_ledger_seq_key`
 
-Triggers: `points_ledger_append_only`, `points_ledger_apply`
+Triggers: `points_ledger_append_only`, `points_ledger_apply`, `points_ledger_broadcast`
 
 Policies:
 
@@ -1299,6 +1419,8 @@ Policies:
 - members read their restaurant's ratings (SELECT, authenticated)
 
 ### `recent_restaurants`
+
+The restaurants each account opened lately, the newest 10 per account (any account, anonymous sessions too). Opening is not joining: no guest profile, visit or consent. Written only by record_restaurant_open() and redeem_merge_ticket(); diners read and remove their own rows.
 
 | Column           | Type                     | Null | Default |
 | ---------------- | ------------------------ | ---- | ------- |
@@ -1476,10 +1598,14 @@ Policies:
 | `rules_snapshot`       | jsonb                    | no   |                           |
 | `created_at`           | timestamp with time zone | no   | `now()`                   |
 | `updated_at`           | timestamp with time zone | no   | `now()`                   |
+| `points_spent`         | integer                  | yes  |                           |
+| `request_id`           | uuid                     | yes  |                           |
+| `title`                | text                     | no   |                           |
+| `description`          | text                     | no   |                           |
 
-Indexes: `rewards_active_code_per_restaurant`, `rewards_guest_idx`, `rewards_offer_idx`, `rewards_pkey`, `rewards_restaurant_status_idx`
+Indexes: `rewards_active_code_per_restaurant`, `rewards_guest_idx`, `rewards_offer_idx`, `rewards_pkey`, `rewards_request_once`, `rewards_restaurant_status_idx`
 
-Triggers: `rewards_set_updated_at`
+Triggers: `rewards_broadcast`, `rewards_name`, `rewards_set_updated_at`
 
 Policies:
 
@@ -1501,7 +1627,7 @@ Policies:
 
 Indexes: `staff_id_restaurant_id_key`, `staff_pkey`, `staff_restaurant_idx`
 
-Triggers: `staff_set_updated_at`
+Triggers: `staff_lose_pin`, `staff_set_updated_at`
 
 Policies:
 
