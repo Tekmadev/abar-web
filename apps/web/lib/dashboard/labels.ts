@@ -54,7 +54,11 @@ export function activityLine(item: RedemptionActivity): { title: string; detail:
   ];
   return {
     title: done ? (item.reward ?? outcome) : outcome,
-    // The space before a dot does not break, so no line starts with one.
-    detail: parts.filter((part) => part !== null).join('\u00a0· '),
+    // The space before a dot does not break, so no line starts with one, and the last word keeps
+    // the one before it: "For" never ends a line without the name.
+    detail: parts
+      .filter((part) => part !== null)
+      .map((part) => part.replace(/ (\S+)$/, '\u00a0$1'))
+      .join('\u00a0· '),
   };
 }

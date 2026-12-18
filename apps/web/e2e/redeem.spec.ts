@@ -73,7 +73,10 @@ test('a staff member redeems a reward, and the same code is refused after', asyn
 }) => {
   await openRedeem(page, request, baseURL);
   await expectNoViolations(page);
-  await unlock(page);
+  // A tablet with a keyboard: the page opens on its heading, and the digits and Enter just work.
+  await page.keyboard.type(MOCK_STAFF.ana.pin);
+  await page.keyboard.press('Enter');
+  await expect(codeField(page)).toBeFocused();
   await expect(page.getByText('Signed in as Ana')).toBeVisible();
   await expectNoViolations(page);
 

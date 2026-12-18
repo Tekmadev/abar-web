@@ -65,6 +65,25 @@ describe('PinPad', () => {
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith('4829');
   });
 
+  it('unlocks with Enter from the heading the page starts on, but not from a button', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <>
+        <h1 tabIndex={-1}>Enter your PIN</h1>
+        <button type="button">Orders</button>
+        <Pad onSubmit={onSubmit} />
+      </>,
+    );
+    screen.getByRole('heading').focus();
+    await userEvent.keyboard('4829');
+    screen.getByRole('button', { name: 'Orders' }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+    screen.getByRole('heading').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith('4829');
+  });
+
   it('leaves shortcuts alone', async () => {
     render(<Pad />);
     await userEvent.keyboard('{Meta>}1{/Meta}');

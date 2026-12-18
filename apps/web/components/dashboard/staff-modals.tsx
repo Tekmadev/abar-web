@@ -81,37 +81,38 @@ export function StaffPinModal({
 }) {
   const [name, setName] = useState('');
   const [pin, setPin] = useState('');
-  const [problem, setProblem] = useState<StaffProblem | null>(null);
+  const [problems, setProblems] = useState<readonly StaffProblem[]>([]);
   const [busy, setBusy] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const pinRef = useRef<HTMLInputElement>(null);
   const { title, body } = heading(task);
-  const pinProblem = problem !== null && PIN_PROBLEMS.includes(problem);
+  const nameProblem = problems.find((problem) => problem === 'invalid_name');
+  const pinProblem = problems.find((problem) => PIN_PROBLEMS.includes(problem));
+  const otherProblem = problems.find(
+    (problem) => problem !== nameProblem && problem !== pinProblem,
+  );
+  /** A field someone is fixing stops saying it is wrong. */
+  const clear = (solved: StaffProblem | undefined) => {
+    if (solved !== undefined) setProblems(problems.filter((problem) => problem !== solved));
+  };
 
-  /** Says what is wrong, at the field that is. */
-  const refuse = (wrong: StaffProblem) => {
-    setProblem(wrong);
-    if (wrong === 'invalid_name') nameRef.current?.focus();
-    else if (PIN_PROBLEMS.includes(wrong)) pinRef.current?.focus();
+  /** Says everything that is wrong, each at its field, and goes to the first one. */
+  const refuse = (wrong: readonly StaffProblem[]) => {
+    setProblems(wrong);
+    if (wrong.includes('invalid_name')) nameRef.current?.focus();
+    else if (wrong.some((problem) => PIN_PROBLEMS.includes(problem))) pinRef.current?.focus();
   };
 
   const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
     const trimmed = name.trim();
-    const wrong =
-      task.kind === 'add' && trimmed === ''
-        ? 'invalid_name'
-        : !isStaffPin(pin)
-          ? 'invalid_pin'
-          : isEasyPin(pin)
-            ? 'easy_pin'
-            : null;
-    if (wrong !== null) {
-      refuse(wrong);
-      return;
-    }
-    setProblem(null);
+    const wrong: StaffProblem[] = [];
+    if (task.kind === 'add' && trimmed === '') wrong.push('invalid_name');
+    if (!isStaffPin(pin)) wrong.push('invalid_pin');
+    else if (isEasyPin(pin)) wrong.push('easy_pin');
+    refuse(wrong);
+    if (wrong.length > 0) return;
     setBusy(true);
     const result = await answer(
       task.kind === 'add'
@@ -120,7 +121,7 @@ export function StaffPinModal({
     );
     setBusy(false);
     if (result.ok) onDone(result.staff, pin, task.kind);
-    else refuse(result.error);
+    else refuse([result.error]);
   };
 
   return (
@@ -134,8 +135,8 @@ export function StaffPinModal({
       initialFocus={task.kind === 'add' ? nameRef : pinRef}
     >
       <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
-        {problem === null || pinProblem || problem === 'invalid_name' ? null : (
-          <Banner tone="danger" title={problemMessage(problem)} />
+        {otherProblem === undefined ? null : (
+          <Banner tone="danger" title={problemMessage(otherProblem)} />
         )}
         {task.kind === 'add' ? (
           <TextInput
@@ -145,10 +146,10 @@ export function StaffPinModal({
             value={name}
             maxLength={MAX_STAFF_NAME_LENGTH}
             autoComplete="off"
-            error={problem === 'invalid_name' ? problemMessage(problem) : undefined}
+            error={nameProblem === undefined ? undefined : problemMessage(nameProblem)}
             onChange={(event) => {
               setName(event.target.value);
-              if (problem === 'invalid_name') setProblem(null);
+              clear(nameProblem);
             }}
           />
         ) : null}
@@ -162,17 +163,17 @@ export function StaffPinModal({
             autoComplete="off"
             className="w-full"
             inputClassName="tabular-nums"
-            error={pinProblem ? problemMessage(problem) : undefined}
+            error={pinProblem === undefined ? undefined : problemMessage(pinProblem)}
             onChange={(event) => {
               setPin(event.target.value.replace(/\D/g, '').slice(0, STAFF_PIN_MAX_LENGTH));
-              if (pinProblem) setProblem(null);
+              clear(pinProblem);
             }}
           />
           <TextButton
             size="touch"
             onClick={() => {
               setPin(suggestPin());
-              if (pinProblem) setProblem(null);
+              clear(pinProblem);
             }}
           >
             {tStaff('staffPage.form.suggest')}

@@ -92,10 +92,13 @@ describe('the Staff page', () => {
     render(view());
     await user.click(button(tStaff('staffPage.add')));
     await user.click(save());
+    // Both at once, so nobody fixes one only to hear about the other.
     expect(field('name')).toBeInvalid();
+    expect(field('pin')).toBeInvalid();
     expect(field('name')).toHaveFocus();
     await user.type(field('name'), 'Priya');
     expect(field('name')).toBeValid();
+    expect(field('pin')).toBeInvalid();
     await user.type(field('pin'), '1234');
     await user.click(save());
     expect(screen.getByText(tStaff('staffPage.errors.easy_pin'))).toBeInTheDocument();

@@ -101,7 +101,8 @@ export function RewardCheck({
             </Rule>
           ))}
           <Rule icon={<CalendarClock aria-hidden="true" />}>
-            {left === null ? expires : `${expires} · ${left}`}
+            {/* The days left stay together on a narrow phone. */}
+            {left === null ? expires : `${expires} · ${left.replaceAll(' ', '\u00a0')}`}
           </Rule>
         </ul>
       </Card>

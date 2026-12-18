@@ -62,10 +62,12 @@ export function PinPad({
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.target instanceof HTMLInputElement) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const onControl = event.target instanceof Element && event.target.closest('a, button') !== null;
     if (/^\d$/.test(event.key)) change(value + event.key);
     else if (event.key === 'Backspace') change(value.slice(0, -1));
-    // On a button or link, Enter presses it.
-    else if (event.key === 'Enter' && event.target === document.body) submit();
+    // On a button or link, Enter presses it. Anywhere else, such as on the page's heading, which
+    // has the focus when the screen opens, it is "Unlock".
+    else if (event.key === 'Enter' && !onControl) submit();
   });
   useEffect(() => {
     const listen = (event: KeyboardEvent) => {
