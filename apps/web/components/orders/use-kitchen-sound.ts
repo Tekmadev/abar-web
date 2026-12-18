@@ -5,11 +5,27 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 /** Where the screen remembers that the kitchen turned the sound off. */
 export const SOUND_STORAGE_KEY = 'abar.orders.sound';
 
-/** The chime: two rising notes, short and bright enough to carry over a kitchen. */
-const NOTES = [
-  { hz: 880, at: 0 },
-  { hz: 1318.5, at: 0.18 },
-] as const;
+/** The sounds a restaurant's screen makes, each told apart without looking up. */
+const SOUNDS = {
+  /** A new order: two rising notes, short and bright enough to carry over a kitchen. */
+  order: [
+    { hz: 880, at: 0 },
+    { hz: 1318.5, at: 0.18 },
+  ],
+  /** A reward is redeemed: three quick steps up. */
+  redeemed: [
+    { hz: 659.3, at: 0 },
+    { hz: 830.6, at: 0.1 },
+    { hz: 987.8, at: 0.2 },
+  ],
+  /** A code that cannot be used: one low note, twice. */
+  refused: [
+    { hz: 220, at: 0 },
+    { hz: 220, at: 0.22 },
+  ],
+} as const;
+export type KitchenSoundName = keyof typeof SOUNDS;
+
 const NOTE_SECONDS = 0.32;
 const VOLUME = 0.35;
 /** A press that ends with no click (a scroll, a drag) still shows the sound on after this. */
@@ -23,6 +39,12 @@ function audioContextClass(): AudioContextClass | null {
     webkitAudioContext?: AudioContextClass;
   };
   return scope.AudioContext ?? scope.webkitAudioContext ?? null;
+}
+
+/** Whether someone has tapped this page since it loaded, where the browser says so. */
+function activatedBefore(): boolean {
+  const { userActivation } = navigator as { userActivation?: UserActivation };
+  return userActivation?.hasBeenActive ?? false;
 }
 
 // The choice, kept on the device. When storage is blocked it holds until the page reloads.
@@ -66,12 +88,12 @@ export interface KitchenSound {
   /** Turns the sound on, from a tap, and plays the chime once so staff hear it. */
   turnOn: () => void;
   turnOff: () => void;
-  /** Plays the chime when the sound is on and the browser allows it. */
-  chime: () => void;
+  /** Plays a sound when the sound is on and the browser allows it. */
+  play: (sound: KitchenSoundName) => void;
 }
 
 /**
- * The new-order chime, made with Web Audio (no file to load). Browsers play sound only after a
+ * The screen's sounds, made with Web Audio (no file to load). Browsers play sound only after a
  * tap on the page, so until then the screen asks for one (`wanted && !ready`); any tap anywhere
  * counts. Turning it off is remembered on this device.
  */
@@ -117,9 +139,9 @@ export function useKitchenSound(): KitchenSound {
     return context;
   }, [show]);
 
-  const play = useCallback((context: AudioContext) => {
+  const sound = useCallback((context: AudioContext, name: KitchenSoundName) => {
     const start = context.currentTime + 0.02;
-    for (const note of NOTES) {
+    for (const note of SOUNDS[name]) {
       const oscillator = context.createOscillator();
       const gain = context.createGain();
       oscillator.type = 'sine';
@@ -154,6 +176,8 @@ export function useKitchenSound(): KitchenSound {
       window.clearTimeout(timer);
       timer = window.setTimeout(pressOver, PRESS_SETTLE_MS);
     };
+    // Someone tapped before this screen showed (coming from the Orders screen): ready already.
+    if (wantedRef.current && activatedBefore()) unlock();
     window.addEventListener('pointerdown', onPress, true);
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('click', onClick);
@@ -175,18 +199,21 @@ export function useKitchenSound(): KitchenSound {
     wantedRef.current = true;
     rememberSound(true);
     const context = unlock();
-    if (context !== null) play(context);
-  }, [unlock, play]);
+    if (context !== null) sound(context, 'order');
+  }, [unlock, sound]);
 
   const turnOff = useCallback(() => {
     wantedRef.current = false;
     rememberSound(false);
   }, []);
 
-  const chime = useCallback(() => {
-    const context = contextRef.current;
-    if (wantedRef.current && context?.state === 'running') play(context);
-  }, [play]);
+  const play = useCallback(
+    (name: KitchenSoundName) => {
+      const context = contextRef.current;
+      if (wantedRef.current && context?.state === 'running') sound(context, name);
+    },
+    [sound],
+  );
 
-  return { wanted, ready, turnOn, turnOff, chime };
+  return { wanted, ready, turnOn, turnOff, play };
 }

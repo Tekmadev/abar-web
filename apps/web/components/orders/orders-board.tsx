@@ -4,7 +4,8 @@ import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { OrdersBoard, PlacedOrder } from '@tekmadev/abar-shared/schemas';
 import { defaultTheme } from '@tekmadev/abar-shared/theme';
-import { ClipboardList, Volume2, VolumeOff } from 'lucide-react';
+import { ClipboardList, Gift, Volume2, VolumeOff } from 'lucide-react';
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { PhotoTile } from '@/components/diner/parts';
@@ -33,11 +34,11 @@ import { CancelOrderModal, type CancelReasonKey } from './cancel-order-modal';
 import { OrderTicket } from './order-ticket';
 import { ScreenSignedOut } from './screen-signed-out';
 import { useKitchenSound } from './use-kitchen-sound';
+import { useOneAtATime } from './use-one-at-a-time';
 import { useOrdersLive } from './use-orders-live';
+import { REMINDER_MS } from './use-waiting-orders';
 import { useWakeLock } from './use-wake-lock';
 
-/** While an order waits as New, the chime plays again this often. */
-export const REMINDER_MS = 60_000;
 /** The clock and the orders' ages move on this often. */
 const TICK_MS = 15_000;
 
@@ -49,6 +50,8 @@ export interface OrdersBoardViewProps {
   realtime: { url: string; key: string } | null;
   /** The restaurant's logo, or null for its initial. */
   logo: string | null;
+  /** Staff redeem on this host: `/redeem` on orders.abar.food, `/orders/redeem` elsewhere. */
+  redeemHref: string;
 }
 
 /** Moves an order on the board at once, before the board is read again. */
@@ -74,7 +77,12 @@ function withOrder(board: OrdersBoard, order: PlacedOrder): OrdersBoard {
  * arrive live with a chime and stay outlined until accepted; each order has one next step.
  * "Done today" lists what was served or cancelled since the restaurant's midnight.
  */
-export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardViewProps) {
+export function OrdersBoardView({
+  initialBoard,
+  realtime,
+  logo,
+  redeemHref,
+}: OrdersBoardViewProps) {
   const { toast } = useToast();
   const [board, setBoard] = useState(initialBoard);
   // The board's clock: the database's time when the board was read, moved on in the browser.
@@ -92,10 +100,10 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
   const seen = useRef(
     new Set(initialBoard.active.filter((order) => order.status === 'new').map((o) => o.id)),
   );
-  const loading = useRef(false);
-  // Reads asked for so far: one asked for while another runs makes one more read after it.
-  const asked = useRef(0);
-  const { chime } = sound;
+  const { play } = sound;
+  const chime = useCallback(() => {
+    play('order');
+  }, [play]);
 
   const apply = useCallback(
     (next: OrdersBoard) => {
@@ -123,25 +131,13 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
     [chime],
   );
 
-  /** Reads the board again; calls that come in meanwhile make one more read after it. */
-  const load = useCallback(async () => {
-    asked.current += 1;
-    if (loading.current) return;
-    loading.current = true;
-    try {
-      let done = 0;
-      while (done < asked.current) {
-        done = asked.current;
-        const result = await loadBoardAction();
-        if (result.ok) apply(result.board);
-        else if (result.error === 'signed_out') setSignedOut(true);
-      }
-    } catch {
-      // Offline: the banner says so, and the next read tries again.
-    } finally {
-      loading.current = false;
-    }
-  }, [apply]);
+  const load = useOneAtATime(
+    useCallback(async () => {
+      const result = await loadBoardAction();
+      if (result.ok) apply(result.board);
+      else if (result.error === 'signed_out') setSignedOut(true);
+    }, [apply]),
+  );
 
   const markSignedOut = useCallback(() => {
     setSignedOut(true);
@@ -260,7 +256,15 @@ export function OrdersBoardView({ initialBoard, realtime, logo }: OrdersBoardVie
                 <p className="text-caption tabular-nums">{status}</p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={redeemHref}
+                prefetch={false}
+                className="inline-flex min-h-touch shrink-0 items-center gap-2 rounded-pill px-4 text-small font-semibold ring-on-header-soft transition-colors duration-(--abar-duration-fast) ease-move hover:bg-on-header/10 focus-visible:focus-ring"
+              >
+                <Gift aria-hidden="true" className="size-5" />
+                {tStaff('redeem.open')}
+              </Link>
               <SegmentedTabsList label={tStaff('ordersScreen.tabs.label')} tone="header">
                 <SegmentedTab value="active" tone="header">
                   {tStaff('ordersScreen.tabs.active', { count: board.active.length })}

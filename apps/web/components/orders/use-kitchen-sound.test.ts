@@ -74,7 +74,7 @@ describe('useKitchenSound', () => {
     expect(result.current.wanted).toBe(true);
     expect(result.current.ready).toBe(false);
     act(() => {
-      result.current.chime();
+      result.current.play('order');
     });
     expect(FakeAudioContext.made).toHaveLength(0);
   });
@@ -93,7 +93,7 @@ describe('useKitchenSound', () => {
     expect(result.current.ready).toBe(true);
 
     act(() => {
-      result.current.chime();
+      result.current.play('order');
     });
     expect(FakeAudioContext.made[0]?.notes).toBe(2);
   });
@@ -120,6 +120,27 @@ describe('useKitchenSound', () => {
     expect(result.current.ready).toBe(true);
   });
 
+  it('plays a different sound for a redeemed and a refused reward', () => {
+    const { result } = renderHook(() => useKitchenSound());
+    act(tap);
+    const [context] = FakeAudioContext.made;
+    const before = context?.notes ?? 0;
+    act(() => {
+      result.current.play('redeemed');
+    });
+    expect((context?.notes ?? 0) - before).toBe(3);
+    act(() => {
+      result.current.play('refused');
+    });
+    expect((context?.notes ?? 0) - before).toBe(5);
+  });
+
+  it('is ready at once when someone tapped before this screen showed', () => {
+    vi.stubGlobal('navigator', { userActivation: { hasBeenActive: true } });
+    const { result } = renderHook(() => useKitchenSound());
+    expect(result.current.ready).toBe(true);
+  });
+
   it('turns on from its button with one chime, so staff hear it', () => {
     const { result } = renderHook(() => useKitchenSound());
     act(() => {
@@ -138,7 +159,7 @@ describe('useKitchenSound', () => {
     expect(result.current.wanted).toBe(false);
     expect(window.localStorage.getItem(SOUND_STORAGE_KEY)).toBe('off');
     act(() => {
-      result.current.chime();
+      result.current.play('order');
     });
     expect(FakeAudioContext.made[0]?.notes).toBe(2);
     unmount();

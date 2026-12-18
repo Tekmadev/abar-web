@@ -52,6 +52,16 @@ export interface AnalyticsEvents {
    * `other`, never the words typed.
    */
   order_status_changed: { restaurant: string; to: string; reason?: string };
+  /** A staff member unlocked the redeem screen with their PIN (D1). Never who. */
+  redeem_unlocked: { restaurant: string };
+  /**
+   * A guest's code was looked up (D1). `result`: `valid`, or why not (`not_found`, `expired`,
+   * `already_redeemed`, `void`, `not_valid_now`, `rate_limited`, `locked`, `signed_out`,
+   * `unavailable`, `invalid`). Never the code.
+   */
+  reward_checked: { restaurant: string; method: 'typed' | 'scanned'; result: string };
+  /** A reward was redeemed (D3). `points`: what the visit earned, 0 when today's was counted. */
+  reward_redeemed: { restaurant: string; points: number };
   /** "Claim my gift" on a restaurant's welcome offer (A1). `restaurant` is its slug. */
   welcome_claim_started: { restaurant: string };
   /**

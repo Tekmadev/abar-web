@@ -26,11 +26,13 @@ const securityHeaders = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
-  {
-    key: 'Permissions-Policy',
-    value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
-  },
 ];
+
+/** No page may ask for these, except the camera on the Orders screen, which scans rewards. */
+const permissionsPolicy = (camera: '()' | '(self)') => ({
+  key: 'Permissions-Policy',
+  value: `camera=${camera}, microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()`,
+});
 
 const nextConfig: NextConfig = {
   // The year in the copyright line (lib/legal/copyright.ts). Prerendered pages may not read
@@ -53,7 +55,14 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    const camera = [permissionsPolicy('(self)')];
+    return [
+      { source: '/:path*', headers: [...securityHeaders, permissionsPolicy('()')] },
+      // The whole area, not only /redeem: moving from the orders to it loads no new document,
+      // and a document keeps the policy it came with. The last match wins.
+      { source: '/orders/:path*', headers: camera },
+      { source: '/:path*', has: [{ type: 'host', value: 'orders\\..+' }], headers: camera },
+    ];
   },
 };
 

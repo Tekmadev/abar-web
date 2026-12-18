@@ -2,6 +2,7 @@ import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { OrdersBoard } from '@tekmadev/abar-shared/schemas';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Suspense } from 'react';
 
 import { BrandLoader } from '@/components/brand/brand-loader';
@@ -9,15 +10,14 @@ import { MenuLoadError } from '@/components/diner/menu-load-error';
 import { OrdersBoardView } from '@/components/orders/orders-board';
 import { OrdersSetup } from '@/components/orders/orders-setup';
 import { ScreenSignedOut } from '@/components/orders/screen-signed-out';
-import { readSession } from '@/lib/auth/server';
-import { sessionClaims } from '@/lib/auth/session';
 import { UserApiError } from '@/lib/auth/user-api';
 import { publicEnv } from '@/lib/env/public';
-import { getManagedRestaurants, getOrdersBoard } from '@/lib/orders-screen/api';
-import { type SetupStart, signedInLabel } from '@/lib/orders-screen/flow';
+import { getOrdersBoard } from '@/lib/orders-screen/api';
 import { readDevice } from '@/lib/orders-screen/server';
+import { setupStart } from '@/lib/orders-screen/setup-start';
 import { reportServerError } from '@/lib/report-server-error';
 import { mediaUrl } from '@/lib/restaurants/labels';
+import { areaBasePath } from '@/lib/routing/areas';
 
 /** A restaurant's working screen: never in search results. */
 export const metadata: Metadata = {
@@ -61,27 +61,15 @@ async function OrdersScreen() {
     if (board === null) return <ScreenSignedOut />;
     const url = publicEnv.NEXT_PUBLIC_SUPABASE_URL;
     const key = publicEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    const host = (await headers()).get('host') ?? '';
     return (
       <OrdersBoardView
         initialBoard={board}
         realtime={url === undefined || key === undefined ? null : { url, key }}
         logo={mediaUrl(board.restaurant.logo_path, 'logo')}
+        redeemHref={`${areaBasePath('orders', host, publicEnv.NEXT_PUBLIC_ROOT_DOMAIN)}/redeem`}
       />
     );
   }
   return <OrdersSetup start={await setupStart()} />;
-}
-
-/** The restaurant picker when an owner or manager is signed in here, else the phone step. */
-async function setupStart(): Promise<SetupStart> {
-  const session = await readSession();
-  const claims = session === null ? null : sessionClaims(session);
-  if (session === null || claims === null || claims.isAnonymous) return { step: 'phone' };
-  try {
-    const restaurants = await getManagedRestaurants(session.accessToken);
-    return { step: 'choose', signedInAs: signedInLabel(claims), restaurants };
-  } catch (error) {
-    if (!(error instanceof UserApiError)) await reportServerError(error, 'orders-screen');
-    return { step: 'phone' };
-  }
 }

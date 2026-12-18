@@ -53,7 +53,14 @@ afterEach(() => {
 });
 
 function renderBoard(board = fakeBoard()) {
-  render(<OrdersBoardView initialBoard={board} realtime={REALTIME} logo={null} />);
+  render(
+    <OrdersBoardView
+      initialBoard={board}
+      realtime={REALTIME}
+      logo={null}
+      redeemHref="/orders/redeem"
+    />,
+  );
 }
 
 const ticket = (table: string) => screen.getByRole('article', { name: `Table ${table}` });
