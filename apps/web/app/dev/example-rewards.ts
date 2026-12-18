@@ -1,0 +1,47 @@
+import type { RedemptionActivity, StaffReward } from '@tekmadev/abar-shared/schemas';
+
+// A fictional reward at Bella Casa for the component gallery (dev only).
+
+/** The gallery's "now": a Friday evening in Toronto. */
+export const EXAMPLE_REWARD_NOW = new Date('2026-12-19T00:20:00Z');
+export const EXAMPLE_REWARD_TIME_ZONE = 'America/Toronto';
+
+export const EXAMPLE_REWARD: StaffReward = {
+  id: '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f',
+  code: 'K7M2QX',
+  title: 'Welcome to Bella Casa',
+  description: 'A free tiramisu with your first meal.',
+  rules: {
+    minSpendCents: 3000,
+    dineInOnly: true,
+    validDays: [1, 2, 3, 4, 5],
+    validTime: { start: '17:00', end: '22:00' },
+  },
+  expires_at: '2027-01-17T04:59:59Z',
+  redeemed_at: null,
+  redeemed_by: null,
+  guest: { first_name: 'Maya', joined_at: '2026-12-18T23:40:00Z', visit_number: 1 },
+};
+
+export const EXAMPLE_REDEMPTIONS: RedemptionActivity[] = [
+  {
+    id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
+    at: '2026-12-19T00:12:00Z',
+    result: 'redeemed',
+    code: 'K7M2QX',
+    staff_name: 'Ana',
+    screen: 'Kitchen',
+    guest_first_name: 'Maya',
+    reward: 'A free tiramisu with your first meal.',
+  },
+  {
+    id: '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e',
+    at: '2026-12-18T23:58:00Z',
+    result: 'expired',
+    code: 'T4WN8H',
+    staff_name: 'Ana',
+    screen: 'Kitchen',
+    guest_first_name: 'Sam',
+    reward: 'Free garlic bread.',
+  },
+];

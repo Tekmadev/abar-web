@@ -57,6 +57,7 @@ import { leadFormText } from '@/lib/leads/text';
 
 import { EXAMPLE_BUSINESS } from '../example-business';
 import { OrdersSection } from './orders-section';
+import { RedeemSection } from './redeem-section';
 import { WelcomeSection } from './welcome-section';
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -136,6 +137,7 @@ export function Gallery() {
         <LeadFormSection />
         <WelcomeSection Section={Section} />
         <OrdersSection Section={Section} />
+        <RedeemSection Section={Section} />
         <ProgressSection />
         <TypographySection />
         <AllThemesSection />

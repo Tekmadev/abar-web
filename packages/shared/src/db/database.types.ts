@@ -2487,10 +2487,7 @@ export type Database = {
       place_order: { Args: { p_order: Json }; Returns: Json };
       record_restaurant_open: { Args: { p_slug: string }; Returns: undefined };
       redeem_merge_ticket: { Args: { p_token: string }; Returns: Json };
-      redeem_reward: {
-        Args: { p_code: string; p_min_spend_confirmed?: boolean };
-        Returns: Json;
-      };
+      redeem_reward: { Args: { p_code: string; p_min_spend_confirmed?: boolean }; Returns: Json };
       register_push_token: {
         Args: {
           p_app_version?: string;
