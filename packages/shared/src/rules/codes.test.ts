@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
+  ACCOUNT_CODE_LENGTH,
   CODE_ALPHABET,
   QR_CODE_LENGTH,
   QR_CODE_MAX_LENGTH,
@@ -9,12 +10,18 @@ import {
   REWARD_CODE_LENGTH,
 } from '../constants';
 import {
+  ACCOUNT_QR_PREFIX,
+  accountQrPayload,
+  formatAccountCode,
   formatQrCode,
   formatRewardCode,
+  isAccountCode,
   isQrCode,
   isRewardCode,
+  normalizeAccountCode,
   normalizeQrCode,
   normalizeRewardCode,
+  parseAccountQrPayload,
   parseRewardQrPayload,
   REWARD_QR_PREFIX,
   rewardQrPayload,
@@ -88,6 +95,46 @@ const qrCode = fc
     maxLength: QR_CODE_MAX_LENGTH,
   })
   .map((chars) => chars.join(''));
+
+describe('account codes', () => {
+  const accountCode = fc
+    .array(fc.constantFrom(...CODE_ALPHABET.split('')), {
+      minLength: ACCOUNT_CODE_LENGTH,
+      maxLength: ACCOUNT_CODE_LENGTH,
+    })
+    .map((chars) => chars.join(''));
+
+  it('are read as they are shown, in any case', () => {
+    fc.assert(
+      fc.property(accountCode, (code) => {
+        expect(isAccountCode(code)).toBe(true);
+        expect(normalizeAccountCode(formatAccountCode(code))).toBe(code);
+        expect(normalizeAccountCode(` ${code.toLowerCase()} `)).toBe(code);
+      }),
+    );
+    expect(formatAccountCode('K7M3QP2A')).toBe('K7M3-QP2A');
+  });
+
+  it('are not reward codes, and misread characters are rejected', () => {
+    expect(normalizeAccountCode('K7M3QP')).toBeNull();
+    expect(normalizeAccountCode('K7M3QP2O')).toBeNull();
+    expect(normalizeRewardCode('K7M3QP2A')).toBeNull();
+    expect(() => formatAccountCode('K7M3QP')).toThrow();
+  });
+
+  it('are in the QR code as a payload of their own', () => {
+    fc.assert(
+      fc.property(accountCode, (code) => {
+        expect(parseAccountQrPayload(accountQrPayload(code))).toBe(code);
+        expect(parseRewardQrPayload(accountQrPayload(code))).toBeNull();
+      }),
+    );
+    expect(parseAccountQrPayload('K7M3QP2A')).toBeNull();
+    expect(parseAccountQrPayload(`${ACCOUNT_QR_PREFIX}K7M3QP`)).toBeNull();
+    expect(parseAccountQrPayload(`${REWARD_QR_PREFIX}K7M3QP`)).toBeNull();
+    expect(() => accountQrPayload('K7M3QP')).toThrow();
+  });
+});
 
 describe('QR codes', () => {
   it('normalize what a diner types from under the QR code', () => {

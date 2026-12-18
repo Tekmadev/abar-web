@@ -1,7 +1,10 @@
 import type {
+  AddBillResult,
   CheckRewardResult,
+  FindGuestResult,
   RedeemRewardResult,
   RedeemScreen,
+  UndoBillResult,
   UnlockRedeemResult,
 } from '@tekmadev/abar-shared/schemas';
 
@@ -23,3 +26,6 @@ export type RedeemScreenResult =
 export type UnlockActionResult = UnlockRedeemResult | RedeemUnavailable;
 export type CheckActionResult = CheckRewardResult | RedeemUnavailable;
 export type RedeemActionResult = RedeemRewardResult | RedeemUnavailable;
+export type FindGuestActionResult = FindGuestResult | RedeemUnavailable;
+export type AddBillActionResult = AddBillResult | RedeemUnavailable;
+export type UndoBillActionResult = UndoBillResult | RedeemUnavailable;

@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_CODE_LENGTH,
   CODE_ALPHABET,
   QR_CODE_MAX_LENGTH,
   QR_CODE_MIN_LENGTH,
@@ -42,6 +43,41 @@ export function parseRewardQrPayload(payload: string): string | null {
   if (!payload.startsWith(REWARD_QR_PREFIX)) return null;
   const code = payload.slice(REWARD_QR_PREFIX.length);
   return isRewardCode(code) ? code : null;
+}
+
+/** What the QR code of a guest's account holds; the staff scanner reads it to give points. */
+export const ACCOUNT_QR_PREFIX = 'abar://guest/';
+
+const ACCOUNT_CODE_PATTERN = new RegExp(`^[${CODE_ALPHABET}]{${String(ACCOUNT_CODE_LENGTH)}}$`);
+
+/** Whether `value` is an account code in its stored form (`K7M3QP2A`). */
+export function isAccountCode(value: string): boolean {
+  return ACCOUNT_CODE_PATTERN.test(value);
+}
+
+/** Turns a typed account code into the stored form, or `null`, as `normalizeRewardCode` does. */
+export function normalizeAccountCode(input: string): string | null {
+  const code = input.toUpperCase().replace(/[\s-]/g, '');
+  return isAccountCode(code) ? code : null;
+}
+
+/** `K7M3QP2A` -> `K7M3-QP2A`, the form shown under the guest's QR code. */
+export function formatAccountCode(code: string): string {
+  if (!isAccountCode(code)) throw new Error('Not an account code.');
+  return `${code.slice(0, 4)}-${code.slice(4)}`;
+}
+
+/** The text encoded in the QR code of a guest's account. */
+export function accountQrPayload(code: string): string {
+  if (!isAccountCode(code)) throw new Error('Not an account code.');
+  return `${ACCOUNT_QR_PREFIX}${code}`;
+}
+
+/** Reads a scanned QR code; `null` when it is not a guest's account. */
+export function parseAccountQrPayload(payload: string): string | null {
+  if (!payload.startsWith(ACCOUNT_QR_PREFIX)) return null;
+  const code = payload.slice(ACCOUNT_QR_PREFIX.length);
+  return isAccountCode(code) ? code : null;
 }
 
 const QR_CODE_PATTERN = new RegExp(

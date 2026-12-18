@@ -63,6 +63,22 @@ describe('activityLine', () => {
     ).toEqual(['Unknown code', 'Tried by Ana · Code ABCDEF']);
   });
 
+  it('says what a bill was and the points it gave, so an owner can check it', () => {
+    const bill = fakeActivity({
+      result: 'points',
+      code: null,
+      reward: null,
+      points: 649,
+      amount_cents: 6495,
+      currency: 'CAD',
+    });
+    expect(line(bill)).toEqual(['649 points', '$64.95 bill · Given by Ana · For Sam']);
+    expect(line({ ...bill, result: 'points_undone' })).toEqual([
+      '649 points taken back',
+      '$64.95 bill · Given by Ana · For Sam',
+    ]);
+  });
+
   it('says only where a wrong PIN was typed', () => {
     expect(
       line(

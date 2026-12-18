@@ -3,7 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { QrScanner, scannedRewardCode } from './qr-scanner';
+import { QrScanner, scannedCode } from './qr-scanner';
 import { CAMERA_STORAGE_KEY } from './use-qr-camera';
 
 /** What the camera sees next. */
@@ -38,12 +38,14 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('scannedRewardCode', () => {
-  it("reads Abar's payload and a bare code, and nothing else", () => {
-    expect(scannedRewardCode('abar://redeem/K7M4XP')).toBe('K7M4XP');
-    expect(scannedRewardCode('k7m-4xp')).toBe('K7M4XP');
-    expect(scannedRewardCode('https://example.com/menu')).toBeNull();
-    expect(scannedRewardCode('')).toBeNull();
+describe('scannedCode', () => {
+  it("reads Abar's payloads and a bare reward code, and nothing else", () => {
+    expect(scannedCode('abar://redeem/K7M4XP')).toEqual({ kind: 'reward', code: 'K7M4XP' });
+    expect(scannedCode('k7m-4xp')).toEqual({ kind: 'reward', code: 'K7M4XP' });
+    expect(scannedCode('abar://guest/K7M4XP2H')).toEqual({ kind: 'points', code: 'K7M4XP2H' });
+    expect(scannedCode('K7M4XP2H')).toBeNull();
+    expect(scannedCode('https://example.com/menu')).toBeNull();
+    expect(scannedCode('')).toBeNull();
   });
 });
 
@@ -58,7 +60,7 @@ describe('QrScanner', () => {
     expect(onCode).not.toHaveBeenCalled();
     seen.text = 'abar://redeem/K7M4XP';
     await waitFor(() => {
-      expect(onCode).toHaveBeenCalledWith('K7M4XP');
+      expect(onCode).toHaveBeenCalledWith({ kind: 'reward', code: 'K7M4XP' });
     });
     expect(stop).not.toHaveBeenCalled();
     unmount();

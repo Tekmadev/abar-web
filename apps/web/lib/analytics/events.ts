@@ -62,6 +62,16 @@ export interface AnalyticsEvents {
   reward_checked: { restaurant: string; method: 'typed' | 'scanned'; result: string };
   /** A reward was redeemed (D3). */
   reward_redeemed: { restaurant: string };
+  /**
+   * A guest's account code was looked up to give them points. `result`: `found`, or why not
+   * (`not_found`, `rate_limited`, `locked`, `signed_out`, `unavailable`, `invalid`). Never the
+   * code, the guest or the bill.
+   */
+  guest_scanned: { restaurant: string; method: 'typed' | 'scanned'; result: string };
+  /** Staff gave a guest points for a bill. Never the amount. */
+  points_given: { restaurant: string };
+  /** They took them back. */
+  points_undone: { restaurant: string };
   /** An owner or manager gave someone new a PIN on the Staff page (C6). Never who. */
   staff_added: { restaurant: string };
   /** They gave someone a new PIN, or brought a person back with one. */

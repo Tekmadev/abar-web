@@ -1,7 +1,11 @@
 'use client';
 
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
-import { normalizeRewardCode, parseRewardQrPayload } from '@tekmadev/abar-shared/rules';
+import {
+  normalizeRewardCode,
+  parseAccountQrPayload,
+  parseRewardQrPayload,
+} from '@tekmadev/abar-shared/rules';
 import { CameraOff, SwitchCamera } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 
@@ -12,13 +16,31 @@ import { cn } from '@/lib/cn';
 
 import { useQrCamera } from './use-qr-camera';
 
-/** A reward code from a scanned QR code: Abar's own payload, or the bare code. */
-export function scannedRewardCode(text: string): string | null {
-  return parseRewardQrPayload(text) ?? normalizeRewardCode(text);
+/** What staff scan: a guest's reward, or their account. */
+export interface ScannedCode {
+  kind: 'reward' | 'points';
+  code: string;
 }
 
-/** The camera, until it sees a reward's QR code. Any other code says what it is not. */
-export function QrScanner({ onCode, busy }: { onCode: (code: string) => void; busy: boolean }) {
+/**
+ * Reads a scanned QR code: Abar's own payload for a reward or an account, or a bare reward code. A
+ * bare account code is not read, since a table's code looks the same.
+ */
+export function scannedCode(text: string): ScannedCode | null {
+  const account = parseAccountQrPayload(text);
+  if (account !== null) return { kind: 'points', code: account };
+  const reward = parseRewardQrPayload(text) ?? normalizeRewardCode(text);
+  return reward === null ? null : { kind: 'reward', code: reward };
+}
+
+/** The camera, until it sees a guest's reward or account. Any other code says what it is not. */
+export function QrScanner({
+  onCode,
+  busy,
+}: {
+  onCode: (scanned: ScannedCode) => void;
+  busy: boolean;
+}) {
   const [wrong, setWrong] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const camera = useQrCamera(
@@ -26,9 +48,9 @@ export function QrScanner({ onCode, busy }: { onCode: (code: string) => void; bu
     useCallback(
       (text: string) => {
         if (busy) return;
-        const code = scannedRewardCode(text);
-        setWrong(code === null);
-        if (code !== null) onCode(code);
+        const scanned = scannedCode(text);
+        setWrong(scanned === null);
+        if (scanned !== null) onCode(scanned);
       },
       [onCode, busy],
     ),

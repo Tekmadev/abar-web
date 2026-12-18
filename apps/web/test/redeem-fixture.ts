@@ -1,4 +1,11 @@
-import type { RedeemScreen, RedemptionActivity, StaffReward } from '@tekmadev/abar-shared/schemas';
+import type {
+  BillReceipt,
+  RedeemScreen,
+  RedemptionActivity,
+  StaffReward,
+} from '@tekmadev/abar-shared/schemas';
+
+import type { FoundGuest } from '@/components/redeem/guest-bill';
 
 import { fakeBoard } from './orders-board-fixture';
 
@@ -14,6 +21,7 @@ export function fakeRedeemScreen(overrides: Partial<RedeemScreen> = {}): RedeemS
     staff: null,
     staff_ready: true,
     locked_until: null,
+    cents_per_point: 10,
     today: [],
     server_time: REDEEM_SERVER_TIME,
     ...overrides,
@@ -45,6 +53,39 @@ export function fakeActivity(overrides: Partial<RedemptionActivity> = {}): Redem
     screen: 'Kitchen',
     reward: 'A free tiramisu with your first meal.',
     guest_first_name: 'Sam',
+    points: null,
+    amount_cents: null,
+    currency: null,
+    ...overrides,
+  };
+}
+
+/** Sam, found by their account code: 1,280 points at Bella Casa, nothing ordered through Abar. */
+export function fakeFoundGuest(overrides: Partial<FoundGuest> = {}): FoundGuest {
+  return {
+    guest: {
+      first_name: 'Sam',
+      joined_at: '2026-12-09T23:00:00Z',
+      visit_number: 3,
+      points_balance: 1280,
+    },
+    order_cents: 0,
+    recent_bill: null,
+    ...overrides,
+  };
+}
+
+export function fakeBill(overrides: Partial<BillReceipt> = {}): BillReceipt {
+  return {
+    id: '5e4d3c2b-1a09-4f8e-8d7c-6b5a4f3e2d1c',
+    guest_first_name: 'Sam',
+    amount_cents: 6495,
+    order_cents: 0,
+    currency: 'CAD',
+    points: 649,
+    points_balance: 1929,
+    undo_until: '2026-12-17T01:26:00Z',
+    undone: false,
     ...overrides,
   };
 }

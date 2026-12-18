@@ -37,6 +37,7 @@ import { CodeInput } from '@/components/ui/code-input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { GoogleButton } from '@/components/ui/google-button';
 import { Modal, ModalClose } from '@/components/ui/modal';
+import { MoneyInput } from '@/components/ui/money-input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { Progress } from '@/components/ui/progress';
@@ -89,6 +90,19 @@ function Row({
       <p className="text-caption text-muted">{label}</p>
       <div className={cn('flex flex-wrap items-center gap-3', className)}>{children}</div>
     </div>
+  );
+}
+
+function ExampleMoneyInput({ start, error }: { start: string; error?: string }) {
+  const [amount, setAmount] = useState(start);
+  return (
+    <MoneyInput
+      label="Bill before tax and tip"
+      currency="CAD"
+      value={amount}
+      onValueChange={setAmount}
+      error={error}
+    />
   );
 }
 
@@ -212,6 +226,9 @@ function InputsSection() {
         <TextInput label={t('fields.firstName')} defaultValue="Mary" />
         <TextInput label={t('fields.firstName')} error={t('errors.required')} />
         <TextInput label="Birthday" optional hint="We'll send a treat on the day." />
+        <ExampleMoneyInput start="" />
+        <ExampleMoneyInput start="64.95" />
+        <ExampleMoneyInput start="6000" error="Enter a bill of up to $5,000." />
         <TextInput label={t('fields.firstName')} defaultValue="Mary" disabled />
         <TextArea
           label={t('cart.notesLabel')}

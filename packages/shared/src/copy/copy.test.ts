@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { type AppCopyKey, appEn, tApp } from './app';
+import { type AppCopyKey, appEn, tApp, tAppPlural } from './app';
 import * as dinerCopy from './index';
 import {
   type CopyKey,
@@ -359,6 +359,17 @@ describe('formatCopy', () => {
     expect(formatCopy('No vars')).toBe('No vars');
     expect(formatCopy('{count} days', { count: 0 })).toBe('0 days');
   });
+
+  it('puts a comma in a count from a thousand up, and in no other number', () => {
+    const points = (count: number) => formatCopy('{count} points', { count });
+    expect([999, 1000, 12_800, 1_234_567].map(points)).toEqual([
+      '999 points',
+      '1,000 points',
+      '12,800 points',
+      '1,234,567 points',
+    ]);
+    expect(formatCopy('in {year}', { year: 2026 })).toBe('in 2026');
+  });
 });
 
 describe('CopyShape', () => {
@@ -451,6 +462,9 @@ describe('app copy', () => {
       'Connected as nora@example.test',
     );
     expect(tApp('scan.recent.open', { restaurant: 'Bella Casa' })).toBe('Open Bella Casa');
+    expect(tAppPlural('accountCode.earned', 1280, { restaurant: 'Bella Casa' })).toBe(
+      '1,280 points from Bella Casa',
+    );
   });
 
   it('type-checks keys and placeholders', () => {

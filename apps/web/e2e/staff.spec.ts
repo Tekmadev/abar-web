@@ -2,7 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 
 import { type APIRequestContext, expect, type Page, test, type TestInfo } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
-import { tStaff } from '@tekmadev/abar-shared/copy/staff';
+import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 
 import { encodeSession } from '../lib/auth/session';
 import { expectNoViolations } from './axe';
@@ -187,7 +187,7 @@ test('adding someone, a new PIN, removing them and bringing them back', async ({
   await expect(row(page, name)).toBeVisible();
 });
 
-test('someone the owner adds can redeem on the Orders screen, and it shows in the activity', async ({
+test('what someone the owner adds does on the Orders screen shows in the activity', async ({
   page,
   request,
   baseURL,
@@ -215,6 +215,15 @@ test('someone the owner adds can redeem on the Orders screen, and it shows in th
   await button(page, tStaff('redeem.verify.redeem')).click();
   await expect(heading(page, tStaff('redeem.done.title'))).toBeVisible();
 
+  const regular = `Noor ${randomUUID().slice(0, 4)}`;
+  const account = await make<{ code: string }>(request, 'guests', { first_name: regular });
+  await button(page, tStaff('redeem.done.next')).click();
+  await page.getByRole('tab', { name: tStaff('redeem.modes.points') }).click();
+  await page.getByRole('textbox', { name: tStaff('redeem.points.label') }).fill(account.code);
+  await page.getByRole('textbox', { name: tStaff('redeem.points.bill') }).fill('64.95');
+  await button(page, tStaffPlural('redeem.points.give', 649)).click();
+  await expect(heading(page, tStaffPlural('redeem.points.done.title', 649))).toBeVisible();
+
   await page.goto('/dashboard/staff');
   await expect(row(page, name)).toBeVisible();
   // Other tests redeem at Bella Casa too, so this one may be further down by now.
@@ -223,6 +232,9 @@ test('someone the owner adds can redeem on the Orders screen, and it shows in th
   const redeemed = page.getByRole('listitem').filter({ hasText: guest });
   await expect(redeemed).toContainText('A free dessert in your birthday week.');
   await expect(redeemed).toContainText(tStaff('staffPage.activity.redeemedBy', { name }));
+  const bill = page.getByRole('listitem').filter({ hasText: regular });
+  await expect(bill).toContainText(tStaffPlural('staffPage.activity.points', 649));
+  await expect(bill).toContainText(tStaff('staffPage.activity.bill', { amount: '$64.95' }));
   await checkPage(page);
 });
 

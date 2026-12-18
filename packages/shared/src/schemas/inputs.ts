@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
   CODE_ALPHABET,
+  MAX_BILL_CENTS,
   MAX_CANCEL_REASON_LENGTH,
   MAX_CART_LINES,
   MAX_ITEM_NOTES_LENGTH,
@@ -12,6 +13,7 @@ import {
   REWARD_CODE_LENGTH,
 } from '../constants';
 import {
+  AccountCode,
   DaysOfWeek,
   E164Phone,
   ExpoPushToken,
@@ -247,6 +249,25 @@ export const RedeemRewardInput = z.strictObject({
   minSpendConfirmed: z.boolean().default(false),
 });
 export type RedeemRewardInput = z.infer<typeof RedeemRewardInput>;
+
+/** A guest's account code as staff type or scan it (`find_guest()`), normalized like reward codes. */
+export const AccountCodeInput = z
+  .string()
+  .transform((value) => value.toUpperCase().replace(/[\s-]/g, ''))
+  .pipe(AccountCode);
+
+/**
+ * A bill staff type for a guest's points (`add_bill()`), before tax and tip. `requestId` is made
+ * once per bill, so sending it twice gives points once. `again`: staff saw that this visit has a
+ * bill already, and mean another one.
+ */
+export const AddBillInput = z.strictObject({
+  code: AccountCodeInput,
+  amountCents: z.int().min(1).max(MAX_BILL_CENTS),
+  requestId: Uuid,
+  again: z.boolean().default(false),
+});
+export type AddBillInput = z.infer<typeof AddBillInput>;
 
 /** The kinds of phone that get push notifications (the `push_platform` enum). */
 export const PUSH_PLATFORMS = ['ios', 'android'] as const;

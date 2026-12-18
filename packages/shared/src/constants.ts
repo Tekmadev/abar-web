@@ -73,6 +73,8 @@ export const MAX_BADGES_PER_ITEM = 6;
  */
 export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
 export const REWARD_CODE_LENGTH = 6;
+/** A guest's account code, which staff scan to give points for a bill. */
+export const ACCOUNT_CODE_LENGTH = 8;
 /** Table QR codes are 8 characters; the database accepts 6 to 12 for future kinds. */
 export const QR_CODE_LENGTH = 8;
 export const QR_CODE_MIN_LENGTH = 6;
@@ -118,7 +120,7 @@ export const MAX_STAFF = 50;
 export const STAFF_UNLOCK_MINUTES = 5;
 /** Wrong PINs on one screen before it waits. */
 export const PIN_LIMIT = { tries: 5, minutes: 15 } as const;
-/** Unknown reward codes on one screen before it waits. */
+/** Unknown reward and account codes on one screen, together, before it waits. */
 export const REWARD_CODE_LIMIT = { tries: 10, minutes: 10 } as const;
 /** How many of today's redemptions the redeem screen lists. */
 export const MAX_TODAYS_REDEMPTIONS = 5;
@@ -126,6 +128,10 @@ export const MAX_TODAYS_REDEMPTIONS = 5;
 export const MAX_STAFF_ACTIVITY = 50;
 /** `restaurants.settings.centsPerPoint` when a restaurant has not set it: 10 points per dollar. */
 export const DEFAULT_CENTS_PER_POINT = 10;
+/** The largest bill staff can type for a guest's points: $5,000. */
+export const MAX_BILL_CENTS = 500_000;
+/** How long staff can take a bill back. */
+export const BILL_UNDO_MINUTES = 10;
 /** The most points one order or bill earns (one line of `points_ledger`). */
 export const MAX_POINTS_PER_SPEND = 100_000;
 

@@ -9,11 +9,44 @@ import { describe, expect, it, vi } from 'vitest';
 import { REWARD_CODE_KIND } from '@/lib/redeem/reward-code-kind';
 
 import { CodeInput } from './code-input';
+import { MoneyInput } from './money-input';
 import { PhoneInput } from './phone-input';
 import { SearchInput } from './search-input';
 import { TextArea } from './text-area';
 import { TextInput } from './text-input';
 import { usePageLive } from './typed-before-hydration';
+
+describe('MoneyInput', () => {
+  function Bill({ error }: { error?: string }) {
+    const [value, setValue] = useState('');
+    return (
+      <MoneyInput
+        label="Bill"
+        currency="CAD"
+        value={value}
+        onValueChange={setValue}
+        error={error}
+      />
+    );
+  }
+
+  it('takes an amount, whatever is typed around it, with the number pad', async () => {
+    render(<Bill />);
+    const input = screen.getByLabelText('Bill');
+    expect(input).toHaveAttribute('inputmode', 'decimal');
+    expect(screen.getByText('$')).toHaveAttribute('aria-hidden', 'true');
+    await userEvent.type(input, '$64,957 CAD');
+    expect(input).toHaveValue('64.95');
+  });
+
+  it('says what is wrong with it', () => {
+    render(<Bill error="Enter a bill of up to $5,000." />);
+    expect(screen.getByLabelText('Bill')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Bill')).toHaveAccessibleDescription(
+      'Enter a bill of up to $5,000.',
+    );
+  });
+});
 
 describe('TextInput', () => {
   it('links the label, hint and error to the input', () => {

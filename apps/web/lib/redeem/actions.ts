@@ -1,15 +1,33 @@
 'use server';
 
-import { RedeemRewardInput, StaffPin } from '@tekmadev/abar-shared/schemas';
+import {
+  AccountCodeInput,
+  AddBillInput,
+  RedeemRewardInput,
+  StaffPin,
+  Uuid,
+} from '@tekmadev/abar-shared/schemas';
 
 import { answerAs } from '@/lib/auth/answer-as';
 import { currentDevice } from '@/lib/orders-screen/server';
 
-import { checkReward, getRedeemScreen, lockRedeem, redeemReward, unlockRedeem } from './api';
+import {
+  addBill,
+  checkReward,
+  findGuest,
+  getRedeemScreen,
+  lockRedeem,
+  redeemReward,
+  undoBill,
+  unlockRedeem,
+} from './api';
 import type {
+  AddBillActionResult,
   CheckActionResult,
+  FindGuestActionResult,
   RedeemActionResult,
   RedeemScreenResult,
+  UndoBillActionResult,
   UnlockActionResult,
 } from './flow';
 
@@ -55,4 +73,25 @@ export async function redeemRewardAction(input: unknown): Promise<RedeemActionRe
   const parsed = RedeemRewardInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'invalid' };
   return asScreen((accessToken) => redeemReward(accessToken, parsed.data));
+}
+
+/** "Find guest": whose account code was scanned or typed. */
+export async function findGuestAction(code: unknown): Promise<FindGuestActionResult> {
+  const parsed = AccountCodeInput.safeParse(code);
+  if (!parsed.success) return { ok: false, error: 'invalid' };
+  return asScreen((accessToken) => findGuest(accessToken, parsed.data));
+}
+
+/** "Give 640 points", for a bill. The database works out the points. */
+export async function addBillAction(input: unknown): Promise<AddBillActionResult> {
+  const parsed = AddBillInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'invalid' };
+  return asScreen((accessToken) => addBill(accessToken, parsed.data));
+}
+
+/** "Undo", right after a bill. */
+export async function undoBillAction(billId: unknown): Promise<UndoBillActionResult> {
+  const parsed = Uuid.safeParse(billId);
+  if (!parsed.success) return { ok: false, error: 'invalid' };
+  return asScreen((accessToken) => undoBill(accessToken, parsed.data));
 }

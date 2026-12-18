@@ -10,7 +10,9 @@ import { describe, expect, it } from 'vitest';
 
 import { CONSENT_WORDINGS, consentWording, type ConsentWordingPurpose } from '../consent-wordings';
 import {
+  ACCOUNT_CODE_LENGTH,
   ALLERGEN_CODES,
+  BILL_UNDO_MINUTES,
   CODE_ALPHABET,
   DEFAULT_CENTS_PER_POINT,
   DEVICE_PAIRING_MINUTES,
@@ -18,6 +20,7 @@ import {
   ITEM_BADGES,
   LEAD_LIMITS,
   LEAD_LOCALES,
+  MAX_BILL_CENTS,
   MAX_DEVICE_LABEL_LENGTH,
   MAX_DONE_ORDERS_ON_BOARD,
   MAX_POINTS_PER_SPEND,
@@ -47,6 +50,7 @@ import type { CartIssueCode } from '../rules/pricing';
 import { rewardRulesFromOffer } from '../rules/rewards';
 import {
   ACTIVE_ORDER_STATUSES,
+  ACTIVITY_RESULTS,
   APP_PLATFORMS,
   APP_VARIANTS,
   AUTOMATION_KINDS,
@@ -181,7 +185,7 @@ describe('enum lists match the generated types', () => {
   });
 
   it('every redemption result has copy for staff', () => {
-    expect(Object.keys(staffEn.redeem.outcome)).toEqual([...enums.redemption_result]);
+    expect(Object.keys(staffEn.redeem.outcome)).toEqual([...ACTIVITY_RESULTS]);
     expect([...REDEMPTION_RESULTS]).toEqual([...enums.redemption_result]);
     expect(Object.keys(staffEn.redeem.refused).slice(1, -1)).toEqual([...REWARD_REFUSALS]);
   });
@@ -278,8 +282,19 @@ describe('staff and redeeming', () => {
   });
 
   it('points for spending use the same rate and the same most', () => {
-    expect(body('private.points_for_spend')).toContain(`else ${DEFAULT_CENTS_PER_POINT}\n`);
-    expect(body('private.points_for_spend')).toContain(`, ${MAX_POINTS_PER_SPEND})`);
+    expect(body('private.cents_per_point')).toContain(`else ${DEFAULT_CENTS_PER_POINT}\n`);
+    const latest = between('create or replace function private.points_for_spend(', '$$;');
+    expect(latest).toContain(`, ${MAX_POINTS_PER_SPEND})`);
+  });
+
+  it('account codes and bills have the same limits', () => {
+    const table = between('create table private.account_codes', ');');
+    expect(table).toContain(`{${ACCOUNT_CODE_LENGTH}}$`);
+    expect(between('create table public.bills', ');')).toContain(
+      `amount_cents between 1 and ${MAX_BILL_CENTS})`,
+    );
+    expect(body('public.add_bill')).toContain(`not between 1 and ${MAX_BILL_CENTS} then`);
+    expect(body('private.bill_undo_time')).toContain(`'${BILL_UNDO_MINUTES} minutes'`);
   });
 
   it('staff functions answer with exactly the errors the package knows', () => {

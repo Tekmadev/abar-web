@@ -120,15 +120,20 @@ The Orders screen is `orders.abar.food` (on previews and in development, `/order
 - **"This screen is signed out"**: someone signed it out ("Sign out this screen") or revoked it. "Set it up" starts again from step 1.
 - **The domain:** `orders.abar.food` must be added to the Vercel project first (Q21). Until then use the preview address with `/orders`.
 
-### Staff PINs and redeeming rewards
+### Staff PINs, redeeming rewards and giving points
 
 1. An owner or manager opens the Staff page (`dashboard.abar.food`, or `/dashboard/staff` on previews and with team access) and signs in with their mobile number and the texted code.
 2. **Add a person** asks for a name and a PIN of 4 to 6 digits (**Pick one for me** suggests one). The PIN shows once after saving; nobody can read it again, only set a new one.
-3. On the restaurant's Orders screen (set up as above), **Redeem a reward** opens the redeem page (`/orders/redeem`). The staff member types their PIN, then types or scans the guest's code, checks what the reward gives and redeems it. Scanning needs the camera permission; typing always works.
-4. The page locks after five minutes without use, when it is left, and with **Lock**.
+3. On the restaurant's Orders screen (set up as above), **Rewards and points** opens the redeem page (`/orders/redeem`). The staff member types their PIN, then types or scans the guest's code, checks what the reward gives and redeems it. Scanning needs the camera permission; typing always works.
+4. **Give points** is for a guest who did not order with Abar. Staff scan the QR code in the guest's account (or type its 8 characters), type the bill before tax and tip, and give the points. What the guest ordered with Abar on the same visit comes off the bill, since it earns by itself.
+5. The page locks after five minutes without use, when it is left, and with **Lock**.
 
 - **"Too many wrong PINs":** the screen waits up to 15 minutes after 5 wrong PINs; the Orders screen keeps working. Another screen is not affected.
-- **Someone left:** Staff page, **Remove**. Their PIN stops at once and their redemptions keep their name. **Bring back** gives them a new PIN.
+- **A wrong amount or the wrong guest:** **Undo** right after giving the points takes them back, for up to 10 minutes and while the guest has not used them.
+- **"This visit already has a bill":** someone gave this guest points in the last 4 hours. **This is another bill** gives points for a second one.
+- **Who gave which points:** the Staff page's activity shows every bill, its points and who typed it, also the ones taken back.
+- **A restaurant that gives no points:** set `centsPerPoint` to 0 in the restaurant's `settings`; **Give points** disappears from its screen. There is no page for this yet (W2).
+- **Someone left:** Staff page, **Remove**. Their PIN stops at once and what they did keeps their name. **Bring back** gives them a new PIN.
 - **A forgotten PIN:** **New PIN** on the Staff page.
 
 ## Releasing the shared package

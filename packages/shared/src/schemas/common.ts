@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+  ACCOUNT_CODE_LENGTH,
   CODE_ALPHABET,
   ITEM_BADGES,
   MAX_PRICE_CENTS,
@@ -76,6 +77,12 @@ export const ItemBadgeSchema = z.enum(ITEM_BADGES);
 export const RewardCode = z
   .string()
   .length(REWARD_CODE_LENGTH)
+  .regex(new RegExp(`^[${CODE_ALPHABET}]+$`));
+
+/** A guest's account code as stored: 8 characters from the code alphabet, no separator. */
+export const AccountCode = z
+  .string()
+  .length(ACCOUNT_CODE_LENGTH)
   .regex(new RegExp(`^[${CODE_ALPHABET}]+$`));
 
 /** A table QR code as used in `abar.food/q/<code>`. */
