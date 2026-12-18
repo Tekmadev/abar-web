@@ -230,8 +230,9 @@ export const UpdateGuestProfileInput = z.strictObject({
 export type UpdateGuestProfileInput = z.infer<typeof UpdateGuestProfileInput>;
 
 /**
- * Redeeming a reward at the restaurant. The code may be typed with a dash or spaces, or in
- * lowercase; it is normalized to the stored form. The device token travels in a header.
+ * A reward's code as staff enter it on an Orders screen (`check_reward()`, `redeem_reward()`). It
+ * may be typed with a dash or spaces, or in lowercase; it is normalized to the stored form.
+ * `minSpendConfirmed`: staff saw that the bill meets the reward's minimum spend.
  */
 export const RedeemRewardInput = z.strictObject({
   code: z
@@ -243,8 +244,7 @@ export const RedeemRewardInput = z.strictObject({
         .length(REWARD_CODE_LENGTH)
         .regex(new RegExp(`^[${CODE_ALPHABET}]+$`)),
     ),
-  /** The staff member's PIN, 4 to 8 digits. */
-  pin: z.string().regex(/^\d{4,8}$/),
+  minSpendConfirmed: z.boolean().default(false),
 });
 export type RedeemRewardInput = z.infer<typeof RedeemRewardInput>;
 

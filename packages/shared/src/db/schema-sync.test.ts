@@ -12,6 +12,7 @@ import { CONSENT_WORDINGS, consentWording, type ConsentWordingPurpose } from '..
 import {
   ALLERGEN_CODES,
   CODE_ALPHABET,
+  DEFAULT_POINTS_PER_VISIT,
   DEVICE_PAIRING_MINUTES,
   DIET_CODES,
   ITEM_BADGES,
@@ -19,15 +20,25 @@ import {
   LEAD_LOCALES,
   MAX_DEVICE_LABEL_LENGTH,
   MAX_DONE_ORDERS_ON_BOARD,
+  MAX_STAFF,
+  MAX_STAFF_ACTIVITY,
+  MAX_STAFF_NAME_LENGTH,
+  MAX_TODAYS_REDEMPTIONS,
   ORDER_RATE_LIMIT,
+  PIN_LIMIT,
   QR_CODE_LENGTH,
   QR_CODE_MAX_LENGTH,
   QR_CODE_MIN_LENGTH,
+  REWARD_CODE_LIMIT,
+  STAFF_PIN_MAX_LENGTH,
+  STAFF_PIN_MIN_LENGTH,
+  STAFF_UNLOCK_MINUTES,
   TAG_CODES,
   TAG_STATUSES,
   tagKind,
 } from '../constants';
 import { en } from '../copy';
+import { staffEn } from '../copy/staff';
 import { FEATURES } from '../features';
 import { LEGAL_TEXT_SHA256, LEGAL_VERSIONS } from '../legal';
 import { ORDER_TRANSITIONS } from '../rules/orders';
@@ -52,9 +63,12 @@ import {
   PLACE_ORDER_ISSUE_CODES,
   POS_PROVIDERS,
   QR_CODE_KINDS,
+  REDEMPTION_RESULTS,
   RESTAURANT_STATUSES,
+  REWARD_REFUSALS,
   REWARD_STATUSES,
   SET_ORDER_STATUS_ERRORS,
+  STAFF_ERRORS,
   THEME_SOURCES,
 } from '../schemas';
 import { Constants } from '.';
@@ -166,7 +180,9 @@ describe('enum lists match the generated types', () => {
   });
 
   it('every redemption result has copy for staff', () => {
-    expect(Object.keys(en.redeemResult)).toEqual([...enums.redemption_result]);
+    expect(Object.keys(staffEn.redeem.outcome)).toEqual([...enums.redemption_result]);
+    expect([...REDEMPTION_RESULTS]).toEqual([...enums.redemption_result]);
+    expect(Object.keys(staffEn.redeem.refused).slice(1, -1)).toEqual([...REWARD_REFUSALS]);
   });
 
   it('theme sources are documented values', () => {
@@ -227,6 +243,52 @@ it('get_my_recent_restaurants() and record_restaurant_open() keep MAX_RECENT_RES
   );
   expect(trim).toContain(`limit ${MAX_RECENT_RESTAURANTS}
 `);
+});
+
+describe('staff and redeeming', () => {
+  const body = (name: string) => between(`create function ${name}(`, '$$;');
+
+  it('PINs have the same length in both places', () => {
+    expect(body('private.is_staff_pin')).toContain(
+      `'^[0-9]{${STAFF_PIN_MIN_LENGTH},${STAFF_PIN_MAX_LENGTH}}$'`,
+    );
+  });
+
+  it('the screen locks itself and waits after wrong tries as the package says', () => {
+    expect(body('private.staff_unlock_time')).toContain(`'${STAFF_UNLOCK_MINUTES} minutes'`);
+    expect(body('private.pin_locked_until')).toContain(
+      `'invalid_pin', ${PIN_LIMIT.tries}, interval '${PIN_LIMIT.minutes} minutes'`,
+    );
+    expect(body('public.unlock_redeem')).toContain(`c_tries constant int := ${PIN_LIMIT.tries};`);
+    expect(body('public.unlock_redeem')).toContain(`interval '${PIN_LIMIT.minutes} minutes'`);
+    expect(body('private.codes_locked_until')).toContain(
+      `'not_found', ${REWARD_CODE_LIMIT.tries}, interval '${REWARD_CODE_LIMIT.minutes} minutes'`,
+    );
+  });
+
+  it('staff names, numbers and lists have the same limits', () => {
+    expect(body('public.add_staff')).toContain(`between 1 and ${MAX_STAFF_NAME_LENGTH}`);
+    expect(body('public.add_staff')).toContain(`) >= ${MAX_STAFF} then`);
+    expect(body('public.set_staff_pin')).toContain(`) >= ${MAX_STAFF} then`);
+    expect(body('public.get_staff')).toContain(`interval '30 days', ${MAX_STAFF_ACTIVITY}, true`);
+    expect(body('private.todays_redemptions')).toMatch(
+      new RegExp(`^ {4}${MAX_TODAYS_REDEMPTIONS},$`, 'm'),
+    );
+    expect(body('private.points_per_visit')).toContain(`else ${DEFAULT_POINTS_PER_VISIT}\n`);
+  });
+
+  it('staff functions answer with exactly the errors the package knows', () => {
+    const answered = ['public.add_staff', 'public.set_staff_pin', 'public.remove_staff']
+      .flatMap((name) => [...body(name).matchAll(/'error', '([a-z_]+)'/g)])
+      .map((match) => match[1]);
+    const pins = [...body('private.pin_problem').matchAll(/return '([a-z_]+)'/g)].map((m) => m[1]);
+    expect(new Set([...answered, ...pins])).toEqual(new Set(STAFF_ERRORS));
+  });
+
+  it('a reward is refused for the same reasons in the same order as checkRedeemable()', () => {
+    const reasons = [...body('private.reward_refusal').matchAll(/return '([a-z_]+)'/g)];
+    expect(new Set(reasons.map((match) => match[1]))).toEqual(new Set(REWARD_REFUSALS));
+  });
 });
 
 it('get_my_orders() keeps the active statuses and page size the package knows', () => {

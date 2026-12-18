@@ -1,6 +1,6 @@
 /**
- * English copy for staff screens: the restaurant's Orders screen now, staff redeem (W7) and the
- * dashboard next, and the Abar team's own access page. Diner and app copy is `en` (`./en`).
+ * English copy for staff screens: the restaurant's Orders screen, staff redeem, the owner
+ * dashboard, and the Abar team's own access page. Diner and app copy is `en` (`./en`).
  *
  * It lives apart because `en` is one object: every web page that calls `t()` in the browser
  * downloads all of it, and diner pages have a script budget. Read it with `tStaff()` and
@@ -48,6 +48,14 @@ export const staffEn = {
       orders: {
         title: 'Orders screen',
         body: "The restaurant's tablet. An owner or manager signs in with their mobile number.",
+      },
+      staff: {
+        title: 'Staff page',
+        body: 'An owner or manager adds people and their PINs here, and sees what was redeemed.',
+      },
+      redeem: {
+        title: 'Redeem a reward',
+        body: "Staff type or scan a guest's code. Open it on a device set up as the Orders screen.",
       },
       openingSoon: {
         title: 'Opening-soon page',
@@ -163,6 +171,220 @@ export const staffEn = {
       notOwnerTitle: "This account doesn't run a restaurant on Abar",
       notOwnerBody: 'Sign in with the account your restaurant uses on Abar.',
       failed: "We couldn't set up this screen. Please try again.",
+    },
+  },
+  /**
+   * Staff redeem (orders.abar.food/redeem), on the restaurant's Orders screen: a staff member
+   * unlocks it with their PIN, types or scans a guest's code, checks the reward and redeems it.
+   */
+  redeem: {
+    /** The button on the Orders screen, and the page's name. */
+    open: 'Redeem a reward',
+    /** The header: "Bella Casa · Rewards". */
+    title: '{restaurant} · Rewards',
+    signedInAs: 'Signed in as {name}',
+    locked: 'Locked',
+    lock: 'Lock',
+    backToOrders: 'Orders',
+    /** The way back while orders wait to be accepted on the Orders screen. */
+    newOrders: { one: '{count} new order', other: '{count} new orders' },
+    pin: {
+      title: 'Enter your PIN',
+      body: 'So the restaurant knows who redeemed what.',
+      label: 'PIN',
+      hint: '4 to 6 digits',
+      /** For screen readers: how much of the PIN is typed. */
+      typed: { one: '{count} digit typed', other: '{count} digits typed' },
+      delete: 'Delete the last digit',
+      unlock: 'Unlock',
+      wrong: {
+        one: "That PIN isn't right. {count} try left.",
+        other: "That PIN isn't right. {count} tries left.",
+      },
+    },
+    noStaff: {
+      title: 'Nobody has a PIN yet',
+      body: 'An owner or manager adds the team on the Staff page, then each person unlocks this with their own PIN.',
+      action: 'Open the Staff page',
+    },
+    wait: {
+      pinTitle: 'Too many wrong PINs',
+      codeTitle: 'Too many unknown codes',
+      /** `{time}` is a clock time, such as 8:31 p.m. */
+      body: 'You can try again at {time}.',
+      tryNow: 'Try again',
+    },
+    code: {
+      title: 'Redeem a reward',
+      body: "Type the guest's 6-letter code or scan their QR code.",
+      label: 'Reward code',
+      /** Reward codes never use these, so a misread letter is easy to spot. */
+      badCharacter: 'Codes never use 0, O, 1, I, L or U. Check it with the guest.',
+      check: 'Check code',
+      scan: 'Scan QR code',
+    },
+    scan: {
+      title: "Scan the guest's QR code",
+      body: 'Hold their phone in front of the camera.',
+      starting: 'Starting the camera',
+      type: 'Type the code instead',
+      switchCamera: 'Switch camera',
+      wrongCode: "That isn't an Abar reward. Ask the guest to open their reward.",
+      deniedTitle: "The camera isn't allowed here",
+      deniedBody: "Allow the camera for this site in the browser's settings, or type the code.",
+      noneTitle: 'No camera to use',
+      noneBody: 'Type the code instead.',
+    },
+    today: {
+      title: 'Today',
+      empty: 'Rewards you redeem today show up here.',
+      /** A row's second line when a code was refused: "Free tiramisu · Expired". */
+      refused: '{reward} · {outcome}',
+    },
+    /** One or two words for what happened, keyed by `redemption_result`. */
+    outcome: {
+      redeemed: 'Redeemed',
+      not_found: 'Unknown code',
+      expired: 'Expired',
+      already_redeemed: 'Already used',
+      void: 'Cancelled',
+      not_valid_now: 'Not valid right now',
+      invalid_pin: 'Wrong PIN',
+      rate_limited: 'Too many tries',
+    },
+    verify: {
+      valid: 'Valid',
+      guest: {
+        firstVisit: 'First visit',
+        visit: 'Visit {number}',
+        joined: 'joined {date}',
+      },
+      minSpend: 'Check that the bill is {amount} or more',
+      dineIn: 'Only when they eat here',
+      expires: 'Expires {date}',
+      redeem: 'Redeem',
+      cancel: "Don't redeem",
+    },
+    done: {
+      title: 'Redeemed',
+      forGuest: '{reward} for {name}',
+      byAt: '{time} by {name}',
+      points: {
+        one: '{name} earned {count} point',
+        other: '{name} earned {count} points',
+      },
+      next: 'Next guest',
+    },
+    /** A code that cannot be redeemed. Nothing is used up. */
+    refused: {
+      not_found: {
+        title: 'No reward with that code',
+        body: 'Check each letter with the guest, or scan their QR code.',
+      },
+      expired: { title: 'This reward has expired', body: 'It was good until {date}.' },
+      already_redeemed: {
+        title: 'Already used',
+        body: 'Redeemed on {date} at {time}.',
+        bodyBy: '{name} redeemed it on {date} at {time}.',
+      },
+      void: { title: 'This reward was cancelled', body: "It can't be used any more." },
+      not_valid_now: { title: 'Not valid right now', body: 'This reward has set times:' },
+      another: 'Try another code',
+    },
+    failed: "That didn't go through. Check the connection and try again.",
+    lockedAgain: 'The screen locked itself. Enter your PIN to go on.',
+  },
+  /** The owner dashboard (dashboard.abar.food), for owners and managers. */
+  dashboard: {
+    /** The browser tab and, for screen readers, the menu's name. */
+    title: 'Restaurant dashboard',
+    nav: { label: 'Dashboard', staff: 'Staff', orders: 'Orders screen' },
+    role: { owner: 'Owner', manager: 'Manager' },
+    switchRestaurant: 'Restaurant',
+    signOut: 'Sign out',
+    signIn: {
+      title: 'Sign in to your restaurant',
+      body: 'Use the mobile number your restaurant has on Abar. We text you a code.',
+    },
+    loadFailed: "We couldn't load this page. Check the connection and try again.",
+  },
+  /** C6: who may redeem rewards, and what was redeemed. */
+  staffPage: {
+    title: 'Staff',
+    body: 'Everyone who redeems rewards has their own PIN, so you can see who redeemed what.',
+    add: 'Add a person',
+    openRedeem: 'Open redeem page',
+    empty: {
+      title: 'Add the people who redeem rewards',
+      body: 'Give each person a PIN. They type it on the Orders screen before they redeem.',
+    },
+    list: {
+      label: 'People with a PIN',
+      name: 'Name',
+      redeemed: 'Redeemed in 30 days',
+      lastActive: 'Last active',
+      never: 'Not yet',
+      today: 'Today, {time}',
+      count: { one: '{count} reward', other: '{count} rewards' },
+      noPin: 'No PIN',
+      actions: 'Actions',
+      newPin: 'New PIN',
+      newPinFor: 'New PIN for {name}',
+      remove: 'Remove',
+      removeNamed: 'Remove {name}',
+    },
+    former: {
+      title: 'No longer here',
+      body: 'Their PIN is off. What they redeemed stays in the list.',
+      bringBack: 'Bring back',
+      bringBackNamed: 'Bring {name} back',
+    },
+    form: {
+      addTitle: 'Add a person',
+      pinTitle: 'New PIN for {name}',
+      pinBody: 'Their old PIN stops working right away.',
+      bringBackTitle: 'Bring {name} back',
+      bringBackBody: 'Give them a new PIN.',
+      name: 'Name',
+      nameHint: 'What the team calls them. It shows next to what they redeem.',
+      pin: 'PIN',
+      pinHint: '4 to 6 digits, different for each person.',
+      suggest: 'Pick one for me',
+      save: 'Save',
+      cancel: 'Cancel',
+    },
+    added: '{name} can redeem now. Their PIN is {pin}.',
+    pinSaved: "{name}'s new PIN is {pin}.",
+    tellThem: "Tell them in person. You won't see it here again.",
+    removed: "{name}'s PIN is off.",
+    remove: {
+      title: 'Remove {name}?',
+      body: 'Their PIN stops working right away. What they redeemed stays in the list, and you can bring them back.',
+      confirm: 'Remove',
+      keep: 'Keep',
+    },
+    errors: {
+      not_found: "That person isn't on the list any more.",
+      invalid_name: 'Enter a name of up to 60 letters.',
+      invalid_pin: 'A PIN is 4 to 6 digits.',
+      easy_pin: 'That PIN is too easy to guess. Pick another.',
+      pin_taken: 'Someone here has that PIN already. Pick another.',
+      too_many: 'A restaurant can have {max} people with a PIN. Remove someone first.',
+      failed: "That didn't go through. Check the connection and try again.",
+    },
+    activity: {
+      title: 'Redemption activity',
+      body: 'The last 30 days',
+      empty: 'Nothing yet. Redeemed rewards and refused codes show up here.',
+      redeemed: '{staff} redeemed {reward} for {guest}',
+      /** A known reward that was refused: "Expired: Free tiramisu for Mary". */
+      refused: '{outcome}: {reward} for {guest}',
+      unknownCode: 'Unknown code {code}',
+      wrongPin: 'Wrong PIN',
+      tooManyTries: 'Too many tries. The screen waited.',
+      /** Where and by whom: "Kitchen · Ana". */
+      where: '{screen} · {staff}',
+      someone: 'Someone',
     },
   },
 } as const;

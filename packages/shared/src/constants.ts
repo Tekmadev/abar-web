@@ -105,6 +105,28 @@ export const MAX_DONE_ORDERS_ON_BOARD = 100;
 export const DEFAULT_REWARD_EXPIRY_DAYS = 14;
 export const MAX_REWARD_EXPIRY_DAYS = 365;
 
+/**
+ * Staff PINs and redeeming on an Orders screen. The database enforces the same numbers
+ * (docs/DATA_MODEL.md, "Staff and redeeming").
+ */
+export const STAFF_PIN_MIN_LENGTH = 4;
+export const STAFF_PIN_MAX_LENGTH = 6;
+export const MAX_STAFF_NAME_LENGTH = 60;
+/** People with a PIN at one restaurant. */
+export const MAX_STAFF = 50;
+/** A redeem screen locks itself this long after the last use. */
+export const STAFF_UNLOCK_MINUTES = 5;
+/** Wrong PINs on one screen before it waits. */
+export const PIN_LIMIT = { tries: 5, minutes: 15 } as const;
+/** Unknown reward codes on one screen before it waits. */
+export const REWARD_CODE_LIMIT = { tries: 10, minutes: 10 } as const;
+/** How many of today's redemptions the redeem screen lists. */
+export const MAX_TODAYS_REDEMPTIONS = 5;
+/** How much redemption activity the owner's staff page lists. */
+export const MAX_STAFF_ACTIVITY = 50;
+/** `restaurants.settings.pointsPerVisit` when a restaurant has not set it. */
+export const DEFAULT_POINTS_PER_VISIT = 1;
+
 /** Messaging (build plan section 10). */
 export const DEFAULT_QUIET_HOURS = { start: '21:00', end: '09:00' } as const;
 export const DEFAULT_FREQUENCY_CAP_DAYS = 3;

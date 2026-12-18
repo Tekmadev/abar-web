@@ -223,17 +223,6 @@ export const en = {
     too_many_orders:
       "That's a lot of orders in a few minutes. Please wait a little, or ask your server.",
   },
-  /** What staff see after trying a reward code, keyed by `redemption_result`. */
-  redeemResult: {
-    redeemed: 'Redeemed',
-    not_found: "We couldn't find that code.",
-    expired: 'This reward has expired.',
-    already_redeemed: 'This reward was already used.',
-    void: "This reward isn't valid anymore.",
-    not_valid_now: "This reward can't be used at this time.",
-    invalid_pin: "That PIN isn't right.",
-    rate_limited: 'Too many tries. Please wait a minute and try again.',
-  },
   safety: {
     allergenDisclaimer: 'Menu details can change. Please confirm allergens with your server.',
     askStaff: 'Ask staff',

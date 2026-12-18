@@ -711,9 +711,12 @@ describe('inputs', () => {
   });
 
   it('RedeemRewardInput normalizes the code', () => {
-    expect(RedeemRewardInput.parse({ code: 'k7m-3qp', pin: '1234' }).code).toBe('K7M3QP');
-    expect(RedeemRewardInput.safeParse({ code: 'K7M-3Q0', pin: '1234' }).success).toBe(false);
-    expect(RedeemRewardInput.safeParse({ code: 'K7M3QP', pin: '12' }).success).toBe(false);
+    expect(RedeemRewardInput.parse({ code: 'k7m-3qp' })).toEqual({
+      code: 'K7M3QP',
+      minSpendConfirmed: false,
+    });
+    expect(RedeemRewardInput.safeParse({ code: 'K7M-3Q0' }).success).toBe(false);
+    expect(RedeemRewardInput.safeParse({ code: 'K7M3QP', pin: '4827' }).success).toBe(false);
   });
 
   it('RegisterPushTokenInput checks the Expo token shape', () => {
