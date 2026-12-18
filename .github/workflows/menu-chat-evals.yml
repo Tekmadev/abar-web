@@ -1,0 +1,54 @@
+name: Menu chat evals
+
+# Asks Claude the menu chat's test questions (supabase/functions/menu-chat/evals) and says whether
+# the chat may be released. Run by hand, before each release and after a change to its prompt,
+# rules or model. Each run costs a few cents: the script stops at the limit below. The Claude API
+# key is a secret of the abar-dev environment that only Shajeed sets, and Shajeed approves each run
+# before the job can read it (docs/AI.md, Evals). Only fictional menus are sent.
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_cost:
+        description: 'Stop after this many US dollars'
+        type: string
+        default: '0.25'
+      only:
+        description: 'Only the cases whose id has this in it (all when empty)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: menu-chat-evals
+  cancel-in-progress: false
+
+jobs:
+  evals:
+    name: Ask the test questions
+    if: github.repository == 'Tekmadev/abar-web' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: abar-dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: 2.9.9
+      - name: Ask them
+        working-directory: supabase/functions
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MAX_COST: ${{ inputs.max_cost }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          deno run --frozen --allow-env --allow-net=api.anthropic.com --allow-write=report.md \
+            menu-chat/evals/run.ts --max-cost="${MAX_COST}" --only="${ONLY}" --report=report.md
+      - name: Show the result
+        if: always()
+        working-directory: supabase/functions
+        run: if [ -f report.md ]; then cat report.md >> "${GITHUB_STEP_SUMMARY}"; fi

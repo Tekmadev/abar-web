@@ -8,11 +8,18 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import { chatErrorCode, readChatEvent } from '../chat';
 import { CONSENT_WORDINGS, consentWording, type ConsentWordingPurpose } from '../consent-wordings';
 import {
   ACCOUNT_CODE_LENGTH,
   ALLERGEN_CODES,
   BILL_UNDO_MINUTES,
+  CHAT_LOG_RETENTION_DAYS,
+  CHAT_MAX_MESSAGES_PER_ADDRESS,
+  CHAT_MAX_MESSAGES_PER_GUEST_PER_DAY,
+  CHAT_MAX_MESSAGES_PER_RESTAURANT_PER_DAY,
+  CHAT_MAX_MESSAGES_PER_SESSION,
+  CHAT_MAX_QUESTION_LENGTH,
   CODE_ALPHABET,
   DEFAULT_CENTS_PER_POINT,
   DEVICE_PAIRING_MINUTES,
@@ -592,5 +599,43 @@ describe('the Orders screen (W6)', () => {
     expect(between('create function public.get_orders_board()', '$$;')).toContain(
       `limit ${String(MAX_DONE_ORDERS_ON_BOARD)}`,
     );
+  });
+});
+
+describe('the menu chat (W5b)', () => {
+  const begin = between('create function public.begin_menu_chat(', '$$;');
+
+  it('has the same limits', () => {
+    const limits: Record<string, number> = Object.fromEntries(
+      [...begin.matchAll(/(c_[a-z0-9_]+) constant int := (\d+);/g)].map((match) => [
+        String(match[1]),
+        Number(match[2]),
+      ]),
+    );
+    expect(limits).toEqual({
+      c_session_questions: CHAT_MAX_MESSAGES_PER_SESSION,
+      c_daily_questions: CHAT_MAX_MESSAGES_PER_GUEST_PER_DAY,
+      c_address_questions_10_minutes: CHAT_MAX_MESSAGES_PER_ADDRESS.per10Minutes,
+      c_address_questions_per_day: CHAT_MAX_MESSAGES_PER_ADDRESS.perDay,
+      c_restaurant_questions_per_day: CHAT_MAX_MESSAGES_PER_RESTAURANT_PER_DAY,
+      c_question_length: CHAT_MAX_QUESTION_LENGTH,
+    });
+    expect(between('create function public.menu_chat_upkeep()', '$$;')).toContain(
+      `c_kept_days constant int := ${CHAT_LOG_RETENTION_DAYS};`,
+    );
+  });
+
+  it('refuses questions only for reasons the package can read', () => {
+    const refused = [...begin.matchAll(/'error', '([a-z_]+)'/g)].map((match) => match[1]);
+    expect(refused).not.toHaveLength(0);
+    for (const error of refused) expect(chatErrorCode({ error })).toBe(error);
+  });
+
+  it('keeps every outcome the package can read', () => {
+    expect(enums.chat_outcome).not.toHaveLength(0);
+    for (const outcome of enums.chat_outcome) {
+      const event = readChatEvent(JSON.stringify({ type: 'answer', outcome }));
+      expect(event).toMatchObject({ type: 'answer', answer: { outcome } });
+    }
   });
 });

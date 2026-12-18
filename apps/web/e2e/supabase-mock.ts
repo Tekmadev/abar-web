@@ -38,6 +38,8 @@
  * `POST /mock/guests` (`{ "first_name", "points", "order_cents", "visits" }`) makes a guest with an
  * account code, which staff scan to give them points for a bill.
  *
+ * And the menu chat (W5b, chat-mock.ts): the real Edge Function, with Claude played by a few words.
+ *
  * And the restaurants a signed-in diner opened (`record_restaurant_open`), which a test reads with
  * `GET /mock/recent-restaurants?phone=<E.164>` (with the key), newest first.
  *
@@ -62,6 +64,7 @@ import {
 } from '@tekmadev/abar-shared/schemas';
 
 // With their extensions: Node runs this file as it is (type stripping), without a bundler.
+import { answerMenuChat } from './chat-mock.ts';
 import { attachRealtime, type RealtimeMock } from './realtime-mock.ts';
 import {
   answerRedeem,
@@ -1143,6 +1146,17 @@ export function createSupabaseMock(): Server {
       }
       if (url.pathname.startsWith('/auth/v1/')) {
         await answerAuth(state, request, response, url);
+        return;
+      }
+      if (url.pathname === '/functions/v1/menu-chat') {
+        await answerMenuChat(request, response, {
+          key: SUPABASE_MOCK_KEY,
+          menuOf: (slug) => (seed.menus[slug] as PublishedMenu | undefined) ?? null,
+          dinerOf: (accessToken) => {
+            const id = state.accessTokens.get(accessToken);
+            return id === undefined ? null : { id, preferences: [] };
+          },
+        });
         return;
       }
       if (await answerDiner(state, seed, request, response, url)) return;

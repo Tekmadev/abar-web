@@ -1,4 +1,5 @@
 export * from './business';
+export * from './chat';
 export * from './consent';
 export * from './consent-wordings';
 export * from './constants';

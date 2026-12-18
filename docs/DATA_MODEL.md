@@ -409,6 +409,18 @@ A change of a reward's status is broadcast on the private Realtime topic `reward
 
 Every line of the points ledger is broadcast on `points:<guest id>` as `{ operation: 'INSERT', record: { restaurant_id, delta, reason, points_balance } }` (shared `pointsTopic`, `PointsBroadcast`), so a guest sees their points arrive while the cashier is still there. Only that guest can join it.
 
+## The menu chat
+
+A diner asks about a restaurant's menu and the `menu-chat` Edge Function answers (docs/AI.md). Only the function calls what is here, as the service role; a diner reads their own conversations through RLS, as before.
+
+1. `begin_menu_chat(slug, user_id, address, session_id, question)` checks that the restaurant is live and has the `ai_menu_chat` feature, then the limits (docs/AI.md, "Limits"), then keeps the question. It returns the conversation's id, how many questions are left, the saved diets and allergens, every earlier question in it and its last six answers. An answer of `{ ok: false, error }` keeps nothing.
+2. `finish_menu_chat(...)` keeps the answer once: its outcome and topic, the dishes, why Claude's words were left out (`stopped_by`), the tokens by kind and how long it took.
+3. `menu_chat_upkeep()` runs once a day from the web's keep-alive job. It deletes conversations 90 days after they began and returns the last day's tokens per model, for the cost check.
+
+**What is kept about the person.** Phone numbers and email addresses are taken out of a question before it is stored or sent to Claude. A question can still say something about someone's health ("my son is allergic to peanuts"), so conversations are deleted after 90 days and no question reaches analytics or a log. A conversation is linked to a guest only where they have joined the restaurant.
+
+**Counting without an account.** Questions are counted by address, which is kept only as a hash made with that day's key (`private.chat_address_keys`, `private.chat_address_questions`). The key is deleted with the next day's upkeep, so the hashes cannot be matched to an address again. An IPv6 address counts as its /64 network.
+
 ## The account screen
 
 Migration `20261216200000_account_settings` backs the app's "Your account" screen: the diner's details, Google sign-in, offers and notifications, and their orders.
@@ -454,7 +466,7 @@ These are designed but not built in W1, because they belong to the feature that 
 - Rewards bought with points: the next part of W7. Placing an order and the Orders screen arrived with W6, staff PINs, redemption and points for a bill with W7 (above). `devices.device_token_hash` is unused: Orders screens sign in as anonymous sessions instead.
 - Consent changes from settings and the push primer, and push token registration, arrived early with app sign-in support (above). Claiming a welcome reward arrived with W4 (above).
 - A cleanup job that deletes anonymous accounts once their things have moved (or after a long time unused), and old merge tickets.
-- Guest lists and stats for owners. Messaging and the jobs worker (W8). Chat log purge after 90 days (W5).
+- Guest lists and stats for owners. Messaging and the jobs worker (W8). The chat log's purge after 90 days arrived with W5b (above).
 - Deleting a guest account or a restaurant: append-only tables block cascades on purpose; the admin functions that anonymize and delete come with the privacy flows (W8, W9).
 - Restaurant leads: the invitation email, its unsubscribe link (which will set `withdrawn_at`) and onboarding prefilled from a lead come with the email step (W2). The purge of leads who never sign up, 24 months after they submit the form, is not automated yet.
 
@@ -464,6 +476,7 @@ These are designed but not built in W1, because they belong to the feature that 
 - `010_privileges` checks RLS is on everywhere and what `anon`, `authenticated` and the service role can touch at all. `020_rls_visibility` counts what each person, an anonymous session included, can read in every table (null where the role has no access at all), and fails when a table or view in `public` is missing from its list. `030` to `060` try allowed and denied writes per area. `070_public_api` covers the public functions. `080_restaurant_leads` covers the lead tables and functions: who may call them, created and duplicate submissions, the rate limits, the checks (including the required terms and privacy notice versions, and the patterns for where a lead came from) and the keep-alive count. `090_app_sign_in_support` covers consent wordings, push tokens, `ensure_guest`, `update_consent` and merge tickets. `140_link_google_on_merge` covers `private.is_google_only`, merge tickets from Google-only accounts, when redeeming links Google (the email rules) and when it does not, and what moves. `100_app_scan_and_home` covers `resolve_qr_code` (normalizing, what it hides, scan counting), `get_my_restaurants` and the media bucket. `110_app_releases` covers who may read and add builds, the checks, and which build is the latest. `120_restaurant_page_theme` covers the page colors column, reading it through both functions, and that no client may write it. `130_welcome_claim` covers the legal versions and acceptances, `complete_sign_up` (who may call it, every check), `claim_welcome` (each result, one gift per number per restaurant across accounts, the copied rules, consents, the queued message, and that a refused claim writes nothing) and `get_my_rewards`. `150_place_order` covers who may place and read an order, the server's prices and snapshots, retries, payloads it refuses, a typed table, every issue code, the opening hours and section windows, free choices, the rate limit, kitchen tickets, and who may join which Realtime channel. `160_orders_screen` covers who may list and pair restaurants, each pairing answer (once, in time, anonymous only, from someone who still runs the restaurant), the board (its restaurant only, oldest first, today's done orders), every `set_order_status` answer and the device on its events, the Realtime topic, and signing out and revoking. `170_account_settings` covers the account email rule (who may write it, sign-up, a confirmed new email, Google added, moved, re-saved and disconnected), a confirmed new number, that the triggers never block Supabase Auth, `get_my_account`, `get_my_orders` (own orders, paging, the active filter, the limit) and `update_consent` refusing a restaurant's wording without its restaurant.
 - `190_staff_redeem` covers PINs, every refusal of a code, the lockouts, visits, points and the Staff page's functions. `pnpm test:race` (`scripts/redeem-race.mjs`) redeems one code from eight connections at once, and types one guest's bill on two screens at once, which pgTAP's single connection cannot; CI runs it after pgTAP, and it refuses any database that is not on this machine.
 - `200_account_code` covers the account code (one per guest, who may read it), bills (the amount, the orders that come off, the same request twice, a second bill on a visit, a restaurant that gives no points), taking one back, who may read bills, the activity, and who may join a guest's points topic.
+- `220_menu_chat` covers who may call the chat's functions, each limit, what is taken out of a question, when a conversation goes on, whose saved needs come back, answers kept once, and the upkeep.
 - `pnpm db:types` regenerates `packages/shared/src/db/database.types.ts`; CI fails when it is out of date. Without Docker, point `ABAR_TYPES_DB_URL` at a local Postgres that has every migration.
 - `packages/shared/src/db/schema-sync.test.ts` fails when the shared constants (tag codes, badges, code alphabet, features, order transitions, enum lists, the order issue codes and rate limit) drift from the migrations.
 
@@ -482,6 +495,7 @@ Generated from the migrations by `supabase/scripts/data-model-reference.sql`.
 | `app_platform`            | `android`, `ios`                                                                                               |
 | `app_variant`             | `development`, `preview`, `production`                                                                         |
 | `automation_kind`         | `welcome`, `expiry_reminder`, `birthday`, `winback`, `referral`, `rating_request`                              |
+| `chat_outcome`            | `answered`, `ask_server`, `off_topic`, `refused`                                                               |
 | `chat_role`               | `user`, `assistant`                                                                                            |
 | `chat_topic`              | `general`, `dietary`, `recommendation`, `off_topic`                                                            |
 | `consent_channel`         | `sms`, `push`, `email`                                                                                         |
@@ -631,20 +645,26 @@ Policies:
 
 ### `chat_messages`
 
-| Column          | Type                     | Null | Default             |
-| --------------- | ------------------------ | ---- | ------------------- |
-| `id`            | uuid                     | no   | `gen_random_uuid()` |
-| `session_id`    | uuid                     | no   |                     |
-| `role`          | chat_role                | no   |                     |
-| `content`       | text                     | no   |                     |
-| `item_ids`      | uuid[]                   | no   | `'{}'::uuid[]`      |
-| `topic`         | chat_topic               | yes  |                     |
-| `model`         | text                     | yes  |                     |
-| `input_tokens`  | integer                  | yes  |                     |
-| `output_tokens` | integer                  | yes  |                     |
-| `created_at`    | timestamp with time zone | no   | `clock_timestamp()` |
+| Column               | Type                     | Null | Default             |
+| -------------------- | ------------------------ | ---- | ------------------- |
+| `id`                 | uuid                     | no   | `gen_random_uuid()` |
+| `session_id`         | uuid                     | no   |                     |
+| `role`               | chat_role                | no   |                     |
+| `content`            | text                     | no   |                     |
+| `item_ids`           | uuid[]                   | no   | `'{}'::uuid[]`      |
+| `topic`              | chat_topic               | yes  |                     |
+| `model`              | text                     | yes  |                     |
+| `input_tokens`       | integer                  | yes  |                     |
+| `output_tokens`      | integer                  | yes  |                     |
+| `created_at`         | timestamp with time zone | no   | `clock_timestamp()` |
+| `answer_to`          | uuid                     | yes  |                     |
+| `outcome`            | chat_outcome             | yes  |                     |
+| `stopped_by`         | text                     | yes  |                     |
+| `cache_read_tokens`  | integer                  | yes  |                     |
+| `cache_write_tokens` | integer                  | yes  |                     |
+| `duration_ms`        | integer                  | yes  |                     |
 
-Indexes: `chat_messages_created_idx`, `chat_messages_pkey`, `chat_messages_session_idx`
+Indexes: `chat_messages_answer_to_key`, `chat_messages_created_idx`, `chat_messages_pkey`, `chat_messages_session_idx`
 
 Policies: none (no client access).
 

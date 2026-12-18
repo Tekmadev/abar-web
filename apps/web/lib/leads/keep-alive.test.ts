@@ -24,6 +24,7 @@ function deps(overrides: Partial<KeepAliveDeps> = {}) {
     enabled: true,
     cronSecret: SECRET,
     store: { keepAlive: keepAliveQuery },
+    chatUpkeep: () => Promise.resolve(),
     reportError,
     ...overrides,
   };

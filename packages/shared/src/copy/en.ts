@@ -317,7 +317,8 @@ export const en = {
   },
   /**
    * Questions about the menu (B7). Answers about allergens or diets always end with
-   * `safety.allergenDisclaimer` and `safety.confirmWithServer`.
+   * `safety.allergenDisclaimer` and `safety.confirmWithServer`, and are only ever in these words:
+   * the assistant's own are never shown for them.
    */
   chat: {
     thinking: 'Checking the menu...',
@@ -333,10 +334,42 @@ export const en = {
     },
     placeholder: 'Ask about a dish...',
     send: 'Send',
-    talkToStaff: 'Talk to staff',
+    talkToStaff: 'Ask your server',
     preferences: 'Your preferences',
     limitReached: "That's all the questions for now. Your server can help with the rest.",
     error: "Abar couldn't answer just now. Try again, or ask your server.",
+    intro: 'Ask about a dish, a price or what suits you. Answers are automatic, from this menu.',
+    /** Above a dietary answer: what it was judged by ("For: gluten-free, no peanuts"). */
+    forNeeds: 'For: {needs}',
+    /** Dishes by how they stand with what the guest needs, from the restaurant's own tags. */
+    verdicts: {
+      fits: 'Marked by the restaurant as a match',
+      conflicts: 'Not a match',
+      ask: "The menu doesn't say. Ask your server about",
+    },
+    more: {
+      one: '{count} more dish on the menu is marked as a match.',
+      other: '{count} more dishes on the menu are marked as a match.',
+    },
+    otherDishes: 'For any other dish, ask your server.',
+    dishes: 'From the menu:',
+    askServer: "The menu doesn't say. Please ask your server.",
+    offTopic: 'I can only help with this menu. Ask me about a dish.',
+    refused: "I can't help with that one. Please ask your server.",
+    full: "That's all for this chat. You can start a new one. Mention any allergy again in it.",
+    signedOut:
+      "You've been signed out, so your saved preferences no longer count. Ask again to go on without them.",
+    startNew: 'Start a new chat',
+    /** What "Confirm with your server" opens: large words to hold up at the table. */
+    forServer: {
+      title: 'Show this to your server',
+      question: 'My question',
+      needs: 'What I need',
+      dishes: 'Please check these dishes with the kitchen',
+      kitchen: 'Please ask the kitchen',
+      noDishes: 'Which dishes can I have?',
+      back: 'Back to the chat',
+    },
   },
   reward: {
     ready: 'Ready',

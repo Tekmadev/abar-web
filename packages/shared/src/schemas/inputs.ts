@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+  CHAT_MAX_QUESTION_LENGTH,
   CODE_ALPHABET,
   MAX_BILL_CENTS,
   MAX_CANCEL_REASON_LENGTH,
@@ -371,7 +372,7 @@ export type SubmitRatingInput = z.infer<typeof SubmitRatingInput>;
 export const MenuChatInput = z.strictObject({
   restaurantSlug: Slug,
   sessionId: Uuid.nullable(),
-  message: text(500),
+  message: text(CHAT_MAX_QUESTION_LENGTH),
 });
 export type MenuChatInput = z.infer<typeof MenuChatInput>;
 

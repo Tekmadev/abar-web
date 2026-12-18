@@ -351,7 +351,7 @@ insert into public.ratings (restaurant_id, guest_id, order_id, stars, clicked_pu
   (tests.uid('rest_b'), tests.uid('guest_h'), tests.uid('order_h_b'), 2, false);
 
 insert into public.chat_sessions (id, restaurant_id, guest_id, user_id, message_count) values
-  (tests.uid('chat_g_a'), tests.uid('rest_a'), tests.uid('guest_g'), tests.uid('guest_g'), 2);
+  (tests.uid('chat_g_a'), tests.uid('rest_a'), tests.uid('guest_g'), tests.uid('guest_g'), 1);
 
 insert into public.chat_messages (session_id, role, content) values
   (tests.uid('chat_g_a'), 'user', 'Is the spaghetti vegetarian?'),

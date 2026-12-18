@@ -6,7 +6,8 @@
   },
   "fmt": {
     "lineWidth": 110,
-    "singleQuote": true
+    "singleQuote": true,
+    "exclude": ["menu-chat/evals/menus.json"]
   },
   "lint": {
     "rules": {

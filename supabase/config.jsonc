@@ -482,6 +482,14 @@
     // },
   },
 
+  "functions": {
+    // Guests ask without an account, with the publishable key, which is not a JWT. The function
+    // checks the key and any sign-in itself (supabase/functions/menu-chat/handler.ts).
+    "menu-chat": {
+      "verify_jwt": false,
+    },
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

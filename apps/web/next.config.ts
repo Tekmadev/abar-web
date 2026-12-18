@@ -5,6 +5,7 @@ import type { NextConfig } from 'next';
 import { assertAuthReady } from './lib/env/auth';
 import { assertLeadFormReady } from './lib/env/lead-form';
 import { assertLegalPagesReady } from './lib/env/legal-pages';
+import { assertMenuChatReady } from './lib/env/menu-chat';
 import { parseEnv, publicEnvSchema, serverEnvSchema } from './lib/env/schema';
 import { assertTeamAccessReady } from './lib/env/team-access';
 
@@ -20,6 +21,7 @@ assertLeadFormReady({
 assertLegalPagesReady({ server: buildServerEnv, missingDetails: missingBusinessDetails() });
 assertTeamAccessReady({ server: buildServerEnv });
 assertAuthReady(buildServerEnv);
+assertMenuChatReady(buildServerEnv);
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },

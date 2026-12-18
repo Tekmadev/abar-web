@@ -4,6 +4,7 @@ import { t } from '@tekmadev/abar-shared/copy';
 import { Clock, Info, Utensils } from 'lucide-react';
 import { Fragment, type ReactNode, useState } from 'react';
 
+import { TextButton } from '@/components/ui/text-button';
 import { cn } from '@/lib/cn';
 import type { DishFacts } from '@/lib/restaurants/labels';
 
@@ -11,14 +12,29 @@ import type { DishFacts } from '@/lib/restaurants/labels';
  * Small pieces of a restaurant's page shared by the menu rows and the dish sheet.
  */
 
-/** The line every allergen or diet answer ends with, as in the app. It cannot be hidden. */
-export function AllergenNotice({ className }: { className?: string }) {
+/**
+ * The line every allergen or diet answer ends with, as in the app. It cannot be hidden.
+ * `onConfirm`: "Confirm with your server" opens what to show them (the menu chat).
+ */
+export function AllergenNotice({
+  className,
+  onConfirm,
+}: {
+  className?: string;
+  onConfirm?: () => void;
+}) {
   return (
     <p className={cn('flex items-start gap-2 text-caption text-muted', className)}>
       <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <span className="flex flex-col gap-0.5">
         <span>{t('safety.allergenDisclaimer')}</span>
-        <strong className="font-semibold text-ink">{t('safety.confirmWithServer')}</strong>
+        {onConfirm === undefined ? (
+          <strong className="font-semibold text-ink">{t('safety.confirmWithServer')}</strong>
+        ) : (
+          <TextButton size="touch" onClick={onConfirm}>
+            {t('safety.confirmWithServer')}
+          </TextButton>
+        )}
       </span>
     </p>
   );
@@ -59,11 +75,14 @@ export function PhotoTile({ src, className }: { src: string; className?: string 
   );
 }
 
-/** A dot between two facts on one line. Spaces keep the words apart in the text. */
+/**
+ * A dot between two facts on one line. Spaces keep the words apart in the text; the first one does
+ * not break, so a line that wraps ends with the dot instead of starting with it.
+ */
 function Dot() {
   return (
     <span aria-hidden="true" className="text-muted">
-      {' · '}
+      {'\u00a0· '}
     </span>
   );
 }
@@ -98,7 +117,7 @@ export function DishFactsLine({ price, facts, state, extra, className }: DishFac
       </span>
     ),
     ...facts.claims.map((claim) => (
-      <span key={`claim-${claim}`} className="font-semibold text-success">
+      <span key={`claim-${claim}`} className="font-semibold whitespace-nowrap text-success">
         {claim}
       </span>
     )),

@@ -13,6 +13,7 @@ export default defineConfig({
     // The text of /privacy and /terms; only those two pages import it, on the server.
     'copy/legal': 'src/copy/legal.ts',
     business: 'src/business.ts',
+    chat: 'src/chat.ts',
     consent: 'src/consent.ts',
     legal: 'src/legal.ts',
     features: 'src/features.ts',
