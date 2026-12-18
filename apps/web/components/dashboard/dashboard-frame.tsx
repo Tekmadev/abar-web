@@ -1,6 +1,6 @@
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { ManagedRestaurant } from '@tekmadev/abar-shared/schemas';
-import { ClipboardList, IdCard } from 'lucide-react';
+import { ClipboardList, Gift, IdCard } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { AbarLogo } from '@/components/brand/abar-logo';
@@ -10,12 +10,16 @@ import { mediaUrl } from '@/lib/restaurants/labels';
 
 import { RestaurantPicker, SignOutButton } from './dashboard-controls';
 
+/** The dashboard's own pages, as its menu names them. */
+export type DashboardPageKey = 'rewards' | 'staff';
+
 export interface DashboardFrameProps {
+  current: DashboardPageKey;
   restaurant: ManagedRestaurant;
   restaurants: ManagedRestaurant[];
   signedInAs: string | null;
   /** Where the dashboard's pages and the Orders screen are on this host. */
-  hrefs: { staff: string; orders: string };
+  hrefs: Record<DashboardPageKey | 'orders', string>;
   children: ReactNode;
 }
 
@@ -25,6 +29,7 @@ export interface DashboardFrameProps {
  * pages that exist; each later page adds itself.
  */
 export function DashboardFrame({
+  current,
   restaurant,
   restaurants,
   signedInAs,
@@ -66,7 +71,12 @@ export function DashboardFrame({
         <nav aria-label={tStaff('dashboard.nav.label')}>
           <ul className="flex gap-1 lg:flex-col">
             <li>
-              <NavLink href={hrefs.staff} icon={<IdCard />} current>
+              <NavLink href={hrefs.rewards} icon={<Gift />} current={current === 'rewards'}>
+                {tStaff('dashboard.nav.rewards')}
+              </NavLink>
+            </li>
+            <li>
+              <NavLink href={hrefs.staff} icon={<IdCard />} current={current === 'staff'}>
                 {tStaff('dashboard.nav.staff')}
               </NavLink>
             </li>
@@ -110,7 +120,7 @@ function NavLink({
       href={href}
       aria-current={current ? 'page' : undefined}
       className={cn(
-        'flex min-h-touch items-center gap-3 rounded-input px-3 text-body transition-colors duration-(--abar-duration-fast) ease-move focus-visible:focus-ring [&_svg]:size-5',
+        'flex min-h-touch items-center gap-3 rounded-input px-3 text-body whitespace-nowrap transition-colors duration-(--abar-duration-fast) ease-move focus-visible:focus-ring [&_svg]:size-5',
         current
           ? 'bg-primary-soft font-semibold text-ink'
           : 'text-muted hover:bg-sunken hover:text-ink',

@@ -1,9 +1,18 @@
 /** @vitest-environment node */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { fakePointsReward, fakePointsRewardsPage } from '@/test/rewards-fixture';
 import { fakeStaffMember, fakeStaffPage } from '@/test/staff-fixture';
 
-import { addStaff, getStaff, removeStaff, setStaffPin } from './api';
+import {
+  addStaff,
+  getPointsRewards,
+  getStaff,
+  removeStaff,
+  savePointsReward,
+  setPointsRewardActive,
+  setStaffPin,
+} from './api';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/env/public', () => ({
@@ -82,6 +91,63 @@ describe('the Staff page database calls', () => {
     expect(lastCall()).toMatchObject({
       path: '/rest/v1/rpc/remove_staff',
       body: { p_staff_id: ANA.id },
+    });
+  });
+});
+
+describe('the Rewards page database calls', () => {
+  it('reads the rewards as the owner', async () => {
+    respond(fakePointsRewardsPage());
+    await expect(getPointsRewards('owner-token', RESTAURANT)).resolves.toEqual(
+      fakePointsRewardsPage(),
+    );
+    expect(lastCall()).toEqual({
+      path: '/rest/v1/rpc/get_points_rewards',
+      authorization: 'Bearer owner-token',
+      body: { p_restaurant_id: RESTAURANT },
+    });
+  });
+
+  it('saves a reward, stops one, and passes on why not', async () => {
+    const reward = fakePointsReward();
+    respond({ ok: true, reward });
+    await expect(
+      savePointsReward('owner-token', {
+        restaurantId: RESTAURANT,
+        rewardId: null,
+        reward: {
+          title: 'Free tiramisu',
+          details: '',
+          pointsPrice: 1000,
+          minSpendCents: null,
+          dineInOnly: false,
+          validDays: null,
+          expiryDays: 30,
+        },
+      }),
+    ).resolves.toEqual({ ok: true, reward });
+    expect(lastCall()).toMatchObject({
+      path: '/rest/v1/rpc/save_points_reward',
+      body: {
+        p_restaurant_id: RESTAURANT,
+        p_reward_id: null,
+        p_title: 'Free tiramisu',
+        p_details: '',
+        p_points_price: 1000,
+        p_min_spend_cents: null,
+        p_dine_in_only: false,
+        p_valid_days: null,
+        p_expiry_days: 30,
+      },
+    });
+
+    respond({ ok: false, error: 'too_many' });
+    await expect(
+      setPointsRewardActive('owner-token', { rewardId: reward.id, active: true }),
+    ).resolves.toEqual({ ok: false, error: 'too_many' });
+    expect(lastCall()).toMatchObject({
+      path: '/rest/v1/rpc/set_points_reward_active',
+      body: { p_reward_id: reward.id, p_active: true },
     });
   });
 });

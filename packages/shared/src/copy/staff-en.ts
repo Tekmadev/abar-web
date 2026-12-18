@@ -53,8 +53,12 @@ export const staffEn = {
         title: 'Staff page',
         body: 'An owner or manager adds people and their PINs here, and sees what was redeemed.',
       },
+      rewards: {
+        title: 'Rewards page',
+        body: 'An owner or manager sets what guests can get for their points.',
+      },
       redeem: {
-        title: 'Rewards and points',
+        title: 'Redeem screen',
         body: "Staff type or scan a guest's code to redeem a reward or give points. Open it on a device set up as the Orders screen.",
       },
       openingSoon: {
@@ -350,7 +354,7 @@ export const staffEn = {
   dashboard: {
     /** The browser tab and, for screen readers, the menu's name. */
     title: 'Restaurant dashboard',
-    nav: { label: 'Dashboard', rewards: 'Rewards', staff: 'Staff', orders: 'Orders screen' },
+    nav: { label: 'Dashboard', rewards: 'Rewards', staff: 'Staff', orders: 'Orders' },
     role: { owner: 'Owner', manager: 'Manager' },
     switchRestaurant: 'Restaurant',
     signOut: 'Sign out',
@@ -386,8 +390,9 @@ export const staffEn = {
       /** On a phone, under the reward instead of in columns. */
       counts: 'Picked {picked} · used {used}',
       /** Under the price: what a guest spends to have that many points. */
-      spend: '{amount} of spending',
+      spend: '{amount} spent',
       useWithin: { one: 'Use within {count} day', other: 'Use within {count} days' },
+      minSpend: 'On a bill of {amount} or more',
       actions: 'Actions',
       edit: 'Edit',
       editNamed: 'Edit {reward}',
@@ -398,7 +403,7 @@ export const staffEn = {
       title: 'Not on offer',
       body: 'Guests who already picked one can still use it.',
       offerAgain: 'Offer again',
-      offerAgainNamed: 'Offer {reward} again',
+      offerAgainNamed: 'Offer again: {reward}',
     },
     form: {
       addTitle: 'Add a reward',
@@ -409,13 +414,14 @@ export const staffEn = {
       details: 'Details',
       price: 'Price in points',
       /** Under the price, as it is typed. */
-      priceSpend: 'A guest has this after spending {amount}.',
+      priceSpend: 'Reached after spending {amount}.',
       expiry: 'Days to use it',
       expiryHint: 'From the day they pick it.',
       minSpend: 'Minimum bill',
       minSpendHint: 'Leave it empty for any bill.',
-      days: 'Days it can be used',
       dineIn: 'Only when they eat here',
+      someDays: 'Only on some days',
+      days: 'Days it can be used',
       save: 'Save',
       cancel: 'Cancel',
     },
@@ -440,7 +446,7 @@ export const staffEn = {
     title: 'Staff',
     body: 'Everyone who redeems rewards or gives points has their own PIN, so you can see who did what.',
     add: 'Add a person',
-    openRedeem: 'Open rewards page',
+    openRedeem: 'Open redeem screen',
     empty: {
       title: 'Add the people who work the counter',
       body: 'Give each person a PIN. They type it on the Orders screen before they redeem a reward or give points.',

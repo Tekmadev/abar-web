@@ -141,6 +141,10 @@ const START_WORDS: Record<
     title: tStaff('access.start.staff.title'),
     body: () => tStaff('access.start.staff.body'),
   },
+  rewards: {
+    title: tStaff('access.start.rewards.title'),
+    body: () => tStaff('access.start.rewards.body'),
+  },
   redeem: {
     title: tStaff('access.start.redeem.title'),
     body: () => tStaff('access.start.redeem.body'),

@@ -34,6 +34,7 @@ export function fakeStaffReward(overrides: Partial<StaffReward> = {}): StaffRewa
     code: 'K7M4XP',
     title: 'Welcome to Bella Casa',
     description: 'A free tiramisu with your first meal.',
+    points_spent: null,
     rules: { minSpendCents: null, dineInOnly: false, validDays: null, validTime: null },
     expires_at: '2026-12-30T04:59:00Z',
     redeemed_at: null,

@@ -2,6 +2,24 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W7 Rewards for points, third part (branch `phase/W7-points-rewards`)
+
+Each restaurant sets what guests can get for their points, and what each costs. A guest picks one in the app, and staff redeem it like any other reward.
+
+### Shipped
+
+- **Database** (migration `20261220090000_points_rewards`): a price in points on `custom` offers, `get_my_points`, `claim_points_reward` (the points and the reward together, once per purchase), and for owners and managers `get_points_rewards`, `save_points_reward` and `set_points_reward_active`. A reward keeps the words it was given with.
+- **Web, Rewards page** (`/dashboard/rewards`, the first part of C5): add, change, stop and offer again, with every price also in dollars spent. The dashboard's menu has Rewards, Staff and Orders.
+- **Web, redeem:** a reward bought with points shows what to give and "Paid with 1,000 points".
+- **Shared** (0.2.23): schemas, `nextPointsReward`, and the app's words (`points.*`). The onboarding line about rewards speaks of spending, not of visits.
+- **UI kit:** `Chip` has `compact`; a long form in a `Modal` keeps the focused field off its edge.
+- **Tests:** pgTAP `210_points_rewards`; `pnpm test:race` sends one purchase four times at once and two purchases with points for one; unit tests; e2e for the Rewards page and for redeeming such a reward, with axe.
+
+### Known issues
+
+- Guests pick rewards in the app only. The web shows a reward it was sent a link to, as before.
+- The form has no photo and no hours yet, and nobody can undo a purchase (Q87).
+
 ## W7 Points for a bill, second part (branch `phase/W7-account-code`)
 
 A guest who did not order with Abar shows the QR code of their account when they pay. The cashier scans it, types the bill, and the guest has their points.
@@ -42,7 +60,7 @@ Staff redeem a guest's reward at the counter, owners decide who may, and served 
 
 ### Known issues
 
-- Points have no screen of their own on the web yet, and nothing can be bought with them until the third part.
+- Points have no screen of their own on the web yet. The third part adds what guests can get for them.
 - An order placed before the diner has an account earns nothing by itself (Q82); the second part's bill covers it.
 - Filled buttons get paler under a mouse pointer, just under the contrast WCAG asks (Q73). The fix changes every button, so it waits for Shajeed's yes.
 

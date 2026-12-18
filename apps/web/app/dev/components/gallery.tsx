@@ -433,6 +433,15 @@ function ChipsAndTagsSection() {
         <Chip icon={<Utensils aria-hidden="true" />}>With icon</Chip>
         <Chip disabled>Disabled</Chip>
       </Row>
+      <Row label="chips, compact">
+        <div className="grid w-full max-w-sm grid-cols-7 gap-1.5">
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, index) => (
+            <Chip key={day} compact selected={index > 4}>
+              {day}
+            </Chip>
+          ))}
+        </div>
+      </Row>
       <Row label="tags">
         <Tag variant="diet" icon={<Leaf />}>
           Vegan

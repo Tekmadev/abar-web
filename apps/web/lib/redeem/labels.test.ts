@@ -8,6 +8,7 @@ import {
   clockTime,
   guestLine,
   redeemedWhen,
+  rewardWords,
   shortDate,
 } from './labels';
 
@@ -64,5 +65,20 @@ describe('redeem labels', () => {
     expect(
       [bill, undone, fakeActivity(), fakeActivity({ result: 'expired' })].map(activityOutcome),
     ).toEqual(['done', 'undone', 'done', 'refused']);
+  });
+
+  it('says what to give first, for a gift and for a reward paid with points', () => {
+    expect(rewardWords(fakeStaffReward())).toEqual({
+      what: 'A free tiramisu with your first meal.',
+      from: 'Welcome to Bella Casa',
+      more: null,
+    });
+    const bought = fakeStaffReward({ title: 'Free tiramisu', description: '', points_spent: 1000 });
+    expect(rewardWords(bought)).toEqual({
+      what: 'Free tiramisu',
+      from: 'Paid with 1,000 points',
+      more: null,
+    });
+    expect(rewardWords({ ...bought, description: 'Made here.' }).more).toBe('Made here.');
   });
 });

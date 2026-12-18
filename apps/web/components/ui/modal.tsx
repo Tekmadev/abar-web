@@ -50,6 +50,8 @@ export function Modal({
           className={cn(
             'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2*var(--abar-screen-margin))] w-[calc(100vw-2*var(--abar-screen-margin))] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto',
             'rounded-sheet bg-surface p-6 text-ink shadow-float',
+            // A field that gets the focus in a long form shows with its label, off the edge.
+            'scroll-py-24',
             'focus-visible:outline-none data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in',
             className,
           )}

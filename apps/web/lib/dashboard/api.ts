@@ -1,12 +1,18 @@
 import 'server-only';
 
-import { StaffChangeResult, StaffPage } from '@tekmadev/abar-shared/schemas';
+import {
+  PointsRewardChangeResult,
+  type PointsRewardInput,
+  PointsRewardsPage,
+  StaffChangeResult,
+  StaffPage,
+} from '@tekmadev/abar-shared/schemas';
 
 import { parse, request } from '@/lib/auth/user-api';
 
 /**
- * The dashboard's database calls (docs/DATA_MODEL.md, "Staff and redeeming"), as the owner or
- * manager signed in. Postgres checks that they run the restaurant. Failures throw a
+ * The dashboard's database calls (docs/DATA_MODEL.md, "Staff and redeeming" and "Rewards for
+ * points"), as the owner or manager signed in. Postgres checks that they run the restaurant. Failures throw a
  * `UserApiError` (lib/auth/user-api.ts).
  */
 
@@ -51,4 +57,44 @@ export async function removeStaff(
 ): Promise<StaffChangeResult> {
   const answer = await call('remove_staff', accessToken, { p_staff_id: staffId });
   return parse(StaffChangeResult, answer, 'remove_staff');
+}
+
+/** A restaurant's rewards for points, on offer or not. */
+export async function getPointsRewards(
+  accessToken: string,
+  restaurantId: string,
+): Promise<PointsRewardsPage> {
+  const answer = await call('get_points_rewards', accessToken, { p_restaurant_id: restaurantId });
+  return parse(PointsRewardsPage, answer, 'get_points_rewards');
+}
+
+/** Adds a reward for points (`rewardId` null), or changes one. */
+export async function savePointsReward(
+  accessToken: string,
+  input: { restaurantId: string; rewardId: string | null; reward: PointsRewardInput },
+): Promise<PointsRewardChangeResult> {
+  const answer = await call('save_points_reward', accessToken, {
+    p_restaurant_id: input.restaurantId,
+    p_reward_id: input.rewardId,
+    p_title: input.reward.title,
+    p_details: input.reward.details,
+    p_points_price: input.reward.pointsPrice,
+    p_min_spend_cents: input.reward.minSpendCents,
+    p_dine_in_only: input.reward.dineInOnly,
+    p_valid_days: input.reward.validDays,
+    p_expiry_days: input.reward.expiryDays,
+  });
+  return parse(PointsRewardChangeResult, answer, 'save_points_reward');
+}
+
+/** Stops offering a reward for points, or offers it again. */
+export async function setPointsRewardActive(
+  accessToken: string,
+  input: { rewardId: string; active: boolean },
+): Promise<PointsRewardChangeResult> {
+  const answer = await call('set_points_reward_active', accessToken, {
+    p_reward_id: input.rewardId,
+    p_active: input.active,
+  });
+  return parse(PointsRewardChangeResult, answer, 'set_points_reward_active');
 }

@@ -31,7 +31,7 @@ export function EmptyState({
       >
         {icon}
       </span>
-      <Heading className="font-heading text-h3 text-ink">{title}</Heading>
+      <Heading className="font-heading text-h3 text-balance text-ink">{title}</Heading>
       {body ? <p className="max-w-sm text-body text-muted">{body}</p> : null}
       {action ? <div className="mt-2">{action}</div> : null}
     </div>

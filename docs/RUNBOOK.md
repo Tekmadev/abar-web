@@ -136,6 +136,18 @@ The Orders screen is `orders.abar.food` (on previews and in development, `/order
 - **Someone left:** Staff page, **Remove**. Their PIN stops at once and what they did keeps their name. **Bring back** gives them a new PIN.
 - **A forgotten PIN:** **New PIN** on the Staff page.
 
+### Rewards for points
+
+1. An owner or manager opens **Rewards** in the dashboard (`/dashboard/rewards`) and signs in as on the Staff page.
+2. **Add a reward** asks what the guest gets, the price in points (1,000 to start with; the form says what a guest spends to get there) and how many days they have to use it. Optional: details, a minimum bill, only when they eat here, only on some days.
+3. Guests pick a reward in the app. The points come off at once and they have a code, which staff redeem like any other reward; the screen says "Paid with 1,000 points".
+
+- **Edit** changes the reward for guests who pick it from then on. Who already has it keeps what they picked.
+- **Stop** takes it off the list at once. Guests who already have it can still use it. **Offer again** puts it back.
+- **"A restaurant can offer 20 rewards":** stop offering one first.
+- **How many points a guest earns:** `centsPerPoint` in the restaurant's `settings` (10 when not set: $1 is 10 points). There is no page for this yet (W2).
+- **A guest picked the wrong reward:** points cannot be given back from a page yet (Q87).
+
 ## Releasing the shared package
 
 1. Bump `packages/shared/package.json` and add a `CHANGELOG.md` entry that tells the app what to update.

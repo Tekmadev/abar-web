@@ -5,7 +5,7 @@ import type { Ref } from 'react';
 
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
-import { clockTime, redeemedWhen } from '@/lib/redeem/labels';
+import { clockTime, redeemedWhen, rewardWords } from '@/lib/redeem/labels';
 import { formatMoney } from '@/lib/restaurants/labels';
 import { rewardDate, whenLines } from '@/lib/welcome/labels';
 
@@ -41,7 +41,7 @@ export function RedeemDone({
         <h1 ref={headingRef} tabIndex={-1} className={headingClasses}>
           {tStaff('redeem.done.title')}
         </h1>
-        <p className="font-heading text-h2 text-balance">{reward.description}</p>
+        <p className="font-heading text-h2 text-balance">{rewardWords(reward).what}</p>
         <p className="text-h3">{tStaff('redeem.done.forGuest', { name })}</p>
         {reward.redeemed_at === null ? null : (
           <p className="text-body tabular-nums">
@@ -188,7 +188,8 @@ export function RedeemRefused({
           ))}
         </div>
         <p className="text-body text-pretty text-muted">
-          {reward.description} {tStaff('redeem.done.forGuest', { name: reward.guest.first_name })}
+          {rewardWords(reward).what}{' '}
+          {tStaff('redeem.done.forGuest', { name: reward.guest.first_name })}
         </p>
       </div>
       <Button variant="ink" size="lg" fullWidth onClick={onNext}>

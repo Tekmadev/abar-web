@@ -71,6 +71,7 @@ import {
   newRedeemState,
   type RedeemState,
 } from './redeem-mock.ts';
+import { answerPointsRewards, type MockPointsReward, newPointsRewards } from './rewards-mock.ts';
 
 export const SUPABASE_MOCK_PORT = Number(process.env.SUPABASE_MOCK_PORT ?? '3199');
 export const SUPABASE_MOCK_URL = `http://127.0.0.1:${String(SUPABASE_MOCK_PORT)}`;
@@ -267,6 +268,8 @@ interface DinerState {
   redeem: RedeemState;
   /** Rewards a test made (`POST /mock/rewards`), no diner's. */
   madeRewards: MockReward[];
+  /** The rewards for points on the owner's Rewards page. */
+  pointsRewards: MockPointsReward[];
   /** Set once the server listens: broadcasts go through it. */
   realtime: RealtimeMock | null;
 }
@@ -289,6 +292,7 @@ function newState(): DinerState {
     recent: new Map(),
     redeem: newRedeemState(),
     madeRewards: [],
+    pointsRewards: newPointsRewards(),
     realtime: null,
   };
 }
@@ -526,7 +530,7 @@ async function answerDiner(
   url: URL,
 ): Promise<boolean> {
   const name =
-    /^\/rest\/v1\/(guests|legal_acceptances|rpc\/(?:complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|record_restaurant_open))$/.exec(
+    /^\/rest\/v1\/(guests|legal_acceptances|rpc\/(?:complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open))$/.exec(
       url.pathname,
     )?.[1];
   if (name === undefined) return false;
@@ -683,14 +687,23 @@ async function answerDiner(
     case 'rpc/get_staff':
     case 'rpc/add_staff':
     case 'rpc/set_staff_pin':
-    case 'rpc/remove_staff': {
+    case 'rpc/remove_staff':
+    case 'rpc/get_points_rewards':
+    case 'rpc/save_points_reward':
+    case 'rpc/set_points_reward_active': {
       const managed = new Map(
         managedRestaurants(seed, diner).map(({ profile }) => [
           String(profile.id),
-          { slug: String(profile.slug), timezone: String(profile.timezone) },
+          {
+            slug: String(profile.slug),
+            timezone: String(profile.timezone),
+            currency: String(profile.currency),
+          },
         ]),
       );
-      const [status, body] = answerStaff(state.redeem, name, args, managed);
+      const [status, body] = name.includes('points_reward')
+        ? answerPointsRewards(state.pointsRewards, name, args, managed)
+        : answerStaff(state.redeem, name, args, managed);
       send(response, status, body);
       return true;
     }
@@ -1045,10 +1058,14 @@ function makeReward(state: DinerState, input: Record<string, unknown>): MockRewa
     id: randomUUID(),
     code: randomCode(REWARD_CODE_LENGTH),
     slug: 'bella-casa',
-    title: 'Happy birthday',
-    description: 'A free dessert in your birthday week.',
+    title: typeof input.title === 'string' ? input.title : 'Happy birthday',
+    description:
+      typeof input.description === 'string'
+        ? input.description
+        : 'A free dessert in your birthday week.',
+    ...(typeof input.points_spent === 'number' ? { pointsSpent: input.points_spent } : {}),
     rules: {
-      kind: 'birthday',
+      kind: typeof input.points_spent === 'number' ? 'custom' : 'birthday',
       minSpendCents: null,
       dineInOnly: false,
       validDays: null,

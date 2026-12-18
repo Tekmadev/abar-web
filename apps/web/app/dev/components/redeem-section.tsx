@@ -21,6 +21,7 @@ import { REWARD_CODE_KIND } from '@/lib/redeem/reward-code-kind';
 
 import {
   EXAMPLE_GUEST,
+  EXAMPLE_POINTS_REWARD,
   EXAMPLE_REDEMPTIONS,
   EXAMPLE_REWARD,
   EXAMPLE_REWARD_NOW,
@@ -87,7 +88,9 @@ export function RedeemSection({
           }
         />
       ))}
-      <p className="text-small text-muted">A reward to check, and one that cannot be used</p>
+      <p className="text-small text-muted">
+        A reward to check, one that cannot be used, and one a guest paid for with points
+      </p>
       <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
         <RewardCheck
           reward={EXAMPLE_REWARD}
@@ -109,6 +112,16 @@ export function RedeemSection({
           timeZone={EXAMPLE_REWARD_TIME_ZONE}
           now={EXAMPLE_REWARD_NOW}
           onNext={nothing}
+        />
+        <RewardCheck
+          reward={EXAMPLE_POINTS_REWARD}
+          currency="CAD"
+          timeZone={EXAMPLE_REWARD_TIME_ZONE}
+          now={EXAMPLE_REWARD_NOW}
+          busy={false}
+          error={null}
+          onRedeem={nothing}
+          onCancel={nothing}
         />
       </div>
       <p className="text-small text-muted">

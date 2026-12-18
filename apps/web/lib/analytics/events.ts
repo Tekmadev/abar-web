@@ -78,6 +78,14 @@ export interface AnalyticsEvents {
   staff_pin_set: { restaurant: string };
   /** They stopped someone's PIN. */
   staff_removed: { restaurant: string };
+  /**
+   * An owner or manager added a reward for points on the Rewards page (C5), changed one, stopped
+   * offering it or offered it again. Its price, never its name.
+   */
+  points_reward_added: { restaurant: string; points_price: number };
+  points_reward_changed: { restaurant: string; points_price: number };
+  points_reward_stopped: { restaurant: string; points_price: number };
+  points_reward_offered: { restaurant: string; points_price: number };
   /** "Claim my gift" on a restaurant's welcome offer (A1). `restaurant` is its slug. */
   welcome_claim_started: { restaurant: string };
   /**

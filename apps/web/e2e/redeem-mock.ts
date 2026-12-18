@@ -50,6 +50,8 @@ export interface MockReward {
   slug: string;
   title: string;
   description: string;
+  /** What the guest paid in points; missing for a gift. */
+  pointsSpent?: number;
   rules: RewardRules;
   expiresAt: Date;
   redeemedAt: Date | null;
@@ -173,6 +175,7 @@ function staffReward(reward: MockReward): StaffReward {
     code: reward.code,
     title: reward.title,
     description: reward.description,
+    points_spent: reward.pointsSpent ?? null,
     rules: { minSpendCents, dineInOnly, validDays, validTime },
     expires_at: reward.expiresAt.toISOString(),
     redeemed_at: reward.redeemedAt?.toISOString() ?? null,

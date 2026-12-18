@@ -7,7 +7,7 @@ import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Tag } from '@/components/ui/tag';
-import { guestLine } from '@/lib/redeem/labels';
+import { guestLine, rewardWords } from '@/lib/redeem/labels';
 import { formatMoney } from '@/lib/restaurants/labels';
 import { rewardDate, timeLeft, whenLines } from '@/lib/welcome/labels';
 
@@ -49,6 +49,7 @@ export function RewardCheck({
   onCancel,
 }: RewardCheckProps) {
   const { rules, guest } = reward;
+  const { what, from, more } = rewardWords(reward);
   const left = timeLeft(reward.expires_at, now);
   const expires = tStaff('redeem.verify.expires', {
     date: rewardDate(reward.expires_at, timeZone),
@@ -62,14 +63,15 @@ export function RewardCheck({
             tabIndex={-1}
             className="font-heading text-display text-balance text-ink focus-visible:outline-none"
           >
-            {reward.description}
+            {what}
           </h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <Tag variant="success" icon={<CircleCheck />}>
               {tStaff('redeem.verify.valid')}
             </Tag>
-            <p className="text-body text-muted">{reward.title}</p>
+            <p className="text-body text-muted">{from}</p>
           </div>
+          {more === null ? null : <p className="text-body text-ink">{more}</p>}
         </div>
         <div className="flex items-center gap-3">
           <span

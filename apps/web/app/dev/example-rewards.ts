@@ -13,6 +13,7 @@ export const EXAMPLE_REWARD: StaffReward = {
   code: 'K7M2QX',
   title: 'Welcome to Bella Casa',
   description: 'A free tiramisu with your first meal.',
+  points_spent: null,
   rules: {
     minSpendCents: 3000,
     dineInOnly: true,
@@ -23,6 +24,17 @@ export const EXAMPLE_REWARD: StaffReward = {
   redeemed_at: null,
   redeemed_by: null,
   guest: { first_name: 'Maya', joined_at: '2026-12-18T23:40:00Z', visit_number: 1 },
+};
+
+/** A reward the guest got with points: its title is what to give. */
+export const EXAMPLE_POINTS_REWARD: StaffReward = {
+  ...EXAMPLE_REWARD,
+  id: '4d5e6f7a-8b9c-4d0e-9f1a-2b3c4d5e6f7a',
+  code: 'T4WN8H',
+  title: 'Free tiramisu',
+  description: 'Made here every morning.',
+  points_spent: 1000,
+  rules: { minSpendCents: null, dineInOnly: false, validDays: null, validTime: null },
 };
 
 /** A guest whose account code staff scanned, with $20 ordered through Abar. */

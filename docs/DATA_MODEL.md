@@ -52,8 +52,8 @@ The database behind Abar: every table, column, enum, index, trigger and row leve
 ### Rewards and points
 
 - `points_ledger` is the source of truth; `guest_restaurants.points_balance` is kept in step by a trigger and can never go below zero.
-- `rewards.rules_snapshot` copies the offer's rules at issue time, so editing an offer never changes a reward a guest already holds.
-- Points follow spending (Shajeed, 2026-12-18): one point for every `restaurants.settings.centsPerPoint` spent before tax and tip, 10 cents when the restaurant has not set it, so $1 is 10 points; 0 gives none. A served order earns its points once, and so does a bill staff type after scanning the guest's account code (see Staff and redeeming). Redeeming a reward earns none.
+- `rewards.rules_snapshot`, `title` and `description` copy the offer's rules and words at issue time, so editing an offer never changes a reward a guest already holds.
+- Points follow spending (Shajeed, 2026-12-18): one point for every `restaurants.settings.centsPerPoint` spent before tax and tip, 10 cents when the restaurant has not set it, so $1 is 10 points; 0 gives none. A served order earns its points once, and so does a bill staff type after scanning the guest's account code (see Staff and redeeming). Redeeming a reward earns none. Guests spend them on the rewards the restaurant sets (see Rewards for points).
 - Every redemption attempt, successful or not, is recorded in `redemption_attempts` for rate limiting and abuse checks.
 - `current_consents` (a security invoker view) gives the latest consent per guest, restaurant and channel.
 
@@ -172,29 +172,34 @@ The Orders screen's functions (see The Orders screen) act for the caller too: an
 
 Redeeming and giving points at the counter, and the Staff page (see Staff and redeeming). The first eight act for the calling Orders screen, the rest for the calling owner or manager.
 
-| Function                                          | Who                                 | Returns                                                                                                                                                                                                                                                          |
-| ------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_redeem_screen()`                             | an Orders screen                    | The restaurant, the device, who it is unlocked for, whether anyone has a PIN (`staff_ready`), `locked_until`, what a point costs there (`cents_per_point`, null when it gives none), what happened today while unlocked and `server_time`; null for anyone else. |
-| `unlock_redeem(pin)`                              | an Orders screen                    | `{ ok: true, staff, today }`, or `{ ok: false, error }`: `signed_out`, `no_staff`, `invalid_pin` (with `tries_left`) or `rate_limited` (with `retry_at`).                                                                                                        |
-| `lock_redeem()`                                   | an Orders screen                    | Whether it was unlocked.                                                                                                                                                                                                                                         |
-| `check_reward(code)`                              | an unlocked Orders screen           | `{ ok: true, reward }` when the code can be redeemed now, else `{ ok: false, error }`: `signed_out`, `locked`, `rate_limited`, `not_found`, or `expired`, `already_redeemed`, `void` or `not_valid_now` with the reward. Uses nothing up.                        |
-| `redeem_reward(code, min_spend_confirmed)`        | an unlocked Orders screen           | As `check_reward`, after redeeming the code, plus `confirm_min_spend` when the reward has a minimum spend nobody confirmed.                                                                                                                                      |
-| `find_guest(code)`                                | an unlocked Orders screen           | Whose account code this is: `{ ok: true, guest, order_cents, recent_bill }`, or `{ ok: false, error }`: `signed_out`, `locked`, `rate_limited` or `not_found`. Changes nothing for the guest.                                                                    |
-| `add_bill(code, amount_cents, request_id, again)` | an unlocked Orders screen           | `{ ok: true, bill }` after giving the points, once per `request_id`; else an error as above, or `invalid_amount`, `no_points`, or `confirm_again` with `recent_bill`.                                                                                            |
-| `undo_bill(bill_id)`                              | an unlocked Orders screen           | `{ ok: true, bill }` after taking the points back, or `{ ok: false, error }`: `signed_out`, `locked`, `not_found`, `too_late` or `spent`.                                                                                                                        |
-| `get_staff(restaurant_id)`                        | the restaurant's owner or a manager | `{ timezone, staff, activity, server_time }`: everyone who works or worked there (never a PIN, only whether there is one) and the last 50 redemptions, refusals and bills of 30 days. 42501 for anyone else.                                                     |
-| `add_staff(restaurant_id, name, pin)`             | the restaurant's owner or a manager | `{ ok: true, staff }`, or `{ ok: false, error }`: `invalid_name`, `too_many`, `invalid_pin`, `easy_pin` or `pin_taken`. 42501 for anyone else.                                                                                                                   |
-| `set_staff_pin(staff_id, pin)`                    | the restaurant's owner or a manager | The same, plus `not_found`. Also brings back someone who was removed.                                                                                                                                                                                            |
-| `remove_staff(staff_id)`                          | the restaurant's owner or a manager | `{ ok: true, staff }` or `{ ok: false, error: 'not_found' }`.                                                                                                                                                                                                    |
+| Function                                                            | Who                                 | Returns                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_redeem_screen()`                                               | an Orders screen                    | The restaurant, the device, who it is unlocked for, whether anyone has a PIN (`staff_ready`), `locked_until`, what a point costs there (`cents_per_point`, null when it gives none), what happened today while unlocked and `server_time`; null for anyone else. |
+| `unlock_redeem(pin)`                                                | an Orders screen                    | `{ ok: true, staff, today }`, or `{ ok: false, error }`: `signed_out`, `no_staff`, `invalid_pin` (with `tries_left`) or `rate_limited` (with `retry_at`).                                                                                                        |
+| `lock_redeem()`                                                     | an Orders screen                    | Whether it was unlocked.                                                                                                                                                                                                                                         |
+| `check_reward(code)`                                                | an unlocked Orders screen           | `{ ok: true, reward }` when the code can be redeemed now, else `{ ok: false, error }`: `signed_out`, `locked`, `rate_limited`, `not_found`, or `expired`, `already_redeemed`, `void` or `not_valid_now` with the reward. Uses nothing up.                        |
+| `redeem_reward(code, min_spend_confirmed)`                          | an unlocked Orders screen           | As `check_reward`, after redeeming the code, plus `confirm_min_spend` when the reward has a minimum spend nobody confirmed.                                                                                                                                      |
+| `find_guest(code)`                                                  | an unlocked Orders screen           | Whose account code this is: `{ ok: true, guest, order_cents, recent_bill }`, or `{ ok: false, error }`: `signed_out`, `locked`, `rate_limited` or `not_found`. Changes nothing for the guest.                                                                    |
+| `add_bill(code, amount_cents, request_id, again)`                   | an unlocked Orders screen           | `{ ok: true, bill }` after giving the points, once per `request_id`; else an error as above, or `invalid_amount`, `no_points`, or `confirm_again` with `recent_bill`.                                                                                            |
+| `undo_bill(bill_id)`                                                | an unlocked Orders screen           | `{ ok: true, bill }` after taking the points back, or `{ ok: false, error }`: `signed_out`, `locked`, `not_found`, `too_late` or `spent`.                                                                                                                        |
+| `get_staff(restaurant_id)`                                          | the restaurant's owner or a manager | `{ timezone, staff, activity, server_time }`: everyone who works or worked there (never a PIN, only whether there is one) and the last 50 redemptions, refusals and bills of 30 days. 42501 for anyone else.                                                     |
+| `add_staff(restaurant_id, name, pin)`                               | the restaurant's owner or a manager | `{ ok: true, staff }`, or `{ ok: false, error }`: `invalid_name`, `too_many`, `invalid_pin`, `easy_pin` or `pin_taken`. 42501 for anyone else.                                                                                                                   |
+| `set_staff_pin(staff_id, pin)`                                      | the restaurant's owner or a manager | The same, plus `not_found`. Also brings back someone who was removed.                                                                                                                                                                                            |
+| `remove_staff(staff_id)`                                            | the restaurant's owner or a manager | `{ ok: true, staff }` or `{ ok: false, error: 'not_found' }`.                                                                                                                                                                                                    |
+| `get_points_rewards(restaurant_id)`                                 | the restaurant's owner or a manager | `{ currency, timezone, cents_per_point, rewards }`: every reward for points, on offer or not, with how often guests got it and used it (see Rewards for points). 42501 for anyone else.                                                                          |
+| `save_points_reward(restaurant_id, reward_id, title, details, ...)` | the restaurant's owner or a manager | Adds a reward for points (`reward_id` null) or changes one: `{ ok: true, reward }`, or `{ ok: false, error }`: `not_found`, `too_many` or `invalid_` with the field. 42501 for anyone else.                                                                      |
+| `set_points_reward_active(reward_id, active)`                       | the restaurant's owner or a manager | `{ ok: true, reward }`, or `{ ok: false, error }`: `not_found` or `too_many`.                                                                                                                                                                                    |
 
 Signing up and claiming a welcome gift (see Sign-up and the welcome gift) also act for the caller, a real account with a confirmed phone.
 
-| Function                                                                                                    | Who                              | Returns                                                                                                                                                    |
-| ----------------------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `complete_sign_up(first_name, email, terms_version, privacy_version, source, birthday_month, birthday_day)` | signed in with a confirmed phone | The caller's guest id. Sets the name, email and (optional) birthday and records the accepted terms and privacy notice.                                     |
-| `claim_welcome(slug, source, promo_wording_versions, qr_code)`                                              | signed in with a confirmed phone | One row `(result, reward_id)`: `claimed`, `already_claimed`, `claimed_on_another_account`, `no_offer`, `unavailable` or `sign_up_needed`.                  |
-| `get_my_account_code()`                                                                                     | signed in                        | The caller's account code (see Points for a bill), made the first time they ask. Null without a guest profile.                                             |
-| `get_my_rewards()`                                                                                          | signed in                        | The caller's rewards with their offer's title and description and the restaurant's slug, name, logo, colors, `currency` and `timezone`, active ones first. |
+| Function                                                                                                    | Who                               | Returns                                                                                                                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `complete_sign_up(first_name, email, terms_version, privacy_version, source, birthday_month, birthday_day)` | signed in with a confirmed phone  | The caller's guest id. Sets the name, email and (optional) birthday and records the accepted terms and privacy notice.                                                                                               |
+| `claim_welcome(slug, source, promo_wording_versions, qr_code)`                                              | signed in with a confirmed phone  | One row `(result, reward_id)`: `claimed`, `already_claimed`, `claimed_on_another_account`, `no_offer`, `unavailable` or `sign_up_needed`.                                                                            |
+| `get_my_account_code()`                                                                                     | signed in                         | The caller's account code (see Points for a bill), made the first time they ask. Null without a guest profile.                                                                                                       |
+| `get_my_rewards()`                                                                                          | signed in                         | The caller's rewards with their title and description, what they cost in points (`points_spent`, null for a gift) and the restaurant's slug, name, logo, colors, `currency` and `timezone`, active ones first.       |
+| `get_my_points(slug)`                                                                                       | signed in                         | The caller's points at each restaurant they joined, or at the one named, with the rewards they can get there (see Rewards for points).                                                                               |
+| `claim_points_reward(offer_id, points_price, request_id)`                                                   | signed in with a finished sign-up | `{ ok: true, reward, points_balance }`, once per `request_id`, or `{ ok: false, error }`: `sign_up_needed`, `unavailable`, `price_changed` (with the price) or `not_enough_points` (with the balance and the price). |
 
 ## Sign-in, consent and push (app M2)
 
@@ -371,6 +376,18 @@ A guest who did not order with Abar shows the QR code of their account (Shajeed,
 5. `undo_bill(bill_id)` takes the points back for ten minutes (`BILL_UNDO_MINUTES`), while the guest still has them. The bill stays, with `undone_at` and who undid it.
 
 Guests read their own bills and members their restaurant's (RLS); only these functions write.
+
+### Rewards for points
+
+Each restaurant offers several rewards, each with its own price in points, 1,000 to start with; the guest picks one (Shajeed, 2026-12-18). Nothing is given by itself when a balance reaches a price.
+
+1. **An offer with a price.** A reward for points is an `offers` row of the kind `custom` with a `points_price` (1 to 100,000). Its title says what the guest gets; its description may be empty. Clients cannot write the price: owners and managers go through `save_points_reward` and `set_points_reward_active`, up to 20 on offer at a time. `active` is the "on offer" switch, and nothing is deleted.
+2. `get_my_points(slug)` gives a guest their balance at each restaurant with what they can get there, cheapest first, the ones they cannot afford yet too. Shared `nextPointsReward` picks the one their progress counts toward. A paused restaurant keeps the points and lists nothing.
+3. `claim_points_reward(offer_id, points_price, request_id)` takes the points and gives the reward in one transaction. The guest sends the price they saw: another price answers `price_changed` and takes nothing. The balance is checked under a lock, so two purchases at once cannot spend the same points.
+4. **Once per purchase.** The app makes a `request_id` for each tap on "Get it" and keeps it for retries: the same id answers with the same reward. One per guest in `rewards`, and one `points_ledger` line per reward (`reward_id`). `scripts/redeem-race.mjs` sends one purchase four times at once, and two purchases with points for one.
+5. **What they hold is an ordinary reward**: a code, rules and an expiry (30 days unless the restaurant sets another number), redeemed by staff like a gift. `rewards.points_spent` says what it cost. Points do not come back when it expires.
+
+A purchase needs a finished sign-up (`private.is_signed_up`), as the welcome gift does.
 
 ### Limits
 
@@ -1164,8 +1181,9 @@ Policies:
 | `ends_at`            | timestamp with time zone | yes  |                     |
 | `created_at`         | timestamp with time zone | no   | `now()`             |
 | `updated_at`         | timestamp with time zone | no   | `now()`             |
+| `points_price`       | integer                  | yes  |                     |
 
-Indexes: `offers_id_restaurant_id_key`, `offers_one_active_welcome`, `offers_pkey`, `offers_restaurant_idx`
+Indexes: `offers_id_restaurant_id_key`, `offers_one_active_welcome`, `offers_pkey`, `offers_points_idx`, `offers_restaurant_idx`
 
 Triggers: `offers_audit`, `offers_set_updated_at`
 
@@ -1271,8 +1289,9 @@ Policies:
 | `created_by`    | uuid                     | yes  |                     |
 | `created_at`    | timestamp with time zone | no   | `clock_timestamp()` |
 | `bill_id`       | uuid                     | yes  |                     |
+| `reward_id`     | uuid                     | yes  |                     |
 
-Indexes: `points_ledger_bill_once`, `points_ledger_guest_idx`, `points_ledger_order_earns_once`, `points_ledger_order_idx`, `points_ledger_pkey`, `points_ledger_restaurant_idx`, `points_ledger_seq_key`
+Indexes: `points_ledger_bill_once`, `points_ledger_guest_idx`, `points_ledger_order_earns_once`, `points_ledger_order_idx`, `points_ledger_pkey`, `points_ledger_restaurant_idx`, `points_ledger_reward_once`, `points_ledger_seq_key`
 
 Triggers: `points_ledger_append_only`, `points_ledger_apply`, `points_ledger_broadcast`
 
@@ -1579,10 +1598,14 @@ Policies:
 | `rules_snapshot`       | jsonb                    | no   |                           |
 | `created_at`           | timestamp with time zone | no   | `now()`                   |
 | `updated_at`           | timestamp with time zone | no   | `now()`                   |
+| `points_spent`         | integer                  | yes  |                           |
+| `request_id`           | uuid                     | yes  |                           |
+| `title`                | text                     | no   |                           |
+| `description`          | text                     | no   |                           |
 
-Indexes: `rewards_active_code_per_restaurant`, `rewards_guest_idx`, `rewards_offer_idx`, `rewards_pkey`, `rewards_restaurant_status_idx`
+Indexes: `rewards_active_code_per_restaurant`, `rewards_guest_idx`, `rewards_offer_idx`, `rewards_pkey`, `rewards_request_once`, `rewards_restaurant_status_idx`
 
-Triggers: `rewards_broadcast`, `rewards_set_updated_at`
+Triggers: `rewards_broadcast`, `rewards_name`, `rewards_set_updated_at`
 
 Policies:
 

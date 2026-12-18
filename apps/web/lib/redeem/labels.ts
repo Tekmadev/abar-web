@@ -1,6 +1,6 @@
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 import { localMoment } from '@tekmadev/abar-shared/rules';
-import type { RedemptionActivity } from '@tekmadev/abar-shared/schemas';
+import type { RedemptionActivity, StaffReward } from '@tekmadev/abar-shared/schemas';
 
 import { DINER_LOCALE, timeOfDay } from '@/lib/restaurants/labels';
 import { rewardDate } from '@/lib/welcome/labels';
@@ -76,5 +76,25 @@ export function activityRow(item: RedemptionActivity): { title: string; detail: 
   return {
     title: item.guest_first_name ?? outcome,
     detail: item.result === 'redeemed' ? (item.reward ?? outcome) : outcome,
+  };
+}
+
+/**
+ * What staff hand over, then where the reward comes from. A gift says what it is in its
+ * description ("A free tiramisu with your first meal.") and where it is from in its title; a
+ * reward bought with points is its title, and its description only adds to it.
+ */
+export function rewardWords(reward: Pick<StaffReward, 'title' | 'description' | 'points_spent'>): {
+  what: string;
+  from: string;
+  more: string | null;
+} {
+  if (reward.points_spent === null) {
+    return { what: reward.description, from: reward.title, more: null };
+  }
+  return {
+    what: reward.title,
+    from: tStaffPlural('redeem.verify.paidWith', reward.points_spent),
+    more: reward.description === '' ? null : reward.description,
   };
 }

@@ -34,7 +34,8 @@ const frame = (restaurants = [BELLA]) => (
     restaurant={BELLA}
     restaurants={restaurants}
     signedInAs="+1 (416) 555-0150"
-    hrefs={{ staff: '/dashboard/staff', orders: '/orders' }}
+    current="staff"
+    hrefs={{ rewards: '/dashboard/rewards', staff: '/dashboard/staff', orders: '/orders' }}
   >
     <h1>Staff</h1>
   </DashboardFrame>
@@ -47,7 +48,10 @@ describe('the dashboard', () => {
     expect(screen.getByText('Owner')).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Staff' })).toHaveAttribute('aria-current', 'page');
-    const orders = screen.getByRole('link', { name: 'Orders screen' });
+    const rewards = screen.getByRole('link', { name: 'Rewards' });
+    expect(rewards).toHaveAttribute('href', '/dashboard/rewards');
+    expect(rewards).not.toHaveAttribute('aria-current');
+    const orders = screen.getByRole('link', { name: 'Orders' });
     expect(orders).toHaveAttribute('href', '/orders');
     expect(orders).not.toHaveAttribute('aria-current');
   });

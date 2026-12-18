@@ -542,6 +542,18 @@ insert into public.offers (id, restaurant_id, kind, title, reward_description, r
 update public.offers set valid_start_time = '11:30', valid_end_time = '15:00'
 where id = pg_temp.sid('offer:bella-casa:winback');
 
+-- What Bella Casa's guests can get with their points: $1 is 10 points.
+insert into public.offers (id, restaurant_id, kind, title, reward_description, reward_item_id,
+  points_price, min_spend_cents, dine_in_only, valid_days, expiry_days) values
+  (pg_temp.sid('offer:bella-casa:points-coffee'), pg_temp.sid('bella-casa'), 'custom',
+    'Free espresso', '', null, 400, null, false, null, 30),
+  (pg_temp.sid('offer:bella-casa:points-tiramisu'), pg_temp.sid('bella-casa'), 'custom',
+    'Free tiramisu', 'Made here every morning.', pg_temp.sid('item:bella-casa:Tiramisu'),
+    1000, null, false, null, 30),
+  (pg_temp.sid('offer:bella-casa:points-pizza'), pg_temp.sid('bella-casa'), 'custom',
+    'Any pizza, on us', 'Pick any pizza on the menu.', null, 2500, 3000, true,
+    array[1, 2, 3, 4]::smallint[], 14);
+
 insert into public.automations (restaurant_id, kind, enabled, config) values
   (pg_temp.sid('bella-casa'), 'welcome', true, '{}'),
   (pg_temp.sid('bella-casa'), 'expiry_reminder', true, '{"daysBefore":7}'),

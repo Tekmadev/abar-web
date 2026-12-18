@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as UserApi from '@/lib/auth/user-api';
 import { UserApiError } from '@/lib/auth/user-api';
 import { fakeSession } from '@/test/auth-fixture';
+import { fakePointsReward } from '@/test/rewards-fixture';
 import { fakeStaffMember } from '@/test/staff-fixture';
 
 vi.mock('server-only', () => ({}));
@@ -14,12 +15,16 @@ const mocks = vi.hoisted(() => ({
   addStaff: vi.fn(),
   setStaffPin: vi.fn(),
   removeStaff: vi.fn(),
+  savePointsReward: vi.fn(),
+  setPointsRewardActive: vi.fn(),
   currentSession: vi.fn(),
 }));
 vi.mock('./api', () => ({
   addStaff: mocks.addStaff,
   setStaffPin: mocks.setStaffPin,
   removeStaff: mocks.removeStaff,
+  savePointsReward: mocks.savePointsReward,
+  setPointsRewardActive: mocks.setPointsRewardActive,
 }));
 vi.mock('@/lib/auth/server', () => ({ currentSession: mocks.currentSession }));
 vi.mock('@/lib/auth/user-api', async (original) => ({
@@ -27,7 +32,13 @@ vi.mock('@/lib/auth/user-api', async (original) => ({
 }));
 vi.mock('@/lib/report-server-error', () => ({ reportServerError: vi.fn() }));
 
-const { addStaffAction, removeStaffAction, setStaffPinAction } = await import('./actions');
+const {
+  addStaffAction,
+  removeStaffAction,
+  savePointsRewardAction,
+  setPointsRewardActiveAction,
+  setStaffPinAction,
+} = await import('./actions');
 
 const OWNER = fakeSession();
 const RESTAURANT = '7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d';
@@ -103,5 +114,84 @@ describe('the Staff page actions', () => {
     mocks.removeStaff.mockRejectedValue(new UserApiError('unavailable', 'offline'));
     await expect(removeStaffAction(ANA.id)).resolves.toEqual({ ok: false, error: 'unavailable' });
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('the Rewards page actions', () => {
+  const REWARD = fakePointsReward();
+  const INPUT = {
+    title: ' Free tiramisu ',
+    details: '',
+    pointsPrice: 1000,
+    minSpendCents: null,
+    dineInOnly: false,
+    validDays: null,
+    expiryDays: 30,
+  };
+
+  it('saves a reward as the owner and reads the page again', async () => {
+    mocks.savePointsReward.mockResolvedValue({ ok: true, reward: REWARD });
+    await expect(savePointsRewardAction(RESTAURANT, null, INPUT)).resolves.toEqual({
+      ok: true,
+      reward: REWARD,
+    });
+    expect(mocks.savePointsReward).toHaveBeenCalledWith(OWNER.accessToken, {
+      restaurantId: RESTAURANT,
+      rewardId: null,
+      reward: { ...INPUT, title: 'Free tiramisu' },
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('names what is wrong with a reward without asking the database', async () => {
+    for (const [wrong, error] of [
+      [{ title: ' ' }, 'invalid_title'],
+      [{ details: 'x'.repeat(301) }, 'invalid_details'],
+      [{ pointsPrice: 0 }, 'invalid_price'],
+      [{ minSpendCents: 500_001 }, 'invalid_min_spend'],
+      [{ validDays: [7] }, 'invalid_days'],
+      [{ expiryDays: 0 }, 'invalid_expiry'],
+      [{ dineInOnly: 'yes' }, 'unavailable'],
+      [{ price: 5 }, 'unavailable'],
+    ] as const) {
+      await expect(
+        savePointsRewardAction(RESTAURANT, null, { ...INPUT, ...wrong }),
+      ).resolves.toEqual({ ok: false, error });
+    }
+    await expect(savePointsRewardAction('bella-casa', null, INPUT)).resolves.toMatchObject({
+      error: 'not_found',
+    });
+    await expect(savePointsRewardAction(RESTAURANT, 'tiramisu', INPUT)).resolves.toMatchObject({
+      error: 'not_found',
+    });
+    expect(mocks.savePointsReward).not.toHaveBeenCalled();
+  });
+
+  it('stops offering a reward and offers it again', async () => {
+    mocks.setPointsRewardActive.mockResolvedValue({ ok: true, reward: REWARD });
+    await expect(setPointsRewardActiveAction(REWARD.id, false)).resolves.toMatchObject({
+      ok: true,
+    });
+    expect(mocks.setPointsRewardActive).toHaveBeenCalledWith(OWNER.accessToken, {
+      rewardId: REWARD.id,
+      active: false,
+    });
+    await expect(setPointsRewardActiveAction(REWARD.id, 'no')).resolves.toMatchObject({
+      error: 'not_found',
+    });
+
+    mocks.setPointsRewardActive.mockResolvedValue({ ok: false, error: 'too_many' });
+    refresh.mockReset();
+    await expect(setPointsRewardActiveAction(REWARD.id, true)).resolves.toEqual({
+      ok: false,
+      error: 'too_many',
+    });
+    expect(refresh).not.toHaveBeenCalled();
+
+    mocks.currentSession.mockResolvedValue(null);
+    await expect(setPointsRewardActiveAction(REWARD.id, true)).resolves.toEqual({
+      ok: false,
+      error: 'signed_out',
+    });
   });
 });
