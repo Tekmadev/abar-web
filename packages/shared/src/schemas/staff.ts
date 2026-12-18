@@ -2,10 +2,18 @@ import { z } from 'zod';
 
 import { MAX_STAFF_ACTIVITY, MAX_STAFF_NAME_LENGTH, MAX_TODAYS_REDEMPTIONS } from '../constants';
 import { isStaffPin } from '../rules/pins';
-import { Cents, CurrencyCode, DaysOfWeek, RewardCode, Timestamp, Uuid } from './common';
+import {
+  Cents,
+  CurrencyCode,
+  DaysOfWeek,
+  RewardCode,
+  Timestamp,
+  TimeZoneName,
+  Uuid,
+} from './common';
 import { OrdersDevice } from './orders-screen';
 import { RestaurantTheme } from './restaurant';
-import { REWARD_STATUSES, TimeWindow } from './rewards';
+import { PointsReward, REWARD_STATUSES, TimeWindow } from './rewards';
 
 /**
  * Staff redeem and the owner's staff page (docs/DATA_MODEL.md, "Staff and redeeming"). Redeeming
@@ -114,10 +122,15 @@ export type UnlockRedeemResult = z.infer<typeof UnlockRedeemResult>;
 export const StaffReward = z.object({
   id: Uuid,
   code: RewardCode,
-  /** The offer it came with ("Welcome to Bella Casa"). */
+  /** The offer it came with ("Welcome to Bella Casa"). For a reward bought with points, what to give. */
   title: z.string(),
-  /** What to give ("A free tiramisu with your first meal."): the line staff need first. */
+  /**
+   * What to give ("A free tiramisu with your first meal."): the line staff need first. For a reward
+   * bought with points, more about it, or an empty string.
+   */
   description: z.string(),
+  /** What the guest paid in points; null for a gift, and before shared 0.2.23. */
+  points_spent: z.int().min(1).nullable().default(null),
   /** The reward's own copy of its rules (`rewards.rules_snapshot`). */
   rules: z.object({
     minSpendCents: Cents.nullable(),
@@ -272,6 +285,47 @@ export type PointsBroadcast = z.infer<typeof PointsBroadcast>;
 
 /** The private Realtime topic of a guest's points, which only they may join (`guests.id`). */
 export const pointsTopic = (guestId: string): string => `points:${guestId}`;
+
+/** A reward for points on the owner's Rewards page. */
+export const ManagedPointsReward = PointsReward.extend({
+  /** On offer now. Guests who already have it can use it either way. */
+  active: z.boolean(),
+  /** How often guests got it, and how many of those they used. */
+  claimed_count: z.int().min(0),
+  redeemed_count: z.int().min(0),
+});
+export type ManagedPointsReward = z.infer<typeof ManagedPointsReward>;
+
+/** `get_points_rewards()`: the owner's Rewards page. Rewards on offer first, then cheapest first. */
+export const PointsRewardsPage = z.object({
+  currency: CurrencyCode,
+  timezone: TimeZoneName,
+  /** What one point costs to earn; null when the restaurant gives none. */
+  cents_per_point: z.int().min(1).nullable(),
+  rewards: z.array(ManagedPointsReward),
+});
+export type PointsRewardsPage = z.infer<typeof PointsRewardsPage>;
+
+/** Why `save_points_reward()` or `set_points_reward_active()` changed nothing. */
+export const POINTS_REWARD_ERRORS = [
+  /** No such reward at a restaurant the caller runs. */
+  'not_found',
+  'invalid_title',
+  'invalid_details',
+  'invalid_price',
+  'invalid_min_spend',
+  'invalid_days',
+  'invalid_expiry',
+  'too_many',
+] as const;
+export type PointsRewardError = (typeof POINTS_REWARD_ERRORS)[number];
+
+/** The answer of `save_points_reward()` and `set_points_reward_active()`. */
+export const PointsRewardChangeResult = z.union([
+  z.object({ ok: z.literal(true), reward: ManagedPointsReward }),
+  z.object({ ok: z.literal(false), error: z.enum(POINTS_REWARD_ERRORS) }),
+]);
+export type PointsRewardChangeResult = z.infer<typeof PointsRewardChangeResult>;
 
 /** Someone who may redeem: `get_staff()`. Whether they have a PIN, never the PIN. */
 export const StaffMember = z.object({

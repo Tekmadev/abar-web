@@ -465,6 +465,9 @@ describe('app copy', () => {
     expect(tAppPlural('accountCode.earned', 1280, { restaurant: 'Bella Casa' })).toBe(
       '1,280 points from Bella Casa',
     );
+    expect(tAppPlural('points.toGoFor', 1, { reward: 'Free tiramisu' })).toBe(
+      '1 point to go for Free tiramisu',
+    );
   });
 
   it('type-checks keys and placeholders', () => {

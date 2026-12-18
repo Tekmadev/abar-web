@@ -108,6 +108,19 @@ export const DEFAULT_REWARD_EXPIRY_DAYS = 14;
 export const MAX_REWARD_EXPIRY_DAYS = 365;
 
 /**
+ * Rewards guests buy with points. The form for a new one starts at these; each restaurant sets its
+ * own price (Shajeed, 2026-12-18). The limits are the database's (`save_points_reward`).
+ */
+export const DEFAULT_POINTS_PRICE = 1000;
+export const DEFAULT_POINTS_REWARD_EXPIRY_DAYS = 30;
+export const MAX_POINTS_PRICE = 100_000;
+/** Rewards for points on offer at one restaurant. */
+export const MAX_POINTS_REWARDS = 20;
+export const MAX_POINTS_REWARD_TITLE_LENGTH = 80;
+export const MAX_POINTS_REWARD_DETAILS_LENGTH = 300;
+export const MAX_POINTS_REWARD_MIN_SPEND_CENTS = 500_000;
+
+/**
  * Staff PINs and redeeming on an Orders screen. The database enforces the same numbers
  * (docs/DATA_MODEL.md, "Staff and redeeming").
  */

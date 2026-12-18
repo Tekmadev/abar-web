@@ -96,6 +96,52 @@ export const appEn = {
     loadFailed: "We couldn't load your code. Check the connection and try again.",
   },
   /**
+   * Points at a restaurant, and the rewards a guest can get for them (get_my_points,
+   * claim_points_reward). Nothing is given by itself: the guest picks. `toGo` is the progress to
+   * the next reward (nextPointsReward).
+   */
+  points: {
+    title: 'Your points',
+    balance: { one: '{count} point', other: '{count} points' },
+    /** How points are earned, from `cents_per_point`. */
+    earn: {
+      one: 'Earn {count} point for every {amount} you spend.',
+      other: 'Earn {count} points for every {amount} you spend.',
+    },
+    choose: 'Pick a reward',
+    toGo: { one: '{count} point to go', other: '{count} points to go' },
+    toGoFor: {
+      one: '{count} point to go for {reward}',
+      other: '{count} points to go for {reward}',
+    },
+    get: 'Get it',
+    /** For screen readers, on each reward's button. */
+    getNamed: 'Get {reward}',
+    empty: '{restaurant} has no rewards for points yet. Your points stay here until it does.',
+    confirm: {
+      title: 'Get {reward}?',
+      body: {
+        one: 'It costs {count} of your points at {restaurant}.',
+        other: 'It costs {count} of your points at {restaurant}.',
+      },
+      useWithin: { one: 'Use it within {count} day.', other: 'Use it within {count} days.' },
+      cancel: 'Not now',
+    },
+    done: '{reward} is yours',
+    /** On a reward that was bought with points. */
+    paidWith: { one: 'Paid with {count} point', other: 'Paid with {count} points' },
+    errors: {
+      sign_up_needed: 'Finish signing up to get rewards.',
+      unavailable: "This reward isn't on offer any more. Your points are still here.",
+      price_changed: {
+        one: 'The price changed. It costs {count} point now.',
+        other: 'The price changed. It costs {count} points now.',
+      },
+      not_enough_points: "You don't have enough points for this one yet.",
+      failed: "We couldn't get that reward. Check the connection and try again.",
+    },
+  },
+  /**
    * The Scan tab, below the camera (the camera's own words are `en.app.scan`). `recent` lists the
    * restaurants this account opened lately (get_my_recent_restaurants, three by default);
    * `recent.open` is each row's label for screen readers. Nothing shows when the list is empty.

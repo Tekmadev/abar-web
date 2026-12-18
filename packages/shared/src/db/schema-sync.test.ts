@@ -24,6 +24,12 @@ import {
   MAX_DEVICE_LABEL_LENGTH,
   MAX_DONE_ORDERS_ON_BOARD,
   MAX_POINTS_PER_SPEND,
+  MAX_POINTS_PRICE,
+  MAX_POINTS_REWARD_DETAILS_LENGTH,
+  MAX_POINTS_REWARD_MIN_SPEND_CENTS,
+  MAX_POINTS_REWARD_TITLE_LENGTH,
+  MAX_POINTS_REWARDS,
+  MAX_REWARD_EXPIRY_DAYS,
   MAX_STAFF,
   MAX_STAFF_ACTIVITY,
   MAX_STAFF_NAME_LENGTH,
@@ -55,6 +61,7 @@ import {
   APP_VARIANTS,
   AUTOMATION_KINDS,
   CART_ISSUE_CODES,
+  CLAIM_POINTS_REWARD_ERRORS,
   CLAIM_WELCOME_RESULTS,
   DEVICE_PAIRING_ERRORS,
   LEGAL_ACCEPTANCE_SOURCES,
@@ -66,6 +73,7 @@ import {
   ORDER_STATUSES,
   ORDERING_MODES,
   PLACE_ORDER_ISSUE_CODES,
+  POINTS_REWARD_ERRORS,
   POS_PROVIDERS,
   QR_CODE_KINDS,
   REDEMPTION_RESULTS,
@@ -308,6 +316,36 @@ describe('staff and redeeming', () => {
   it('a reward is refused for the same reasons in the same order as checkRedeemable()', () => {
     const reasons = [...body('private.reward_refusal').matchAll(/return '([a-z_]+)'/g)];
     expect(new Set(reasons.map((match) => match[1]))).toEqual(new Set(REWARD_REFUSALS));
+  });
+});
+
+describe('rewards for points', () => {
+  const body = (name: string) => between(`create function ${name}(`, '$$;');
+  const errorsOf = (...names: string[]) =>
+    new Set(
+      names
+        .flatMap((name) => [...body(name).matchAll(/'error', '([a-z_]+)'/g)])
+        .map((match) => match[1]),
+    );
+
+  it('have the same limits', () => {
+    const save = body('public.save_points_reward');
+    expect(save).toContain(`length(v_title) not between 1 and ${MAX_POINTS_REWARD_TITLE_LENGTH} `);
+    expect(save).toContain(`length(v_details) > ${MAX_POINTS_REWARD_DETAILS_LENGTH} `);
+    expect(save).toContain(`p_points_price not between 1 and ${MAX_POINTS_PRICE} `);
+    expect(save).toContain(
+      `p_min_spend_cents not between 1 and ${MAX_POINTS_REWARD_MIN_SPEND_CENTS} `,
+    );
+    expect(save).toContain(`p_expiry_days not between 1 and ${MAX_REWARD_EXPIRY_DAYS} `);
+    expect(sql).toContain(`check (points_price between 1 and ${MAX_POINTS_PRICE})`);
+    expect(body('private.points_rewards_full')).toContain(`) >= ${MAX_POINTS_REWARDS};`);
+  });
+
+  it('answer with exactly the errors the package knows', () => {
+    expect(errorsOf('public.claim_points_reward')).toEqual(new Set(CLAIM_POINTS_REWARD_ERRORS));
+    expect(errorsOf('public.save_points_reward', 'public.set_points_reward_active')).toEqual(
+      new Set(POINTS_REWARD_ERRORS),
+    );
   });
 });
 

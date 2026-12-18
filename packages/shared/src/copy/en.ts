@@ -675,7 +675,7 @@ export const en = {
       },
       rewards: {
         title: 'Rewards for coming back',
-        body: 'Every visit gets you closer to something free at the places you love.',
+        body: 'Earn points on what you spend and pick something free at the places you love.',
       },
     },
     /**

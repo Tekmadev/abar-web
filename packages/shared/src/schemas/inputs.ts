@@ -9,6 +9,11 @@ import {
   MAX_ITEM_QUANTITY,
   MAX_OPTIONS_PER_LINE,
   MAX_ORDER_NOTES_LENGTH,
+  MAX_POINTS_PRICE,
+  MAX_POINTS_REWARD_DETAILS_LENGTH,
+  MAX_POINTS_REWARD_MIN_SPEND_CENTS,
+  MAX_POINTS_REWARD_TITLE_LENGTH,
+  MAX_REWARD_EXPIRY_DAYS,
   MAX_TABLE_LABEL_LENGTH,
   REWARD_CODE_LENGTH,
 } from '../constants';
@@ -268,6 +273,32 @@ export const AddBillInput = z.strictObject({
   again: z.boolean().default(false),
 });
 export type AddBillInput = z.infer<typeof AddBillInput>;
+
+/**
+ * Getting a reward with points (`claim_points_reward()`). `pointsPrice` is the price the guest saw,
+ * so a price that changed is never taken. `requestId` is made once per tap on "Get it" and kept
+ * for retries, so the points are taken once.
+ */
+export const ClaimPointsRewardInput = z.strictObject({
+  offerId: Uuid,
+  pointsPrice: z.int().min(1).max(MAX_POINTS_PRICE),
+  requestId: Uuid,
+});
+export type ClaimPointsRewardInput = z.infer<typeof ClaimPointsRewardInput>;
+
+/** A reward for points as an owner writes it (`save_points_reward()`). */
+export const PointsRewardInput = z.strictObject({
+  title: text(MAX_POINTS_REWARD_TITLE_LENGTH),
+  details: z.string().trim().max(MAX_POINTS_REWARD_DETAILS_LENGTH),
+  pointsPrice: z.int().min(1).max(MAX_POINTS_PRICE),
+  /** The bill it can be used on; null for any. */
+  minSpendCents: z.int().min(1).max(MAX_POINTS_REWARD_MIN_SPEND_CENTS).nullable(),
+  dineInOnly: z.boolean(),
+  /** Null for every day. */
+  validDays: DaysOfWeek.nullable(),
+  expiryDays: z.int().min(1).max(MAX_REWARD_EXPIRY_DAYS),
+});
+export type PointsRewardInput = z.infer<typeof PointsRewardInput>;
 
 /** The kinds of phone that get push notifications (the `push_platform` enum). */
 export const PUSH_PLATFORMS = ['ios', 'android'] as const;

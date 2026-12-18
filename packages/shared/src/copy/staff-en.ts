@@ -311,6 +311,8 @@ export const staffEn = {
       },
       minSpend: 'Check that the bill is {amount} or more',
       dineIn: 'Only when they eat here',
+      /** In place of the offer's name, for a reward the guest got with points. */
+      paidWith: { one: 'Paid with {count} point', other: 'Paid with {count} points' },
       expires: 'Expires {date}',
       redeem: 'Redeem',
       cancel: "Don't redeem",
@@ -348,7 +350,7 @@ export const staffEn = {
   dashboard: {
     /** The browser tab and, for screen readers, the menu's name. */
     title: 'Restaurant dashboard',
-    nav: { label: 'Dashboard', staff: 'Staff', orders: 'Orders screen' },
+    nav: { label: 'Dashboard', rewards: 'Rewards', staff: 'Staff', orders: 'Orders screen' },
     role: { owner: 'Owner', manager: 'Manager' },
     switchRestaurant: 'Restaurant',
     signOut: 'Sign out',
@@ -357,6 +359,81 @@ export const staffEn = {
       body: 'Use the mobile number your restaurant has on Abar. We text you a code.',
     },
     loadFailed: "We couldn't load this page. Check the connection and try again.",
+  },
+  /** C5, its first part: the rewards guests can get with their points, set by the restaurant. */
+  rewardsPage: {
+    title: 'Rewards',
+    /** Then how points are earned, or that they are not. */
+    body: 'Guests pick one of these when they have the points.',
+    rate: {
+      one: 'They earn {count} point for every {amount} they spend.',
+      other: 'They earn {count} points for every {amount} they spend.',
+    },
+    noRate: "This restaurant gives no points right now, so guests can't save up for them.",
+    add: 'Add a reward',
+    empty: {
+      title: 'Give guests something to save up for',
+      body: 'Add a few rewards, like a free coffee or a free dessert. Each has its own price in points, and guests pick the one they want in the Abar app.',
+    },
+    points: { one: '{count} point', other: '{count} points' },
+    list: {
+      label: 'Rewards on offer',
+      reward: 'Reward',
+      price: 'Price',
+      /** How often guests got it, and how often they used it. */
+      picked: 'Picked',
+      used: 'Used',
+      /** On a phone, under the reward instead of in columns. */
+      counts: 'Picked {picked} · used {used}',
+      /** Under the price: what a guest spends to have that many points. */
+      spend: '{amount} of spending',
+      useWithin: { one: 'Use within {count} day', other: 'Use within {count} days' },
+      actions: 'Actions',
+      edit: 'Edit',
+      editNamed: 'Edit {reward}',
+      stop: 'Stop',
+      stopNamed: 'Stop offering {reward}',
+    },
+    former: {
+      title: 'Not on offer',
+      body: 'Guests who already picked one can still use it.',
+      offerAgain: 'Offer again',
+      offerAgainNamed: 'Offer {reward} again',
+    },
+    form: {
+      addTitle: 'Add a reward',
+      editTitle: 'Edit reward',
+      editBody: 'Guests who already picked it keep it as it was.',
+      name: 'What the guest gets',
+      nameHint: 'Like "Free tiramisu".',
+      details: 'Details',
+      price: 'Price in points',
+      /** Under the price, as it is typed. */
+      priceSpend: 'A guest has this after spending {amount}.',
+      expiry: 'Days to use it',
+      expiryHint: 'From the day they pick it.',
+      minSpend: 'Minimum bill',
+      minSpendHint: 'Leave it empty for any bill.',
+      days: 'Days it can be used',
+      dineIn: 'Only when they eat here',
+      save: 'Save',
+      cancel: 'Cancel',
+    },
+    added: 'Guests can pick "{reward}" now.',
+    saved: '"{reward}" is saved.',
+    stopped: '"{reward}" is off the list.',
+    offeredAgain: '"{reward}" is on offer again.',
+    errors: {
+      not_found: "That reward isn't on the list any more.",
+      invalid_title: 'Say what the guest gets, in up to 80 letters.',
+      invalid_details: 'Use up to 300 letters.',
+      invalid_price: 'Enter a price from 1 to 100,000 points.',
+      invalid_min_spend: 'Enter up to {amount}, or leave it empty.',
+      invalid_days: 'Pick at least one day.',
+      invalid_expiry: 'Enter a number of days from 1 to 365.',
+      too_many: 'A restaurant can offer {max} rewards. Stop offering one first.',
+      failed: "That didn't go through. Check the connection and try again.",
+    },
   },
   /** C6: who may redeem rewards and give points, and what they did. */
   staffPage: {

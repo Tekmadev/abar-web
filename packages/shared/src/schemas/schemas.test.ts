@@ -11,6 +11,8 @@ import {
   AutomationConfigs,
   Birthday,
   CLAIM_WELCOME_RESULTS,
+  ClaimPointsRewardInput,
+  ClaimPointsRewardResult,
   ClaimWelcomeInput,
   ClaimWelcomeResult,
   CLIENT_CONSENT_SOURCES,
@@ -24,6 +26,7 @@ import {
   ModifierSnapshot,
   MyAccount,
   MyOrders,
+  MyPoints,
   MyRecentRestaurant,
   MyRestaurant,
   MyReward,
@@ -40,6 +43,7 @@ import {
   PlacedOrder,
   PlaceOrderInput,
   PlaceOrderResult,
+  PointsRewardInput,
   PublishedMenu,
   PUSH_PLATFORMS,
   RedeemMergeTicketInput,
@@ -646,6 +650,92 @@ describe('inputs', () => {
     expect([withPlace.currency, withPlace.timezone]).toEqual(['CAD', 'America/Toronto']);
     expect(MyReward.parse(row).currency).toBeUndefined();
     expect(MyReward.safeParse({ ...row, currency: 'cad' }).success).toBe(false);
+    // Bought with points, a gift, and a database from before there were any.
+    expect(MyReward.parse({ ...row, points_spent: 1000 }).points_spent).toBe(1000);
+    expect(MyReward.parse({ ...row, points_spent: null }).points_spent).toBeNull();
+    expect(MyReward.parse(row).points_spent).toBeUndefined();
+  });
+
+  it('MyPoints and ClaimPointsRewardResult read what the points functions answer', () => {
+    const reward = {
+      id: id(3),
+      title: 'Free tiramisu',
+      description: '',
+      photo_path: null,
+      points_price: 1000,
+      min_spend_cents: null,
+      dine_in_only: false,
+      valid_days: [1, 2],
+      valid_time: { start: '17:00', end: '21:00' },
+      expiry_days: 30,
+    };
+    const points = {
+      slug: 'bella-casa',
+      name: 'Bella Casa',
+      logo_path: null,
+      theme: null,
+      page_theme: null,
+      status: 'live',
+      currency: 'CAD',
+      timezone: 'America/Toronto',
+      points_balance: 1280,
+      cents_per_point: 10,
+      rewards: [reward],
+    };
+    expect(
+      MyPoints.parse([points, { ...points, cents_per_point: null, rewards: [] }]),
+    ).toHaveLength(2);
+    expect(MyPoints.safeParse([{ ...points, points_balance: -1 }]).success).toBe(false);
+    expect(
+      MyPoints.safeParse([{ ...points, rewards: [{ ...reward, points_price: 0 }] }]).success,
+    ).toBe(false);
+
+    const refused = {
+      ok: false,
+      error: 'not_enough_points',
+      points_balance: 280,
+      points_price: 1000,
+    };
+    expect(ClaimPointsRewardResult.parse(refused)).toEqual(refused);
+    expect(ClaimPointsRewardResult.safeParse({ ok: false, error: 'price_changed' }).success).toBe(
+      false,
+    );
+    expect(ClaimPointsRewardResult.parse({ ok: false, error: 'unavailable' }).ok).toBe(false);
+    expect(ClaimPointsRewardResult.safeParse({ ok: true, points_balance: 280 }).success).toBe(
+      false,
+    );
+  });
+
+  it('ClaimPointsRewardInput and PointsRewardInput take what the database takes', () => {
+    const claim = { offerId: id(3), pointsPrice: 1000, requestId: id(4) };
+    expect(ClaimPointsRewardInput.safeParse(claim).success).toBe(true);
+    expect(ClaimPointsRewardInput.safeParse({ ...claim, pointsPrice: 0 }).success).toBe(false);
+    const input = {
+      title: ' Free tiramisu ',
+      details: '',
+      pointsPrice: 1000,
+      minSpendCents: null,
+      dineInOnly: false,
+      validDays: null,
+      expiryDays: 30,
+    };
+    expect(PointsRewardInput.parse(input).title).toBe('Free tiramisu');
+    for (const wrong of [
+      { title: ' ' },
+      { title: 'x'.repeat(81) },
+      { details: 'x'.repeat(301) },
+      { pointsPrice: 100_001 },
+      { pointsPrice: 10.5 },
+      { minSpendCents: 0 },
+      { validDays: [] },
+      { validDays: [1, 1] },
+      { expiryDays: 366 },
+    ]) {
+      expect(
+        PointsRewardInput.safeParse({ ...input, ...wrong }).success,
+        JSON.stringify(wrong),
+      ).toBe(false);
+    }
   });
 
   it('UpdateConsentInput covers every channel and the sources a client may send', () => {
