@@ -2517,6 +2517,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      begin_order_alert: {
+        Args: { p_order_id: string; p_status: Database['public']['Enums']['order_status'] };
+        Returns: Json;
+      };
       check_reward: { Args: { p_code: string }; Returns: Json };
       claim_points_reward: {
         Args: { p_offer_id: string; p_points_price: number; p_request_id: string };
@@ -2567,6 +2571,11 @@ export type Database = {
         };
         Returns: undefined;
       };
+      finish_push_tickets: {
+        Args: { p_checked: string[]; p_unregistered?: string[] };
+        Returns: undefined;
+      };
+      get_due_push_tickets: { Args: Record<PropertyKey, never>; Returns: string[] };
       get_latest_app_release: {
         Args: {
           p_platform: Database['public']['Enums']['app_platform'];
@@ -2671,6 +2680,10 @@ export type Database = {
       mark_restaurant_lead_notified: { Args: { p_lead_id: string }; Returns: undefined };
       menu_chat_upkeep: { Args: Record<PropertyKey, never>; Returns: Json };
       place_order: { Args: { p_order: Json }; Returns: Json };
+      record_push_tickets: {
+        Args: { p_tickets: Json; p_unregistered?: string[] };
+        Returns: undefined;
+      };
       record_restaurant_open: { Args: { p_slug: string }; Returns: undefined };
       redeem_merge_ticket: { Args: { p_token: string }; Returns: Json };
       redeem_reward: { Args: { p_code: string; p_min_spend_confirmed?: boolean }; Returns: Json };

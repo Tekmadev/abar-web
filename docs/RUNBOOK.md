@@ -120,6 +120,16 @@ The Orders screen is `orders.abar.food` (on previews and in development, `/order
 - **"This screen is signed out"**: someone signed it out ("Sign out this screen") or revoked it. "Set it up" starts again from step 1.
 - **The domain:** `orders.abar.food` must be added to the Vercel project first (Q21). Until then use the preview address with `/orders`.
 
+### Order alerts on guests' phones
+
+The guest's phone gets a notification when the restaurant accepts their order, marks it ready or cancels it (DATA_MODEL, "Order alerts"). There is no switch: it works once the migration is approved, where `SUPABASE_SECRET_KEY` is set, which is Vercel production. Previews and development send nothing.
+
+**Trying it.** On a phone with the app, allow notifications and place an order. Put the app in the background, then tap Accept and Mark ready on the Orders screen. App versions before 0.6.0 get an ordinary notification for a ready order; from 0.6.0 it rings.
+
+- **Nothing arrives:** check that the phone allows notifications for Abar, then Sentry, area `order-alerts`. `InvalidCredentials`: Expo has no key to send with. Add the FCM V1 service account key (Android) or the APNs key (iPhone) to the app in Expo (`eas credentials`). `MismatchSenderId`: that key belongs to another Firebase project than the app's `google-services.json`.
+- **Nothing in Sentry either:** see whether the account has a phone, without reading its token: `select platform, app_version, last_seen_at, disabled_at from public.push_tokens where user_id = '<account id>'`.
+- **It arrives but does not ring:** the app is older than 0.6.0, or the guest changed the sound of "Order ready" in the phone's settings. An iPhone with its silent switch on does not ring.
+
 ### Staff PINs, redeeming rewards and giving points
 
 1. An owner or manager opens the Staff page (`dashboard.abar.food`, or `/dashboard/staff` on previews and with team access) and signs in with their mobile number and the texted code.

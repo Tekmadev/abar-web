@@ -142,6 +142,20 @@ export const appEn = {
     },
   },
   /**
+   * The phone as a restaurant pager: the app's full screen when an order is ready, which rings and
+   * flashes until `stop` is tapped. `channel` is the Android channel `order-ready` (`../push`), as
+   * the phone's settings list it. What the notification itself says is `pushEn`.
+   */
+  orderReady: {
+    title: 'Your order is ready',
+    body: '{restaurant}, order #{number}',
+    stop: 'Got it',
+    channel: {
+      name: 'Order ready',
+      description: 'Rings when the restaurant says your order is ready.',
+    },
+  },
+  /**
    * The Scan tab, below the camera (the camera's own words are `en.app.scan`). `recent` lists the
    * restaurants this account opened lately (get_my_recent_restaurants, three by default);
    * `recent.open` is each row's label for screen readers. Nothing shows when the list is empty.

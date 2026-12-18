@@ -219,7 +219,7 @@ After the code is confirmed, the app asks for a first name and calls `ensure_gue
 ### Push tokens
 
 - `register_push_token(token, platform, app_version)` is for any signed-in account, anonymous sessions included. It upserts on the token: the row moves to the caller (a token belongs to one phone, and another account may sign in on it), with the new platform and app version, `disabled_at` cleared and `last_seen_at` set. The token must match the table's format (`ExponentPushToken[...]`) and be at most 200 characters; the app version is trimmed and at most 40 characters.
-- On Android the app creates three notification channels: `orders` (high importance), `rewards` (default) and `offers` (low). Their names and descriptions are `app.notificationChannels.*` in the shared copy. Server code that sends a push (W8) sets Expo's `channelId` to one of these three ids.
+- On Android the app creates three notification channels: `orders` (high importance), `rewards` (default) and `offers` (low). Their names and descriptions are `app.notificationChannels.*` in the shared copy. From app version 0.6.0 there is a fourth, `order-ready`, which rings like a restaurant pager (see Order alerts). The ids are `PUSH_CHANNELS` in `@tekmadev/abar-shared/push`. Android does not show a notification sent to a channel the phone does not have, so the server picks one by the token's `app_version`.
 - `unregister_push_token(token)` sets `disabled_at` instead of deleting, so registering again brings the token back. It works signed in or not, because the app may call it after its session has ended; knowing the token is the proof. An unknown token is a quiet no-op. A malformed or missing token is an error (22023), so a bug in the app shows up instead of silently doing nothing.
 
 ### Merging an anonymous session into an existing account
@@ -345,6 +345,19 @@ Migration `20261216090000_orders_screen` turns a tablet into a restaurant's Orde
 - **Live.** A screen may join its restaurant's private Realtime topic `orders:<restaurant id>` (`private.can_join_topic`), which `orders_broadcast` already sends every new order and change to. The screen reads the board again on each message, every 30 seconds, and when it comes back online.
 - **Signing out.** `leave_orders_screen()` revokes the caller's device (`revoked_at`, `device.left` in the audit log). Revoking a device in the dashboard (W7) will do the same. A revoked screen reads no board, moves no order and joins no topic.
 
+## Order alerts (W8a)
+
+Migration `20261222090000_order_alerts`. When an Orders screen accepts an order, marks it ready or cancels it, the guest's phone gets a notification. The web server sends it (`apps/web/lib/push`), once the screen has its answer, through Expo's push service. The service role alone may call these functions; they are the only way a push token leaves the database.
+
+1. `begin_order_alert(order_id, status)` returns what the notification says (`daily_number`, `restaurant_name`) and the phones to tell: those registered to the account that ordered, on the web or in the app, ten at most. It returns null for any other step, when the order is no longer at that step, when there is no phone, and when the alert was begun before. `private.order_alerts` has one row per order and step, so a guest is told once, also when two servers try.
+2. `record_push_tickets(tickets, unregistered)` keeps Expo's ticket numbers in `private.push_tickets` and sets `disabled_at` on phones Expo refused because the app is gone.
+3. `get_due_push_tickets()` returns tickets sent at least 15 minutes ago, when Expo has their receipts, and deletes those older than 25 hours, when it no longer does. The server reads the receipts after sending the next alert, so no job is needed.
+4. `finish_push_tickets(checked, unregistered)` deletes tickets whose receipts were read and disables phones that no longer have the app, unless the app was opened on that phone after the notification was sent.
+
+**What a notification holds.** The restaurant's name, the order's number and `data` for the app to open the order (shared `OrderPushData`). Never the dishes, the price or the reason an order was cancelled: staff type the reason, and a locked phone shows notifications to anyone near it.
+
+**If sending fails,** it is tried three times within a few seconds, then reported to Sentry (area `order-alerts`) and not sent later: an old "ready" is worse than none. The app's order screen shows the step live in any case.
+
 ## Staff and redeeming
 
 Migrations `20261218180000_staff_redeem` and `20261219090000_account_code` (W7). Staff redeem a guest's reward or give points for a bill on the restaurant's Orders screen, and owners and managers decide who may. Every decision is the database's: the PIN, the reward's rules, the limits and that a code works once.
@@ -466,7 +479,7 @@ These are designed but not built in W1, because they belong to the feature that 
 - Rewards bought with points: the next part of W7. Placing an order and the Orders screen arrived with W6, staff PINs, redemption and points for a bill with W7 (above). `devices.device_token_hash` is unused: Orders screens sign in as anonymous sessions instead.
 - Consent changes from settings and the push primer, and push token registration, arrived early with app sign-in support (above). Claiming a welcome reward arrived with W4 (above).
 - A cleanup job that deletes anonymous accounts once their things have moved (or after a long time unused), and old merge tickets.
-- Guest lists and stats for owners. Messaging and the jobs worker (W8). The chat log's purge after 90 days arrived with W5b (above).
+- Guest lists and stats for owners. Messaging and the jobs worker (W8); order alerts came first (above). The chat log's purge after 90 days arrived with W5b (above).
 - Deleting a guest account or a restaurant: append-only tables block cascades on purpose; the admin functions that anonymize and delete come with the privacy flows (W8, W9).
 - Restaurant leads: the invitation email, its unsubscribe link (which will set `withdrawn_at`) and onboarding prefilled from a lead come with the email step (W2). The purge of leads who never sign up, 24 months after they submit the form, is not automated yet.
 
@@ -477,6 +490,7 @@ These are designed but not built in W1, because they belong to the feature that 
 - `190_staff_redeem` covers PINs, every refusal of a code, the lockouts, visits, points and the Staff page's functions. `pnpm test:race` (`scripts/redeem-race.mjs`) redeems one code from eight connections at once, and types one guest's bill on two screens at once, which pgTAP's single connection cannot; CI runs it after pgTAP, and it refuses any database that is not on this machine.
 - `200_account_code` covers the account code (one per guest, who may read it), bills (the amount, the orders that come off, the same request twice, a second bill on a visit, a restaurant that gives no points), taking one back, who may read bills, the activity, and who may join a guest's points topic.
 - `220_menu_chat` covers who may call the chat's functions, each limit, what is taken out of a question, when a conversation goes on, whose saved needs come back, answers kept once, and the upkeep.
+- `230_order_alerts` covers who may ask for a guest's phones, which steps are told and to whom, that each is told once, and phones being turned off by tickets and receipts.
 - `pnpm db:types` regenerates `packages/shared/src/db/database.types.ts`; CI fails when it is out of date. Without Docker, point `ABAR_TYPES_DB_URL` at a local Postgres that has every migration.
 - `packages/shared/src/db/schema-sync.test.ts` fails when the shared constants (tag codes, badges, code alphabet, features, order transitions, enum lists, the order issue codes and rate limit) drift from the migrations.
 

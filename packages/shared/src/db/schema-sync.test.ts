@@ -58,6 +58,7 @@ import { en } from '../copy';
 import { staffEn } from '../copy/staff';
 import { FEATURES } from '../features';
 import { LEGAL_TEXT_SHA256, LEGAL_VERSIONS } from '../legal';
+import { ORDER_ALERT_STATUSES } from '../push';
 import { ORDER_TRANSITIONS } from '../rules/orders';
 import type { CartIssueCode } from '../rules/pricing';
 import { rewardRulesFromOffer } from '../rules/rewards';
@@ -638,4 +639,12 @@ describe('the menu chat (W5b)', () => {
       expect(event).toMatchObject({ type: 'answer', answer: { outcome } });
     }
   });
+});
+
+it('order alerts are about the steps the package has words for (W8a)', () => {
+  const steps = [...ORDER_ALERT_STATUSES];
+  const table = between('create table private.order_alerts', ');\n');
+  expect(quoted(table)).toEqual(steps);
+  const begin = between('create function public.begin_order_alert(', '$$;');
+  expect(quoted(/p_status not in \(([^)]*)\)/.exec(begin)?.[1] ?? '')).toEqual(steps);
 });
