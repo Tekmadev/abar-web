@@ -23,6 +23,7 @@ import { clearSession, currentSession, readSession, writeSession } from '@/lib/a
 import { sessionClaims } from '@/lib/auth/session';
 import { UserApiError } from '@/lib/auth/user-api';
 import { readAuthEnv } from '@/lib/env/auth';
+import { sendOrderAlert } from '@/lib/push/order-alerts';
 import { reportServerError } from '@/lib/report-server-error';
 
 import {
@@ -174,14 +175,22 @@ export async function loadBoardAction(): Promise<BoardResult> {
   }
 }
 
-/** Accept, Mark ready, Served, or Cancel with a reason: one step from what the screen showed. */
+/**
+ * Accept, Mark ready, Served, or Cancel with a reason: one step from what the screen showed. The
+ * guest's phone is told after the screen has its answer (lib/push/order-alerts.ts).
+ */
 export async function setOrderStatusAction(input: unknown): Promise<OrderStatusActionResult> {
   const parsed = SetOrderStatusInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'invalid' };
   try {
     const device = await currentDevice();
     if (device === null) return { ok: false, error: 'signed_out' };
-    return await setOrderStatus(device.accessToken, parsed.data);
+    const result = await setOrderStatus(device.accessToken, parsed.data);
+    if (result.ok) {
+      const { id, status } = result.order;
+      after(() => sendOrderAlert(id, status));
+    }
+    return result;
   } catch (error) {
     if (error instanceof UserApiError && error.failure === 'signed_out') {
       return { ok: false, error: 'signed_out' };

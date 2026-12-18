@@ -35,6 +35,7 @@ const mocks = vi.hoisted(() => ({
   clearDevice: vi.fn(),
   currentDevice: vi.fn(),
   reportServerError: vi.fn(() => Promise.resolve()),
+  sendOrderAlert: vi.fn(() => Promise.resolve()),
 }));
 vi.mock('@/lib/auth/codes', () => ({
   sendCode: mocks.sendCode,
@@ -59,6 +60,7 @@ vi.mock('@/lib/env/auth', () => ({
   readAuthEnv: () => ({ ABAR_GOOGLE_SIGN_IN: false, ABAR_AUTH_FORWARD_IP: false, VERCEL: false }),
 }));
 vi.mock('@/lib/report-server-error', () => ({ reportServerError: mocks.reportServerError }));
+vi.mock('@/lib/push/order-alerts', () => ({ sendOrderAlert: mocks.sendOrderAlert }));
 vi.mock('./api', () => ({
   getManagedRestaurants: mocks.getManagedRestaurants,
   startDevicePairing: mocks.startDevicePairing,
@@ -297,6 +299,21 @@ describe('moving an order', () => {
     await expect(
       setOrderStatusAction({ orderId: order.id, from: 'new', to: 'accepted' }),
     ).resolves.toEqual({ ok: false, error: 'changed', order: moved });
+  });
+
+  it('tells the guest once the screen has its answer, and only when the order moved', async () => {
+    mocks.currentDevice.mockResolvedValue(SCREEN);
+    const moved = fakeOrder({ status: 'ready' });
+    mocks.setOrderStatus.mockResolvedValue({ ok: true, order: moved });
+    await setOrderStatusAction({ orderId: order.id, from: 'accepted', to: 'ready' });
+    expect(mocks.sendOrderAlert).not.toHaveBeenCalled();
+    await runScheduled();
+    expect(mocks.sendOrderAlert).toHaveBeenCalledExactlyOnceWith(moved.id, 'ready');
+
+    mocks.setOrderStatus.mockResolvedValue({ ok: false, error: 'changed', order: moved });
+    await setOrderStatusAction({ orderId: order.id, from: 'accepted', to: 'ready' });
+    await runScheduled();
+    expect(mocks.sendOrderAlert).toHaveBeenCalledOnce();
   });
 
   it('says signed out without a screen session', async () => {
