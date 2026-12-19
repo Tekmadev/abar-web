@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import {
   type Browser,
   type Cookie,
@@ -7,7 +9,7 @@ import {
   type TestInfo,
 } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
-import { tStaff } from '@tekmadev/abar-shared/copy/staff';
+import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 
 import { expectNoViolations } from './axe';
 import { MOCK, SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
@@ -174,6 +176,66 @@ test('a cancelled order tells the diner why', async ({ page, browser }) => {
   await expect(shown(diner, t('order.statusDetail.cancelled'))).toBeVisible({ timeout: 15_000 });
   await expect(shown(diner, tStaff('ordersScreen.cancel.reasons.soldOut'))).toBeVisible();
   await diner.context().close();
+});
+
+test('a table that orders together has names on its ticket, and a bill staff tick off and close', async ({
+  page,
+  request,
+}) => {
+  await openScreen(page);
+  // Every project has its own table, at the same Bella Casa.
+  const table = randomUUID().slice(0, 6);
+  const made = await request.post(`${SUPABASE_MOCK_URL}/mock/groups`, {
+    headers: { apikey: SUPABASE_MOCK_KEY },
+    data: { table },
+  });
+  expect(made.ok()).toBe(true);
+  const { number } = (await made.json()) as { number: number };
+
+  // The kitchen's ticket: which round, and who each dish is for.
+  const card = ticket(page, number);
+  await expect(card).toBeVisible({ timeout: 5000 });
+  await expect(
+    card.getByText(`Round 1 · ${tStaffPlural('ordersScreen.round.people', 3)}`),
+  ).toBeVisible();
+  const dish = (name: string) => card.getByRole('listitem').filter({ hasText: name });
+  await expect(dish('Margherita')).toContainText('Sam 2');
+  await expect(dish('Tiramisu')).toContainText(tStaff('ordersScreen.round.everyone'));
+  await checkPage(page);
+
+  // The bill: Sam pays, then changes their mind, then everyone pays.
+  await page.getByRole('tab', { name: /^Groups · \d+$/ }).click();
+  const bill = page.getByRole('article', { name: `Table ${table}` }).filter({ visible: true });
+  const part = (name: string) => bill.getByRole('checkbox', { name, exact: true });
+  await expect(bill.getByText(tStaff('ordersScreen.groups.split.own'))).toBeVisible();
+  await expect(part('Maya $28.00')).not.toBeChecked();
+  await checkPage(page);
+  await bill.getByText('$26.00').click();
+  await expect(part('Sam 2 $26.00')).toBeChecked();
+  await expect(bill.getByText('$32.00')).toBeVisible();
+
+  // Closing asks first while something is open, and can be called off.
+  await bill.getByRole('button', { name: tStaff('ordersScreen.groups.close') }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveAccessibleDescription(/^\$32\.00 isn't ticked as paid\./);
+  await checkPage(page);
+  await dialog.getByRole('button', { name: tStaff('ordersScreen.groups.closeKeep') }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // The ticks are the restaurant's, not this browser's.
+  await page.reload();
+  await untilLive(page);
+  await page.getByRole('tab', { name: /^Groups · \d+$/ }).click();
+  await expect(part('Sam 2 $26.00')).toBeChecked();
+  await bill.getByText('$28.00').click();
+  await bill.getByText('$4.00', { exact: true }).first().click();
+  await expect(bill.getByText(tStaff('ordersScreen.groups.allPaid'))).toBeVisible();
+  await checkPage(page);
+  await bill.getByRole('button', { name: tStaff('ordersScreen.groups.close') }).click();
+  await expect(bill).toHaveCount(0);
+  // The kitchen still has the round.
+  await page.getByRole('tab', { name: /^Active · \d+$/ }).click();
+  await expect(card).toBeVisible();
 });
 
 test('the screen says when it lost its connection, and catches up after', async ({

@@ -2,11 +2,11 @@
 
 import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
-import type { OrdersBoard, PlacedOrder } from '@tekmadev/abar-shared/schemas';
+import type { BoardGroup, OrdersBoard, PlacedOrder } from '@tekmadev/abar-shared/schemas';
 import { defaultTheme } from '@tekmadev/abar-shared/theme';
-import { ClipboardList, Gift, Volume2, VolumeOff } from 'lucide-react';
+import { ClipboardList, Gift, UsersRound, Volume2, VolumeOff } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { PhotoTile } from '@/components/diner/parts';
 import { ThemeScope } from '@/components/theme/theme-scope';
@@ -24,13 +24,17 @@ import { TextButton } from '@/components/ui/text-button';
 import { useToast } from '@/components/ui/toast';
 import { track } from '@/lib/analytics/client';
 import {
+  closeGroupAction,
   leaveScreenAction,
   loadBoardAction,
+  setGroupMemberPaidAction,
   setOrderStatusAction,
 } from '@/lib/orders-screen/actions';
-import { boardClock, ticketTable } from '@/lib/orders-screen/labels';
+import { boardClock, groupLeftCents, guestNames, ticketTable } from '@/lib/orders-screen/labels';
+import { formatMoney } from '@/lib/restaurants/labels';
 
 import { CancelOrderModal, type CancelReasonKey } from './cancel-order-modal';
+import { GroupBill } from './group-bill';
 import { OrderTicket } from './order-ticket';
 import { ScreenSignedOut } from './screen-signed-out';
 import { useKitchenSound } from './use-kitchen-sound';
@@ -42,7 +46,10 @@ import { useWakeLock } from './use-wake-lock';
 /** The clock and the orders' ages move on this often. */
 const TICK_MS = 15_000;
 
-type Tab = 'active' | 'done';
+type Tab = 'active' | 'groups' | 'done';
+const TABS = ['active', 'groups', 'done'] as const satisfies readonly Tab[];
+
+const EMPTY = { active: 'emptyActive', groups: 'emptyGroups', done: 'emptyDone' } as const;
 
 export interface OrdersBoardViewProps {
   initialBoard: OrdersBoard;
@@ -72,9 +79,35 @@ function withOrder(board: OrdersBoard, order: PlacedOrder): OrdersBoard {
   };
 }
 
+function withGroup(board: OrdersBoard, group: BoardGroup): OrdersBoard {
+  return {
+    ...board,
+    groups: board.groups.map((item) => (item.id === group.id ? group : item)),
+  };
+}
+
+/** A part staff ticked, or took the tick off, that the database has not answered for yet. */
+interface Tick {
+  groupId: string;
+  memberId: string;
+  cents: number | null;
+}
+
+/** The group with those ticks on it, so a tap shows at once, whatever the board reads meanwhile. */
+function withTicks(group: BoardGroup, ticks: readonly Tick[]): BoardGroup {
+  const own = ticks.filter((tick) => tick.groupId === group.id);
+  if (own.length === 0) return group;
+  const parts = group.bill.parts.map((part) => {
+    const tick = own.findLast((item) => item.memberId === part.member_id);
+    return tick === undefined ? part : { ...part, paid_cents: tick.cents ?? 0 };
+  });
+  return { ...group, bill: { ...group.bill, parts } };
+}
+
 /**
  * D1: the restaurant's Orders screen, made for a tablet in landscape at the pass. New orders
  * arrive live with a chime and stay outlined until accepted; each order has one next step.
+ * "Groups" holds the bills of tables that order together, with who has paid.
  * "Done today" lists what was served or cancelled since the restaurant's midnight.
  */
 export function OrdersBoardView({
@@ -90,6 +123,8 @@ export function OrdersBoardView({
   const [tab, setTab] = useState<Tab>('active');
   const [busy, setBusy] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<PlacedOrder | null>(null);
+  const [closing, setClosing] = useState<BoardGroup | null>(null);
+  const [ticks, setTicks] = useState<readonly Tick[]>([]);
   const [leaving, setLeaving] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
   const [announcement, setAnnouncement] = useState('');
@@ -214,6 +249,68 @@ export function OrdersBoardView({
     }
   };
 
+  /** Shows what went wrong with a group; the board is read again in any case. */
+  const groupRefused = (error: string) => {
+    if (error === 'signed_out') setSignedOut(true);
+    else if (error === 'changed') {
+      toast({ title: tStaff('ordersScreen.groups.errors.changed'), tone: 'info' });
+    } else if (error === 'not_found' || error === 'member_not_found') {
+      toast({ title: tStaff('ordersScreen.groups.errors.notFound'), tone: 'info' });
+    } else {
+      toast({ title: tStaff('ordersScreen.errors.failed'), tone: 'danger' });
+    }
+  };
+
+  const setPaid = async (group: BoardGroup, memberId: string, cents: number | null) => {
+    const tick: Tick = { groupId: group.id, memberId, cents };
+    setTicks((current) => [...current, tick]);
+    try {
+      const result = await setGroupMemberPaidAction(tick);
+      if ('group' in result) setBoard((current) => withGroup(current, result.group));
+      if (result.ok) {
+        track('group_paid', { restaurant: board.restaurant.slug, paid: cents !== null });
+      } else {
+        groupRefused(result.error);
+      }
+    } catch {
+      groupRefused('unavailable');
+    } finally {
+      setTicks((current) => current.filter((item) => item !== tick));
+      void load();
+    }
+  };
+
+  const closeGroup = async (group: BoardGroup) => {
+    setBusy(group.id);
+    try {
+      const result = await closeGroupAction(group.id);
+      if (result.ok) {
+        setBoard((current) => ({
+          ...current,
+          groups: current.groups.filter((item) => item.id !== group.id),
+        }));
+        track('group_closed', {
+          restaurant: board.restaurant.slug,
+          paid: groupLeftCents(group) === 0,
+        });
+      } else {
+        groupRefused(result.error);
+      }
+    } catch {
+      groupRefused('unavailable');
+    } finally {
+      setClosing(null);
+      setBusy(null);
+      void load();
+    }
+  };
+
+  const groups = board.groups.map((group) => withTicks(group, ticks));
+  const namesByGroup = useMemo(
+    () => new Map(board.groups.map((group) => [group.id, guestNames(group.members)])),
+    [board.groups],
+  );
+
   if (signedOut) return <ScreenSignedOut />;
 
   const { restaurant } = board;
@@ -221,7 +318,8 @@ export function OrdersBoardView({
     boardClock(now, restaurant.timezone),
     sound.wanted ? tStaff('ordersScreen.soundOn') : tStaff('ordersScreen.soundOff'),
   ].join(' · ');
-  const list = tab === 'active' ? board.active : board.done;
+  const orders = tab === 'active' ? board.active : tab === 'done' ? board.done : [];
+  const count = tab === 'groups' ? groups.length : orders.length;
 
   return (
     <ThemeScope
@@ -269,6 +367,9 @@ export function OrdersBoardView({
                 <SegmentedTab value="active" tone="header">
                   {tStaff('ordersScreen.tabs.active', { count: board.active.length })}
                 </SegmentedTab>
+                <SegmentedTab value="groups" tone="header">
+                  {tStaff('ordersScreen.tabs.groups', { count: board.groups.length })}
+                </SegmentedTab>
                 <SegmentedTab value="done" tone="header">
                   {tStaff('ordersScreen.tabs.done', { count: board.done_count })}
                 </SegmentedTab>
@@ -305,26 +406,39 @@ export function OrdersBoardView({
         </div>
 
         <main id="main" data-live={live} className="flex flex-1 flex-col px-screen py-4">
-          {(['active', 'done'] as const).map((value) => (
+          {TABS.map((value) => (
             <SegmentedTabsContent key={value} value={value} className="flex flex-1 flex-col">
-              {tab !== value ? null : list.length === 0 ? (
+              {tab !== value ? null : count === 0 ? (
                 <EmptyState
-                  icon={<ClipboardList />}
-                  title={tStaff(
-                    value === 'active'
-                      ? 'ordersScreen.emptyActive.title'
-                      : 'ordersScreen.emptyDone.title',
-                  )}
-                  body={tStaff(
-                    value === 'active'
-                      ? 'ordersScreen.emptyActive.body'
-                      : 'ordersScreen.emptyDone.body',
-                  )}
+                  icon={value === 'groups' ? <UsersRound /> : <ClipboardList />}
+                  title={tStaff(`ordersScreen.${EMPTY[value]}.title`)}
+                  body={tStaff(`ordersScreen.${EMPTY[value]}.body`)}
                   className="my-auto"
                 />
+              ) : value === 'groups' ? (
+                <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {groups.map((group) => (
+                    <li key={group.id} className="flex">
+                      <GroupBill
+                        group={group}
+                        currency={restaurant.currency}
+                        nowMs={now}
+                        busy={busy === group.id}
+                        onPaid={(item, memberId, cents) => {
+                          void setPaid(item, memberId, cents);
+                        }}
+                        onClose={(item) => {
+                          // Nothing to warn about once everyone has paid and the table is done.
+                          if (groupLeftCents(item) === 0) void closeGroup(item);
+                          else setClosing(item);
+                        }}
+                      />
+                    </li>
+                  ))}
+                </ul>
               ) : (
                 <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                  {list.map((order) => (
+                  {orders.map((order) => (
                     <li key={order.id} className="flex">
                       <OrderTicket
                         order={order}
@@ -334,6 +448,7 @@ export function OrdersBoardView({
                           void move(item, to);
                         }}
                         onCancel={setCancelling}
+                        names={order.group ? namesByGroup.get(order.group.id) : undefined}
                       />
                     </li>
                   ))}
@@ -370,6 +485,50 @@ export function OrdersBoardView({
         onConfirm={(order, reason, key) => {
           void move(order, 'cancelled', { reason, key });
         }}
+      />
+
+      <Modal
+        open={closing !== null}
+        onOpenChange={(open) => {
+          if (!open) setClosing(null);
+        }}
+        title={
+          closing === null
+            ? ''
+            : tStaff('ordersScreen.groups.closeTitle', { table: ticketTable(closing) })
+        }
+        description={
+          closing === null
+            ? undefined
+            : tStaff('ordersScreen.groups.closeBody', {
+                amount: formatMoney(groupLeftCents(closing), restaurant.currency),
+              })
+        }
+        actions={
+          closing === null ? null : (
+            <>
+              <Button
+                variant="secondary"
+                disabled={busy === closing.id}
+                onClick={() => {
+                  setClosing(null);
+                }}
+              >
+                {tStaff('ordersScreen.groups.closeKeep')}
+              </Button>
+              <Button
+                variant="destructive"
+                loading={busy === closing.id}
+                disabled={busy === closing.id}
+                onClick={() => {
+                  void closeGroup(closing);
+                }}
+              >
+                {tStaff('ordersScreen.groups.closeConfirm')}
+              </Button>
+            </>
+          )
+        }
       />
 
       <Modal

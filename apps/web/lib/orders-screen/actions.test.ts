@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as UserApi from '@/lib/auth/user-api';
 import { UserApiError } from '@/lib/auth/user-api';
 import { DINER_PHONE, fakeSession } from '@/test/auth-fixture';
+import { fakeBoardGroup, GROUP_GUESTS } from '@/test/board-group-fixture';
 import { fakeOrder } from '@/test/order-fixture';
 import { fakeBoard, fakeManagedRestaurant, PAIRING_CODE } from '@/test/orders-board-fixture';
 
@@ -29,6 +30,8 @@ const mocks = vi.hoisted(() => ({
   completeDevicePairing: vi.fn(),
   getOrdersBoard: vi.fn(),
   setOrderStatus: vi.fn(),
+  setGroupMemberPaid: vi.fn(),
+  closeGroup: vi.fn(),
   leaveOrdersScreen: vi.fn(),
   readDevice: vi.fn(),
   writeDevice: vi.fn(),
@@ -67,6 +70,8 @@ vi.mock('./api', () => ({
   completeDevicePairing: mocks.completeDevicePairing,
   getOrdersBoard: mocks.getOrdersBoard,
   setOrderStatus: mocks.setOrderStatus,
+  setGroupMemberPaid: mocks.setGroupMemberPaid,
+  closeGroup: mocks.closeGroup,
   leaveOrdersScreen: mocks.leaveOrdersScreen,
 }));
 vi.mock('./server', () => ({
@@ -77,12 +82,14 @@ vi.mock('./server', () => ({
 }));
 
 const {
+  closeGroupAction,
   forgetScreenAction,
   leaveScreenAction,
   loadBoardAction,
   pairDeviceAction,
   realtimeTokenAction,
   sendOwnerCodeAction,
+  setGroupMemberPaidAction,
   setOrderStatusAction,
   signOutOwnerAction,
   verifyOwnerCodeAction,
@@ -321,6 +328,50 @@ describe('moving an order', () => {
     await expect(
       setOrderStatusAction({ orderId: order.id, from: 'new', to: 'accepted' }),
     ).resolves.toEqual({ ok: false, error: 'signed_out' });
+  });
+});
+
+describe('a group’s bill', () => {
+  const group = fakeBoardGroup();
+  const tick = { groupId: group.id, memberId: GROUP_GUESTS.maya, cents: 2400 };
+
+  it('checks what it is given', async () => {
+    for (const wrong of [
+      { ...tick, cents: 0 },
+      { ...tick, cents: 24.5 },
+      { ...tick, memberId: 'maya' },
+      { groupId: tick.groupId, memberId: tick.memberId },
+      null,
+    ]) {
+      await expect(setGroupMemberPaidAction(wrong)).resolves.toEqual({
+        ok: false,
+        error: 'invalid',
+      });
+    }
+    await expect(closeGroupAction('12')).resolves.toEqual({ ok: false, error: 'invalid' });
+    expect(mocks.setGroupMemberPaid).not.toHaveBeenCalled();
+    expect(mocks.closeGroup).not.toHaveBeenCalled();
+  });
+
+  it('ticks and closes as the screen, and gives back what the database said', async () => {
+    mocks.currentDevice.mockResolvedValue(SCREEN);
+    mocks.setGroupMemberPaid.mockResolvedValue({ ok: true, group });
+    await expect(setGroupMemberPaidAction(tick)).resolves.toEqual({ ok: true, group });
+    expect(mocks.setGroupMemberPaid).toHaveBeenCalledWith(SCREEN.accessToken, tick);
+    mocks.closeGroup.mockResolvedValue({ ok: true });
+    await expect(closeGroupAction(group.id)).resolves.toEqual({ ok: true });
+    expect(mocks.closeGroup).toHaveBeenCalledWith(SCREEN.accessToken, group.id);
+  });
+
+  it('says signed out without a screen session, and unavailable when the network drops', async () => {
+    mocks.currentDevice.mockResolvedValue(null);
+    await expect(closeGroupAction(group.id)).resolves.toEqual({ ok: false, error: 'signed_out' });
+    mocks.currentDevice.mockResolvedValue(SCREEN);
+    mocks.setGroupMemberPaid.mockRejectedValue(new UserApiError('unavailable', 'offline'));
+    await expect(setGroupMemberPaidAction(tick)).resolves.toEqual({
+      ok: false,
+      error: 'unavailable',
+    });
   });
 });
 

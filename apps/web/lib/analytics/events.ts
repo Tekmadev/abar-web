@@ -67,6 +67,10 @@ export interface AnalyticsEvents {
    * `other`, never the words typed.
    */
   order_status_changed: { restaurant: string; to: string; reason?: string };
+  /** Staff ticked a guest's part of a group's bill, or took the tick back. Never who or how much. */
+  group_paid: { restaurant: string; paid: boolean };
+  /** Staff closed a group on the Orders screen. `paid`: everyone was ticked. */
+  group_closed: { restaurant: string; paid: boolean };
   /** A staff member unlocked the redeem screen with their PIN (D1). Never who. */
   redeem_unlocked: { restaurant: string };
   /**

@@ -4,6 +4,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { fakeRound } from '@/test/board-group-fixture';
 import { fakeOrder } from '@/test/order-fixture';
 
 import { CancelOrderModal } from './cancel-order-modal';
@@ -32,6 +33,22 @@ describe('an order on the Orders screen', () => {
     expect(within(ticket).getByText('Large, Mushrooms')).toBeInTheDocument();
     expect(within(ticket).getByText('2×')).toBeInTheDocument();
     expect(within(ticket).getByText('Birthday, bring a candle')).toBeInTheDocument();
+  });
+
+  it('names who each dish of a group’s round is for, and which round it is', () => {
+    const { ticket } = renderTicket(fakeRound({ created_at: CREATED }));
+    expect(within(ticket).getByText('Round 1 · 3 people')).toBeInTheDocument();
+    const [pizza, tiramisu] = within(ticket).getAllByRole('listitem');
+    expect(pizza).toHaveTextContent('Sam 2');
+    expect(tiramisu).toHaveTextContent(tStaff('ordersScreen.round.everyone'));
+  });
+
+  it('says nothing of rounds or names on an order of one guest', () => {
+    const { ticket } = renderTicket();
+    expect(within(ticket).queryByText(/Round/)).not.toBeInTheDocument();
+    expect(
+      within(ticket).queryByText(tStaff('ordersScreen.round.unnamed')),
+    ).not.toBeInTheDocument();
   });
 
   it('is outlined while new, until someone accepts it', () => {

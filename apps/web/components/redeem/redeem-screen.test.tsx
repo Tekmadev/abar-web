@@ -1,6 +1,6 @@
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 import type { RedeemScreen } from '@tekmadev/abar-shared/schemas';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -370,6 +370,7 @@ describe('points for a bill', () => {
       amountCents: 6495,
       requestId: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
       again: false,
+      forTable: false,
     });
     expect(screen.getByText('They have 1,929 points here now.')).toBeInTheDocument();
     expect(screen.getByText('Bill of $64.95')).toBeInTheDocument();
@@ -406,6 +407,45 @@ describe('points for a bill', () => {
     expect(button(tStaff('redeem.points.giveNone'))).toBeDisabled();
     await user.type(bill(), '{Backspace}{Backspace}64.95');
     expect(give(449)).toBeEnabled();
+  });
+
+  it('asks whether a bill is for one guest or their whole table', async () => {
+    actions.findGuestAction.mockResolvedValue({
+      ok: true,
+      ...fakeFoundGuest({ order_cents: 2000, table_order_cents: 6000 }),
+    });
+    actions.addBillAction.mockResolvedValue({ ok: true, bill: fakeBill() });
+    show({ staff: ANA });
+    await scanAccount();
+    // The question is read first, and nothing is picked for them.
+    const who = screen.getByRole('group', { name: tStaff('redeem.points.covers.label') });
+    for (const choice of within(who).getAllByRole('radio')) expect(choice).not.toBeChecked();
+    expect(screen.getByRole('heading', { name: 'Sam' })).toHaveFocus();
+    expect(screen.queryByText(/ordered through Abar comes off/)).not.toBeInTheDocument();
+    await user.type(bill(), '80');
+    expect(button(tStaff('redeem.points.giveNone'))).toBeDisabled();
+
+    await user.click(within(who).getByRole('radio', { name: 'Just Sam' }));
+    expect(screen.getByText(/^\$20\.00 ordered through Abar comes off/)).toBeInTheDocument();
+    expect(give(600)).toBeEnabled();
+    await user.click(within(who).getByRole('radio', { name: 'The whole table' }));
+    expect(screen.getByText(/^\$60\.00 ordered through Abar comes off/)).toBeInTheDocument();
+    await user.click(give(200));
+    await heading('649 points given');
+    expect(actions.addBillAction).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ amountCents: 8000, again: false, forTable: true }),
+    );
+  });
+
+  it('asks nothing when the rest of the table had nothing', async () => {
+    actions.findGuestAction.mockResolvedValue({
+      ok: true,
+      ...fakeFoundGuest({ order_cents: 2000, table_order_cents: 2000 }),
+    });
+    show({ staff: ANA });
+    await scanAccount();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(bill()).toHaveFocus();
   });
 
   it('keeps the request id when the network fails, so trying again gives the points once', async () => {

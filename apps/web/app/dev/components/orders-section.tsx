@@ -7,6 +7,7 @@ import type { PlacedOrder } from '@tekmadev/abar-shared/schemas';
 import { type ReactNode, useState } from 'react';
 
 import { CancelOrderModal } from '@/components/orders/cancel-order-modal';
+import { GroupBill } from '@/components/orders/group-bill';
 import { OrderTicket } from '@/components/orders/order-ticket';
 import {
   SegmentedTab,
@@ -15,7 +16,14 @@ import {
   SegmentedTabsList,
 } from '@/components/ui/segmented-tabs';
 
-import { EXAMPLE_ORDERS, EXAMPLE_ORDERS_NOW } from '../example-orders';
+import {
+  EXAMPLE_GROUPS,
+  EXAMPLE_ORDERS,
+  EXAMPLE_ORDERS_NOW,
+  EXAMPLE_ROUND,
+} from '../example-orders';
+
+const nothing = () => undefined;
 
 export function OrdersSection({
   Section,
@@ -75,8 +83,8 @@ export function OrdersSection({
         </SegmentedTabs>
       </div>
       <p className="text-small text-muted">
-        Orders: new (outlined, a slow wash until accepted), preparing, ready, sending, served and
-        cancelled
+        Orders: new (outlined, a slow wash until accepted), preparing, ready, sending, served,
+        cancelled, and a round of a group, with who each dish is for
       </p>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <li className="flex">{ticket(EXAMPLE_ORDERS.fresh)}</li>
@@ -85,6 +93,30 @@ export function OrdersSection({
         <li className="flex">{ticket({ ...EXAMPLE_ORDERS.ready, id: 'sending' }, true)}</li>
         <li className="flex">{ticket(EXAMPLE_ORDERS.served)}</li>
         <li className="flex">{ticket(EXAMPLE_ORDERS.cancelled)}</li>
+        <li className="flex">{ticket(EXAMPLE_ROUND)}</li>
+      </ul>
+      <p className="text-small text-muted">
+        Bills of tables that order together: partly paid, one person paying, all paid, and being
+        closed
+      </p>
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {[
+          { group: EXAMPLE_GROUPS.partlyPaid, closing: false },
+          { group: EXAMPLE_GROUPS.hostPays, closing: false },
+          { group: EXAMPLE_GROUPS.allPaid, closing: false },
+          { group: { ...EXAMPLE_GROUPS.allPaid, table_label: '16' }, closing: true },
+        ].map(({ group, closing }) => (
+          <li key={group.table_label} className="flex">
+            <GroupBill
+              group={group}
+              currency="CAD"
+              nowMs={EXAMPLE_ORDERS_NOW}
+              busy={closing}
+              onPaid={nothing}
+              onClose={nothing}
+            />
+          </li>
+        ))}
       </ul>
       <CancelOrderModal
         order={cancelling}

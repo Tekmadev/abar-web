@@ -15,7 +15,14 @@ import { Button } from '@/components/ui/button';
 import { Tag, type TagProps } from '@/components/ui/tag';
 import { TextButton } from '@/components/ui/text-button';
 import { cn } from '@/lib/cn';
-import { ticketChoices, ticketNumberAndAge, ticketTable } from '@/lib/orders-screen/labels';
+import {
+  guestNames,
+  ticketChoices,
+  ticketGuest,
+  ticketNumberAndAge,
+  ticketRound,
+  ticketTable,
+} from '@/lib/orders-screen/labels';
 
 const STAGE_TAG: Record<KitchenOrderStage, { variant: TagProps['variant']; icon: ReactNode }> = {
   new: { variant: 'danger', icon: <Bell /> },
@@ -35,19 +42,24 @@ export interface OrderTicketProps {
   busy: boolean;
   onStep: (order: PlacedOrder, to: PlacedOrder['status']) => void;
   onCancel: (order: PlacedOrder) => void;
+  /** The whole group's names, when the board has them, so a ticket and a bill say the same. */
+  names?: ReadonlyMap<string, string>;
 }
 
 /**
  * One order on the Orders screen (D1): the table, the number and how long ago, where it has got
  * to, every line with its choices and notes, the guest's note, and the one next step. A new
- * order is outlined and washes gently until someone accepts it.
+ * order is outlined and washes gently until someone accepts it. A round of a group also says
+ * which one it is, and who each dish is for.
  */
-export function OrderTicket({ order, nowMs, busy, onStep, onCancel }: OrderTicketProps) {
+export function OrderTicket({ order, nowMs, busy, onStep, onCancel, names }: OrderTicketProps) {
   const id = useId();
   const stage = kitchenOrderStage(order.status);
   const next = kitchenNextStep(order.status);
   const tag = STAGE_TAG[stage];
   const fresh = stage === 'new';
+  const round = ticketRound(order);
+  const guests = names ?? guestNames(order.group?.members ?? []);
 
   return (
     <article
@@ -65,6 +77,7 @@ export function OrderTicket({ order, nowMs, busy, onStep, onCancel }: OrderTicke
             {ticketTable(order)}
           </h3>
           <p className="text-small text-muted tabular-nums">{ticketNumberAndAge(order, nowMs)}</p>
+          {round === null ? null : <p className="text-small text-muted tabular-nums">{round}</p>}
         </div>
         <Tag id={`${id}-stage`} variant={tag.variant} icon={tag.icon}>
           {tStaff(`ordersScreen.stage.${stage}`)}
@@ -75,13 +88,14 @@ export function OrderTicket({ order, nowMs, busy, onStep, onCancel }: OrderTicke
         <ul className="flex flex-col gap-3">
           {order.items.map((item, index) => {
             const choices = ticketChoices(item);
+            const guest = ticketGuest(item, guests);
             return (
               // Lines have no id of their own, and their order never changes.
               <li key={index} className="flex gap-3">
                 <span className="w-8 shrink-0 font-semibold text-ink tabular-nums">
                   {t('order.quantity', { count: item.quantity })}
                 </span>
-                <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-body text-ink">{item.name_snapshot}</span>
                   {choices === null ? null : (
                     <span className="text-small text-muted">{choices}</span>
@@ -90,6 +104,11 @@ export function OrderTicket({ order, nowMs, busy, onStep, onCancel }: OrderTicke
                     <span className="text-small font-semibold text-ink">{item.notes}</span>
                   )}
                 </span>
+                {guest === null ? null : (
+                  <span className="max-w-2/5 shrink-0 text-right text-body font-semibold wrap-break-word text-ink">
+                    {guest}
+                  </span>
+                )}
               </li>
             );
           })}

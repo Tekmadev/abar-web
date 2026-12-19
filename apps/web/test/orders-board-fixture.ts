@@ -20,6 +20,7 @@ export function fakeBoard(overrides: Partial<OrdersBoard> = {}): OrdersBoard {
     active: [fakeOrder({ created_at: '2026-12-17T01:13:00Z' })],
     done: [],
     done_count: 0,
+    groups: [],
     server_time: BOARD_SERVER_TIME,
     ...overrides,
   };

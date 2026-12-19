@@ -317,10 +317,10 @@ export function RedeemScreenView({
   const giveBill = async (
     from: Extract<Step, { kind: 'bill' }>,
     amountCents: number,
-    again: boolean,
+    options: { again: boolean; forTable: boolean },
   ) => {
     const { code: account, requestId } = from;
-    const result = await ask(addBillAction({ code: account, amountCents, requestId, again }));
+    const result = await ask(addBillAction({ code: account, amountCents, requestId, ...options }));
     if (result.ok) {
       play('redeemed');
       vibrate(120);
@@ -695,7 +695,7 @@ export function RedeemScreenView({
               now={new Date(step.at)}
               busy={busy}
               error={error}
-              onGive={(amountCents, again) => void giveBill(step, amountCents, again)}
+              onGive={(amountCents, options) => void giveBill(step, amountCents, options)}
               onCancel={next}
             />
           ) : (

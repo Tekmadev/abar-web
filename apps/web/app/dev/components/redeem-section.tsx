@@ -125,7 +125,7 @@ export function RedeemSection({
         />
       </div>
       <p className="text-small text-muted">
-        A guest&apos;s bill, and one typed earlier on the same visit
+        A guest&apos;s bill, one typed earlier on the same visit, and one who ordered in a group
       </p>
       <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
         {[
@@ -139,9 +139,10 @@ export function RedeemSection({
               staff_name: 'Ana',
             },
           },
-        ].map((found) => (
+          { ...EXAMPLE_GUEST, table_order_cents: 11800 },
+        ].map((found, index) => (
           <GuestBill
-            key={found.recent_bill === null ? 'first' : 'second'}
+            key={index}
             found={found}
             currency="CAD"
             centsPerPoint={10}

@@ -1,10 +1,13 @@
 import 'server-only';
 
 import {
+  CloseGroupResult,
   DevicePairingResult,
   type ManagedRestaurant,
   ManagedRestaurants,
   OrdersBoard,
+  type SetGroupMemberPaidInput,
+  SetGroupMemberPaidResult,
   type SetOrderStatusInput,
   SetOrderStatusResult,
 } from '@tekmadev/abar-shared/schemas';
@@ -76,6 +79,27 @@ export async function setOrderStatus(
     },
   });
   return parse(SetOrderStatusResult, answer, 'set_order_status');
+}
+
+/** Ticks a guest's part of a group's bill as paid, or takes the tick back. */
+export async function setGroupMemberPaid(
+  accessToken: string,
+  input: SetGroupMemberPaidInput,
+): Promise<SetGroupMemberPaidResult> {
+  const answer = await request('rpc/set_group_member_paid', accessToken, {
+    method: 'POST',
+    body: { p_group_id: input.groupId, p_member_id: input.memberId, p_cents: input.cents },
+  });
+  return parse(SetGroupMemberPaidResult, answer, 'set_group_member_paid');
+}
+
+/** Ends a group for its guests and takes its bill off the board. */
+export async function closeGroup(accessToken: string, groupId: string): Promise<CloseGroupResult> {
+  const answer = await request('rpc/close_group_from_screen', accessToken, {
+    method: 'POST',
+    body: { p_group_id: groupId },
+  });
+  return parse(CloseGroupResult, answer, 'close_group_from_screen');
 }
 
 /** Signs this screen out: it shows no orders until it is set up again. */

@@ -11,6 +11,8 @@ export interface ChoiceRowProps {
   label: string;
   /** Shown at the end of the row, such as the price ("+ $2"). */
   detail?: string;
+  /** The detail is what people look for, such as what someone owes: in ink, at the label's size. */
+  strongDetail?: boolean;
   /** Shown under the label, such as why the choice is not available. */
   description?: string;
   checked: boolean;
@@ -30,6 +32,7 @@ export function ChoiceRow({
   name,
   label,
   detail,
+  strongDetail = false,
   description,
   checked,
   disabled = false,
@@ -95,7 +98,15 @@ export function ChoiceRow({
         ) : null}
       </span>
       {detail ? (
-        <span id={`${id}-detail`} className="shrink-0 text-small text-muted">
+        <span
+          id={`${id}-detail`}
+          className={cn(
+            'shrink-0',
+            strongDetail
+              ? 'text-body font-semibold text-ink tabular-nums'
+              : 'text-small text-muted',
+          )}
+        >
           {detail}
         </span>
       ) : null}
