@@ -130,9 +130,39 @@ export const PlacedOrderItem = z.object({
   quantity: z.int().min(1).max(MAX_ITEM_QUANTITY),
   unit_price_cents: Cents,
   line_total_cents: z.int().min(0),
+  /** In a group's round, guests read their own notes only, and the restaurant all of them. */
   notes: z.string().max(MAX_ITEM_NOTES_LENGTH).nullable(),
+  /** There is a note, also when `notes` is left out. Missing before 0.2.26's migration. */
+  has_note: z.boolean().optional(),
+  /** Who had it, in a group's round: an id in `group.members`. Null or missing otherwise. */
+  member_id: Uuid.nullish(),
+  /** For everyone who was in the group when the round was sent. */
+  for_everyone: z.boolean().optional(),
 });
 export type PlacedOrderItem = z.infer<typeof PlacedOrderItem>;
+
+/** The group whose round an order is. */
+export const PlacedOrderGroup = z.object({
+  id: Uuid,
+  /** Counts from 1. */
+  round: z.int().min(1),
+  /** The reader's member id. Null for the restaurant. */
+  me: Uuid.nullable(),
+  /** Whoever is the host now. Their phone rings when the round is ready. */
+  host: Uuid,
+  /** What the reader had of this round, before tax and tip. Null for nothing of it. */
+  my_cents: z.int().min(0).nullable(),
+  /** Who was in the group when the round was sent, in the order of their seats. */
+  members: z.array(
+    z.object({
+      id: Uuid,
+      /** Null once the guest's account is deleted. */
+      first_name: z.string().nullable(),
+      seat: z.int().min(0),
+    }),
+  ),
+});
+export type PlacedOrderGroup = z.infer<typeof PlacedOrderGroup>;
 
 /** An order as its diner reads it: `place_order()`'s `order` and `get_my_order()`. */
 export const PlacedOrder = z.object({
@@ -149,6 +179,8 @@ export const PlacedOrder = z.object({
   cancel_reason: z.string().max(MAX_CANCEL_REASON_LENGTH).nullable(),
   created_at: Timestamp,
   updated_at: Timestamp,
+  /** Null for an order of one guest. Missing before 0.2.26's migration. */
+  group: PlacedOrderGroup.nullish(),
   /** In the order they were sent. */
   items: z.array(PlacedOrderItem),
 });

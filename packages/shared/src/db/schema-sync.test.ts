@@ -24,12 +24,19 @@ import {
   DEFAULT_CENTS_PER_POINT,
   DEVICE_PAIRING_MINUTES,
   DIET_CODES,
+  GROUP_ASK_WAIT_SECONDS,
+  GROUP_CODE_LENGTH,
+  GROUP_IDLE_HOURS,
+  GROUP_LOCK_MINUTES,
+  GROUP_NUDGE_WAIT_SECONDS,
   ITEM_BADGES,
   LEAD_LIMITS,
   LEAD_LOCALES,
   MAX_BILL_CENTS,
+  MAX_CART_LINES,
   MAX_DEVICE_LABEL_LENGTH,
   MAX_DONE_ORDERS_ON_BOARD,
+  MAX_GROUP_PEOPLE,
   MAX_POINTS_PER_SPEND,
   MAX_POINTS_PRICE,
   MAX_POINTS_REWARD_DETAILS_LENGTH,
@@ -55,6 +62,7 @@ import {
   tagKind,
 } from '../constants';
 import { en } from '../copy';
+import { appEn } from '../copy/app';
 import { staffEn } from '../copy/staff';
 import { FEATURES } from '../features';
 import { LEGAL_TEXT_SHA256, LEGAL_VERSIONS } from '../legal';
@@ -72,6 +80,10 @@ import {
   CLAIM_POINTS_REWARD_ERRORS,
   CLAIM_WELCOME_RESULTS,
   DEVICE_PAIRING_ERRORS,
+  GROUP_ERRORS,
+  GROUP_MEMBER_STATUSES,
+  GROUP_SPLITS,
+  GROUP_STATUSES,
   LEGAL_ACCEPTANCE_SOURCES,
   MAX_MY_ORDERS_PAGE,
   MAX_RECENT_RESTAURANTS,
@@ -107,6 +119,15 @@ function between(start: string, end: string): string {
   const to = sql.indexOf(end, from);
   expect(to).toBeGreaterThan(from);
   return sql.slice(from, to);
+}
+
+/** A function as the newest migration that defines it has it. */
+function latest(name: string): string {
+  const starts = [...sql.matchAll(/^create (?:or replace )?function ([a-z_.]+)\(/gm)];
+  const from = starts.findLast((match) => match[1] === name)?.index ?? -1;
+  expect(from, `migrations define ${name}`).toBeGreaterThanOrEqual(0);
+  const to = /\$\$;$/m.exec(sql.slice(from));
+  return sql.slice(from, from + (to?.index ?? 0));
 }
 
 const quoted = (text: string) => [...text.matchAll(/'([^']*)'/g)].map((match) => match[1]);
@@ -235,19 +256,18 @@ it('every cart issue code has copy', () => {
 });
 
 it('place_order() reports exactly the issue codes the package knows', () => {
-  const body = between(
-    'create function public.place_order(p_order jsonb)',
-    'create function public.get_my_order(',
+  const body = latest('public.place_order') + latest('private.price_order_lines');
+  const codes = new Set(
+    [
+      ...body.matchAll(/'code', '([a-z_]+)'/g),
+      ...latest('private.order_refusal').matchAll(/return '([a-z_]+)'/g),
+    ].map((m) => m[1]),
   );
-  const codes = new Set([...body.matchAll(/'code', '([a-z_]+)'/g)].map((m) => m[1]));
   expect([...codes].sort()).toEqual([...PLACE_ORDER_ISSUE_CODES].sort());
 });
 
 it('place_order() limits orders as ORDER_RATE_LIMIT says', () => {
-  const body = between(
-    'create function public.place_order(p_order jsonb)',
-    'create function public.get_my_order(',
-  );
+  const body = latest('private.order_refusal');
   expect(body).toContain(`interval '${ORDER_RATE_LIMIT.minutes} minutes'`);
   expect(body).toContain(`) >= ${ORDER_RATE_LIMIT.orders} then`);
 });
@@ -309,7 +329,7 @@ describe('staff and redeeming', () => {
     expect(between('create table public.bills', ');')).toContain(
       `amount_cents between 1 and ${MAX_BILL_CENTS})`,
     );
-    expect(body('public.add_bill')).toContain(`not between 1 and ${MAX_BILL_CENTS} then`);
+    expect(latest('public.add_bill')).toContain(`not between 1 and ${MAX_BILL_CENTS} then`);
     expect(body('private.bill_undo_time')).toContain(`'${BILL_UNDO_MINUTES} minutes'`);
   });
 
@@ -358,10 +378,7 @@ describe('rewards for points', () => {
 });
 
 it('get_my_orders() keeps the active statuses and page size the package knows', () => {
-  const body = between(
-    'create function public.get_my_orders(',
-    'comment on function public.get_my_orders(',
-  );
+  const body = latest('public.get_my_orders');
   const active = /o\.status in \(([^)]*)\)/.exec(body)?.[1] ?? '';
   expect([...active.matchAll(/'([a-z]+)'/g)].map((m) => m[1])).toEqual([...ACTIVE_ORDER_STATUSES]);
   expect(body).toContain(`least(greatest(coalesce(p_limit, 20), 1), ${MAX_MY_ORDERS_PAGE})`);
@@ -645,6 +662,59 @@ it('order alerts are about the steps the package has words for (W8a)', () => {
   const steps = [...ORDER_ALERT_STATUSES];
   const table = between('create table private.order_alerts', ');\n');
   expect(quoted(table)).toEqual(steps);
-  const begin = between('create function public.begin_order_alert(', '$$;');
+  const begin = latest('public.begin_order_alert');
   expect(quoted(/p_status not in \(([^)]*)\)/.exec(begin)?.[1] ?? '')).toEqual(steps);
+});
+
+describe('group orders (W6c)', () => {
+  const migration = between('-- Getting into a group', '-- Points: each guest for what they had');
+
+  it('have the same limits', () => {
+    expect(latest('private.group_is_full')).toContain(`count(*) >= ${MAX_GROUP_PEOPLE} `);
+    expect(latest('private.group_idle_time')).toContain(`interval '${GROUP_IDLE_HOURS} hours'`);
+    expect(latest('public.lock_group_order')).toContain(`interval '${GROUP_LOCK_MINUTES} minutes'`);
+    expect(latest('public.nudge_group')).toContain(
+      `interval '${GROUP_NUDGE_WAIT_SECONDS} seconds'`,
+    );
+    expect(GROUP_ASK_WAIT_SECONDS).toBe(60);
+    expect(latest('public.ask_to_join_group')).toContain(
+      "v_me.asked_at > now() - interval '1 minute'",
+    );
+    expect(latest('public.save_group_line')).toContain(`) >= ${MAX_CART_LINES} then`);
+    expect(latest('public.set_group_split')).toContain(`not between 1 and ${MAX_BILL_CENTS} then`);
+    expect(between('create table private.group_orders', '\n);')).toContain(
+      `{${GROUP_CODE_LENGTH}}$`,
+    );
+  });
+
+  it('have the same statuses and ways to split', () => {
+    const statuses = /check \(status in \(([^)]*)\)\)/.exec(
+      between('create table private.group_members', '\n);'),
+    );
+    expect(quoted(statuses?.[1] ?? '')).toEqual([...GROUP_MEMBER_STATUSES]);
+    const splits = /check \(split in \(([^)]*)\)\)/.exec(
+      between('create table private.group_orders', '\n);'),
+    );
+    expect(quoted(splits?.[1] ?? '')).toEqual([...GROUP_SPLITS]);
+    const states = latest('private.group_status').matchAll(/(?:then|else) '([a-z]+)'/g);
+    expect([...states].map((match) => match[1]).sort()).toEqual([...GROUP_STATUSES].sort());
+  });
+
+  it('answer with exactly the errors the package knows', () => {
+    const answered = [
+      ...migration.matchAll(/private\.group_error\('([a-z_]+)'\)/g),
+      ...migration.matchAll(/private\.group_answer\([^;]*?, '([a-z_]+)'\)/g),
+      ...migration.matchAll(/ then '([a-z_]+)'\n/g),
+      ...latest('private.admit_to_group').matchAll(/return '([a-z_]+)'/g),
+      ...latest('private.order_refusal').matchAll(/(?:return|then) '([a-z_]+)'/g),
+    ].map((match) => match[1]);
+    expect([...new Set(answered)].sort()).toEqual([...GROUP_ERRORS].sort());
+  });
+
+  it('every error a guest is told about has copy', () => {
+    const quiet = ['sign_up_first', 'changed', 'issues', 'already_sent'];
+    expect(Object.keys(appEn.groups.errors).sort()).toEqual(
+      [...GROUP_ERRORS.filter((error) => !quiet.includes(error)), 'failed'].sort(),
+    );
+  });
 });

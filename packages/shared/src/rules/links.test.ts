@@ -2,7 +2,14 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { REWARD_QR_PREFIX } from './codes';
-import { ABAR_SITE_URL, type AbarLink, parseAbarLink, qrCodeLink, restaurantLink } from './links';
+import {
+  ABAR_SITE_URL,
+  type AbarLink,
+  groupLink,
+  parseAbarLink,
+  qrCodeLink,
+  restaurantLink,
+} from './links';
 
 const REWARD_ID = '2f1c9a54-7b3e-4c1d-9a8f-0e6b5d4c3b2a';
 
@@ -33,6 +40,18 @@ describe('parseAbarLink', () => {
       table: '12',
     });
     expect(parseAbarLink(`abar://rewards/${REWARD_ID}`)).toEqual({ kind: 'reward', id: REWARD_ID });
+  });
+
+  it('reads an invitation to a group order', () => {
+    const group = { kind: 'group', code: 'K7M3QP2AK7M3QP2A' };
+    expect(parseAbarLink('https://abar.food/g/K7M3QP2AK7M3QP2A')).toEqual(group);
+    expect(parseAbarLink('abar://g/k7m3qp2ak7m3qp2a')).toEqual(group);
+    expect(parseAbarLink(groupLink('k7m3-qp2a-k7m3-qp2a'))).toEqual(group);
+    // Shorter, longer, and with a letter that codes never have.
+    for (const code of ['K7M3QP2A', 'K7M3QP2AK7M3QP2AK', 'K7M3QP2AK7M3QP2O']) {
+      expect(parseAbarLink(`https://abar.food/g/${code}`), code).toBeNull();
+      expect(() => groupLink(code), code).toThrow('Not a group code.');
+    }
   });
 
   it('reads a restaurant page, with or without a table', () => {

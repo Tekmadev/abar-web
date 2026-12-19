@@ -75,6 +75,9 @@ const OrderAlert = z.object({
         token: z.string().min(1),
         platform: z.enum(PUSH_PLATFORMS),
         app_version: z.string().nullable(),
+        // Whether it may ring when the order is ready: in a group only the host's phones do.
+        // Missing before the group orders migration, when every phone did.
+        pager: z.boolean().default(true),
       }),
     )
     .min(1),

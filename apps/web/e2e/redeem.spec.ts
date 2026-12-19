@@ -126,8 +126,8 @@ test('an expired reward, another restaurant and the wrong day are refused with t
   const today = new Intl.DateTimeFormat('en-CA', { weekday: 'short', timeZone: 'America/Toronto' })
     .format(new Date())
     .slice(0, 3);
-  const isoDay = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(today) + 1;
-  const otherDay = (isoDay % 7) + 1;
+  // Days count from 0, Sunday, as in the reward's rules.
+  const otherDay = (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(today) + 1) % 7;
   const wrongDay = await makeReward(request, { rules: { validDays: [otherDay] } });
   await codeField(page).fill(wrongDay.code);
   await expect(heading(page, tStaff('redeem.refused.not_valid_now.title'))).toBeVisible();

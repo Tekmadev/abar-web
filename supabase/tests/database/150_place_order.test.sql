@@ -157,7 +157,10 @@ select is(
     'quantity', 2,
     'unit_price_cents', 2000,
     'line_total_cents', 4000,
-    'notes', 'No basil'
+    'notes', 'No basil',
+    'has_note', true,
+    'member_id', null,
+    'for_everyone', false
   ),
   'its line is a snapshot of the dish, size and sauce as priced'
 );

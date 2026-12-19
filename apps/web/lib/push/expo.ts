@@ -25,7 +25,7 @@ export interface ExpoPush {
   title: string;
   body: string;
   /** For the app, when the notification is tapped. */
-  data: Readonly<Record<string, string>>;
+  data: Readonly<Record<string, string | boolean | undefined>>;
   priority: 'high';
   /** Seconds after which it is not worth showing any more. */
   ttl: number;

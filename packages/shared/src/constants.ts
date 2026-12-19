@@ -96,6 +96,18 @@ export const MAX_CANCEL_REASON_LENGTH = 200;
 export const MAX_TABLE_LABEL_LENGTH = 30;
 /** `place_order()` takes at most this many orders per account in this many minutes. */
 export const ORDER_RATE_LIMIT = { orders: 5, minutes: 10 } as const;
+
+/** Group orders (docs/GROUP_ORDERING.md). A round has at most MAX_CART_LINES dishes. */
+export const MAX_GROUP_PEOPLE = 20;
+/** The code in the host's link: long enough that nobody guesses one. */
+export const GROUP_CODE_LENGTH = 16;
+/** A group ends this long after its last change. */
+export const GROUP_IDLE_HOURS = 4;
+/** How long the host has to check the order before others can change it again. */
+export const GROUP_LOCK_MINUTES = 3;
+/** Time between two nudges, and between two times asking to join the same group. */
+export const GROUP_NUDGE_WAIT_SECONDS = 30;
+export const GROUP_ASK_WAIT_SECONDS = 60;
 /** An Orders screen's name ("Kitchen", "Bar"), as on `devices.label`. */
 export const MAX_DEVICE_LABEL_LENGTH = 60;
 /** How long a code from `start_device_pairing()` works. */

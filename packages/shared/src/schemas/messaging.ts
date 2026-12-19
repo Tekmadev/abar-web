@@ -52,5 +52,11 @@ export const OrderPushData = z.object({
   type: z.literal('order'),
   order_id: Uuid,
   status: z.enum(ORDER_ALERT_STATUSES),
+  /**
+   * Whether this phone rings like a pager, so the app opens the full screen that does. In a group
+   * only the host's phone does, and only when the order is ready. Missing, from a server before
+   * 0.2.26, is true.
+   */
+  rings: z.boolean().optional(),
 });
 export type OrderPushData = z.infer<typeof OrderPushData>;

@@ -177,6 +177,7 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 97. **Who can be in a group.** Only guests who finished signing up, so each has a name and earns points; a friend who does not want an account can have their dish added by someone else. A friend with the host's link is in at once; one who scans the table's code waits for the host's yes, because a table's code never changes. Safe options chosen; each is a small change later.
 98. **Who earns the points of a group.** Each guest for what they ordered, plus their part of the dishes for everyone, whoever pays. Nobody earns for a friend's dishes by paying for them.
 99. **First names within a group.** Members see each other's first names and dishes, and so do the restaurant's staff, on the Orders screen and the kitchen ticket. The diner notice for launch (Q3) has to say so.
+100.  **What a group keeps.** A group, who was in it and each round stay, as orders do, because the rounds' points and the restaurant's records point at them. Dishes nobody sent are deleted. How long the rest is kept belongs to the privacy notice for launch (Q3), with orders; deleting an account (Q80) leaves the guest's rows without a name.
 
 ### Accounts and settings
 

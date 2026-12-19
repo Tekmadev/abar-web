@@ -99,7 +99,7 @@ describe('an order that is ready', () => {
     const same = {
       title: 'Your order is ready',
       body: 'Bella Casa, order #12',
-      data: { type: 'order', order_id: ORDER, status: 'ready' },
+      data: { type: 'order', order_id: ORDER, status: 'ready', rings: true },
       priority: 'high',
       ttl: 3600,
       interruptionLevel: 'time-sensitive',
@@ -116,6 +116,35 @@ describe('an order that is ready', () => {
       { ...same, to: 'ExponentPushToken[tablet]', channelId: 'orders', sound: 'default' },
     ]);
     expect(reportServerError).not.toHaveBeenCalled();
+  });
+
+  it("rings on the host's phone only when it is a group's order", async () => {
+    const alert = alertFor('ready');
+    answers.begin_order_alert = [
+      json({
+        ...alert,
+        phones: alert.phones.map((phone, index) => ({
+          ...phone,
+          app_version: '0.8.0',
+          pager: index === 0,
+        })),
+      }),
+    ];
+    await send('ready');
+    expect(bodyOf('send')).toMatchObject([
+      {
+        channelId: 'order-ready',
+        sound: 'order_ready.wav',
+        interruptionLevel: 'time-sensitive',
+        data: { rings: true },
+      },
+      {
+        channelId: 'orders',
+        sound: 'default',
+        interruptionLevel: 'active',
+        data: { rings: false },
+      },
+    ]);
   });
 
   it('asks the database whom to tell, and keeps the tickets', async () => {

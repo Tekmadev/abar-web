@@ -1469,6 +1469,8 @@ export type Database = {
       order_items: {
         Row: {
           created_at: string;
+          for_everyone: boolean;
+          group_member_id: string | null;
           id: string;
           item_id: string | null;
           line_total_cents: number;
@@ -1485,6 +1487,8 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          for_everyone?: boolean;
+          group_member_id?: string | null;
           id?: string;
           item_id?: string | null;
           line_total_cents: number;
@@ -1500,6 +1504,8 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          for_everyone?: boolean;
+          group_member_id?: string | null;
           id?: string;
           item_id?: string | null;
           line_total_cents?: number;
@@ -1538,6 +1544,8 @@ export type Database = {
           currency: string;
           daily_number: number;
           external_ref: string | null;
+          group_id: string | null;
+          group_round: number | null;
           guest_id: string | null;
           id: string;
           idempotency_key: string;
@@ -1559,6 +1567,8 @@ export type Database = {
           currency: string;
           daily_number?: number;
           external_ref?: string | null;
+          group_id?: string | null;
+          group_round?: number | null;
           guest_id?: string | null;
           id?: string;
           idempotency_key: string;
@@ -1579,6 +1589,8 @@ export type Database = {
           currency?: string;
           daily_number?: number;
           external_ref?: string | null;
+          group_id?: string | null;
+          group_round?: number | null;
           guest_id?: string | null;
           id?: string;
           idempotency_key?: string;
@@ -2500,13 +2512,24 @@ export type Database = {
     };
     Functions: {
       add_bill: {
-        Args: { p_again?: boolean; p_amount_cents: number; p_code: string; p_request_id: string };
+        Args: {
+          p_again?: boolean;
+          p_amount_cents: number;
+          p_code: string;
+          p_for_table?: boolean;
+          p_request_id: string;
+        };
         Returns: Json;
       };
       add_staff: {
         Args: { p_name: string; p_pin: string; p_restaurant_id: string };
         Returns: Json;
       };
+      answer_join_request: {
+        Args: { p_group_id: string; p_let_in: boolean; p_member_id: string };
+        Returns: Json;
+      };
+      ask_to_join_group: { Args: { p_group_id: string }; Returns: Json };
       begin_menu_chat: {
         Args: {
           p_address: string;
@@ -2538,6 +2561,7 @@ export type Database = {
           reward_id: string;
         }[];
       };
+      close_group_order: { Args: { p_group_id: string }; Returns: Json };
       complete_device_pairing: { Args: { p_code: string }; Returns: Json };
       complete_sign_up: {
         Args: {
@@ -2554,6 +2578,7 @@ export type Database = {
       create_merge_ticket: { Args: Record<PropertyKey, never>; Returns: string };
       ensure_guest: { Args: { p_first_name: string }; Returns: string };
       find_guest: { Args: { p_code: string }; Returns: Json };
+      find_table_groups: { Args: { p_table_id: string }; Returns: Json };
       finish_menu_chat: {
         Args: {
           p_answer: string;
@@ -2576,6 +2601,7 @@ export type Database = {
         Returns: undefined;
       };
       get_due_push_tickets: { Args: Record<PropertyKey, never>; Returns: string[] };
+      get_group_order: { Args: { p_group_id: string }; Returns: Json };
       get_latest_app_release: {
         Args: {
           p_platform: Database['public']['Enums']['app_platform'];
@@ -2592,6 +2618,7 @@ export type Database = {
       get_managed_restaurants: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_account: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_account_code: { Args: Record<PropertyKey, never>; Returns: string };
+      get_my_group_order: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_order: { Args: { p_order_id: string }; Returns: Json };
       get_my_orders: {
         Args: { p_active_only?: boolean; p_before?: string; p_limit?: number };
@@ -2674,11 +2701,16 @@ export type Database = {
         }[];
       };
       get_staff: { Args: { p_restaurant_id: string }; Returns: Json };
+      hand_over_group: { Args: { p_group_id: string; p_member_id: string }; Returns: Json };
+      join_group_order: { Args: { p_code: string }; Returns: Json };
       lead_keep_alive: { Args: Record<PropertyKey, never>; Returns: number };
+      leave_group_order: { Args: { p_group_id: string }; Returns: Json };
       leave_orders_screen: { Args: Record<PropertyKey, never>; Returns: boolean };
+      lock_group_order: { Args: { p_group_id: string }; Returns: Json };
       lock_redeem: { Args: Record<PropertyKey, never>; Returns: boolean };
       mark_restaurant_lead_notified: { Args: { p_lead_id: string }; Returns: undefined };
       menu_chat_upkeep: { Args: Record<PropertyKey, never>; Returns: Json };
+      nudge_group: { Args: { p_group_id: string }; Returns: Json };
       place_order: { Args: { p_order: Json }; Returns: Json };
       record_push_tickets: {
         Args: { p_tickets: Json; p_unregistered?: string[] };
@@ -2695,6 +2727,8 @@ export type Database = {
         };
         Returns: undefined;
       };
+      remove_group_line: { Args: { p_group_id: string; p_line_id: string }; Returns: Json };
+      remove_group_member: { Args: { p_group_id: string; p_member_id: string }; Returns: Json };
       remove_staff: { Args: { p_staff_id: string }; Returns: Json };
       resolve_qr_code: {
         Args: { p_code: string };
@@ -2705,6 +2739,10 @@ export type Database = {
           table_id: string;
           table_label: string;
         }[];
+      };
+      save_group_line: {
+        Args: { p_for_everyone?: boolean; p_group_id: string; p_line: Json; p_line_id: string };
+        Returns: Json;
       };
       save_points_reward: {
         Args: {
@@ -2720,6 +2758,20 @@ export type Database = {
         };
         Returns: Json;
       };
+      send_group_order: {
+        Args: {
+          p_cart_version: number;
+          p_group_id: string;
+          p_notes?: string;
+          p_request_id: string;
+        };
+        Returns: Json;
+      };
+      set_group_ready: { Args: { p_group_id: string; p_ready: boolean }; Returns: Json };
+      set_group_split: {
+        Args: { p_bill_total_cents?: number; p_group_id: string; p_split: string };
+        Returns: Json;
+      };
       set_order_status: {
         Args: {
           p_from: Database['public']['Enums']['order_status'];
@@ -2732,6 +2784,10 @@ export type Database = {
       set_points_reward_active: { Args: { p_active: boolean; p_reward_id: string }; Returns: Json };
       set_staff_pin: { Args: { p_pin: string; p_staff_id: string }; Returns: Json };
       start_device_pairing: { Args: { p_label: string; p_restaurant_id: string }; Returns: string };
+      start_group_order: {
+        Args: { p_request_id: string; p_restaurant_slug: string; p_table_id: string };
+        Returns: Json;
+      };
       submit_restaurant_lead: {
         Args: {
           p_browser_language?: string;
@@ -2764,6 +2820,7 @@ export type Database = {
         }[];
       };
       undo_bill: { Args: { p_bill_id: string }; Returns: Json };
+      unlock_group_order: { Args: { p_group_id: string }; Returns: Json };
       unlock_redeem: { Args: { p_pin: string }; Returns: Json };
       unregister_push_token: { Args: { p_expo_push_token: string }; Returns: undefined };
       update_consent: {
