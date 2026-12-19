@@ -50,6 +50,21 @@ describe('AnalyticsLoader', () => {
     expect(analytics.register).toHaveBeenCalledWith({ area: 'diner' });
   });
 
+  it("never sends the code in a group's link", async () => {
+    env.NEXT_PUBLIC_POSTHOG_KEY = 'phc_test';
+    render(<AnalyticsLoader />);
+    await vi.waitFor(
+      () => {
+        expect(init).toHaveBeenCalled();
+      },
+      { timeout: 5000 },
+    );
+    const options = init.mock.calls[0]?.[1] as { before_send: (event: object) => unknown };
+    expect(
+      options.before_send({ properties: { $current_url: 'https://abar.food/g/K7M3QP2AK7M3QP2A' } }),
+    ).toEqual({ properties: { $current_url: 'https://abar.food/g/-' } });
+  });
+
   it('does not load after unmounting', async () => {
     env.NEXT_PUBLIC_POSTHOG_KEY = 'phc_test';
     const { unmount } = render(<AnalyticsLoader />);

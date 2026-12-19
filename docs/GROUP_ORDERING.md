@@ -1,6 +1,6 @@
 # Group ordering
 
-**Status: phase W6c, being built.** The database and the shared package (W6c-1) and the Orders screen (W6c-2) are built: `docs/DATA_MODEL.md`, "Group orders", says how they work, and the schemas in `packages/shared/src/schemas/groups.ts` are what counts. The link's page (W6c-3) and the app are still to come. This page is the design and the contract between the backend (this repo) and the app.
+**Status: phase W6c, being built.** The database and the shared package (W6c-1), the Orders screen (W6c-2) and the link's page (W6c-3) are built: `docs/DATA_MODEL.md`, "Group orders", says how they work, and the schemas in `packages/shared/src/schemas/groups.ts` are what counts. The app's screens are still to come. This page is the design and the contract between the backend (this repo) and the app.
 
 Friends at one table order together from their own phones. One of them, the host, starts the group. Everybody adds dishes to one shared order and sees live who is having what. The host sends it to the kitchen, and the group can order again until the table is done.
 
@@ -165,13 +165,13 @@ Supabase's free plan allows 200 Realtime connections and 100 messages a second f
 
 ## Links
 
-`https://abar.food/g/<code>` and `abar://g/<code>`. The code is random, long enough that it cannot be guessed, and stops working when the group closes. The web page shows where to get the app and nothing about the group. The app needs the path in its link settings; this site's `assetlinks.json` already covers every path. Apple's file comes once there is an Apple Developer account.
+`https://abar.food/g/<code>` and `abar://g/<code>`. The code is random, long enough that it cannot be guessed, and stops working when the group closes. The web page (`app/(diner)/g/[code]`) shows how to get or update the app and how to order alone, and nothing about the group: it is the same for every code and never looks one up. The code is taken out of every address that PostHog and Sentry get (`lib/hide-group-codes.ts`). The app needs the path in its link settings; this site's `assetlinks.json` already covers every path. Apple's file comes once there is an Apple Developer account.
 
 ## Build order
 
 1. **W6c-1 Database and shared package** (built). Tables, functions, the pricing taken out of `place_order()` so both use it, points per guest, live updates, order access and notifications for members. Unblocks the app.
 2. **W6c-2 Orders screen** (built). First names next to dishes, which round it is, the table's bill with each part, who has paid, closing a group, and what a typed bill covers. The names go on the paper kitchen ticket when printing is built.
-3. **W6c-3 Links.** The `/g/<code>` page and the app link files.
+3. **W6c-3 Links** (built). The `/g/<code>` page. Android's link file already covers it; Apple's waits for the Apple Developer account.
 
 **Accepted when:** two guests adding at the same moment both keep their dish; a dish added while the host sends is either in that round or still waiting, never lost; sending twice makes one order; the parts add up to the total for any number of people; a group's points add up to no more than the same order placed by one guest; a guest outside the group, another restaurant and a removed member read nothing; and a table of four orders two rounds in the app while the Orders screen shows each name.
 

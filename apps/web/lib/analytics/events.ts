@@ -129,8 +129,11 @@ export interface AnalyticsEvents {
   welcome_claimed: { restaurant: string; result: 'claimed' | 'already_claimed'; promo: boolean };
   /** A reward page opened (A3). `fresh`: right after claiming it. */
   reward_viewed: { restaurant: string; status: string; fresh: boolean };
-  /** "Get" on the "Get the app" banner, or "Save to the app" on a reward (A10). */
-  app_banner_opened: { place: 'banner' | 'reward' };
+  /**
+   * "Get" on the "Get the app" banner, "Save to the app" on a reward (A10), or "Get the app" on
+   * the page of a group's link.
+   */
+  app_banner_opened: { place: 'banner' | 'reward' | 'group' };
   /** The "Get the app" banner was dismissed for 7 days. */
   app_banner_dismissed: Record<string, never>;
 }

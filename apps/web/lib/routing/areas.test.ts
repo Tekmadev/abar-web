@@ -134,6 +134,13 @@ describe('resolveRoute on area subdomains', () => {
       pathname: '/q/7KQ2MXPA',
     });
     expect(route('abar.food', '/q/7KQ2MXPA')).toEqual({ kind: 'next' });
+    // A host's link to a group order.
+    expect(route('orders.abar.food', '/g/K7M3QP2AK7M3QP2A')).toEqual({
+      kind: 'redirect',
+      host: 'abar.food',
+      pathname: '/g/K7M3QP2AK7M3QP2A',
+    });
+    expect(route('abar.food', '/g/K7M3QP2AK7M3QP2A')).toEqual({ kind: 'next' });
   });
 
   it('does not treat look-alike paths as area prefixes', () => {

@@ -23,6 +23,8 @@ Set in `apps/web/components/analytics/analytics-loader.tsx`:
 | `persistence`     | `localStorage`         | no cookies                                         |
 | Page views        | on history changes     | single-page navigation is counted correctly        |
 
+The code in a group order's link (`/g/<code>`) lets someone into the group while it is open, so `hideGroupCodes` takes it out of every address before PostHog or Sentry gets it.
+
 Without `NEXT_PUBLIC_POSTHOG_KEY`, PostHog never loads and nothing is sent.
 
 ## Properties on every event
@@ -74,7 +76,7 @@ Without `NEXT_PUBLIC_POSTHOG_KEY`, PostHog never loads and nothing is sent.
 | `welcome_failed`            | `restaurant`: slug; `step`: `send_code`, `verify_code` or `finish`; `error`: the reason's code                                                                                                                                      | A sign-up step did not work. The reason is a fixed code (`invalid_code`, `too_many_attempts`...), never what was typed.                  | W4          |
 | `welcome_claimed`           | `restaurant`: slug; `result`: `claimed` or `already_claimed`; `promo`: whether the offers box was ticked                                                                                                                            | The last step gave the diner a gift, a new one or the one they had.                                                                      | W4          |
 | `reward_viewed`             | `restaurant`: slug; `status`: `active`, `redeemed`, `expired` or `void`; `fresh`: just claimed                                                                                                                                      | A reward page (A3) opens, once per page load.                                                                                            | W4          |
-| `app_banner_opened`         | `place`: `banner` ("Get") or `reward` ("Save to the app")                                                                                                                                                                           | The diner asked for the app (A10). Until it is in the stores, this opens the "coming soon" sheet.                                        | W4          |
+| `app_banner_opened`         | `place`: `banner` ("Get"), `reward` ("Save to the app") or `group` ("Get the app" on a group link's page)                                                                                                                           | The diner asked for the app (A10). Until it is in the stores, this opens the "coming soon" sheet.                                        | W4          |
 | `app_banner_dismissed`      | none                                                                                                                                                                                                                                | The "Get the app" banner was closed; it stays hidden for 7 days.                                                                         | W4          |
 
 The welcome gift funnel is `restaurant_viewed`, `welcome_claim_started`, `welcome_code_sent`, `welcome_code_verified` and `welcome_claimed`, with `welcome_failed` for the steps that did not work. None of them carries a phone number, a name, an email or a birthday.

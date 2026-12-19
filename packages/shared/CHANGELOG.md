@@ -3,6 +3,14 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.28 (the page behind a group's link)
+
+For the website; the app needs nothing from it. Additions only.
+
+- Copy: `groupLink.*`, the page at `https://abar.food/g/<code>` for a phone that did not open the link in the app.
+
+**App action:** none for this version. For a group's link to open in the app, its link settings need the path `/g/` (`docs/GROUP_ORDERING.md`, "Links").
+
 ## 0.2.27 (groups on the Orders screen)
 
 For the restaurant's screens; the app needs nothing from it. Additions only.
