@@ -1,6 +1,6 @@
 # Build plan
 
-The full build plan (version 1.1, 2026-12-16) lives in the Abar project files, under `build-plans/`. It is not copied into this public repository; see `docs/OPEN_QUESTIONS.md` (Q9) for why and how to change that. Change it through the process in its section 17.
+The full build plan (version 1.2, 2026-12-18) lives in the Abar project files, under `build-plans/`. It is not copied into this public repository; see `docs/OPEN_QUESTIONS.md` (Q9) for why and how to change that. Change it through the process in its section 17.
 
 Every session reads the full plan before working. This page is only an index.
 
@@ -17,6 +17,7 @@ The web app uses version `0.<phase>.x` until launch; the MVP launch is `1.0.0`. 
 | W4 | Diner QR flow: offer, claim, reward |
 | W5 | Diner menu and AI assistant |
 | W6 | Ordering and the Orders screen, then printers (W6b) |
+| W6c | Group ordering at the table, in the app (`docs/GROUP_ORDERING.md`); built after W7 |
 | W7 | Staff redeem and staff management |
 | W8 | Offers, automations and messaging |
 | W9 | Dashboard home, QR codes, settings and "You're live" |

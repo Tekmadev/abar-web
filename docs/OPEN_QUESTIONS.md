@@ -171,6 +171,13 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 94. **Order alerts without the consent question.** The app asks for consent to notifications about rewards (`push-2026-12`). Alerts about an order the guest just placed are a service message, not marketing, so they are sent wherever the phone itself allows notifications. The privacy notice for launch has to name Expo, Apple and Google, who carry them.
 95. **Guests who order on the web without the app** get no alert: the web page shows the step live while it is open. A chime on that page when the order is ready would be a small addition; notifications from a website need the page on the home screen on an iPhone.
 
+### Raised for group ordering (W6c)
+
+96. **What "split payment" covers in the MVP.** Shajeed asked on 2026-12-18 for group ordering with split payment, in the app only. The build plan has no payments through Abar until after the MVP. Planned: the app works out each guest's part (the host pays all, evenly, or everyone their own dishes) and guests pay the restaurant on its own machine. The other reading, paying by card in the app, would be a phase of its own (`docs/GROUP_ORDERING.md`, "Splitting the payment"). Each guest's card payment would also cost a fee of its own, and the till would not know the bill is paid until Abar connects to it. Open: Shajeed's answer. The app thread asks.
+97. **Who can be in a group.** Only guests who finished signing up, so each has a name and earns points; a friend who does not want an account can have their dish added by someone else. A friend with the host's link is in at once; one who scans the table's code waits for the host's yes, because a table's code never changes. Safe options chosen; each is a small change later.
+98. **Who earns the points of a group.** Each guest for what they ordered, plus their part of the dishes for everyone, whoever pays. Nobody earns for a friend's dishes by paying for them.
+99. **First names within a group.** Members see each other's first names and dishes, and so do the restaurant's staff, on the Orders screen and the kitchen ticket. The diner notice for launch (Q3) has to say so.
+
 ### Accounts and settings
 
 18. **Xcode license.** The Xcode license on the build machine is not accepted, so `/usr/bin/git` and `python3` fail unless `DEVELOPER_DIR=/Library/Developer/CommandLineTools` is set. Fix: Shajeed runs `sudo xcodebuild -license accept` once.
