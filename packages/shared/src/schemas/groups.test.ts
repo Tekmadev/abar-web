@@ -60,7 +60,8 @@ const group = {
     ],
   },
 };
-const answered = { ok: true, group_id: id(1), status: 'in', group };
+const place = { restaurant: group.restaurant, table_label: '12' };
+const answered = { ok: true, group_id: id(1), status: 'in', ...place, group };
 const order = {
   id: id(41),
   restaurant_id: id(2),
@@ -78,6 +79,7 @@ const order = {
     id: id(1),
     round: 1,
     me: id(11),
+    host: id(11),
     my_cents: null,
     members: [{ id: id(11), first_name: 'Gita', seat: 0 }],
   },
@@ -99,10 +101,10 @@ const order = {
 };
 
 describe('group orders', () => {
-  it('a member reads the group, and everybody else their own status only', () => {
+  it('a member reads the group, and everybody else their own status and where it is', () => {
     expect(Group.parse(group)).toEqual(group);
     expect(GroupResult.parse(answered)).toEqual(answered);
-    const asking = { ok: true, group_id: id(1), status: 'asking', group: null };
+    const asking = { ok: true, group_id: id(1), status: 'asking', ...place, group: null };
     expect(GroupResult.parse(asking)).toEqual(asking);
   });
 

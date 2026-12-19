@@ -369,7 +369,7 @@ Migration `20261222090000_order_alerts`. When an Orders screen accepts an order,
 3. `get_due_push_tickets()` returns tickets sent at least 15 minutes ago, when Expo has their receipts, and deletes those older than 25 hours, when it no longer does. The server reads the receipts after sending the next alert, so no job is needed.
 4. `finish_push_tickets(checked, unregistered)` deletes tickets whose receipts were read and disables phones that no longer have the app, unless the app was opened on that phone after the notification was sent.
 
-**What a notification holds.** The restaurant's name, the order's number and `data` for the app to open the order (shared `OrderPushData`). Never the dishes, the price or the reason an order was cancelled: staff type the reason, and a locked phone shows notifications to anyone near it.
+**What a notification holds.** The restaurant's name, the order's number and `data` for the app to open the order, with `rings` true on a phone that should ring (shared `OrderPushData`). Never the dishes, the price or the reason an order was cancelled: staff type the reason, and a locked phone shows notifications to anyone near it.
 
 **If sending fails,** it is tried three times within a few seconds, then reported to Sentry (area `order-alerts`) and not sent later: an old "ready" is worse than none. The app's order screen shows the step live in any case.
 

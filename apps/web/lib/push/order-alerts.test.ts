@@ -99,7 +99,7 @@ describe('an order that is ready', () => {
     const same = {
       title: 'Your order is ready',
       body: 'Bella Casa, order #12',
-      data: { type: 'order', order_id: ORDER, status: 'ready' },
+      data: { type: 'order', order_id: ORDER, status: 'ready', rings: true },
       priority: 'high',
       ttl: 3600,
       interruptionLevel: 'time-sensitive',
@@ -132,8 +132,18 @@ describe('an order that is ready', () => {
     ];
     await send('ready');
     expect(bodyOf('send')).toMatchObject([
-      { channelId: 'order-ready', sound: 'order_ready.wav', interruptionLevel: 'time-sensitive' },
-      { channelId: 'orders', sound: 'default', interruptionLevel: 'active' },
+      {
+        channelId: 'order-ready',
+        sound: 'order_ready.wav',
+        interruptionLevel: 'time-sensitive',
+        data: { rings: true },
+      },
+      {
+        channelId: 'orders',
+        sound: 'default',
+        interruptionLevel: 'active',
+        data: { rings: false },
+      },
     ]);
   });
 

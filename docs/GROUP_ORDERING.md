@@ -79,8 +79,8 @@ Members read their group through the functions below, staff through the Orders s
 
 All are for signed-in guests. They answer one shape (`GroupResult`), so the app can handle every answer in one place:
 
-- `{ "ok": true, "group_id", "status", "group" }`. `status` is the caller's own place in the group, and `group` is null unless it is `in`.
-- `{ "ok": false, "error", ... }`, with the same three fields for someone who is or was in the group. A refused change therefore brings the group as it is.
+- `{ "ok": true, "group_id", "status", "restaurant", "table_label", "group" }`. `status` is the caller's own place in the group, and `group` is null unless it is `in`. `restaurant` and `table_label` are always there, so a phone that waits to be let in can show where.
+- `{ "ok": false, "error", ... }`, with the same fields for someone who is or was in the group. A refused change therefore brings the group as it is.
 
 Every function that takes a group can also answer `not_found` (no such group, or the caller is not in it) and `closed`, and the host's can answer `not_host`: the host may have changed meanwhile.
 
@@ -106,7 +106,7 @@ Every function that takes a group can also answer `not_found` (no such group, or
 | `leave_group_order(p_group_id)`                                       | Member | Leaves, the same way, or stops asking to join                                                                                                     |                                                                                                                                                                        |
 | `close_group_order(p_group_id)`                                       | Host   | Ends the group. Dishes that are not sent are dropped                                                                                              |                                                                                                                                                                        |
 
-**A round is an order like any other.** `get_my_order()` and `get_my_orders()` include the rounds a guest was part of, with `group` (the round, its members, and what the reader had) and, on each dish, whose it is and whether it has a note.
+**A round is an order like any other.** `get_my_order()` and `get_my_orders()` include the rounds a guest was part of, with `group` (the round, its members, who the host is now, and what the reader had) and, on each dish, whose it is and whether it has a note.
 
 **On the Orders screen.** `get_orders_board()` names the members of a round and whose each dish is. `find_guest()` adds `table_order_cents`, what the guest's whole table ordered, and `add_bill()` takes `p_for_table`. Still to come with the screen (W6c-2): `set_group_member_paid(p_group_id, p_member_id, p_paid)` and `close_group_from_screen(p_group_id)`.
 

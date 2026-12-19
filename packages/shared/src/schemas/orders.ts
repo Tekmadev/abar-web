@@ -148,6 +148,8 @@ export const PlacedOrderGroup = z.object({
   round: z.int().min(1),
   /** The reader's member id. Null for the restaurant. */
   me: Uuid.nullable(),
+  /** Whoever is the host now. Their phone rings when the round is ready. */
+  host: Uuid,
   /** What the reader had of this round, before tax and tip. Null for nothing of it. */
   my_cents: z.int().min(0).nullable(),
   /** Who was in the group when the round was sent, in the order of their seats. */

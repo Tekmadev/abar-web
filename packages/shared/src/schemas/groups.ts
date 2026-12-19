@@ -139,6 +139,16 @@ export const GroupBill = z.object({
 });
 export type GroupBill = z.infer<typeof GroupBill>;
 
+export const GroupRestaurant = z.object({
+  id: Uuid,
+  slug: z.string().min(1),
+  name: z.string().min(1),
+  currency: CurrencyCode,
+});
+export type GroupRestaurant = z.infer<typeof GroupRestaurant>;
+
+const GroupTable = z.string().min(1).max(MAX_TABLE_LABEL_LENGTH);
+
 /** A group as one of its members sees it. */
 export const Group = z.object({
   id: Uuid,
@@ -152,13 +162,8 @@ export const Group = z.object({
   locked_until: Timestamp.nullable(),
   /** When the group ends if nothing changes, or when it ended. */
   closes_at: Timestamp,
-  restaurant: z.object({
-    id: Uuid,
-    slug: z.string().min(1),
-    name: z.string().min(1),
-    currency: CurrencyCode,
-  }),
-  table_label: z.string().min(1).max(MAX_TABLE_LABEL_LENGTH),
+  restaurant: GroupRestaurant,
+  table_label: GroupTable,
   /** For `groupLink()`. Only the host has it, while the group is open. */
   code: z
     .string()
@@ -183,6 +188,9 @@ const Answered = z.object({
   group_id: Uuid,
   /** The caller's own place in the group. */
   status: z.enum(GROUP_MEMBER_STATUSES),
+  /** Where the group is, also for someone who waits to be let in. */
+  restaurant: GroupRestaurant,
+  table_label: GroupTable,
   /** Null unless `status` is `in`. */
   group: Group.nullable(),
 });
@@ -194,6 +202,8 @@ const Refused = z.object({
   /** As in an answer without an error, for someone who is or was in the group. */
   group_id: Uuid.optional(),
   status: z.enum(GROUP_MEMBER_STATUSES).optional(),
+  restaurant: GroupRestaurant.optional(),
+  table_label: GroupTable.optional(),
   group: Group.nullable().optional(),
 });
 

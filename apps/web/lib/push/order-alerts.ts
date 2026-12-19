@@ -37,12 +37,12 @@ const TTL_SECONDS = 60 * 60;
 export function orderPushes(alert: OrderAlert): ExpoPush[] {
   const { order_id, status } = alert;
   const ready = status === 'ready';
-  const data: OrderPushData = { type: 'order', order_id, status };
   // Each step takes the place of the one before, on the phone too.
   const replaces = `order-${order_id}`;
   return alert.phones.map((phone) => {
     const urgent = ready && phone.pager;
     const pager = urgent && hasOrderReadyPager(phone.app_version);
+    const data: OrderPushData = { type: 'order', order_id, status, rings: urgent };
     return {
       to: phone.token,
       ...orderAlertText(status, {

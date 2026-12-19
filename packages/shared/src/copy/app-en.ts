@@ -170,6 +170,9 @@ export const appEn = {
       found: 'A group is already ordering at this table.',
       foundJoin: 'Ask to join',
       foundNew: 'Start a new group',
+      alone: 'Order on my own',
+      /** When the guest has dishes in their own cart. */
+      cartComes: 'The dishes in your cart come with you.',
       /** To start one, the guest scans their table. */
       scan: 'Scan the QR code on your table to order together.',
     },
@@ -182,10 +185,15 @@ export const appEn = {
       message: 'Order with me at {restaurant}',
       qrLabel: 'Code to join your group',
     },
+    /** For someone who has not finished signing up (`sign_up_first`). */
+    signUp: {
+      title: 'Join your table',
+      body: 'Sign up first, so your friends see your name and you earn your points.',
+    },
     /** For someone who asked to join, until the host answers. */
     waiting: {
       title: 'Waiting for the host',
-      body: "You're in as soon as they let you in.",
+      body: 'You can start choosing as soon as they let you in.',
       cancel: 'Stop asking',
       declined: "The host didn't let you in.",
       askAgain: 'Ask again',
@@ -207,6 +215,8 @@ export const appEn = {
       unnamed: 'Guest',
       count: { one: '{count} person', other: '{count} people' },
       readyCount: { one: '{count} ready', other: '{count} ready' },
+      /** On the phone of whoever becomes the host. */
+      youHost: "You're the host now.",
       makeHost: 'Make host',
       makeHostTitle: 'Make {name} the host?',
       makeHostBody: 'They send the orders and split the bill from now on.',
@@ -237,6 +247,8 @@ export const appEn = {
       timeLeft: 'Dishes are on hold for {time}.',
       back: 'Back to choosing',
       notes: 'Note for the kitchen',
+      /** Who is not ready yet. The host can send the round anyway. */
+      stillChoosing: 'Still choosing: {names}',
       fix: 'Change these before you send it.',
       changed: 'The order changed. Check it once more.',
       send: 'Send to the kitchen',
@@ -256,6 +268,10 @@ export const appEn = {
       even: 'Evenly',
       own: 'Everyone their own',
       yourPart: 'Your part',
+      /** Below the guest's own dishes. */
+      sharedPart: 'Your share of the dishes for everyone',
+      /** What the whole table had, by Abar's prices. */
+      tableTotal: 'Table total',
       paid: 'Paid',
       stillToPay: 'Still to pay: {amount}',
       beforeTax: 'Before tax and tip',

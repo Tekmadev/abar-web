@@ -6,7 +6,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(172);
+select plan(173);
 
 -- ---------------------------------------------------------------------------------------------
 -- The table: Gita (host), Hari, Ines and Jon finished signing up; Kim did not
@@ -72,6 +72,17 @@ returns uuid
 language sql
 stable
 as $$ select (answer ->> 'group_id')::uuid from said where name = 'group' $$;
+-- Where the group is, as every answer says it.
+create function tests.place()
+returns jsonb
+language sql
+stable
+as $$
+  select jsonb_build_object(
+    'restaurant', answer #> '{group,restaurant}', 'table_label', answer #> '{group,table_label}'
+  )
+  from said where name = 'group'
+$$;
 -- A member's id, as Gita's phone knows it.
 create function tests.member(p_guest text)
 returns uuid
@@ -225,11 +236,17 @@ select is(public.ask_to_join_group(tests.grp()) ->> 'error', 'sign_up_first', 'a
 select tests.authenticate_as('guest_i');
 select is(
   public.ask_to_join_group(tests.grp()),
-  jsonb_build_object('ok', true, 'group_id', tests.grp(), 'status', 'asking', 'group', null),
+  jsonb_build_object('ok', true, 'group_id', tests.grp(), 'status', 'asking', 'group', null)
+    || tests.place(),
   'Ines scanned the table''s code and asks; until she is in she sees nothing of the group'
 );
 select is(public.get_group_order(tests.grp()) -> 'group', 'null'::jsonb, 'nor by reading it again');
-select is(public.get_my_group_order() ->> 'status', 'asking', 'her phone finds its way back to the question');
+select is(
+  public.get_my_group_order(),
+  jsonb_build_object('ok', true, 'group_id', tests.grp(), 'status', 'asking', 'group', null)
+    || tests.place(),
+  'her phone finds its way back to the question, and to where she asked it'
+);
 select is(
   public.save_group_line(tests.grp(), tests.uid('line i'), tests.dish('full', 'tomato')) ->> 'error',
   'not_found', 'she cannot add a dish yet'
@@ -477,6 +494,7 @@ select tests.authenticate_as('guest_h');
 select tests.say('his', public.get_my_order((tests.said('sent', '{order,id}'))::uuid));
 select is(tests.said('his', '{items,1,notes}'), 'Nut allergy', 'Hari reads his own');
 select is(tests.said('his', '{notes}'), null, 'not the host''s');
+select is(tests.said('his', '{group,host}'), tests.member('guest_g')::text, 'who the host is');
 select is(tests.said('his', '{group,my_cents}'), '2200', 'and what he had: 1800 and 400');
 select is(
   (select o #>> '{restaurant,slug}' from jsonb_array_elements(public.get_my_orders()) o
@@ -544,7 +562,9 @@ select tests.authenticate_as('guest_h');
 select public.save_group_line(tests.grp(), tests.uid('line h2'), tests.dish('half', 'tomato'));
 select is(
   public.leave_group_order(tests.grp()),
-  jsonb_build_object('ok', true, 'group_id', tests.grp(), 'status', 'left', 'group', null), 'Hari leaves'
+  jsonb_build_object('ok', true, 'group_id', tests.grp(), 'status', 'left', 'group', null)
+    || tests.place(),
+  'Hari leaves'
 );
 select is(public.get_my_group_order(), null, 'he is in no group');
 select ok(public.get_my_order((tests.said('sent', '{order,id}'))::uuid) is not null, 'but keeps the order he was part of');
@@ -732,7 +752,8 @@ select is(public.remove_group_member(tests.grp(), tests.member('guest_j')) #> '{
 select tests.authenticate_as('guest_j');
 select is(
   public.get_group_order(tests.grp()),
-  jsonb_build_object('ok', true, 'group_id', tests.grp(), 'status', 'removed', 'group', null),
+  jsonb_build_object('ok', true, 'group_id', tests.grp(), 'status', 'removed', 'group', null)
+    || tests.place(),
   'he reads nothing of the group any more'
 );
 select ok(not private.can_join_topic('group:' || tests.grp()), 'nor hears of it');

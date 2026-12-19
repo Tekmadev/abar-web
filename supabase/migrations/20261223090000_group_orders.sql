@@ -751,6 +751,8 @@ as $$
       'id', o.group_id,
       'round', o.group_round,
       'me', p_reader_id,
+      -- Whoever is the host now: their phone rings when the round is ready.
+      'host', (select m.id from private.group_members m where m.group_id = o.group_id and m.is_host),
       -- What the reader had of this round.
       'my_cents', (
         select p.cents from private.group_round_parts(o.id) p where p.member_id = p_reader_id
@@ -940,6 +942,17 @@ as $$
   end
 $$;
 
+create function private.group_restaurant(p_restaurant_id uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object('id', r.id, 'slug', r.slug, 'name', r.name, 'currency', r.currency)
+  from public.restaurants r where r.id = p_restaurant_id
+$$;
+
 -- Group in the shared package, for one member who is in it. A dish's note is for whoever wrote it,
 -- and for the host while checking the order. Only the host sees the link's code and who is asking.
 create function private.group_json(p_group private.group_orders, p_me private.group_members)
@@ -957,10 +970,7 @@ as $$
     'started_at', p_group.created_at,
     'locked_until', case when s.status = 'locked' then p_group.locked_until end,
     'closes_at', coalesce(p_group.closed_at, p_group.last_change_at + private.group_idle_time()),
-    'restaurant', (
-      select jsonb_build_object('id', r.id, 'slug', r.slug, 'name', r.name, 'currency', r.currency)
-      from public.restaurants r where r.id = p_group.restaurant_id
-    ),
+    'restaurant', private.group_restaurant(p_group.restaurant_id),
     'table_label', p_group.table_label,
     'code', case when p_me.is_host and s.status <> 'closed' then p_group.code end,
     'me', p_me.id,
@@ -1025,8 +1035,9 @@ as $$
   from (select private.group_status(p_group) as status) s
 $$;
 
--- GroupResult in the shared package: { ok, error?, group_id, status, group }, where status is the
--- caller's own place in the group, and group is null unless they are in it.
+-- GroupResult in the shared package: { ok, error?, group_id, status, restaurant, table_label, group },
+-- where status is the caller's own place in the group, and group is null unless they are in it. Where
+-- the group is stays known to someone who waits to be let in, also after their app starts again.
 create function private.group_answer(p_member_id uuid, p_error text default null)
 returns jsonb
 language plpgsql
@@ -1044,6 +1055,8 @@ begin
     'ok', p_error is null,
     'group_id', v_group.id,
     'status', v_me.status,
+    'restaurant', private.group_restaurant(v_group.restaurant_id),
+    'table_label', v_group.table_label,
     'group', case when v_me.status = 'in' then private.group_json(v_group, v_me) end
   ) || case when p_error is null then '{}'::jsonb else jsonb_build_object('error', p_error) end;
 end;
@@ -2600,6 +2613,7 @@ revoke all on function private.group_idle_time()
   from public, anon, authenticated, service_role;
 revoke all on function private.group_status(private.group_orders)
   from public, anon, authenticated, service_role;
+revoke all on function private.group_restaurant(uuid) from public, anon, authenticated, service_role;
 revoke all on function private.group_json(private.group_orders, private.group_members)
   from public, anon, authenticated, service_role;
 revoke all on function private.group_answer(uuid, text)

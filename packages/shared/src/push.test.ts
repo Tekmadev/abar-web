@@ -72,6 +72,7 @@ describe('OrderPushData', () => {
 
   it('reads what the server sends, and lets later additions through', () => {
     expect(OrderPushData.parse(data)).toEqual(data);
+    expect(OrderPushData.parse({ ...data, rings: false })).toEqual({ ...data, rings: false });
     expect(OrderPushData.safeParse({ ...data, later: 1 }).success).toBe(true);
   });
 
