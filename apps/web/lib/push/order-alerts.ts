@@ -24,7 +24,8 @@ import { type ExpoPush, ExpoPushError, NOT_REGISTERED, readReceipts, sendPushes 
 
 /**
  * Telling a guest's phone how their order is going: accepted, ready or cancelled. The one that is
- * ready rings like a restaurant pager on phones whose app can (`hasOrderReadyPager`).
+ * ready rings like a restaurant pager on phones whose app can (`hasOrderReadyPager`). In a group
+ * only the host's phone rings; the others get an ordinary notification.
  */
 
 const AREA = 'order-alerts';
@@ -40,7 +41,8 @@ export function orderPushes(alert: OrderAlert): ExpoPush[] {
   // Each step takes the place of the one before, on the phone too.
   const replaces = `order-${order_id}`;
   return alert.phones.map((phone) => {
-    const pager = ready && hasOrderReadyPager(phone.app_version);
+    const urgent = ready && phone.pager;
+    const pager = urgent && hasOrderReadyPager(phone.app_version);
     return {
       to: phone.token,
       ...orderAlertText(status, {
@@ -52,7 +54,7 @@ export function orderPushes(alert: OrderAlert): ExpoPush[] {
       ttl: TTL_SECONDS,
       channelId: pager ? PUSH_CHANNELS.orderReady : PUSH_CHANNELS.orders,
       sound: pager ? ORDER_READY_SOUND : 'default',
-      interruptionLevel: ready ? 'time-sensitive' : 'active',
+      interruptionLevel: urgent ? 'time-sensitive' : 'active',
       collapseId: replaces,
       tag: replaces,
     };

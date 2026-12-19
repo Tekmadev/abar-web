@@ -118,6 +118,25 @@ describe('an order that is ready', () => {
     expect(reportServerError).not.toHaveBeenCalled();
   });
 
+  it("rings on the host's phone only when it is a group's order", async () => {
+    const alert = alertFor('ready');
+    answers.begin_order_alert = [
+      json({
+        ...alert,
+        phones: alert.phones.map((phone, index) => ({
+          ...phone,
+          app_version: '0.8.0',
+          pager: index === 0,
+        })),
+      }),
+    ];
+    await send('ready');
+    expect(bodyOf('send')).toMatchObject([
+      { channelId: 'order-ready', sound: 'order_ready.wav', interruptionLevel: 'time-sensitive' },
+      { channelId: 'orders', sound: 'default', interruptionLevel: 'active' },
+    ]);
+  });
+
   it('asks the database whom to tell, and keeps the tickets', async () => {
     await send('ready');
     expect(called()).toEqual([
