@@ -265,13 +265,15 @@ export const AccountCodeInput = z
 /**
  * A bill staff type for a guest's points (`add_bill()`), before tax and tip. `requestId` is made
  * once per bill, so sending it twice gives points once. `again`: staff saw that this visit has a
- * bill already, and mean another one.
+ * bill already, and mean another one. `forTable`: the bill is for everyone in the guest's group, so
+ * what each of them ordered through Abar comes off it.
  */
 export const AddBillInput = z.strictObject({
   code: AccountCodeInput,
   amountCents: z.int().min(1).max(MAX_BILL_CENTS),
   requestId: Uuid,
   again: z.boolean().default(false),
+  forTable: z.boolean().default(false),
 });
 export type AddBillInput = z.infer<typeof AddBillInput>;
 

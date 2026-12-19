@@ -4,6 +4,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { fakeBoardGroup, GROUP_GUESTS } from '@/test/board-group-fixture';
 import { fakeOrder } from '@/test/order-fixture';
 import { fakeBoard } from '@/test/orders-board-fixture';
 
@@ -19,6 +20,8 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 const actions = vi.hoisted(() => ({
   loadBoardAction: vi.fn(),
   setOrderStatusAction: vi.fn(),
+  setGroupMemberPaidAction: vi.fn(),
+  closeGroupAction: vi.fn(),
   leaveScreenAction: vi.fn(() => Promise.resolve()),
   forgetScreenAction: vi.fn(() => Promise.resolve()),
   realtimeTokenAction: vi.fn(),
@@ -261,5 +264,142 @@ describe('the Orders screen (D1)', () => {
       await screen.findByRole('heading', { name: tStaff('ordersScreen.signedOut.title') }),
     ).toBeInTheDocument();
     expect(track).toHaveBeenCalledWith('orders_screen_left', { restaurant: 'bella-casa' });
+  });
+});
+
+describe('the Groups tab', () => {
+  const group = fakeBoardGroup();
+  const paidIn = (cents: number) => ({
+    ...group,
+    bill: {
+      ...group.bill,
+      parts: group.bill.parts.map((part) =>
+        part.member_id === GROUP_GUESTS.maya ? { ...part, paid_cents: cents } : part,
+      ),
+    },
+  });
+  const allPaid = {
+    ...group,
+    bill: {
+      ...group.bill,
+      parts: group.bill.parts.map((part) => ({ ...part, paid_cents: part.cents })),
+    },
+  };
+  async function openGroups(board = fakeBoard({ groups: [group] })) {
+    renderBoard(board);
+    await userEvent.click(
+      screen.getByRole('tab', { name: `Groups · ${String(board.groups.length)}` }),
+    );
+  }
+  const maya = () => screen.getByRole('checkbox', { name: 'Maya $24.00' });
+  const closeButton = () =>
+    screen.getByRole('button', { name: tStaff('ordersScreen.groups.close') });
+
+  it('says what it is for while no table orders together', async () => {
+    await openGroups(fakeBoard());
+    expect(screen.getByText(tStaff('ordersScreen.emptyGroups.title'))).toBeInTheDocument();
+    expect(screen.getByText(tStaff('ordersScreen.emptyGroups.body'))).toBeInTheDocument();
+  });
+
+  it('ticks a part at once, then reads the board again', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    actions.setGroupMemberPaidAction.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    actions.loadBoardAction.mockResolvedValue({
+      ok: true,
+      board: fakeBoard({ groups: [paidIn(2400)] }),
+    });
+    await openGroups();
+    await userEvent.click(maya());
+    expect(maya()).toBeChecked();
+    expect(actions.setGroupMemberPaidAction).toHaveBeenCalledExactlyOnceWith({
+      groupId: group.id,
+      memberId: GROUP_GUESTS.maya,
+      cents: 2400,
+    });
+    expect(track).not.toHaveBeenCalled();
+    await act(async () => {
+      answer({ ok: true, group: paidIn(2400) });
+      await Promise.resolve();
+    });
+    expect(track).toHaveBeenCalledWith('group_paid', { restaurant: 'bella-casa', paid: true });
+    expect(actions.loadBoardAction).toHaveBeenCalled();
+    expect(maya()).toBeChecked();
+  });
+
+  it('shows the new part when the bill changed under the tick', async () => {
+    const grown = {
+      ...group,
+      bill: {
+        ...group.bill,
+        parts: [{ member_id: GROUP_GUESTS.maya, cents: 3100, paid_cents: 0 }],
+      },
+    };
+    actions.setGroupMemberPaidAction.mockResolvedValue({
+      ok: false,
+      error: 'changed',
+      group: grown,
+    });
+    actions.loadBoardAction.mockReturnValue(new Promise(() => undefined));
+    await openGroups();
+    await userEvent.click(maya());
+    expect(await screen.findByRole('checkbox', { name: 'Maya $31.00' })).not.toBeChecked();
+    expect(toast).toHaveBeenCalledWith({
+      title: tStaff('ordersScreen.groups.errors.changed'),
+      tone: 'info',
+    });
+  });
+
+  it('takes the tick back when it did not get through', async () => {
+    actions.setGroupMemberPaidAction.mockRejectedValue(new Error('offline'));
+    actions.loadBoardAction.mockResolvedValue({ ok: false, error: 'unavailable' });
+    await openGroups();
+    await userEvent.click(maya());
+    expect(toast).toHaveBeenCalledWith({
+      title: tStaff('ordersScreen.errors.failed'),
+      tone: 'danger',
+    });
+    expect(maya()).not.toBeChecked();
+  });
+
+  it('asks before closing a group that still owes', async () => {
+    actions.closeGroupAction.mockResolvedValue({ ok: true });
+    actions.loadBoardAction.mockReturnValue(new Promise(() => undefined));
+    await openGroups();
+    await userEvent.click(closeButton());
+    const dialog = screen.getByRole('dialog', { name: 'Close the group at Table 12?' });
+    expect(dialog).toHaveAccessibleDescription(/^\$46\.00 isn't ticked as paid\./);
+    expect(actions.closeGroupAction).not.toHaveBeenCalled();
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: tStaff('ordersScreen.groups.closeConfirm') }),
+    );
+    expect(actions.closeGroupAction).toHaveBeenCalledExactlyOnceWith(group.id);
+    expect(await screen.findByRole('tab', { name: 'Groups · 0' })).toBeInTheDocument();
+    expect(track).toHaveBeenCalledWith('group_closed', { restaurant: 'bella-casa', paid: false });
+  });
+
+  it('closes a group that has paid without asking', async () => {
+    actions.closeGroupAction.mockResolvedValue({ ok: true });
+    actions.loadBoardAction.mockReturnValue(new Promise(() => undefined));
+    await openGroups(fakeBoard({ groups: [allPaid] }));
+    await userEvent.click(closeButton());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Groups · 0' })).toBeInTheDocument();
+    expect(track).toHaveBeenCalledWith('group_closed', { restaurant: 'bella-casa', paid: true });
+  });
+
+  it('says when another screen closed it first', async () => {
+    actions.closeGroupAction.mockResolvedValue({ ok: false, error: 'not_found' });
+    actions.loadBoardAction.mockResolvedValue({ ok: true, board: fakeBoard() });
+    await openGroups(fakeBoard({ groups: [allPaid] }));
+    await userEvent.click(closeButton());
+    expect(toast).toHaveBeenCalledWith({
+      title: tStaff('ordersScreen.groups.errors.notFound'),
+      tone: 'info',
+    });
+    expect(await screen.findByRole('tab', { name: 'Groups · 0' })).toBeInTheDocument();
   });
 });

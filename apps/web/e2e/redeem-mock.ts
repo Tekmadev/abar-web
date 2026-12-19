@@ -66,6 +66,8 @@ export interface MockGuest {
   points: number;
   /** What they ordered through Abar on this visit, until a bill counts it. */
   orderCents: number;
+  /** The same for everyone in their group, or null when they ordered alone. */
+  tableOrderCents: number | null;
   visits: number;
   recentBill: RecentBill | null;
 }
@@ -234,6 +236,7 @@ function answerBill(
           points_balance: guest.points,
         },
         order_cents: guest.orderCents,
+        table_order_cents: guest.tableOrderCents,
         recent_bill: guest.recentBill,
       },
     ];
@@ -245,7 +248,9 @@ function answerBill(
   if (guest.recentBill !== null && args.p_again !== true) {
     return [200, { ok: false, error: 'confirm_again', recent_bill: guest.recentBill }];
   }
-  const points = pointsForSpend(amount - guest.orderCents, { centsPerPoint: CENTS_PER_POINT });
+  const orderCents =
+    args.p_for_table === true ? (guest.tableOrderCents ?? guest.orderCents) : guest.orderCents;
+  const points = pointsForSpend(amount - orderCents, { centsPerPoint: CENTS_PER_POINT });
   if (points === 0) return [200, { ok: false, error: 'no_points' }];
   const at = new Date().toISOString();
   guest.points += points;
@@ -275,7 +280,7 @@ function answerBill(
     id,
     guest_first_name: guest.firstName,
     amount_cents: amount,
-    order_cents: guest.orderCents,
+    order_cents: orderCents,
     currency,
     points,
     points_balance: guest.points,
@@ -283,6 +288,7 @@ function answerBill(
     undone: false,
   };
   guest.orderCents = 0;
+  guest.tableOrderCents = null;
   state.bills.push({ id, requestId: String(args.p_request_id), guest, attempt, receipt });
   return [200, { ok: true, bill: receipt }];
 }

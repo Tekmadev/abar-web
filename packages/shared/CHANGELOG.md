@@ -3,6 +3,16 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.27 (groups on the Orders screen)
+
+For the restaurant's screens; the app needs nothing from it. Additions only.
+
+- Database (reaches `abar-dev` when the migration deploy is approved): `get_orders_board()` has `groups`, and `set_group_member_paid` and `close_group_from_screen` for an Orders screen. Staff closing a group ends it for its guests, as the host does, and a tick shows in `Group.bill.parts[].paid_cents`.
+- Schemas (`/schemas`): `BoardGroup`, `OrdersBoard.groups`, `SetGroupMemberPaidInput`, `SetGroupMemberPaidResult`, `CloseGroupResult`, and `AddBillInput.forTable`.
+- Copy (`/copy/staff`): `ordersScreen.round.*`, `ordersScreen.groups.*`, `redeem.points.covers.*`.
+
+**App action:** none.
+
 ## 0.2.26 (group orders)
 
 Friends at one table order together from their own phones and split the bill (Shajeed, 2026-12-18). Dine-in, and in the app only. Everything the app calls, with its errors, is in `docs/GROUP_ORDERING.md`. Additions only.

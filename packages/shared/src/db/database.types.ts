@@ -2561,6 +2561,7 @@ export type Database = {
           reward_id: string;
         }[];
       };
+      close_group_from_screen: { Args: { p_group_id: string }; Returns: Json };
       close_group_order: { Args: { p_group_id: string }; Returns: Json };
       complete_device_pairing: { Args: { p_code: string }; Returns: Json };
       complete_sign_up: {
@@ -2765,6 +2766,10 @@ export type Database = {
           p_notes?: string;
           p_request_id: string;
         };
+        Returns: Json;
+      };
+      set_group_member_paid: {
+        Args: { p_cents: number; p_group_id: string; p_member_id: string };
         Returns: Json;
       };
       set_group_ready: { Args: { p_group_id: string; p_ready: boolean }; Returns: Json };

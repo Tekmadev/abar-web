@@ -2,14 +2,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { UserApiError } from '@/lib/auth/user-api';
+import { fakeBoardGroup, GROUP_GUESTS } from '@/test/board-group-fixture';
 import { fakeOrder } from '@/test/order-fixture';
 import { fakeBoard, fakeManagedRestaurant, PAIRING_CODE } from '@/test/orders-board-fixture';
 
 import {
+  closeGroup,
   completeDevicePairing,
   getManagedRestaurants,
   getOrdersBoard,
   leaveOrdersScreen,
+  setGroupMemberPaid,
   setOrderStatus,
   startDevicePairing,
 } from './api';
@@ -138,6 +141,37 @@ describe('the Orders screen database calls', () => {
       reason: 'Sold out',
     });
     expect(lastCall().body).toMatchObject({ p_to: 'cancelled', p_reason: 'Sold out' });
+  });
+
+  it('ticks a part of a group’s bill, and closes the group', async () => {
+    const group = fakeBoardGroup();
+    respond({ ok: true, group });
+    const tick = { groupId: group.id, memberId: GROUP_GUESTS.maya, cents: 2400 };
+    await expect(setGroupMemberPaid('screen-token', tick)).resolves.toEqual({ ok: true, group });
+    expect(lastCall()).toMatchObject({
+      url: 'http://127.0.0.1:3199/rest/v1/rpc/set_group_member_paid',
+      authorization: 'Bearer screen-token',
+      body: { p_group_id: group.id, p_member_id: GROUP_GUESTS.maya, p_cents: 2400 },
+    });
+    respond({ ok: false, error: 'changed', group });
+    await expect(
+      setGroupMemberPaid('screen-token', { ...tick, cents: null }),
+    ).resolves.toMatchObject({ error: 'changed', group: { id: group.id } });
+    expect(lastCall().body).toMatchObject({ p_cents: null });
+
+    respond({ ok: true });
+    await expect(closeGroup('screen-token', group.id)).resolves.toEqual({ ok: true });
+    expect(lastCall()).toMatchObject({
+      url: 'http://127.0.0.1:3199/rest/v1/rpc/close_group_from_screen',
+      body: { p_group_id: group.id },
+    });
+  });
+
+  it('reads a board from before groups as one with none', async () => {
+    const { groups, ...before } = fakeBoard();
+    expect(groups).toEqual([]);
+    respond(before);
+    await expect(getOrdersBoard('screen-token')).resolves.toMatchObject({ groups: [] });
   });
 
   it('signs the screen out', async () => {

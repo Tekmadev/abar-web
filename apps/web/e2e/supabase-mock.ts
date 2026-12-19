@@ -35,8 +35,11 @@
  * `POST /mock/rewards`. A redeemed reward shows as redeemed to its diner. `POST /mock/screens`
  * (`{ "slug", "label" }`) gives the session of a new Orders screen and `POST /mock/sessions`
  * (`{ "phone" }`) that of someone signed in, so each test has its own (all with the key).
- * `POST /mock/guests` (`{ "first_name", "points", "order_cents", "visits" }`) makes a guest with an
- * account code, which staff scan to give them points for a bill.
+ * `POST /mock/guests` (`{ "first_name", "points", "order_cents", "table_order_cents", "visits" }`)
+ * makes a guest with an account code, which staff scan to give them points for a bill.
+ *
+ * And groups on the Orders screen (W6c-2, group-mock.ts): `POST /mock/groups` (`{ "table" }`) makes
+ * a table of three at Bella Casa with one round, whose bill staff tick off and close.
  *
  * And the menu chat (W5b, chat-mock.ts): the real Edge Function, with Claude played by a few words.
  *
@@ -65,6 +68,7 @@ import {
 
 // With their extensions: Node runs this file as it is (type stripping), without a bundler.
 import { answerMenuChat } from './chat-mock.ts';
+import { answerGroup, groupsOnBoard, makeGroup, type MockGroup } from './group-mock.ts';
 import { attachRealtime, type RealtimeMock } from './realtime-mock.ts';
 import {
   answerRedeem,
@@ -258,6 +262,8 @@ interface DinerState {
   /** Keyed by phone and restaurant: one welcome gift each. */
   rewards: Map<string, StoredReward>;
   orders: Map<string, StoredOrder>;
+  /** Tables that order together (`POST /mock/groups`). */
+  groups: MockGroup[];
   /** `<diner id> <idempotency key>` to the order it placed. */
   orderKeys: Map<string, string>;
   /** The last daily number given, per restaurant. */
@@ -288,6 +294,7 @@ function newState(): DinerState {
     refreshTokens: new Map(),
     rewards: new Map(),
     orders: new Map(),
+    groups: [],
     orderKeys: new Map(),
     dailyNumbers: new Map(),
     screens: new Map(),
@@ -533,7 +540,7 @@ async function answerDiner(
   url: URL,
 ): Promise<boolean> {
   const name =
-    /^\/rest\/v1\/(guests|legal_acceptances|rpc\/(?:complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open))$/.exec(
+    /^\/rest\/v1\/(guests|legal_acceptances|rpc\/(?:complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open))$/.exec(
       url.pathname,
     )?.[1];
   if (name === undefined) return false;
@@ -662,6 +669,8 @@ async function answerDiner(
     case 'rpc/complete_device_pairing':
     case 'rpc/get_orders_board':
     case 'rpc/set_order_status':
+    case 'rpc/set_group_member_paid':
+    case 'rpc/close_group_from_screen':
     case 'rpc/leave_orders_screen': {
       const [status, body] = answerScreen(state, seed, diner, name, args);
       send(response, status, body);
@@ -953,6 +962,7 @@ function answerScreen(
             .sort((a, b) => a.created_at.localeCompare(b.created_at)),
           done: done.slice(0, MAX_DONE_ON_BOARD),
           done_count: done.length,
+          groups: groupsOnBoard(state.groups, active.slug, state.orders),
           server_time: new Date().toISOString(),
         },
       ];
@@ -980,6 +990,16 @@ function answerScreen(
       };
       broadcastOrder(state, 'UPDATE', stored.order);
       return [200, { ok: true, order: stored.order }];
+    }
+    case 'rpc/set_group_member_paid':
+    case 'rpc/close_group_from_screen': {
+      if (active === undefined) return [200, { ok: false, error: 'not_found' }];
+      const { answer, changed } = answerGroup(state.groups, name, args, active.slug);
+      if (changed !== null) {
+        const topic = restaurantOrdersTopic(String(seed.profiles[active.slug]?.id));
+        state.realtime?.broadcast(topic, 'group', { group_id: changed });
+      }
+      return answer;
     }
     default: {
       // rpc/leave_orders_screen
@@ -1099,11 +1119,30 @@ function makeGuest(state: DinerState, input: Record<string, unknown>): MockGuest
     firstName: typeof input.first_name === 'string' ? input.first_name : 'Sam',
     points: count(input.points, 0),
     orderCents: count(input.order_cents, 0),
+    tableOrderCents: typeof input.table_order_cents === 'number' ? input.table_order_cents : null,
     visits: count(input.visits, 2),
     recentBill: null,
   };
   state.redeem.guests.push(guest);
   return guest;
+}
+
+/** `POST /mock/groups`: a table at Bella Casa that orders together, with its first round. */
+function makeTable(state: DinerState, seed: SeedAnswers, input: Record<string, unknown>) {
+  const slug = 'bella-casa';
+  const profile = seed.profiles[slug];
+  const dailyNumber = (state.dailyNumbers.get(slug) ?? 0) + 1;
+  state.dailyNumbers.set(slug, dailyNumber);
+  const { group, order } = makeGroup(slug, {
+    restaurantId: String(profile?.id),
+    currency: String(profile?.currency),
+    dailyNumber,
+    table: typeof input.table === 'string' ? input.table : '12',
+  });
+  state.groups.push(group);
+  state.orders.set(order.id, { dinerId: '', slug, order });
+  broadcastOrder(state, 'INSERT', order);
+  return { group_id: group.group.id, number: order.daily_number };
 }
 
 /** The session of a new Orders screen, without pairing one by hand. */
@@ -1177,6 +1216,10 @@ export function createSupabaseMock(): Server {
       }
       if (request.method === 'POST' && url.pathname === '/mock/guests') {
         send(response, 200, makeGuest(state, await readJson(request)));
+        return;
+      }
+      if (request.method === 'POST' && url.pathname === '/mock/groups') {
+        send(response, 200, makeTable(state, seed, await readJson(request)));
         return;
       }
       if (request.method === 'POST' && url.pathname === '/mock/screens') {

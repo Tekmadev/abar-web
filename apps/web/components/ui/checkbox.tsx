@@ -43,7 +43,7 @@ export function Checkbox({
         disabled={disabled}
         aria-describedby={descriptionId}
         className={cn(
-          'peer mt-px flex size-6 shrink-0 items-center justify-center rounded-checkbox bg-surface text-surface ring-line-strong',
+          'peer mt-px flex size-6 shrink-0 items-center justify-center rounded-checkbox bg-surface text-surface ring-control',
           'transition-colors duration-(--abar-duration-fast) ease-move',
           'data-[state=checked]:bg-ink data-[state=checked]:ring-0 data-[state=indeterminate]:bg-ink',
           'focus-visible:focus-ring disabled:cursor-not-allowed',

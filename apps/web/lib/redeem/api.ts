@@ -75,6 +75,8 @@ export async function addBill(accessToken: string, input: AddBillInput): Promise
     p_amount_cents: input.amountCents,
     p_request_id: input.requestId,
     p_again: input.again,
+    // A database from before group orders does not know it.
+    ...(input.forTable ? { p_for_table: true } : {}),
   });
   return parse(AddBillResult, answer, 'add_bill');
 }

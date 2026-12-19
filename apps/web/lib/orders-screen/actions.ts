@@ -4,6 +4,7 @@ import {
   DeviceLabel,
   PhoneCodeRequestInput,
   PhoneCodeVerifyInput,
+  SetGroupMemberPaidInput,
   SetOrderStatusInput,
   Uuid,
 } from '@tekmadev/abar-shared/schemas';
@@ -27,16 +28,20 @@ import { sendOrderAlert } from '@/lib/push/order-alerts';
 import { reportServerError } from '@/lib/report-server-error';
 
 import {
+  closeGroup,
   completeDevicePairing,
   getManagedRestaurants,
   getOrdersBoard,
   leaveOrdersScreen,
+  setGroupMemberPaid,
   setOrderStatus,
   startDevicePairing,
 } from './api';
 import { REALTIME_TOKEN_MIN_SECONDS } from './device-session';
 import type {
   BoardResult,
+  CloseGroupActionResult,
+  GroupPaidActionResult,
   OrderStatusActionResult,
   OwnerCodeResult,
   OwnerVerifyResult,
@@ -175,22 +180,14 @@ export async function loadBoardAction(): Promise<BoardResult> {
   }
 }
 
-/**
- * Accept, Mark ready, Served, or Cancel with a reason: one step from what the screen showed. The
- * guest's phone is told after the screen has its answer (lib/push/order-alerts.ts).
- */
-export async function setOrderStatusAction(input: unknown): Promise<OrderStatusActionResult> {
-  const parsed = SetOrderStatusInput.safeParse(input);
-  if (!parsed.success) return { ok: false, error: 'invalid' };
+/** Runs one step as this screen. A screen signed out, or a network that fails, is an answer. */
+async function asScreen<T>(
+  step: (accessToken: string) => Promise<T>,
+): Promise<T | { ok: false; error: 'signed_out' | 'unavailable' }> {
   try {
     const device = await currentDevice();
     if (device === null) return { ok: false, error: 'signed_out' };
-    const result = await setOrderStatus(device.accessToken, parsed.data);
-    if (result.ok) {
-      const { id, status } = result.order;
-      after(() => sendOrderAlert(id, status));
-    }
-    return result;
+    return await step(device.accessToken);
   } catch (error) {
     if (error instanceof UserApiError && error.failure === 'signed_out') {
       return { ok: false, error: 'signed_out' };
@@ -198,6 +195,37 @@ export async function setOrderStatusAction(input: unknown): Promise<OrderStatusA
     if (!(error instanceof UserApiError && error.failure === 'unavailable')) report(error);
     return { ok: false, error: 'unavailable' };
   }
+}
+
+/**
+ * Accept, Mark ready, Served, or Cancel with a reason: one step from what the screen showed. The
+ * guest's phone is told after the screen has its answer (lib/push/order-alerts.ts).
+ */
+export async function setOrderStatusAction(input: unknown): Promise<OrderStatusActionResult> {
+  const parsed = SetOrderStatusInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'invalid' };
+  return asScreen(async (accessToken) => {
+    const result = await setOrderStatus(accessToken, parsed.data);
+    if (result.ok) {
+      const { id, status } = result.order;
+      after(() => sendOrderAlert(id, status));
+    }
+    return result;
+  });
+}
+
+/** Ticks a guest's part of their group's bill as paid, or takes the tick back. */
+export async function setGroupMemberPaidAction(input: unknown): Promise<GroupPaidActionResult> {
+  const parsed = SetGroupMemberPaidInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'invalid' };
+  return asScreen((accessToken) => setGroupMemberPaid(accessToken, parsed.data));
+}
+
+/** "Close group": the table has left. */
+export async function closeGroupAction(groupId: unknown): Promise<CloseGroupActionResult> {
+  const parsed = Uuid.safeParse(groupId);
+  if (!parsed.success) return { ok: false, error: 'invalid' };
+  return asScreen((accessToken) => closeGroup(accessToken, parsed.data));
 }
 
 /**

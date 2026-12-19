@@ -1,7 +1,9 @@
 import { formatNanp } from '@tekmadev/abar-shared/phone';
 import type {
+  CloseGroupResult,
   ManagedRestaurant,
   OrdersBoard,
+  SetGroupMemberPaidResult,
   SetOrderStatusResult,
 } from '@tekmadev/abar-shared/schemas';
 
@@ -54,8 +56,15 @@ export type PairDeviceResult = { ok: true } | { ok: false; error: PairDeviceErro
 export type BoardResult =
   { ok: true; board: OrdersBoard } | { ok: false; error: 'signed_out' | 'unavailable' };
 
-export type OrderStatusActionResult =
-  SetOrderStatusResult | { ok: false; error: 'signed_out' | 'unavailable' | 'invalid' };
+/** The screen's own reasons for doing nothing, next to the database's. */
+interface ScreenUnavailable {
+  ok: false;
+  error: 'signed_out' | 'unavailable' | 'invalid';
+}
+
+export type OrderStatusActionResult = SetOrderStatusResult | ScreenUnavailable;
+export type GroupPaidActionResult = SetGroupMemberPaidResult | ScreenUnavailable;
+export type CloseGroupActionResult = CloseGroupResult | ScreenUnavailable;
 
 /** The screen's access token for Realtime, and when it expires (seconds since 1970). */
 export type RealtimeTokenResult =

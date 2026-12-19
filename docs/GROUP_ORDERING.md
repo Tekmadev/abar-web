@@ -1,6 +1,6 @@
 # Group ordering
 
-**Status: phase W6c, being built.** The database and the shared package (W6c-1) are built: `docs/DATA_MODEL.md`, "Group orders", says how they work, and the schemas in `packages/shared/src/schemas/groups.ts` are what counts. The Orders screen (W6c-2), the link's page (W6c-3) and the app are still to come. This page is the design and the contract between the backend (this repo) and the app.
+**Status: phase W6c, being built.** The database and the shared package (W6c-1) and the Orders screen (W6c-2) are built: `docs/DATA_MODEL.md`, "Group orders", says how they work, and the schemas in `packages/shared/src/schemas/groups.ts` are what counts. The link's page (W6c-3) and the app are still to come. This page is the design and the contract between the backend (this repo) and the app.
 
 Friends at one table order together from their own phones. One of them, the host, starts the group. Everybody adds dishes to one shared order and sees live who is having what. The host sends it to the kitchen, and the group can order again until the table is done.
 
@@ -108,7 +108,7 @@ Every function that takes a group can also answer `not_found` (no such group, or
 
 **A round is an order like any other.** `get_my_order()` and `get_my_orders()` include the rounds a guest was part of, with `group` (the round, its members, who the host is now, and what the reader had) and, on each dish, whose it is and whether it has a note.
 
-**On the Orders screen.** `get_orders_board()` names the members of a round and whose each dish is. `find_guest()` adds `table_order_cents`, what the guest's whole table ordered, and `add_bill()` takes `p_for_table`. Still to come with the screen (W6c-2): `set_group_member_paid(p_group_id, p_member_id, p_paid)` and `close_group_from_screen(p_group_id)`.
+**On the Orders screen.** `get_orders_board()` names the members of a round and whose each dish is. `find_guest()` adds `table_order_cents`, what the guest's whole table ordered, and `add_bill()` takes `p_for_table`. The board also has `groups`, each table's group with its bill, from its first round until staff close it or nothing has changed in it for four hours. `set_group_member_paid(p_group_id, p_member_id, p_cents)` ticks a part as paid, and `close_group_from_screen(p_group_id)` ends the group and takes its bill off the screen.
 
 `Group`, in short:
 
@@ -170,7 +170,7 @@ Supabase's free plan allows 200 Realtime connections and 100 messages a second f
 ## Build order
 
 1. **W6c-1 Database and shared package** (built). Tables, functions, the pricing taken out of `place_order()` so both use it, points per guest, live updates, order access and notifications for members. Unblocks the app.
-2. **W6c-2 Orders screen.** First names next to dishes, on the kitchen ticket too, which round it is, the table's bill with each part, who has paid, closing a group, and what a typed bill covers.
+2. **W6c-2 Orders screen** (built). First names next to dishes, which round it is, the table's bill with each part, who has paid, closing a group, and what a typed bill covers. The names go on the paper kitchen ticket when printing is built.
 3. **W6c-3 Links.** The `/g/<code>` page and the app link files.
 
 **Accepted when:** two guests adding at the same moment both keep their dish; a dish added while the host sends is either in that round or still waiting, never lost; sending twice makes one order; the parts add up to the total for any number of people; a group's points add up to no more than the same order placed by one guest; a guest outside the group, another restaurant and a removed member read nothing; and a table of four orders two rounds in the app while the Orders screen shows each name.
