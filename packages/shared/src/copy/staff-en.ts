@@ -90,6 +90,7 @@ export const staffEn = {
     tabs: {
       label: 'Orders',
       active: 'Active · {count}',
+      groups: 'Groups · {count}',
       done: 'Done today · {count}',
     },
     /** The status on an order card. Accepted orders are being prepared. */
@@ -116,11 +117,63 @@ export const staffEn = {
       minutes: { one: '{count} min', other: '{count} min' },
       hours: { one: '{count} hr', other: '{count} hr' },
     },
+    /**
+     * A round of friends who order together at one table. Each dish names who it is for, by first
+     * name.
+     */
+    round: {
+      /** Under the table, after the number and age: "Round 2 · 4 people". */
+      number: 'Round {round}',
+      people: { one: '{count} person', other: '{count} people' },
+      /** In place of a name, on a dish the table shares. */
+      everyone: 'Everyone',
+      /** Someone whose account is deleted. */
+      unnamed: 'Guest',
+      /** The second guest with the same first name: "Sam 2". */
+      sameName: '{name} {number}',
+    },
+    /** The bills of tables that order together: who owes what, and who has paid. */
+    groups: {
+      rounds: { one: '{count} round', other: '{count} rounds' },
+      /** Under the table: "2 rounds · 42 min". */
+      roundsAndAge: '{rounds} · {age}',
+      status: { open: 'Ordering', closed: 'Finished' },
+      /** How the host split the bill in the app. */
+      split: {
+        host: '{name} pays for everyone',
+        even: 'Split evenly',
+        own: 'Everyone pays their own',
+      },
+      partsLabel: 'Tick who has paid',
+      /** Ticked for less than their part is now, such as before another round. */
+      paidSome: 'Paid {paid}, {left} to go',
+      nothing: 'Nothing to pay: {names}',
+      total: 'Total',
+      /** Abar's prices, until the host types the paper bill's total. */
+      beforeTax: 'Before tax and tip',
+      asTyped: 'The total the guests typed',
+      left: 'Still to pay',
+      allPaid: 'All paid',
+      close: 'Close group',
+      closeTitle: 'Close the group at {table}?',
+      closeBody:
+        "{amount} isn't ticked as paid. The guests can't order together any more, and their bill leaves this screen.",
+      closeConfirm: 'Close group',
+      closeKeep: 'Keep it open',
+      errors: {
+        changed: 'The bill changed. Check the amount, then tick it again.',
+        notFound: "This group isn't on the screen any more.",
+      },
+    },
     /** For screen readers, when the screen hears of a new order. */
     newOrderAnnounced: 'New order: {table}, #{number}.',
     emptyActive: {
       title: 'No orders right now',
       body: 'New orders show up here with a sound.',
+    },
+    emptyGroups: {
+      title: 'No groups right now',
+      body: 'When a table orders together in the app, its bill shows up here.',
     },
     emptyDone: {
       title: 'Nothing done yet today',
@@ -256,6 +309,8 @@ export const staffEn = {
       off: "That's a guest's account. This restaurant doesn't give points yet.",
       /** `{count}` is the guest's points at this restaurant. */
       balance: { one: '{count} point here', other: '{count} points here' },
+      /** Asked when the guest ordered in a group: whose dishes come off the bill. */
+      covers: { label: 'Who is this bill for?', own: 'Just {name}', table: 'The whole table' },
       bill: 'Bill before tax and tip',
       /** What the guest ordered through Abar on this visit, which earns by itself. */
       ordered: '{amount} ordered through Abar comes off. It earns its own points.',
