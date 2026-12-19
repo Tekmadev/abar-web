@@ -16,7 +16,7 @@
     "format:check": "prettier --check .",
     "test": "turbo run test && pnpm run test:scripts",
     "test:db": "supabase test db",
-    "test:race": "node scripts/redeem-race.mjs",
+    "test:race": "node scripts/redeem-race.mjs && node scripts/group-race.mjs",
     "db:types": "node scripts/db-types.mjs",
     "test:edge": "cd supabase/functions && deno fmt --check && deno lint && deno check . && deno test --frozen --permit-no-files",
     "e2e": "turbo run e2e",

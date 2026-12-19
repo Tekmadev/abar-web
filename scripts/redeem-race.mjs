@@ -11,51 +11,15 @@
 //
 //   pnpm test:race          against the local Supabase stack (`supabase db start`)
 //
-// ABAR_RACE_DB_URL points it at another database on this machine, such as a scratch Postgres with
-// every migration. It writes rows and deletes them again, so any other host is refused.
+// ABAR_RACE_DB_URL points it at another database on this machine (scripts/race-db.mjs).
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { randomInt } from 'node:crypto';
+import { counts, fictionalPhones, run, tag, uid } from './race-db.mjs';
 
-// The well-known password of the local Supabase stack; it never leaves the machine.
-const LOCAL_SUPABASE_DB = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
-const url = process.env.ABAR_RACE_DB_URL || LOCAL_SUPABASE_DB;
-const psql = process.env.PSQL || 'psql';
-
-const { hostname, searchParams } = new URL(url);
-const host = searchParams.get('host') ?? hostname;
-if (!['127.0.0.1', 'localhost', '[::1]'].includes(host) && !host.startsWith('/')) {
-  console.error('This test writes to the database: it runs only against one on this machine.');
-  process.exit(1);
-}
-
-/** Runs SQL on a connection of its own and answers its output. */
-function run(sql) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(psql, ['-X', '-q', '-tA', '-v', 'ON_ERROR_STOP=1', url], {
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
-    let out = '';
-    let err = '';
-    child.stdout.on('data', (data) => (out += data));
-    child.stderr.on('data', (data) => (err += data));
-    child.on('error', reject);
-    child.on('close', (code) => {
-      if (code === 0) resolve(out.trim());
-      else reject(new Error(err.trim() || `psql ended with ${code}`));
-    });
-    child.stdin.end(sql);
-  });
-}
-
-const tag = `race-${Date.now().toString(36)}${randomInt(36 ** 3).toString(36)}`;
-/** The same id for the same name within one run. */
-const uid = (name) =>
-  `overlay(overlay(md5('${tag}:${name}') placing '4' from 13) placing '8' from 17)::uuid`;
 const SCREENS = Array.from({ length: 8 }, (_, index) => index + 1);
 /** An account code of this run's own: they are one of a kind in the whole database. */
 const ACCOUNT = Array.from({ length: 8 }, () => '23456789ABCDEFGH'[randomInt(16)]).join('');
-const PHONE = `+1416555${String(100 + randomInt(100)).padStart(4, '0')}`;
+const [PHONE] = fictionalPhones(1);
 
 const setup = `
 begin;
@@ -112,7 +76,6 @@ const answersOf = async (calls) =>
   (await Promise.all(calls.map(([who, call]) => run(as(who, call))))).map((text) =>
     JSON.parse(text),
   );
-const counts = async (sql) => JSON.parse(await run(`select json_build_array(${sql});`));
 
 await run(setup);
 try {

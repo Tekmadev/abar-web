@@ -109,7 +109,8 @@ select is(
     'id', tests.phone('guest-g-token'),
     'token', 'ExponentPushToken[guest-g-token]',
     'platform', 'android',
-    'app_version', '0.5.11'
+    'app_version', '0.5.11',
+    'pager', true
   )),
   'and with the guest''s own phone, nobody else''s'
 );
