@@ -102,7 +102,7 @@ select is(
    where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')),
   array[
     'add_bill', 'add_staff', 'answer_join_request', 'ask_to_join_group', 'check_reward',
-    'claim_points_reward', 'claim_welcome', 'close_group_order', 'complete_device_pairing',
+    'claim_points_reward', 'claim_welcome', 'close_group_from_screen', 'close_group_order', 'complete_device_pairing',
     'complete_sign_up', 'create_merge_ticket', 'ensure_guest', 'find_guest', 'find_table_groups',
     'get_group_order', 'get_latest_app_release', 'get_managed_restaurants', 'get_my_account',
     'get_my_account_code', 'get_my_group_order', 'get_my_order', 'get_my_orders', 'get_my_points',
@@ -112,7 +112,7 @@ select is(
     'lock_group_order', 'lock_redeem', 'nudge_group', 'place_order', 'record_restaurant_open',
     'redeem_merge_ticket', 'redeem_reward', 'register_push_token', 'remove_group_line',
     'remove_group_member', 'remove_staff', 'resolve_qr_code', 'save_group_line',
-    'save_points_reward', 'send_group_order', 'set_group_ready', 'set_group_split',
+    'save_points_reward', 'send_group_order', 'set_group_member_paid', 'set_group_ready', 'set_group_split',
     'set_order_status', 'set_points_reward_active', 'set_staff_pin', 'start_device_pairing',
     'start_group_order', 'undo_bill', 'unlock_group_order', 'unlock_redeem',
     'unregister_push_token', 'update_consent'
