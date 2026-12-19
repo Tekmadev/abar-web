@@ -21,10 +21,10 @@ const MAX_LENGTH = 300;
 
 /**
  * The parts of the site worth coming back to: a restaurant (`/r/<slug>`, with `?t=` for its
- * table), a QR code (`/q/<code>`), a reward (`/rewards/<id>`), the Orders screen and the
+ * table), a QR code (`/q/<code>`), a group's link (`/g/<code>`), a reward (`/rewards/<id>`), the Orders screen and the
  * dashboard. Sign-in addresses (`/auth/...`) are left out: they carry one-time codes.
  */
-const KEPT_AREAS = ['/r/', '/q/', '/rewards/', '/orders', '/dashboard'] as const;
+const KEPT_AREAS = ['/r/', '/q/', '/g/', '/rewards/', '/orders', '/dashboard'] as const;
 
 function hasControlCharacter(text: string): boolean {
   for (let index = 0; index < text.length; index += 1) {

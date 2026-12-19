@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 
 import { analytics } from '@/lib/analytics/client';
 import { publicEnv } from '@/lib/env/public';
+import { hideGroupCodes } from '@/lib/hide-group-codes';
 import { areaForHost, areaForPath } from '@/lib/routing/areas';
 
 /**
@@ -34,6 +35,7 @@ export function AnalyticsLoader() {
         respect_dnt: true,
         person_profiles: 'identified_only',
         persistence: 'localStorage',
+        before_send: hideGroupCodes,
       });
       const area =
         areaForHost(window.location.host, publicEnv.NEXT_PUBLIC_ROOT_DOMAIN) ??
