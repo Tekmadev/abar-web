@@ -2,7 +2,7 @@
 
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { BoardGroup } from '@tekmadev/abar-shared/schemas';
-import { Check, UsersRound } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useId } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -54,12 +54,9 @@ export function GroupBill({ group, currency, nowMs, busy, onPaid, onClose }: Gro
             </h3>
             <p className="text-small text-muted tabular-nums">{groupRoundsAndAge(group, nowMs)}</p>
           </div>
-          <Tag
-            variant={group.status === 'closed' ? 'neutral' : 'pending'}
-            icon={group.status === 'closed' ? <Check /> : <UsersRound />}
-          >
-            {tStaff(`ordersScreen.groups.status.${group.status === 'closed' ? 'closed' : 'open'}`)}
-          </Tag>
+          {group.status === 'closed' ? (
+            <Tag icon={<Check />}>{tStaff('ordersScreen.groups.finished')}</Tag>
+          ) : null}
         </header>
 
         <div className="mx-4 flex flex-1 flex-col gap-2 border-t border-line py-4">
@@ -116,14 +113,16 @@ export function GroupBill({ group, currency, nowMs, busy, onPaid, onClose }: Gro
               </dt>
               <dd className="text-body text-ink">{money(typed ?? subtotal)}</dd>
             </div>
-            <div className="flex items-center justify-between gap-3 font-semibold">
+            <div className="flex min-h-7 items-center justify-between gap-3">
               {left === 0 ? (
-                <dt className="flex items-center gap-2 text-body text-success">
+                <dt className="flex items-center gap-2 text-body font-semibold text-success">
                   <Check aria-hidden="true" className="size-5" />
                   {tStaff('ordersScreen.groups.allPaid')}
                 </dt>
               ) : (
-                <dt className="text-body text-ink">{tStaff('ordersScreen.groups.left')}</dt>
+                <dt className="text-body font-semibold text-ink">
+                  {tStaff('ordersScreen.groups.left')}
+                </dt>
               )}
               <dd className="font-heading text-h3 text-ink">{money(left)}</dd>
             </div>

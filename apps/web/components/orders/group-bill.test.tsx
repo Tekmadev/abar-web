@@ -85,7 +85,7 @@ describe('a group’s bill on the Orders screen', () => {
 
   it('shows a group the guests ended, and waits while it is being closed', () => {
     const { bill } = show(fakeBoardGroup({ status: 'closed' }), true);
-    expect(within(bill).getByText(tStaff('ordersScreen.groups.status.closed'))).toBeInTheDocument();
+    expect(within(bill).getByText(tStaff('ordersScreen.groups.finished'))).toBeInTheDocument();
     expect(within(bill).getByRole('button')).toBeDisabled();
   });
 });

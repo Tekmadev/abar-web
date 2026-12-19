@@ -49,6 +49,7 @@ const TICK_MS = 15_000;
 type Tab = 'active' | 'groups' | 'done';
 const TABS = ['active', 'groups', 'done'] as const satisfies readonly Tab[];
 
+const TAB_ON_PHONE = 'max-md:grow max-md:px-2';
 const EMPTY = { active: 'emptyActive', groups: 'emptyGroups', done: 'emptyDone' } as const;
 
 export interface OrdersBoardViewProps {
@@ -354,7 +355,7 @@ export function OrdersBoardView({
                 <p className="text-caption tabular-nums">{status}</p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:justify-between">
               <Link
                 href={redeemHref}
                 prefetch={false}
@@ -363,14 +364,19 @@ export function OrdersBoardView({
                 <Gift aria-hidden="true" className="size-5" />
                 {tStaff('redeem.open')}
               </Link>
-              <SegmentedTabsList label={tStaff('ordersScreen.tabs.label')} tone="header">
-                <SegmentedTab value="active" tone="header">
+              {/* On a phone the three tabs take a row of their own, under the two buttons. */}
+              <SegmentedTabsList
+                label={tStaff('ordersScreen.tabs.label')}
+                tone="header"
+                className="max-md:order-last max-md:flex max-md:w-full max-md:gap-0"
+              >
+                <SegmentedTab value="active" tone="header" className={TAB_ON_PHONE}>
                   {tStaff('ordersScreen.tabs.active', { count: board.active.length })}
                 </SegmentedTab>
-                <SegmentedTab value="groups" tone="header">
+                <SegmentedTab value="groups" tone="header" className={TAB_ON_PHONE}>
                   {tStaff('ordersScreen.tabs.groups', { count: board.groups.length })}
                 </SegmentedTab>
-                <SegmentedTab value="done" tone="header">
+                <SegmentedTab value="done" tone="header" className={TAB_ON_PHONE}>
                   {tStaff('ordersScreen.tabs.done', { count: board.done_count })}
                 </SegmentedTab>
               </SegmentedTabsList>

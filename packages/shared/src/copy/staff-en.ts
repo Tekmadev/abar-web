@@ -137,7 +137,8 @@ export const staffEn = {
       rounds: { one: '{count} round', other: '{count} rounds' },
       /** Under the table: "2 rounds · 42 min". */
       roundsAndAge: '{rounds} · {age}',
-      status: { open: 'Ordering', closed: 'Finished' },
+      /** The guests ended the group: no more rounds, and the bill is what is left. */
+      finished: 'Finished',
       /** How the host split the bill in the app. */
       split: {
         host: '{name} pays for everyone',

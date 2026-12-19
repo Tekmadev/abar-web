@@ -178,6 +178,7 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 98. **Who earns the points of a group.** Each guest for what they ordered, plus their part of the dishes for everyone, whoever pays. Nobody earns for a friend's dishes by paying for them.
 99. **First names within a group.** Members see each other's first names and dishes, and so do the restaurant's staff, on the Orders screen and the kitchen ticket. The diner notice for launch (Q3) has to say so.
 100.  **What a group keeps.** A group, who was in it and each round stay, as orders do, because the rounds' points and the restaurant's records point at them. Dishes nobody sent are deleted. How long the rest is kept belongs to the privacy notice for launch (Q3), with orders; deleting an account (Q80) leaves the guest's rows without a name.
+101.  **Ticking who has paid needs no PIN.** Anyone at the Orders screen can tick a guest's part as paid or close a table's group, as anyone there can accept or cancel an order. A tick is a note for the staff: it moves no money and gives no points, and it can be taken back. If a restaurant wants to know who ticked what, it can ask for the staff PIN as giving points does.
 
 ### Accounts and settings
 

@@ -96,7 +96,13 @@ export function OrderTicket({ order, nowMs, busy, onStep, onCancel, names }: Ord
                   {t('order.quantity', { count: item.quantity })}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-body text-ink">{item.name_snapshot}</span>
+                  {/* A long dish name sends the guest's name to a line of its own. */}
+                  <span className="flex flex-wrap justify-between gap-x-3 text-body text-ink">
+                    <span>{item.name_snapshot}</span>
+                    {guest === null ? null : (
+                      <span className="min-w-0 font-semibold wrap-break-word">{guest}</span>
+                    )}
+                  </span>
                   {choices === null ? null : (
                     <span className="text-small text-muted">{choices}</span>
                   )}
@@ -104,11 +110,6 @@ export function OrderTicket({ order, nowMs, busy, onStep, onCancel, names }: Ord
                     <span className="text-small font-semibold text-ink">{item.notes}</span>
                   )}
                 </span>
-                {guest === null ? null : (
-                  <span className="max-w-2/5 shrink-0 text-right text-body font-semibold wrap-break-word text-ink">
-                    {guest}
-                  </span>
-                )}
               </li>
             );
           })}

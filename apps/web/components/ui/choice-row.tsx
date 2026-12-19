@@ -11,7 +11,10 @@ export interface ChoiceRowProps {
   label: string;
   /** Shown at the end of the row, such as the price ("+ $2"). */
   detail?: string;
-  /** The detail is what people look for, such as what someone owes: in ink, at the label's size. */
+  /**
+   * The detail is what people look for, such as what someone owes: in ink, at the label's size,
+   * and quieter once ticked.
+   */
   strongDetail?: boolean;
   /** Shown under the label, such as why the choice is not available. */
   description?: string;
@@ -72,7 +75,7 @@ export function ChoiceRow({
       <span
         aria-hidden="true"
         className={cn(
-          'flex size-6 shrink-0 items-center justify-center bg-surface text-surface ring-line-strong',
+          'flex size-6 shrink-0 items-center justify-center bg-surface text-surface ring-control',
           'transition-colors duration-(--abar-duration-fast) ease-move',
           'peer-checked:bg-ink peer-checked:ring-0 peer-focus-visible:focus-ring',
           '[&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100',
@@ -103,7 +106,7 @@ export function ChoiceRow({
           className={cn(
             'shrink-0',
             strongDetail
-              ? 'text-body font-semibold text-ink tabular-nums'
+              ? 'text-body font-semibold text-ink tabular-nums peer-checked:text-muted'
               : 'text-small text-muted',
           )}
         >

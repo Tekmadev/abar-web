@@ -2,6 +2,27 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W6c Group ordering, second part: the Orders screen (branch `phase/W6c-2-orders-screen-groups`)
+
+What the kitchen and the counter need when a table orders together in the app.
+
+### Shipped
+
+- **Tickets** say which round they are, how many people it is for, and whose each dish is.
+- **The Groups tab:** each table's bill with every guest's part. Staff tick off who has paid and close the group when the table leaves. No money moves through Abar.
+- **Give points** asks whether a typed bill is for one guest or the whole table, when the guest's table ordered as a group.
+- **Database** (migration `20261224090000_group_orders_screen`): `groups` on the board, `set_group_member_paid`, `close_group_from_screen`, and live updates for the screen.
+- **Shared** (0.2.27): the board's groups, the two answers, and the staff's words. The app needs nothing from it.
+- **Tests:** pgTAP `250_group_orders_screen`, unit and component tests, and end to end on a phone and a desktop.
+
+### Changed from the plan
+
+- Names on a paper kitchen ticket come when printing is built; there is no printing yet.
+
+### Known issues
+
+- Groups start in the app (its phase M6b), so the tab stays empty until that ships.
+
 ## W6c Group ordering, first part: database and shared package (branch `phase/W6c-group-ordering`)
 
 Friends at one table order together from their own phones and split the bill (Shajeed, 2026-12-18). Dine-in and app only. Design and contract: `docs/GROUP_ORDERING.md`.
@@ -17,7 +38,7 @@ Friends at one table order together from their own phones and split the bill (Sh
 
 ### Known issues
 
-- Nothing to see yet: the app's screens (its phase M6b), the Orders screen (W6c-2) and the link's page (W6c-3) come next. Until W6c-2 a group's round shows on the Orders screen as one order without the names, and staff cannot say that a bill is for the whole table.
+- The app's screens (its phase M6b) and the link's page (W6c-3) come next.
 - Whether the MVP also takes card payments in the app is Shajeed's to say (Q96).
 
 ## W8a Order alerts on the guest's phone (branch `phase/W8a-order-alerts`)
