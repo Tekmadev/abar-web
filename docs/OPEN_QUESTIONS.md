@@ -179,6 +179,7 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 99. **First names within a group.** Members see each other's first names and dishes, and so do the restaurant's staff, on the Orders screen and the kitchen ticket. The diner notice for launch (Q3) has to say so.
 100.  **What a group keeps.** A group, who was in it and each round stay, as orders do, because the rounds' points and the restaurant's records point at them. Dishes nobody sent are deleted. How long the rest is kept belongs to the privacy notice for launch (Q3), with orders; deleting an account (Q80) leaves the guest's rows without a name.
 101.  **Ticking who has paid needs no PIN.** Anyone at the Orders screen can tick a guest's part as paid or close a table's group, as anyone there can accept or cancel an order. A tick is a note for the staff: it moves no money and gives no points, and it can be taken back. If a restaurant wants to know who ticked what, it can ask for the staff PIN as giving points does.
+102.  **Pale outlines on text fields and quiet buttons.** Their outline is 1.3:1 on white, and WCAG 1.4.11 asks for 3:1 where the outline is what shows a control. Empty tick boxes and radios are darker since W6c-2 (`ring-control`). Text fields have a label above them and quiet buttons have their words, so they are easier to find without it. Darkening them changes nearly every page, so it waits for Shajeed's yes with before and after pictures.
 
 ### Accounts and settings
 
