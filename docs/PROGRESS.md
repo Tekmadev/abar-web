@@ -55,7 +55,7 @@ Friends at one table order together from their own phones and split the bill (Sh
 ### Known issues
 
 - The app's screens (its phase M6b) come next.
-- Whether the MVP also takes card payments in the app is Shajeed's to say (Q96).
+- The MVP takes no card payments in the app: guests pay their parts at the restaurant (Shajeed, 2026-12-19, Q96).
 
 ## W8a Order alerts on the guest's phone (branch `phase/W8a-order-alerts`)
 

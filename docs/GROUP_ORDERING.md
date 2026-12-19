@@ -60,7 +60,7 @@ Abar's total is before tax and tip, because it knows neither. When the paper bil
 
 The Orders screen shows the same parts, and staff tick off who has paid. A tick remembers the part as it was, so after another round the screen shows what is still to pay. It is a note for the staff. No money moves through Abar.
 
-Paying by card inside the app would be its own phase. It needs a payment provider, an account there for each restaurant, tax rates and tips per restaurant, receipts, refunds, and a way for the restaurant's till to know that a bill is paid. Nothing above stands in its way: a payment would be recorded against a member's part. Which of the two the MVP gets is Q96 in `docs/OPEN_QUESTIONS.md`.
+Paying by card inside the app would be its own phase. It needs a payment provider, an account there for each restaurant, tax rates and tips per restaurant, receipts, refunds, and a way for the restaurant's till to know that a bill is paid. Nothing above stands in its way: a payment would be recorded against a member's part. The MVP does not have it: Shajeed chose parts worked out in the app and paid at the restaurant (2026-12-19, Q96 in `docs/OPEN_QUESTIONS.md`).
 
 ## Data
 
