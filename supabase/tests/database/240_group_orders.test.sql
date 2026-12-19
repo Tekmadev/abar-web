@@ -533,9 +533,10 @@ select is(
 -- ---------------------------------------------------------------------------------------------
 
 select tests.as_postgres();
+-- realtime.send adds an id of its own to every message.
 select is(
   (select array_agg(distinct k order by k) from realtime.messages m, jsonb_object_keys(m.payload) k
-   where m.topic = 'group:' || tests.grp() and m.event = 'changed'),
+   where m.topic = 'group:' || tests.grp() and m.event = 'changed' and k <> 'id'),
   array['kind', 'version'], 'a change says only that there is one'
 );
 select is(
