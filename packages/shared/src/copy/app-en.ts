@@ -1,6 +1,6 @@
 /**
- * English copy only the React Native app shows: the account screen, the account's QR code and the
- * Scan tab's recently opened restaurants. Diner words the web shows too stay in `en` (`./en`), and staff words in
+ * English copy only the React Native app shows: the account screen, the account's QR code, points,
+ * group orders and the Scan tab's recently opened restaurants. Diner words the web shows too stay in `en` (`./en`), and staff words in
  * `staffEn` (`./staff-en`).
  *
  * It lives apart because `en` is one object: every web page that calls `t()` in the browser
@@ -153,6 +153,155 @@ export const appEn = {
     channel: {
       name: 'Order ready',
       description: 'Rings when the restaurant says your order is ready.',
+    },
+  },
+  /**
+   * Group orders (docs/GROUP_ORDERING.md): friends at one table order together, each on their own
+   * phone. `{name}` is a member's first name. A guest reads that a dish has a note, never what it
+   * says, unless it is their own or they are the host checking the order.
+   */
+  groups: {
+    title: 'Order together',
+    table: 'Table {table}',
+    start: {
+      action: 'Order together',
+      body: 'Everyone picks on their own phone. You send it to the kitchen together.',
+      /** When the table has an open group already (find_table_groups). */
+      found: 'A group is already ordering at this table.',
+      foundJoin: 'Ask to join',
+      foundNew: 'Start a new group',
+      /** To start one, the guest scans their table. */
+      scan: 'Scan the QR code on your table to order together.',
+    },
+    invite: {
+      action: 'Invite',
+      title: 'Invite your table',
+      body: 'Friends scan this code to join.',
+      share: 'Share link',
+      /** What the share sheet sends, above the link. */
+      message: 'Order with me at {restaurant}',
+      qrLabel: 'Code to join your group',
+    },
+    /** For someone who asked to join, until the host answers. */
+    waiting: {
+      title: 'Waiting for the host',
+      body: "You're in as soon as they let you in.",
+      cancel: 'Stop asking',
+      declined: "The host didn't let you in.",
+      askAgain: 'Ask again',
+    },
+    /** The host's question about someone at the table. */
+    request: {
+      title: '{name} wants to join',
+      letIn: 'Let in',
+      decline: 'Not now',
+    },
+    members: {
+      title: "Who's here",
+      you: 'You',
+      host: 'Host',
+      ready: 'Ready',
+      choosing: 'Choosing',
+      left: 'Left',
+      /** Someone whose account is deleted. */
+      unnamed: 'Guest',
+      count: { one: '{count} person', other: '{count} people' },
+      readyCount: { one: '{count} ready', other: '{count} ready' },
+      makeHost: 'Make host',
+      makeHostTitle: 'Make {name} the host?',
+      makeHostBody: 'They send the orders and split the bill from now on.',
+      remove: 'Remove from group',
+      removeTitle: 'Remove {name}?',
+      removeBody: "Their dishes that aren't sent yet go too.",
+    },
+    cart: {
+      title: 'This round',
+      empty: 'No dishes yet. Add the first one.',
+      addMore: 'Add dishes',
+      forEveryone: 'For everyone',
+      forEveryoneHint: 'Everyone in the group shares the cost.',
+      hasNote: 'Has a note for the kitchen',
+      removeNamed: 'Remove {dish}',
+      ready: "I'm ready",
+      notReady: 'Still choosing',
+      nudge: 'Nudge the others',
+      nudged: 'We let them know.',
+      /** On the phone of whoever is nudged. */
+      nudgedYou: 'The table is waiting for you',
+    },
+    /** The host checks the round, and the others see `locked`. */
+    review: {
+      action: 'Check the order',
+      title: 'Check the order',
+      locked: '{name} is checking the order.',
+      timeLeft: 'Dishes are on hold for {time}.',
+      back: 'Back to choosing',
+      notes: 'Note for the kitchen',
+      fix: 'Change these before you send it.',
+      changed: 'The order changed. Check it once more.',
+      send: 'Send to the kitchen',
+      sent: 'Sent to the kitchen',
+    },
+    rounds: {
+      title: 'Sent',
+      round: 'Round {round}',
+      yours: 'Yours: {amount}',
+      nothing: 'Nothing of yours',
+    },
+    split: {
+      title: 'Split the bill',
+      host: 'I pay for everyone',
+      /** How the others read `host`. */
+      hostPays: '{name} pays for everyone',
+      even: 'Evenly',
+      own: 'Everyone their own',
+      yourPart: 'Your part',
+      paid: 'Paid',
+      stillToPay: 'Still to pay: {amount}',
+      beforeTax: 'Before tax and tip',
+      /** The paper bill's total, so the parts cover tax and tip. */
+      total: 'Total on the bill',
+      totalHint: "Type the bill's total to share the tax and tip too.",
+      payHint: 'Pay at the restaurant, as usual.',
+    },
+    leave: {
+      action: 'Leave group',
+      title: 'Leave the group?',
+      body: "Your dishes that aren't sent yet go too.",
+      /** When the host leaves: the next member becomes host. */
+      hostBody: 'Someone else becomes the host.',
+    },
+    end: {
+      action: 'End group',
+      title: 'End the group?',
+      body: "Dishes that aren't sent yet are dropped.",
+      /** For everyone, once it ended. */
+      ended: 'This group has ended.',
+    },
+    stay: 'Stay',
+    errors: {
+      not_found: "You're not in this group anymore.",
+      closed: 'This group has ended.',
+      not_host: 'Only the host can do that.',
+      in_another_group: "You're already in a group. Leave it first.",
+      full: 'This group is full.',
+      removed: "You can't join with this link. Scan the table's code to ask the host.",
+      too_soon: 'Wait a moment, then try again.',
+      restaurant_unavailable: "This restaurant isn't taking orders through Abar right now.",
+      ordering_off:
+        "This restaurant doesn't take orders through Abar. Please order with your server.",
+      restaurant_closed: "The restaurant is closed right now, so it can't take orders.",
+      too_many_orders:
+        "That's a lot of orders in a few minutes. Please wait a little, or ask your server.",
+      table_not_found: "We couldn't find that table. Scan its QR code again.",
+      locked: 'The host is checking the order. Try again in a moment.',
+      not_yours: 'You can only change your own dishes.',
+      too_many_lines: 'This round is full. Send it, then start the next one.',
+      nothing_to_send: 'Add a dish first.',
+      invalid_amount: 'Type an amount from $0.01 to $5,000.',
+      someone_paid: "Someone has paid already, so the split can't change.",
+      member_not_found: "They're not in the group anymore.",
+      failed: "That didn't go through. Check the connection and try again.",
     },
   },
   /**

@@ -219,6 +219,12 @@ export const FindGuestResult = z.union([
     }),
     /** What they ordered through Abar on this visit, which comes off the bill. */
     order_cents: Cents,
+    /**
+     * What everyone at their table ordered in a group with them, which comes off a bill for the
+     * whole table (`p_for_table`). Null when they were not in a group with others who had
+     * something. Missing before 0.2.26's migration.
+     */
+    table_order_cents: Cents.nullish(),
     recent_bill: RecentBill.nullable(),
   }),
   ...CounterRefused,

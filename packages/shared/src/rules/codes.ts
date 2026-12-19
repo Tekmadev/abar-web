@@ -1,6 +1,7 @@
 import {
   ACCOUNT_CODE_LENGTH,
   CODE_ALPHABET,
+  GROUP_CODE_LENGTH,
   QR_CODE_MAX_LENGTH,
   QR_CODE_MIN_LENGTH,
   REWARD_CODE_LENGTH,
@@ -78,6 +79,14 @@ export function parseAccountQrPayload(payload: string): string | null {
   if (!payload.startsWith(ACCOUNT_QR_PREFIX)) return null;
   const code = payload.slice(ACCOUNT_QR_PREFIX.length);
   return isAccountCode(code) ? code : null;
+}
+
+const GROUP_CODE_PATTERN = new RegExp(`^[${CODE_ALPHABET}]{${String(GROUP_CODE_LENGTH)}}$`);
+
+/** Turns the code in a group's link into the stored form, or `null`, as the others do. */
+export function normalizeGroupCode(input: string): string | null {
+  const code = input.toUpperCase().replace(/[\s-]/g, '');
+  return GROUP_CODE_PATTERN.test(code) ? code : null;
 }
 
 const QR_CODE_PATTERN = new RegExp(

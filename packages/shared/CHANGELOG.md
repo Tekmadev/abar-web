@@ -3,6 +3,29 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.26 (group orders)
+
+Friends at one table order together from their own phones and split the bill (Shajeed, 2026-12-18). Dine-in, and in the app only. Everything the app calls, with its errors, is in `docs/GROUP_ORDERING.md`. Additions only.
+
+- Database (reaches `abar-dev` when the migration deploy is approved): `start_group_order`, `find_table_groups`, `join_group_order`, `ask_to_join_group`, `answer_join_request`, `get_group_order`, `get_my_group_order`, `save_group_line`, `remove_group_line`, `set_group_ready`, `nudge_group`, `lock_group_order`, `unlock_group_order`, `send_group_order`, `set_group_split`, `hand_over_group`, `remove_group_member`, `leave_group_order`, `close_group_order`. For signed-in guests who finished signing up.
+- Schemas (`/schemas`): `Group` and its parts (`GroupMember`, `GroupLine`, `GroupRound`, `GroupBill`), `GroupResult`, `LockGroupResult`, `SendGroupResult`, `GroupOrderIssue`, `TableGroups`, `GroupBroadcast`, `GROUP_ERRORS`, `GROUP_STATUSES`, `GROUP_MEMBER_STATUSES`, `GROUP_SPLITS`, and `groupTopic(groupId)`.
+- `PlacedOrder` has `group` (null for an order of one guest), and its items `member_id`, `for_everyone` and `has_note`. `get_my_order()` and `get_my_orders()` include the rounds a guest was part of. Other guests' notes come as null with `has_note` true.
+- Links: `parseAbarLink()` reads `/g/<code>` as `{ kind: 'group', code }`, and `groupLink(code)` makes the host's link. `normalizeGroupCode()`.
+- Constants: `MAX_GROUP_PEOPLE`, `GROUP_CODE_LENGTH`, `GROUP_IDLE_HOURS`, `GROUP_LOCK_MINUTES`, `GROUP_NUDGE_WAIT_SECONDS`, `GROUP_ASK_WAIT_SECONDS`.
+- Copy (`/copy/app`): `groups.*`.
+- For staff screens: `FindGuestResult.table_order_cents`, and `add_bill` takes `p_for_table`.
+
+**What the server sends:** everyone who was in the group when a round was sent, and still is, gets its notifications. Only the host's phone gets the one that rings.
+
+**App action:** works with older apps as it is; a group's round looks like an ordinary order there. For groups:
+
+1. Keep one `Group` on the screen and replace it with the group of any answer, also of an error, when its `version` is not older.
+2. Join the private topic `groupTopic(id)` while the group is open, or while asking. On `changed` with a newer version, and after every reconnect, call `get_group_order()`. `nudge` is for the members in `member_ids`.
+3. Make the id of a line and of each request (`p_line_id`, `p_request_id`) once, and keep it for retries.
+4. Send with the `cart_version` the host checked. On `changed`, lock again and show the order again.
+5. Open the full screen that rings (`orderReady.*`) only when `group.host` is `group.me`.
+6. A `switch` over `AbarLink` needs the new `group` case.
+
 ## 0.2.25 (order alerts: the phone as a pager)
 
 The server now sends a notification when a restaurant accepts an order, marks it ready or cancels it (Shajeed, 2026-12-18). Additions only.

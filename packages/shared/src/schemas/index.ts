@@ -6,6 +6,7 @@
 export * from './account';
 export * from './app';
 export * from './common';
+export * from './groups';
 export * from './inputs';
 export * from './leads';
 export * from './menu';
