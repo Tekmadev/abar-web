@@ -2,6 +2,24 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W6c Group ordering, first part: database and shared package (branch `phase/W6c-group-ordering`)
+
+Friends at one table order together from their own phones and split the bill (Shajeed, 2026-12-18). Dine-in and app only. Design and contract: `docs/GROUP_ORDERING.md`.
+
+### Shipped
+
+- **Database** (migration `20261223090000_group_orders`): groups, their members and the shared order; starting, joining by link or by asking, checking, sending round after round, splitting, and ending. Each round is one order with a name on every dish.
+- **Points and visits** for each guest by what they had, whoever pays; a bill typed at the counter can cover the whole table (`find_guest`, `add_bill`).
+- **Orders, live updates and notifications** for everyone in the group. Only the host's phone rings. Notes on a dish stay between its writer, the kitchen and the host while checking.
+- `place_order` is now built from parts the group's rounds use too; what it does is the same.
+- **Shared** (0.2.26): schemas, limits, `groupTopic`, `groupLink`, the `group` link, and the app's words (`groups.*`).
+- **Tests:** pgTAP `240_group_orders`; `pnpm test:race` with six phones at once; unit tests.
+
+### Known issues
+
+- Nothing to see yet: the app's screens (its phase M6b), the Orders screen (W6c-2) and the link's page (W6c-3) come next. Until W6c-2 a group's round shows on the Orders screen as one order without the names, and staff cannot say that a bill is for the whole table.
+- Whether the MVP also takes card payments in the app is Shajeed's to say (Q96).
+
 ## W8a Order alerts on the guest's phone (branch `phase/W8a-order-alerts`)
 
 Shajeed asked for notifications when an order moves, loud enough to work like the pager some restaurants hand out (2026-12-18). Brought forward from W8, ahead of offers and automations.
