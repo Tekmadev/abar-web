@@ -28,7 +28,7 @@ The database behind Abar: every table, column, enum, index, trigger and row leve
 The review of the whole site, risk by risk, is in `docs/SECURITY.md`.
 
 - **Default deny.** Default privileges in `public` are revoked from `anon` and `authenticated`. Every table has row level security on, and clients get only the table or column privileges listed in the migration for that table. Signed-in people write directly only to: a restaurant's details, a draft menu's name, a dish's photo, opening hours of sections, their own `guests` row, and deletes in drafts, of their phones and of their recent restaurants. `010_privileges` holds the exact list (migration `20261231090000_least_privilege`); a new direct write needs a reason a function cannot serve. Columns that hold secrets (`staff.pin_hash`, `devices.device_token_hash`, `printers.poll_secret_hash`) are never granted to clients.
-- **Members.** `private.is_member(restaurant_id, roles default {owner,manager})` is a security definer helper used by every owner and manager policy. Owners manage the member list; a restaurant always keeps at least one owner (`keep_one_owner` trigger).
+- **Members.** `private.is_member(restaurant_id, roles default {owner,manager})` is a security definer helper used by every owner and manager policy that writes, and by the functions. Read policies compare the row with `(select private.my_restaurant_ids())` and `(select private.my_guest_id())` instead: those are looked up once per query and let Postgres use the indexes, where a helper called with the row's own column runs once for every row of the table. Where guests and members both read a table, one policy covers both (`330_faster_reads`). Owners manage the member list; a restaurant always keeps at least one owner (`keep_one_owner` trigger).
 - **Guests** read and update their own `guests` row (not the phone number, which comes from the verified sign-in) and read their own restaurant relationships, rewards, points, consents, referrals, orders and ratings. Owners never read the `guests` table directly; guest lists for the dashboard come through server functions in W7.
 - **Public.** `anon` can select only `tags`, and execute only `get_restaurant_profile(slug)`, `get_published_menu(slug)` and `unregister_push_token(token)`. The first two are security definer functions that return safe columns of live and paused restaurants (members also see their drafts), published menus only, and owner-confirmed tags only. The third only disables a push token the caller already knows.
 - **Anonymous sessions.** Supabase anonymous sign-in (browsing in the app before claiming) gives the role `authenticated`, so every policy keyed on `auth.uid()` treats an anonymous session like any account: it sees its own orders and push tokens and nothing else. Functions that need a real account check both the JWT `is_anonymous` claim and `auth.users.is_anonymous` (`private.require_user`), so a token issued before the account was linked to a phone cannot slip through.
@@ -604,6 +604,7 @@ These are designed but not built in W1, because they belong to the feature that 
 - `230_order_alerts` covers who may ask for a guest's phones, which steps are told and to whom, that each is told once, and phones being turned off by tickets and receipts.
 - `240_group_orders` covers who gets into a group and how, what someone outside it can learn, the shared order, the lock, sending, who reads a round and its notes, the parts to the cent, points for each guest, a bill for the whole table, who is told that a round is ready, and how a group ends.
 - `270_menu_drafts` covers who may open, change and publish a menu, retries, that nothing reaches guests before it is published, that published dishes, sizes and options keep their ids, each refusal, and "sold out today".
+- `330_faster_reads` fails when a table gets two policies for the same role and command, or a read policy that calls a helper once per row, and covers someone who is both a guest and a manager.
 - `pnpm db:types` regenerates `packages/shared/src/db/database.types.ts`; CI fails when it is out of date. Without Docker, point `ABAR_TYPES_DB_URL` at a local Postgres that has every migration.
 - `packages/shared/src/db/schema-sync.test.ts` fails when the shared constants (tag codes, badges, code alphabet, features, order transitions, enum lists, the order issue codes and rate limit) drift from the migrations.
 
@@ -764,8 +765,7 @@ Indexes: `bills_device_idx`, `bills_guest_idx`, `bills_pkey`, `bills_restaurant_
 
 Policies:
 
-- guests read their own bills (SELECT, authenticated)
-- members read their restaurant's bills (SELECT, authenticated)
+- guests and members read bills (SELECT, authenticated)
 
 ### `chat_messages`
 
@@ -886,7 +886,7 @@ Latest consent per guest, restaurant and channel. Row level security of consents
 | `updated_at`        | timestamp with time zone | no   | `now()`             |
 | `auth_user_id`      | uuid                     | yes  |                     |
 
-Indexes: `devices_auth_user_id_key`, `devices_device_token_hash_key`, `devices_id_restaurant_id_key`, `devices_pkey`, `devices_restaurant_idx`
+Indexes: `devices_auth_user_id_key`, `devices_created_by_idx`, `devices_device_token_hash_key`, `devices_id_restaurant_id_key`, `devices_pkey`, `devices_restaurant_idx`
 
 Triggers: `devices_set_updated_at`
 
@@ -929,14 +929,13 @@ Policies:
 | `created_at`     | timestamp with time zone | no   | `now()`             |
 | `updated_at`     | timestamp with time zone | no   | `now()`             |
 
-Indexes: `guest_restaurants_first_seen_idx`, `guest_restaurants_guest_id_restaurant_id_key`, `guest_restaurants_pkey`, `guest_restaurants_restaurant_idx`
+Indexes: `guest_restaurants_first_seen_idx`, `guest_restaurants_guest_id_restaurant_id_key`, `guest_restaurants_pkey`, `guest_restaurants_restaurant_idx`, `guest_restaurants_source_qr_code_idx`
 
 Triggers: `guest_restaurants_set_updated_at`
 
 Policies:
 
-- guests read their own restaurants (SELECT, authenticated)
-- members read their guests' visits (SELECT, authenticated)
+- guests and members read guest restaurants (SELECT, authenticated)
 
 ### `guests`
 
@@ -997,7 +996,7 @@ Policies:
 | `created_at`    | timestamp with time zone | no   | `now()` |
 | `updated_at`    | timestamp with time zone | no   | `now()` |
 
-Indexes: `item_tags_pkey`, `item_tags_restaurant_idx`, `item_tags_tag_idx`
+Indexes: `item_tags_confirmed_by_idx`, `item_tags_pkey`, `item_tags_restaurant_idx`, `item_tags_tag_idx`
 
 Triggers: `item_tags_guard_live_menu`, `item_tags_set_updated_at`, `item_tags_stamp_confirmation`
 
@@ -1138,7 +1137,7 @@ Policies: none (no client access).
 | `finished_at`      | timestamp with time zone | yes  |                           |
 | `files_deleted_at` | timestamp with time zone | yes  |                           |
 
-Indexes: `menu_imports_created_idx`, `menu_imports_id_restaurant_key`, `menu_imports_pkey`, `menu_imports_restaurant_idx`
+Indexes: `menu_imports_created_by_idx`, `menu_imports_created_idx`, `menu_imports_id_restaurant_key`, `menu_imports_pkey`, `menu_imports_restaurant_idx`
 
 Triggers: `menu_imports_set_updated_at`
 
@@ -1221,7 +1220,7 @@ Policies:
 | `updated_at`       | timestamp with time zone | no   | `now()`                |
 | `draft_of`         | uuid                     | yes  |                        |
 
-Indexes: `menus_id_restaurant_id_key`, `menus_one_draft_per_live_menu`, `menus_one_draft_per_name`, `menus_one_published_per_name`, `menus_pkey`
+Indexes: `menus_id_restaurant_id_key`, `menus_one_draft_per_live_menu`, `menus_one_draft_per_name`, `menus_one_published_per_name`, `menus_pkey`, `menus_published_by_idx`, `menus_source_import_idx`
 
 Triggers: `menus_set_updated_at`
 
@@ -1351,7 +1350,7 @@ Policies:
 | `updated_at`         | timestamp with time zone | no   | `now()`             |
 | `points_price`       | integer                  | yes  |                     |
 
-Indexes: `offers_id_restaurant_id_key`, `offers_one_active_welcome`, `offers_pkey`, `offers_points_idx`, `offers_restaurant_idx`
+Indexes: `offers_id_restaurant_id_key`, `offers_one_active_welcome`, `offers_pkey`, `offers_points_idx`, `offers_restaurant_idx`, `offers_reward_item_idx`
 
 Triggers: `offers_audit`, `offers_set_updated_at`
 
@@ -1380,8 +1379,7 @@ Triggers: `order_events_append_only`
 
 Policies:
 
-- diners read their own order history (SELECT, authenticated)
-- members read their restaurant's order history (SELECT, authenticated)
+- diners and members read order history (SELECT, authenticated)
 
 ### `order_items`
 
@@ -1407,8 +1405,7 @@ Indexes: `order_items_group_member_idx`, `order_items_item_idx`, `order_items_or
 
 Policies:
 
-- diners read their own order items (SELECT, authenticated)
-- members read their restaurant's order items (SELECT, authenticated)
+- diners and members read order items (SELECT, authenticated)
 
 ### `orders`
 
@@ -1441,8 +1438,7 @@ Triggers: `orders_assign_daily_number`, `orders_broadcast`, `orders_check_change
 
 Policies:
 
-- diners read their own orders (SELECT, authenticated)
-- members read their restaurant's orders (SELECT, authenticated)
+- diners and members read orders (SELECT, authenticated)
 
 ### `points_ledger`
 
@@ -1466,8 +1462,7 @@ Triggers: `points_ledger_append_only`, `points_ledger_apply`, `points_ledger_bro
 
 Policies:
 
-- guests read their own points (SELECT, authenticated)
-- members read their restaurant's points (SELECT, authenticated)
+- guests and members read points (SELECT, authenticated)
 
 ### `print_jobs`
 
@@ -1580,8 +1575,7 @@ Triggers: `ratings_set_updated_at`
 
 Policies:
 
-- guests read their own ratings (SELECT, authenticated)
-- members read their restaurant's ratings (SELECT, authenticated)
+- guests and members read ratings (SELECT, authenticated)
 
 ### `recent_restaurants`
 
@@ -1614,7 +1608,7 @@ Policies:
 | `ip`            | inet                     | yes  |                     |
 | `created_at`    | timestamp with time zone | no   | `clock_timestamp()` |
 
-Indexes: `redemption_attempts_device_idx`, `redemption_attempts_pkey`, `redemption_attempts_restaurant_idx`
+Indexes: `redemption_attempts_device_idx`, `redemption_attempts_pkey`, `redemption_attempts_restaurant_idx`, `redemption_attempts_reward_idx`, `redemption_attempts_staff_idx`
 
 Triggers: `redemption_attempts_append_only`
 
@@ -1635,14 +1629,13 @@ Policies:
 | `created_at`        | timestamp with time zone | no   | `now()`                      |
 | `updated_at`        | timestamp with time zone | no   | `now()`                      |
 
-Indexes: `referrals_code_key`, `referrals_pkey`, `referrals_referrer_idx`, `referrals_restaurant_idx`
+Indexes: `referrals_code_key`, `referrals_pkey`, `referrals_referred_idx`, `referrals_referrer_idx`, `referrals_restaurant_idx`
 
 Triggers: `referrals_set_updated_at`
 
 Policies:
 
-- guests read their own referrals (SELECT, authenticated)
-- members read their restaurant's referrals (SELECT, authenticated)
+- guests and members read referrals (SELECT, authenticated)
 
 ### `restaurant_leads`
 
@@ -1768,14 +1761,13 @@ Policies:
 | `title`                | text                     | no   |                           |
 | `description`          | text                     | no   |                           |
 
-Indexes: `rewards_active_code_per_restaurant`, `rewards_guest_idx`, `rewards_issued_idx`, `rewards_offer_idx`, `rewards_pkey`, `rewards_redeemed_idx`, `rewards_request_once`, `rewards_restaurant_status_idx`
+Indexes: `rewards_active_code_per_restaurant`, `rewards_guest_idx`, `rewards_issued_idx`, `rewards_offer_idx`, `rewards_pkey`, `rewards_redeemed_by_staff_idx`, `rewards_redeemed_device_idx`, `rewards_redeemed_idx`, `rewards_request_once`, `rewards_restaurant_status_idx`
 
 Triggers: `rewards_broadcast`, `rewards_name`, `rewards_set_updated_at`
 
 Policies:
 
-- guests read their own rewards (SELECT, authenticated)
-- members read their restaurant's rewards (SELECT, authenticated)
+- guests and members read rewards (SELECT, authenticated)
 
 ### `staff`
 
