@@ -223,13 +223,17 @@ export function openingFacts(state: OpeningState, { id, columns }: MockRestauran
   };
 }
 
+/** A restaurant as guests get it once it has opened, closed for a while or not. */
+const isFound = ({ columns }: MockRestaurant) => columns.status !== 'draft';
+
 /** An open restaurant as guests get it, in the shape of another one's profile. */
 export function guestProfile(
   state: OpeningState,
-  { id, slug, columns }: MockRestaurant,
+  restaurant: MockRestaurant,
   like: Record<string, unknown>,
 ): Record<string, unknown> | null {
-  if (columns.status !== 'live') return null;
+  const { id, slug, columns } = restaurant;
+  if (!isFound(restaurant)) return null;
   const { gift } = openingOf(state, id);
   const own = Object.keys(like).filter((key) => key in columns);
   return {
@@ -259,8 +263,7 @@ export function guestCode(
   restaurants: readonly MockRestaurant[],
   code: string,
 ): Record<string, unknown> | null {
-  for (const { id, slug, columns } of restaurants) {
-    if (columns.status !== 'live') continue;
+  for (const { id, slug, columns } of restaurants.filter(isFound)) {
     const { tables, counter } = openingOf(state, id);
     const table = tables.find((each) => each.active && each.code === code);
     if (table === undefined && counter?.code !== code) continue;

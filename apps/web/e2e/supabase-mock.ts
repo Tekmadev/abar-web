@@ -51,11 +51,12 @@
  *
  * And editing a menu and publishing it (W3, menu-editor-mock.ts), for the restaurants a test made:
  * `POST /mock/menus` (`{ "phone", "restaurant" }`) makes one with a live menu, or with none when
- * `"live": false`; the dishes named in `"review"` are still to be checked.
+ * `"live": false`; the dishes named in `"review"` are still to be checked, and `"open": true` lets
+ * guests in.
  *
  * And opening a restaurant (W9, opening-mock.ts), for the same ones: its tables and their codes, the
  * welcome gift, and the step after which guests find it here. And how a restaurant is doing
- * (numbers-mock.ts).
+ * (numbers-mock.ts), and its settings (settings-mock.ts).
  *
  * Run it with `node e2e/supabase-mock.ts` (from apps/web), then build and start the site with
  * NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3199 and
@@ -117,6 +118,7 @@ import {
   type RedeemState,
 } from './redeem-mock.ts';
 import { answerPointsRewards, type MockPointsReward, newPointsRewards } from './rewards-mock.ts';
+import { answerSettings, type MockScreen, SETTINGS_ROUTES } from './settings-mock.ts';
 import {
   answerCreateRestaurant,
   answerRestaurantRow,
@@ -288,14 +290,6 @@ interface StoredOrder {
   order: PlacedOrder;
 }
 
-/** A session that is a restaurant's Orders screen. */
-interface Screen {
-  id: string;
-  label: string;
-  slug: string;
-  active: boolean;
-}
-
 /** What diners did, until the stand-in stops. */
 interface DinerState {
   diners: Map<string, Diner>;
@@ -317,7 +311,7 @@ interface DinerState {
   /** The last daily number given, per restaurant. */
   dailyNumbers: Map<string, number>;
   /** Keyed by the screen session's user id. */
-  screens: Map<string, Screen>;
+  screens: Map<string, MockScreen>;
   /** One-time pairing codes and what they are for. */
   pairings: Map<string, { slug: string; label: string; expiresAt: number }>;
   /** Restaurants each diner opened, newest first (`record_restaurant_open`). */
@@ -416,6 +410,7 @@ const E164 = /^\+[1-9]\d{7,14}$/;
 const MENU_EDITOR_ROUTE = new RegExp(`^/rest/v1/(${MENU_EDITOR_ROUTES})$`);
 const MENU_IMPORT_ROUTE = new RegExp(`^/rest/v1/(${MENU_IMPORT_ROUTES})$`);
 const OPENING_ROUTE = new RegExp(`^/rest/v1/(${OPENING_ROUTES})$`);
+const SETTINGS_ROUTE = new RegExp(`^/rest/v1/(${SETTINGS_ROUTES})$`);
 
 function newDiner(state: DinerState, fields: Partial<Diner>): Diner {
   const diner: Diner = {
@@ -605,10 +600,12 @@ async function answerDiner(
   const editing = MENU_EDITOR_ROUTE.exec(url.pathname)?.[1];
   const importing = MENU_IMPORT_ROUTE.exec(url.pathname)?.[1];
   const opening = OPENING_ROUTE.exec(url.pathname)?.[1];
+  const settings = SETTINGS_ROUTE.exec(url.pathname)?.[1];
   const name =
     editing ??
     importing ??
     opening ??
+    settings ??
     /^\/rest\/v1\/(guests|legal_acceptances|restaurants|rpc\/(?:create_restaurant|complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open|get_restaurant_numbers))$/.exec(
       url.pathname,
     )?.[1];
@@ -652,6 +649,13 @@ async function answerDiner(
     const own = state.setup.restaurants.filter(({ ownerId }) => ownerId === diner.id);
     const menuOf = (id: string) => menuFacts(state.menuEditor, id);
     send(response, ...answerOpening(state.opening, own, menuOf, opening, args));
+    return true;
+  }
+  if (settings !== undefined) {
+    const own = state.setup.restaurants.filter(({ ownerId }) => ownerId === diner.id);
+    const seeded = managedRestaurants(seed, diner).map(({ profile }) => profile);
+    const screens = [...state.screens.values()];
+    send(response, ...answerSettings(own, seeded, screens, settings, args));
     return true;
   }
   switch (name) {
@@ -1002,6 +1006,16 @@ function managedRestaurants(seed: SeedAnswers, diner: Diner) {
 
 const refused = [403, { code: '42501', message: 'permission denied' }] as const;
 
+/** What an Orders screen shows of its restaurant: one of the seed's, or one a test made. */
+function screenProfile(
+  state: DinerState,
+  seed: SeedAnswers,
+  slug: string,
+): Record<string, unknown> | undefined {
+  const made = state.setup.restaurants.find((each) => each.slug === slug);
+  return made === undefined ? seed.profiles[slug] : { ...made.columns, id: made.id, slug };
+}
+
 /** The Orders screen's functions (DATA_MODEL, "Orders screens"), as the caller. */
 function answerScreen(
   state: DinerState,
@@ -1031,7 +1045,11 @@ function answerScreen(
       ];
     }
     case 'rpc/start_device_pairing': {
-      const target = managed.find(({ profile }) => profile.id === args.p_restaurant_id);
+      const id = args.p_restaurant_id;
+      const target = [
+        ...managed.map(({ profile }) => profile),
+        ...madeRestaurants(state.setup, diner.id),
+      ].find((each) => each.id === id);
       const label = typeof args.p_label === 'string' ? args.p_label.trim() : '';
       if (target === undefined) return refused;
       if (label === '' || label.length > 60) {
@@ -1039,7 +1057,7 @@ function answerScreen(
       }
       const code = randomBytes(32).toString('hex');
       state.pairings.set(code, {
-        slug: String(target.profile.slug),
+        slug: String(target.slug),
         label,
         expiresAt: Date.now() + PAIRING_MS,
       });
@@ -1051,15 +1069,17 @@ function answerScreen(
       const code = typeof args.p_code === 'string' ? args.p_code : '';
       const pairing = state.pairings.get(code);
       state.pairings.delete(code);
-      const profile = pairing === undefined ? undefined : seed.profiles[pairing.slug];
+      const profile = pairing === undefined ? undefined : screenProfile(state, seed, pairing.slug);
       if (pairing === undefined || pairing.expiresAt < Date.now() || profile === undefined) {
         return [200, { ok: false, error: 'expired' }];
       }
-      const added: Screen = {
+      const added: MockScreen = {
         id: randomUUID(),
         label: pairing.label,
         slug: pairing.slug,
         active: true,
+        pairedAt: new Date().toISOString(),
+        seenAt: null,
       };
       state.screens.set(diner.id, added);
       return [
@@ -1068,8 +1088,9 @@ function answerScreen(
       ];
     }
     case 'rpc/get_orders_board': {
-      const profile = active === undefined ? undefined : seed.profiles[active.slug];
+      const profile = active === undefined ? undefined : screenProfile(state, seed, active.slug);
       if (active === undefined || profile === undefined) return [200, null];
+      active.seenAt = new Date().toISOString();
       const orders = [...state.orders.values()]
         .filter((stored) => stored.slug === active.slug)
         .map((stored) => stored.order);
@@ -1285,6 +1306,8 @@ function makeScreen(state: DinerState, input: Record<string, unknown>) {
     label: typeof input.label === 'string' ? input.label : 'Counter',
     slug: typeof input.slug === 'string' ? input.slug : 'bella-casa',
     active: true,
+    pairedAt: new Date().toISOString(),
+    seenAt: null,
   });
   return newSession(state, diner);
 }
@@ -1298,7 +1321,7 @@ function makeSession(state: DinerState, input: Record<string, unknown>) {
 
 /**
  * `POST /mock/menus`: a restaurant of this person's own, with Bella Casa's menu live in it, or with
- * no menu yet.
+ * no menu yet, and open to guests or not.
  */
 function makeMenuRestaurant(
   state: DinerState,
@@ -1320,6 +1343,15 @@ function makeMenuRestaurant(
       seed.menus['bella-casa'] as PublishedMenu,
       Array.isArray(input.review) ? input.review.map(String) : [],
     );
+  }
+  const made = state.setup.restaurants.find(({ id }) => id === restaurant.id);
+  if (input.open === true && made !== undefined) {
+    Object.assign(made.columns, {
+      city: 'Toronto',
+      region: 'ON',
+      hours: Array.from({ length: 7 }, (_, day) => ({ day, open: '00:00', close: '23:59' })),
+      status: 'live',
+    });
   }
   return { session, slug: restaurant.slug };
 }
@@ -1447,7 +1479,7 @@ export function createSupabaseMock(): Server {
             return;
           }
           const made = state.setup.restaurants.find(
-            (each) => each.slug === slug && each.columns.status === 'live',
+            (each) => each.slug === slug && each.columns.status !== 'draft',
           );
           send(
             response,
@@ -1485,7 +1517,7 @@ export function createSupabaseMock(): Server {
     mayJoin: (topic, accessToken) => {
       const id = state.accessTokens.get(accessToken);
       const screen = id === undefined ? undefined : state.screens.get(id);
-      const profile = screen?.active === true ? seed.profiles[screen.slug] : undefined;
+      const profile = screen?.active === true ? screenProfile(state, seed, screen.slug) : undefined;
       return profile !== undefined && topic === restaurantOrdersTopic(String(profile.id));
     },
   });
