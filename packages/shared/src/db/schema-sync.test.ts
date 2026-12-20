@@ -36,6 +36,7 @@ import {
   MAX_CART_LINES,
   MAX_DEVICE_LABEL_LENGTH,
   MAX_DONE_ORDERS_ON_BOARD,
+  MAX_DRAFT_RESTAURANTS,
   MAX_GROUP_PEOPLE,
   MAX_POINTS_PER_SPEND,
   MAX_POINTS_PRICE,
@@ -43,6 +44,7 @@ import {
   MAX_POINTS_REWARD_MIN_SPEND_CENTS,
   MAX_POINTS_REWARD_TITLE_LENGTH,
   MAX_POINTS_REWARDS,
+  MAX_RESTAURANT_NAME_LENGTH,
   MAX_REWARD_EXPIRY_DAYS,
   MAX_STAFF,
   MAX_STAFF_ACTIVITY,
@@ -79,6 +81,7 @@ import {
   CART_ISSUE_CODES,
   CLAIM_POINTS_REWARD_ERRORS,
   CLAIM_WELCOME_RESULTS,
+  CREATE_RESTAURANT_ERRORS,
   DEVICE_PAIRING_ERRORS,
   GROUP_ERRORS,
   GROUP_MEMBER_STATUSES,
@@ -664,6 +667,14 @@ it('order alerts are about the steps the package has words for (W8a)', () => {
   expect(quoted(table)).toEqual(steps);
   const begin = latest('public.begin_order_alert');
   expect(quoted(/p_status not in \(([^)]*)\)/.exec(begin)?.[1] ?? '')).toEqual(steps);
+});
+
+it('creating a restaurant has the same limits and errors (W2)', () => {
+  const create = latest('public.create_restaurant');
+  expect(create).toContain(`not between 1 and ${MAX_RESTAURANT_NAME_LENGTH} `);
+  expect(create).toContain(`) >= ${MAX_DRAFT_RESTAURANTS} then`);
+  const errors = [...create.matchAll(/'error', '([a-z_]+)'/g)].map((match) => match[1]);
+  expect(errors).toEqual([...CREATE_RESTAURANT_ERRORS]);
 });
 
 describe('group orders (W6c)', () => {

@@ -45,6 +45,10 @@ export const staffEn = {
         title: 'Welcome gift',
         body: 'Claim the gift with a mobile number, then see the reward.',
       },
+      setup: {
+        title: 'Set up a restaurant',
+        body: 'What a new owner does first: details and hours, then logo and colors. It makes a real draft, which guests do not see.',
+      },
       orders: {
         title: 'Orders screen',
         body: "The restaurant's tablet. An owner or manager signs in with their mobile number.",
@@ -406,18 +410,191 @@ export const staffEn = {
     failed: "That didn't go through. Check the connection and try again.",
     lockedAgain: 'The screen locked itself. Enter your PIN to go on.',
   },
+  /** Setting up a restaurant (C1, dashboard.abar.food/setup), for its owner. */
+  setup: {
+    title: 'Set up {restaurant}',
+    titleNew: 'Set up your restaurant',
+    saveAndExit: 'Save and exit',
+    exit: 'Exit',
+    back: 'Back',
+    continue: 'Continue',
+    steps: {
+      label: 'Setup steps',
+      basics: 'Details',
+      brand: 'Logo and colors',
+      menu: 'Menu',
+      offer: 'First offer',
+    },
+    signIn: {
+      body: 'Start with your mobile number. There is no password to remember.',
+    },
+    /** Step 1. */
+    basics: {
+      about: 'Your restaurant',
+      name: 'Restaurant name',
+      nameHint: 'As it is on your sign. Guests see this.',
+      cuisine: 'Type of food',
+      cuisineHint: 'A word or two, such as Italian.',
+      phone: 'Phone number guests can call',
+      place: 'Where it is',
+      address: 'Street address',
+      city: 'City',
+      region: 'Province or territory',
+      pickRegion: 'Choose one',
+      postalCode: 'Postal code',
+      timezone: 'Time zone',
+      hours: 'Opening hours',
+      hoursHint: 'Guests can order while you are open.',
+      google: 'Google reviews',
+      googleLink: 'Your Google review link',
+      googleHint:
+        'In your Google Business Profile, choose "Ask for reviews" and copy the link. Guests can open it from Abar after a visit.',
+    },
+    hours: {
+      /** The switch for a day, for screen readers: "Open on Monday". */
+      openOn: 'Open on {day}',
+      closed: 'Closed',
+      opens: '{day} opens at',
+      closes: '{day} closes at',
+      /** A second or third period in one day. */
+      opensAgain: '{day} opens again at',
+      closesAgain: '{day} closes again at',
+      to: 'to',
+      nextDay: 'Closes the next day',
+      addPeriodFor: 'Add more hours on {day}',
+      removePeriodFor: 'Remove these hours on {day}',
+      copy: "Use {day}'s hours every day",
+    },
+    /** Step 2. */
+    brand: {
+      logo: 'Your logo',
+      logoBody: 'A PNG, JPG or SVG. A square one works best.',
+      upload: 'Upload your logo',
+      uploading: 'Uploading your logo',
+      replace: 'Replace logo',
+      saved: 'Logo saved',
+      colors: 'Your colors',
+      /** Before there is a logo or a color. */
+      colorsStart: 'Upload your logo and we take the colors from it, or pick a color here.',
+      colorsFromLogo: 'We took the first color from your logo.',
+      /** The logo is white, grey or black. */
+      colorsNeutral: 'Your logo has no color we can use. Pick one that fits your restaurant.',
+      swatches: {
+        label: 'Colors',
+        logo: 'From logo',
+        own: 'Your color',
+        deeper: 'Deeper',
+        warmer: 'Warmer',
+        classic: 'Black',
+      },
+      pick: 'Pick a color',
+      hex: 'Color code',
+      /** The button color is not quite the brand color. */
+      adjusted: 'We made your buttons a little darker, so they are easy to see and read.',
+      readability: 'Easy to read',
+      readabilityBody:
+        'We check the text on every color. Your colors change the header, the buttons and the rewards. Everything else stays the same.',
+      checks: { button: 'Button text', header: 'Header text', soft: 'Reward card' },
+      ratio: 'Contrast {ratio} to 1',
+      preview: 'What guests see',
+      /** For screen readers: the picture of a phone, which is not for using. */
+      previewAlt:
+        "A preview of {restaurant} on a guest's phone, in the colors chosen: the header, a reward, three dishes and the order button.",
+      confirm: 'Looks good, continue',
+      /** Made up, in the preview only. */
+      sample: {
+        rewardTitle: 'Free dessert',
+        rewardBody: 'On your next visit',
+        search: 'Search the menu',
+        dishes: {
+          first: 'House special',
+          second: 'Soup of the day',
+          third: 'Fresh salad',
+        },
+        viewOrder: 'View order',
+      },
+    },
+    /** After step 2: the steps that are not built yet. */
+    next: {
+      title: '{restaurant} is ready for its menu',
+      body: 'Your details and colors are saved. Adding your menu is the next step, and it is not open yet. We are working on it.',
+      dashboard: 'Go to your dashboard',
+      change: 'Change details or colors',
+    },
+    errors: {
+      check: 'Check the marked fields.',
+      name: 'Enter the name of your restaurant, up to {max} characters.',
+      city: 'Enter the city.',
+      region: 'Choose a province or territory.',
+      postalCode: 'Enter a postal code such as M5V 0A1.',
+      phone: 'Enter all 10 digits, or leave it empty.',
+      hoursNone: 'Turn on the days you are open.',
+      hoursTimes: 'Enter when you open and when you close on {day}. The two times must differ.',
+      hoursOverlap: 'The hours on {day} run into each other.',
+      googleLink: 'Paste the link from Google. It starts with https://',
+      color: 'Pick a color first.',
+      hex: 'A color code is # and six letters or digits, such as #A3162B.',
+      logoType: 'We could not read that file. Try a PNG or JPG.',
+      logoSmall: 'That picture is too small. Use one at least {min} pixels wide.',
+      logoFailed: 'We could not save your logo. Try again.',
+      tooManyDrafts: 'You have {max} restaurants that are not finished. Finish one of them first.',
+      notFound: 'This restaurant is not yours to change.',
+      signedOut: 'You were signed out. Sign in again to go on.',
+      failed: 'We could not save this. Check the connection and try again.',
+    },
+  },
+  /** Canada's provinces and territories, and its time zones, as an owner picks them. */
+  canada: {
+    regions: {
+      AB: 'Alberta',
+      BC: 'British Columbia',
+      MB: 'Manitoba',
+      NB: 'New Brunswick',
+      NL: 'Newfoundland and Labrador',
+      NS: 'Nova Scotia',
+      NT: 'Northwest Territories',
+      NU: 'Nunavut',
+      ON: 'Ontario',
+      PE: 'Prince Edward Island',
+      QC: 'Quebec',
+      SK: 'Saskatchewan',
+      YT: 'Yukon',
+    },
+    timeZones: {
+      st_johns: "Newfoundland (St. John's)",
+      halifax: 'Atlantic (Halifax)',
+      toronto: 'Eastern (Toronto)',
+      winnipeg: 'Central (Winnipeg)',
+      regina: 'Saskatchewan (Regina)',
+      edmonton: 'Mountain (Edmonton)',
+      whitehorse: 'Yukon (Whitehorse)',
+      vancouver: 'Pacific (Vancouver)',
+    },
+  },
   /** The owner dashboard (dashboard.abar.food), for owners and managers. */
   dashboard: {
     /** The browser tab and, for screen readers, the menu's name. */
     title: 'Restaurant dashboard',
-    nav: { label: 'Dashboard', rewards: 'Rewards', staff: 'Staff', orders: 'Orders' },
+    nav: {
+      label: 'Dashboard',
+      /** Only while the restaurant is not live yet. */
+      setup: 'Set up',
+      rewards: 'Rewards',
+      staff: 'Staff',
+      orders: 'Orders',
+    },
     role: { owner: 'Owner', manager: 'Manager' },
     switchRestaurant: 'Restaurant',
     signOut: 'Sign out',
     signIn: {
       title: 'Sign in to your restaurant',
       body: 'Use the mobile number your restaurant has on Abar. We text you a code.',
+      /** Under the form, for an owner who has no restaurant on Abar yet. */
+      newHere: 'New to Abar?',
+      setUp: 'Set up your restaurant',
     },
+    /** Signed in with an account that runs no restaurant. */
+    noRestaurant: 'Set one up, or sign in with the account your restaurant uses on Abar.',
     loadFailed: "We couldn't load this page. Check the connection and try again.",
   },
   /** C5, its first part: the rewards guests can get with their points, set by the restaurant. */

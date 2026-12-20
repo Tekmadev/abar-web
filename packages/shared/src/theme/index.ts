@@ -28,6 +28,16 @@ export {
   type Rgb,
 } from './contrast';
 export {
+  isNeutralColor,
+  THEME_ALTERNATES,
+  type ThemeAlternate,
+  themeAlternates,
+  type ThemeContrast,
+  themeFromColor,
+  type ThemeProposal,
+} from './engine';
+export { type LogoColor, logoColors } from './logo';
+export {
   type PageColorIssue,
   pageColorIssues,
   type RestaurantPageColors,

@@ -1,6 +1,5 @@
 /**
- * WCAG 2.x contrast helpers. Pure functions, no DOM. The full theme engine
- * (logo color -> theme) builds on these in phase W2.
+ * WCAG 2.x contrast helpers. Pure functions, no DOM. The theme engine (`engine.ts`) builds on these.
  */
 
 export interface Rgb {
@@ -39,7 +38,8 @@ export function parseHex(value: string): Rgb {
   };
 }
 
-function channelToLinear(channel: number): number {
+/** One sRGB channel, 0 to 255, as linear light, 0 to 1. */
+export function channelToLinear(channel: number): number {
   const c = channel / 255;
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }

@@ -2,6 +2,47 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W2 Owner sign-up and brand setup, second part: the setup pages (branch `phase/W2b-restaurant-setup`)
+
+A new owner makes their restaurant at `/dashboard/setup` and sees it in its own colors.
+
+### Shipped
+
+- **Signing in** with a texted code, from "New to Abar? Set up your restaurant" on the dashboard's sign-in page.
+- **Step 1, details:** name, type of food, phone, address, opening hours (up to three periods a day, past midnight too) and the link for Google reviews. The province sets the time zone. "Save and exit" keeps what is there; a lost answer or the Back button never makes a second restaurant.
+- **Step 2, logo and colors:** any PNG, JPG or SVG. The colors come from the logo, with a deeper, a warmer and a black one beside it, or the owner's own. A white, grey or black logo asks for a color and shows Abar's until there is one. A phone next to it shows the restaurant's page in the colors chosen.
+- **After step 2:** what is done, and that adding the menu is not open yet.
+- **The dashboard** has "Set up" while a restaurant is not live, and four sections fit on a phone.
+- **The team's start list** at `/access` has "Set up a restaurant".
+- **Shared** (0.2.30): the details' schemas, Canada's provinces and time zones, and the words. The app needs nothing from it.
+- **Tests:** unit and component tests, and end to end in every browser of the suite: a new owner from sign-in to step 3, a nearly white logo, and finishing later.
+
+### Changed from the plan
+
+- Owners sign in with their phone. Email accounts and Google wait for custom SMTP and the redirect addresses (Q104).
+- Colors come from the logo without AI, as the plan has it first. A theme by AI comes later and never blocks setup.
+
+### Known issues
+
+- Uploading a logo needs `SUPABASE_SECRET_KEY`, which only production has: on a preview it says to try again.
+- Until the migration of the first part is approved, saving a new restaurant says to try again.
+- No terms for restaurants yet (Q105).
+
+## W2 Owner sign-up and brand setup, first part: the groundwork (branch `phase/W2a-owner-foundations`)
+
+What the owner's setup pages stand on. Nothing to see on the site yet.
+
+### Shipped
+
+- **Theme engine** (`packages/shared/src/theme/engine.ts`, build plan section 8): one brand color gives the restaurant's five theme colors, with text that always passes WCAG AA, and three alternates: deeper, warmer and black. A pale brand color (a yellow, a pastel) keeps the header and gets darker buttons, so buttons stand out from the page (Q51). White, grey or black gives Abar's theme and asks for a color, unless the owner picked it on purpose.
+- **Logo colors** (`logo.ts`): the brand colors in a logo's pixels, without its background or black lettering.
+- **Creating a restaurant** (migration `20261225090000_create_restaurant`): a draft with its first owner, an address made from the name, and no second one after a retry.
+- **Shared** (0.2.29): all of the above. The app needs nothing from it.
+
+### Next
+
+- The setup pages: details and hours, then logo and colors.
+
 ## W6c Group ordering, third part: the page behind a group's link (branch `phase/W6c-3-group-link`)
 
 A host shares `https://abar.food/g/<code>`. A phone with the app opens it there; every other phone gets this page.

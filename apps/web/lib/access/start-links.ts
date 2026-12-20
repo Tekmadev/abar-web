@@ -3,7 +3,15 @@ import { OPENING_SOON_PATH } from '@/lib/routing/prelaunch';
 
 /** The parts of the site the team can test before launch, in the order the page lists them. */
 export type TeamStartLinkKey =
-  'restaurant' | 'table' | 'welcome' | 'orders' | 'staff' | 'rewards' | 'redeem' | 'openingSoon';
+  | 'restaurant'
+  | 'table'
+  | 'welcome'
+  | 'setup'
+  | 'orders'
+  | 'staff'
+  | 'rewards'
+  | 'redeem'
+  | 'openingSoon';
 
 export interface TeamStartLink {
   key: TeamStartLinkKey;
@@ -44,7 +52,8 @@ export function teamStartOrigin(host: string, rootDomain: string): string {
 /**
  * The /access page's start list once team access is on: the test restaurant's page and welcome
  * gift (when ABAR_TEAM_RESTAURANT_SLUG is set), a table's QR code link (`/q/<code>`, when
- * ABAR_TEAM_TABLE_CODE is set: the menu with the table set, as after a scan), the Orders screen,
+ * ABAR_TEAM_TABLE_CODE is set: the menu with the table set, as after a scan), setting up a new
+ * restaurant, the Orders screen,
  * the Staff and Rewards pages, staff redeem, and the opening-soon page as everyone else sees it.
  * Only parts that are built: the rest of the dashboard and the leads list join when they exist.
  */
@@ -69,6 +78,7 @@ export function teamStartLinks({
     ...page,
     ...table,
     ...welcome,
+    { key: 'setup', href: `${origin}/dashboard/setup` },
     { key: 'orders', href: `${origin}/orders` },
     { key: 'staff', href: `${origin}/dashboard/staff` },
     { key: 'rewards', href: `${origin}/dashboard/rewards` },

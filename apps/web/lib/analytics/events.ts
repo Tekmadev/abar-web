@@ -105,6 +105,12 @@ export interface AnalyticsEvents {
   points_reward_changed: { restaurant: string; points_price: number };
   points_reward_stopped: { restaurant: string; points_price: number };
   points_reward_offered: { restaurant: string; points_price: number };
+  /** A new restaurant was made in the setup pages (C1). Its name stays out of here. */
+  restaurant_created: Record<string, never>;
+  /** "Continue" saved a step of the setup pages. */
+  setup_step_saved: { step: 'basics' | 'brand' };
+  /** A logo was stored. `has_color`: a brand color was found in it. */
+  setup_logo_uploaded: { has_color: boolean };
   /** "Claim my gift" on a restaurant's welcome offer (A1). `restaurant` is its slug. */
   welcome_claim_started: { restaurant: string };
   /**

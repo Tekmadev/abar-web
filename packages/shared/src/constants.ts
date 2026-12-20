@@ -177,6 +177,62 @@ export const CHAT_MAX_MESSAGES_PER_RESTAURANT_PER_DAY = 2000;
 /** Restaurant names and slugs. */
 export const SLUG_MIN_LENGTH = 2;
 export const SLUG_MAX_LENGTH = 60;
+export const MAX_RESTAURANT_NAME_LENGTH = 120;
+/** Restaurants an owner can have that are not live yet: more are left over, not being set up. */
+export const MAX_DRAFT_RESTAURANTS = 3;
+export const MAX_CUISINE_LENGTH = 60;
+export const MAX_ADDRESS_LENGTH = 200;
+export const MAX_CITY_LENGTH = 100;
+/** Opening periods in one day: lunch, dinner and one more. */
+export const MAX_PERIODS_A_DAY = 3;
+
+/** Canada's provinces and territories, as `restaurants.region` holds them. */
+export const CANADIAN_REGIONS = [
+  'AB',
+  'BC',
+  'MB',
+  'NB',
+  'NL',
+  'NS',
+  'NT',
+  'NU',
+  'ON',
+  'PE',
+  'QC',
+  'SK',
+  'YT',
+] as const;
+export type CanadianRegion = (typeof CANADIAN_REGIONS)[number];
+
+/** The time zones an owner picks from, east to west. */
+export const CANADIAN_TIME_ZONES = [
+  'America/St_Johns',
+  'America/Halifax',
+  'America/Toronto',
+  'America/Winnipeg',
+  'America/Regina',
+  'America/Edmonton',
+  'America/Whitehorse',
+  'America/Vancouver',
+] as const;
+export type CanadianTimeZone = (typeof CANADIAN_TIME_ZONES)[number];
+
+/** Where most of each province or territory keeps its time: what its owners start from. */
+export const REGION_TIME_ZONES: Readonly<Record<CanadianRegion, CanadianTimeZone>> = {
+  AB: 'America/Edmonton',
+  BC: 'America/Vancouver',
+  MB: 'America/Winnipeg',
+  NB: 'America/Halifax',
+  NL: 'America/St_Johns',
+  NS: 'America/Halifax',
+  NT: 'America/Edmonton',
+  NU: 'America/Toronto',
+  ON: 'America/Toronto',
+  PE: 'America/Halifax',
+  QC: 'America/Toronto',
+  SK: 'America/Regina',
+  YT: 'America/Whitehorse',
+};
 
 /**
  * Phone sign-in: seconds before a new code can be sent to the same number. The app's resend

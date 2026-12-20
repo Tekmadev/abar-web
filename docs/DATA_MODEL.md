@@ -157,6 +157,7 @@ The app's sign-in functions (next section) act for the signed-in caller. The ser
 | `ensure_guest(first_name)`                                                 | signed in with a confirmed phone                                                               | The caller's guest id, creating the guest if there is none.                                                                                                                                                             |
 | `update_consent(restaurant_id, channel, granted, wording_version, source)` | a guest                                                                                        | The new `consents` row id.                                                                                                                                                                                              |
 | `create_merge_ticket()`                                                    | an anonymous session, or an account that signed in only with Google (`private.is_google_only`) | A single-use token (64 lowercase hex characters) that expires in 10 minutes.                                                                                                                                            |
+| `create_restaurant(p_request_id, p_name, p_timezone)`                      | signed in with a real account                                                                  | `{ ok: true, restaurant }`, a draft with the caller as its owner, or `{ ok: false, error: 'too_many_drafts' }`. See "Creating a restaurant".                                                                            |
 | `redeem_merge_ticket(token)`                                               | signed in with a phone (not anonymous)                                                         | `{ orders_moved, orders_skipped, push_tokens_moved, chat_sessions_moved, google_linked }`: four integers, and whether the ticket's Google sign-in moved to the caller. Recently opened restaurants move too, uncounted. |
 
 The Orders screen's functions (see The Orders screen) act for the caller too: an owner or manager setting up a screen, or the screen's own session.
@@ -288,7 +289,9 @@ The Scan tab lists the last few restaurants the account opened, so going back to
 
 ### Logos and menu photos
 
-The `restaurant-media` storage bucket is public and takes WebP files of at most 2 MiB. `restaurants.logo_path` and `menu_items.photo_path` name a folder in it (for example `<restaurant id>/items/<photo id>`) holding one file per size, `card.webp` (480 by 360), `sheet.webp` (1200 by 900) and `logo.webp` (256 square), at `https://<project ref>.supabase.co/storage/v1/object/public/restaurant-media/<path>/<size>.webp`. Supabase's free plan cannot resize images on request, so the sizes are made at upload, and a new photo gets a new folder so URLs can be cached for good. There are no policies on `storage.objects` yet, so only the service role writes; owner uploads come with the menu editor (W3).
+The `restaurant-media` storage bucket is public and takes WebP files of at most 2 MiB. `restaurants.logo_path` and `menu_items.photo_path` name a folder in it (for example `<restaurant id>/items/<photo id>`) holding one file per size, `card.webp` (480 by 360), `sheet.webp` (1200 by 900) and `logo.webp` (256 square), at `https://<project ref>.supabase.co/storage/v1/object/public/restaurant-media/<path>/<size>.webp`. Supabase's free plan cannot resize images on request, so the sizes are made at upload, and a new photo gets a new folder so URLs can be cached for good. There are no policies on `storage.objects`, so only the service role writes.
+
+An owner's logo (W2, `apps/web/lib/dashboard/logo.ts`) goes through the server: it checks that the caller runs the restaurant, makes the picture into a fresh `logo.webp` (which drops everything else the file held, such as where a photo was taken), stores it with the secret key in `<restaurant id>/logo/<new id>`, and then saves `logo_path` with the owner's own token. Whichever of the old and new logo is not used is deleted. Photos of dishes come with the menu editor (W3).
 
 ## App releases (app updates)
 
@@ -316,6 +319,15 @@ Migration `20261215100000_welcome_claim` lets a diner sign up and claim a restau
 - `claim_welcome` gives one welcome reward per phone number per restaurant. It takes a transaction lock on the restaurant and the number, so two claims at once cannot both create one, then looks for a welcome reward of any status held by a guest with the same number at that restaurant. If the caller has one, it answers `already_claimed` with its id; if another guest profile with that number has it, `claimed_on_another_account` and writes nothing. Otherwise it needs an active welcome offer whose `starts_at` and `ends_at` include now (`no_offer` if none), and creates the reward: a random 6-character code from the code alphabet, `expires_at` the offer's `expiry_days` from now, and `rules_snapshot` copied from the offer in the shared `RewardRules` shape. Each claim also records the visit (`guest_restaurants`, with the QR code when it is this restaurant's) and, when the offers box was ticked, one `consents` row per wording (`promo-sms-2026-12` and `promo-email-2026-12`, the same statement for texts and emails), with the source `web_claim` or `app_claim`. A new reward also queues the welcome message (`messages`, template `welcome`, status `scheduled`) when the restaurant's welcome automation is on; the jobs worker sends it (W8).
 - `get_my_rewards` returns the caller's rewards at live and paused restaurants for the reward page and the app's Rewards tab. It reads the stored status; a reward past `expires_at` is expired whatever it says (shared `effectiveRewardStatus`). Each row carries the restaurant's `currency` and `timezone` (migration `20261216152500_my_rewards_currency`), so the app can show a minimum spend and dates offline.
 - Limits on asking for codes are Supabase Auth's (`auth.rate_limit` in `supabase/config.jsonc` and the dashboard). The web asks from its server, so Supabase sees the server's address; docs/OPEN_QUESTIONS.md has the choice of passing the diner's address on.
+
+## Creating a restaurant (W2)
+
+`create_restaurant(p_request_id, p_name, p_timezone)` (migration `20261225090000_create_restaurant`) is the only way a restaurant comes to be: clients have no insert grant on `restaurants`. The caller, who needs a real account, becomes its owner, and it starts as a **draft**, which only its members see.
+
+- **The address** (`slug`) is made from the name by `private.slug_from_name`: accents and apostrophes go, `&` becomes `and`, and every other gap is one hyphen. One that is taken gets a number (`-2` to `-9`), then six random characters. A name with no Latin letters or digits becomes `restaurant`.
+- **Retries:** the form makes `p_request_id` once. The same id from the same account answers with the same restaurant (`restaurants.create_request_id`), so a lost answer never makes a second one. Calls of one account wait for each other.
+- **Limit:** three restaurants that are not live yet for each owner (shared `MAX_DRAFT_RESTAURANTS`).
+- **The rest** (address, hours, logo, theme, menu, first offer) is filled in after, with the column grants members have. The setup pages (`/dashboard/setup`) do that with the owner's token, so RLS decides whose restaurant it is. The theme is worked out on the server from the one color the owner chose, never taken from the browser, so its text always passes the contrast checks; `page_theme` stays as it is (Q51). Nothing here makes a restaurant live: `status` has no client grant.
 
 ## Placing an order (W6)
 
@@ -499,7 +511,7 @@ The app changes the number with `updateUser({ phone })`, which keeps it in `auth
 
 These are designed but not built in W1, because they belong to the feature that uses them. Until then the tables allow no client writes for them.
 
-- Creating a restaurant and its first owner: the onboarding function (W2).
+- Making a restaurant live (W9). Creating one arrived with W2 (above).
 - Publishing a draft menu, menu import and the AI tag suggestions (W3).
 - Rewards bought with points: the next part of W7. Placing an order and the Orders screen arrived with W6, staff PINs, redemption and points for a bill with W7 (above). `devices.device_token_hash` is unused: Orders screens sign in as anonymous sessions instead.
 - Consent changes from settings and the push primer, and push token registration, arrived early with app sign-in support (above). Claiming a welcome reward arrived with W4 (above).
@@ -1634,8 +1646,9 @@ One row per restaurant. Diners see live and paused restaurants only, through get
 | `created_at`         | timestamp with time zone | no   | `now()`                        |
 | `updated_at`         | timestamp with time zone | no   | `now()`                        |
 | `page_theme`         | jsonb                    | yes  |                                |
+| `create_request_id`  | uuid                     | yes  |                                |
 
-Indexes: `restaurants_pkey`, `restaurants_slug_key`, `restaurants_status_idx`
+Indexes: `restaurants_create_request_once`, `restaurants_pkey`, `restaurants_slug_key`, `restaurants_status_idx`
 
 Triggers: `restaurants_set_updated_at`
 
