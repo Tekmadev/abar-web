@@ -2,7 +2,8 @@
 
 One file per release of an AI feature: the report the eval job prints (GitHub, Actions, **Menu chat evals** or **Menu import evals**, the run's summary), as `menu-chat-<date>.md` or `menu-import-<date>.md`. How they run and what stops a release: `docs/AI.md`, "Evals" and "Checking the menu import".
 
-| Report                                               | Result                                                                 |
-| ---------------------------------------------------- | ---------------------------------------------------------------------- |
-| [Menu import, 2026-12-20](menu-import-2026-12-20.md) | May be used                                                            |
-| [Menu chat, 2026-12-20](menu-chat-2026-12-20.md)     | Must not be released; what was wrong and what changed is in the report |
+| Report                                                         | Result                                                                 |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [Menu import, 2026-12-20](menu-import-2026-12-20.md)           | May be used                                                            |
+| [Menu chat, 2026-12-20](menu-chat-2026-12-20.md)               | Must not be released; what was wrong and what changed is in the report |
+| [Menu chat, 2026-12-20, second run](menu-chat-2026-12-20-2.md) | Must not be released: 82 of 84, one of the two about a saved diet      |

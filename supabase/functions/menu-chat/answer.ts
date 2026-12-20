@@ -187,11 +187,17 @@ export function planAnswer(reading: Reading, asking: Asking, view: MenuView): Pl
   if (!dietary) {
     // A dish someone asks about is shown even when Claude left it out, say because it is sold out.
     const picked = topic === 'general' ? [...new Set([...named, ...reading.dishes])] : reading.dishes;
+    // So are "the pizzas", with their verdict. A dish they cannot have is never one to choose from.
+    const askedAbout = (dish: Dish) =>
+      named.includes(dish) || uses(dish.item.name, wordsOf(rest)) ||
+      (topic === 'general' && reading.about === 'dishes' && !asked.choosing);
     const dishes = picked.map(judged).filter(({ dish, verdict }) =>
-      verdict !== 'conflicts' || named.includes(dish) || uses(dish.item.name, wordsOf(rest))
+      verdict !== 'conflicts' || askedAbout(dish)
     ).slice(0, MAX_DISHES);
+    const noneLeft = picked.length > 0 && dishes.length === 0;
     // Praise from Claude reads as "you can have this", so dishes to choose from speak for themselves.
-    const strict = codes.length > 0 && (topic === 'recommendation' || allergies.length > 0);
+    const choosing = topic === 'recommendation' || (asked.recommend && reading.dishes.length > 0);
+    const strict = codes.length > 0 && (choosing || allergies.length > 0 || noneLeft);
     // "What is popular?", when they cannot have any of it: what they can have.
     if (strict && dishes.length === 0 && fitting.length > 0) return fits(fitting);
     return plan('answered', dishes, { speaks: !strict });
@@ -304,6 +310,23 @@ export function stopWords(text: string, question: string, view: MenuView): Stopp
   return amountsIn(text).every((amount) => real.has(amount)) ? null : 'price';
 }
 
+/**
+ * Why these words must not go with this answer. To someone who needs something, a dish that is named
+ * but not shown reads as one they can have: its verdict is missing.
+ */
+export function stopAnswer(
+  plan: Plan,
+  text: string,
+  question: string,
+  view: MenuView,
+): StoppedBy | null {
+  const stopped = stopWords(text, question, view);
+  if (stopped !== null || plan.needs.length === 0) return stopped;
+  const shown = new Set(plan.dishes.map(({ dish }) => plain(dish.item.name)));
+  const { named } = withoutDishNames(text, view);
+  return named.every(({ item }) => shown.has(plain(item.name))) ? null : 'diet_words';
+}
+
 /** What the guest sees, once Claude has finished. */
 export interface Answer extends Omit<Plan, 'speaks'> {
   text: string | null;
@@ -313,7 +336,7 @@ export interface Answer extends Omit<Plan, 'speaks'> {
 export function finishAnswer(plan: Plan, text: string, question: string, view: MenuView): Answer {
   const { speaks, ...shown } = plan;
   const words = text.trim();
-  const stoppedBy = speaks && words !== '' ? stopWords(words, question, view) : null;
+  const stoppedBy = speaks && words !== '' ? stopAnswer(plan, words, question, view) : null;
   const shownText = speaks && words !== '' && stoppedBy === null ? words : null;
   // Nothing left to show: the guest's server knows.
   const empty = shown.outcome === 'answered' && shownText === null && shown.dishes.length === 0;

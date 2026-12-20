@@ -55,6 +55,7 @@ How to answer:
 - "text": one to three short, friendly sentences of plain English, for a phone screen. No lists, headings, emoji or markdown. Call dishes by their exact menu names, never by their refs.
 - Say only what the menu says. If a dish is not on it, say it is not on this menu and suggest the closest one that is. If the menu does not say, tell the guest their server will know.
 - "popular" in a dish's badges is the only sign that it is popular. Give prices exactly as the menu does.
+- A spice level in the badges is the only sign that a dish is spicy: 1 is mild, 3 is hot. For "what is not spicy?", suggest dishes without one, and say that the menu does not mark them as spicy.
 - Do not suggest dishes that cannot be ordered right now. If the guest asks about one, put it in "dishes" and say when it is served, or that it is not available now.
 - Prices, sizes, extra charges and serving times are "general", whatever the dish is made of. An option's price is added to the price of the dish.
 
