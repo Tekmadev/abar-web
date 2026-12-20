@@ -20,6 +20,9 @@ export async function expectNoViolations(page: Page) {
       .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
       .every((animation) => animation.playState !== 'running'),
   );
+  // Next.js takes the old title out a few milliseconds before it puts the new one in, when a link
+  // or a choice changes the page. A page that never gets a title fails here.
+  await expect(page).toHaveTitle(/\S/);
   const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   if (!reduced) await page.emulateMedia({ reducedMotion: null });
   // Each with where it is and axe's reason (the colours and ratio, for contrast), so a failure
