@@ -83,6 +83,13 @@ import {
   type MenuEditorState,
   newMenuEditorState,
 } from './menu-editor-mock.ts';
+import {
+  answerImportServices,
+  answerMenuImport,
+  MENU_IMPORT_ROUTES,
+  type MenuImportState,
+  newMenuImportState,
+} from './menu-import-mock.ts';
 import { attachRealtime, type RealtimeMock } from './realtime-mock.ts';
 import {
   answerRedeem,
@@ -307,6 +314,8 @@ interface DinerState {
   setup: SetupState;
   /** Their menus. */
   menuEditor: MenuEditorState;
+  /** Menus on their way from files, and the files. */
+  menuImport: MenuImportState;
   /** Set once the server listens: broadcasts go through it. */
   realtime: RealtimeMock | null;
 }
@@ -333,6 +342,7 @@ function newState(): DinerState {
     pointsRewards: newPointsRewards(),
     setup: newSetupState(),
     menuEditor: newMenuEditorState(),
+    menuImport: newMenuImportState(),
     realtime: null,
   };
 }
@@ -384,6 +394,7 @@ function randomCode(length: number): string {
 
 const E164 = /^\+[1-9]\d{7,14}$/;
 const MENU_EDITOR_ROUTE = new RegExp(`^/rest/v1/(${MENU_EDITOR_ROUTES})$`);
+const MENU_IMPORT_ROUTE = new RegExp(`^/rest/v1/(${MENU_IMPORT_ROUTES})$`);
 
 function newDiner(state: DinerState, fields: Partial<Diner>): Diner {
   const diner: Diner = {
@@ -571,8 +582,10 @@ async function answerDiner(
   url: URL,
 ): Promise<boolean> {
   const editing = MENU_EDITOR_ROUTE.exec(url.pathname)?.[1];
+  const importing = MENU_IMPORT_ROUTE.exec(url.pathname)?.[1];
   const name =
     editing ??
+    importing ??
     /^\/rest\/v1\/(guests|legal_acceptances|restaurants|rpc\/(?:create_restaurant|complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open))$/.exec(
       url.pathname,
     )?.[1];
@@ -593,6 +606,16 @@ async function answerDiner(
         timezone: String(columns.timezone),
       }));
     send(response, ...answerMenuEditor(state.menuEditor, own, editing, request.method, url, args));
+    return true;
+  }
+  if (importing !== undefined) {
+    const own = state.setup.restaurants
+      .filter(({ ownerId }) => ownerId === diner.id)
+      .map(({ id }) => id);
+    send(
+      response,
+      ...answerMenuImport(state.menuImport, state.menuEditor, own, importing, url, args),
+    );
     return true;
   }
   switch (name) {
@@ -1266,6 +1289,21 @@ export function createSupabaseMock(): Server {
         return;
       }
       if (await answerStorage(state.setup, SUPABASE_MOCK_SECRET_KEY, request, response, url)) {
+        return;
+      }
+      const currencyOf = (id: string) =>
+        String(state.setup.restaurants.find((each) => each.id === id)?.columns.currency);
+      if (
+        await answerImportServices(
+          state.menuImport,
+          state.menuEditor,
+          currencyOf,
+          SUPABASE_MOCK_SECRET_KEY,
+          request,
+          response,
+          url,
+        )
+      ) {
         return;
       }
       // The browser itself opens the authorize page, without the key, as with Supabase.
