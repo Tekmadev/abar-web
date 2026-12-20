@@ -57,6 +57,11 @@
       "import": "./dist/copy/legal.js",
       "default": "./dist/copy/legal.js"
     },
+    "./copy/launch": {
+      "types": "./dist/copy/launch.d.ts",
+      "import": "./dist/copy/launch.js",
+      "default": "./dist/copy/launch.js"
+    },
     "./business": {
       "types": "./dist/business.d.ts",
       "import": "./dist/business.js",

@@ -1,4 +1,5 @@
 import { t } from '@tekmadev/abar-shared/copy';
+import { tLaunch } from '@tekmadev/abar-shared/copy/launch';
 import type { Metadata } from 'next';
 
 import { OpeningSoonView } from '@/components/launch/opening-soon-view';
@@ -7,10 +8,10 @@ import { leadFormSetup } from '@/lib/leads/config';
 import { siteCopyright } from '@/lib/legal/copyright';
 import { legalPagesPublished } from '@/lib/legal/page-view';
 
-const title = `${t('brand.name')} · ${t('launch.metaTitle')}`;
+const title = `${t('brand.name')} · ${tLaunch('metaTitle')}`;
 
 export const metadata: Metadata = {
-  title: t('launch.metaTitle'),
+  title: tLaunch('metaTitle'),
   description: t('brand.tagline'),
   openGraph: {
     title,

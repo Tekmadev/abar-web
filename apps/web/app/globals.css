@@ -50,6 +50,14 @@
   --font-mono: var(--font-jetbrains-mono), ui-monospace, 'SF Mono', Menlo, monospace;
 
   --text-*: initial;
+  --text-hero-large: var(--abar-text-hero-large-size);
+  --text-hero-large--line-height: var(--abar-text-hero-large-line-height);
+  --text-hero-large--font-weight: var(--abar-text-hero-large-weight);
+  --text-hero-large--letter-spacing: var(--abar-text-hero-large-tracking);
+  --text-hero: var(--abar-text-hero-size);
+  --text-hero--line-height: var(--abar-text-hero-line-height);
+  --text-hero--font-weight: var(--abar-text-hero-weight);
+  --text-hero--letter-spacing: var(--abar-text-hero-tracking);
   --text-display: var(--abar-text-display-size);
   --text-display--line-height: var(--abar-text-display-line-height);
   --text-display--font-weight: var(--abar-text-display-weight);
@@ -141,6 +149,18 @@
    */
   --animate-settle-in: abar-fade-in var(--abar-duration-fast) var(--abar-ease-move) 3.62s both;
   --animate-settle-out: abar-settle-out var(--abar-duration-fast) var(--abar-ease-move) 3.74s both;
+  /*
+   * The opening-soon page's one moment: the table comes up and turns to its place. It starts in
+   * view, so it needs no script and nothing waits for it.
+   */
+  --animate-table-rise: abar-table-rise var(--abar-duration-celebrate-min) var(--abar-ease-enter);
+
+  @keyframes abar-table-rise {
+    from {
+      rotate: -32deg;
+      translate: 0 14%;
+    }
+  }
 
   @keyframes abar-attention {
     50% {
