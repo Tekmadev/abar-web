@@ -40,7 +40,7 @@ import { mediaUrl } from '@/lib/restaurants/labels';
 
 import { PhonePreview } from './phone-preview';
 import { SetupFrame } from './setup-frame';
-import { SetupSection, SetupTextField } from './setup-parts';
+import { ExitLink, SetupSection, SetupTextField } from './setup-parts';
 
 type LogoProblem = Extract<UploadLogoResult, { ok: false }>['error'];
 type ColorProblem = Extract<SaveColorResult, { ok: false }>['error'];
@@ -75,13 +75,15 @@ export interface SetupBrandProps {
   hrefs: { setup: string; exit: string };
   /** This restaurant in the setup pages' address. */
   slug: string;
+  /** Where this came from, once the restaurant is open: then it is no step, and goes back there. */
+  back?: string;
 }
 
 /**
  * Step 2 (C1): the logo, and the colors that come from it. The colors are worked out here as they
  * are chosen (the shared theme engine), and once more by the server when they are saved.
  */
-export function SetupBrand({ setup, hrefs, slug }: SetupBrandProps) {
+export function SetupBrand({ setup, hrefs, slug, back }: SetupBrandProps) {
   const router = useRouter();
   const live = usePageLive();
   const saved = setup.theme?.colors ?? null;
@@ -186,7 +188,11 @@ export function SetupBrand({ setup, hrefs, slug }: SetupBrandProps) {
   };
 
   const here = `${hrefs.setup}?restaurant=${slug}`;
-  const next = { continue: `${here}&step=menu`, exit: hrefs.exit, back: `${here}&step=basics` };
+  const next = {
+    continue: back ?? `${here}&step=menu`,
+    exit: hrefs.exit,
+    back: `${here}&step=basics`,
+  };
 
   /** Busy until the next page is there, and not when the Back button brings this one again. */
   const leave = (href: string) => {
@@ -223,7 +229,7 @@ export function SetupBrand({ setup, hrefs, slug }: SetupBrandProps) {
       setFailed(result.error);
       return;
     }
-    if (then === 'continue') track('setup_step_saved', { step: 'brand' });
+    if (then === 'continue' && back === undefined) track('setup_step_saved', { step: 'brand' });
     leave(next[then]);
   };
 
@@ -231,19 +237,27 @@ export function SetupBrand({ setup, hrefs, slug }: SetupBrandProps) {
   return (
     <SetupFrame
       wide
-      step="brand"
-      title={tStaff('setup.title', { restaurant: setup.name })}
+      step={back === undefined ? 'brand' : null}
+      title={
+        back === undefined
+          ? tStaff('setup.title', { restaurant: setup.name })
+          : tStaff('settingsPage.about.look')
+      }
       titleRef={titleRef}
       exit={
-        <Button
-          variant="secondary"
-          size="sm"
-          loading={busy === 'exit'}
-          disabled={!live || busy !== null || uploading}
-          onClick={() => void save('exit')}
-        >
-          {tStaff('setup.saveAndExit')}
-        </Button>
+        back === undefined ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={busy === 'exit'}
+            disabled={!live || busy !== null || uploading}
+            onClick={() => void save('exit')}
+          >
+            {tStaff('setup.saveAndExit')}
+          </Button>
+        ) : (
+          <ExitLink href={back} />
+        )
       }
     >
       <form
@@ -416,20 +430,29 @@ export function SetupBrand({ setup, hrefs, slug }: SetupBrandProps) {
             </SetupSection>
           )}
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-            <Button
-              variant="secondary"
-              disabled={!live || busy !== null || uploading}
-              loading={busy === 'back'}
-              onClick={() => void save('back')}
-            >
-              {tStaff('setup.back')}
-            </Button>
+            {back === undefined ? (
+              <Button
+                variant="secondary"
+                disabled={!live || busy !== null || uploading}
+                loading={busy === 'back'}
+                onClick={() => void save('back')}
+              >
+                {tStaff('setup.back')}
+              </Button>
+            ) : null}
             <Button
               type="submit"
+              className="sm:ml-auto"
               loading={busy === 'continue'}
               disabled={!live || busy !== null || uploading}
             >
-              {tStaff(choice === null ? 'setup.continue' : 'setup.brand.confirm')}
+              {tStaff(
+                back !== undefined
+                  ? 'settingsPage.about.save'
+                  : choice === null
+                    ? 'setup.continue'
+                    : 'setup.brand.confirm',
+              )}
             </Button>
           </div>
         </div>

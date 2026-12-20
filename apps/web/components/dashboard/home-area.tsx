@@ -38,6 +38,7 @@ export async function HomeArea({ searchParams }: { searchParams: DashboardSearch
               gift: `${setup}&step=offer`,
               rewards: `${dashboard}/rewards${menus.query}`,
               staff: `${dashboard}/staff${menus.query}`,
+              settings: `${dashboard}/settings${menus.query}`,
               days: { 7: of(7), 30: of(30), 90: of(90) },
             }}
           />

@@ -7,19 +7,21 @@ import {
   IdCard,
   ListChecks,
   QrCode,
+  Settings,
   UtensilsCrossed,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { AbarLogo } from '@/components/brand/abar-logo';
 import { PhotoTile } from '@/components/diner/parts';
+import { iconButtonVariants } from '@/components/ui/button-variants';
 import { cn } from '@/lib/cn';
 import { mediaUrl } from '@/lib/restaurants/labels';
 
 import { RestaurantPicker, SignOutButton } from './dashboard-controls';
 
 /** The dashboard's own pages, as its menu names them. */
-export type DashboardPageKey = 'home' | 'menu' | 'codes' | 'rewards' | 'staff';
+export type DashboardPageKey = 'home' | 'menu' | 'codes' | 'rewards' | 'staff' | 'settings';
 
 export interface DashboardFrameProps {
   current: DashboardPageKey;
@@ -53,7 +55,22 @@ export function DashboardFrame({
       <header className="flex flex-col gap-3 border-b border-line bg-surface px-screen pt-4 pb-3 lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:gap-5 lg:border-r lg:border-b-0 lg:p-4 lg:pt-6">
         <div className="flex items-center justify-between gap-3">
           <AbarLogo size="sm" priority />
-          <SignOutButton className="lg:hidden" />
+          <div className="flex items-center gap-2 lg:hidden">
+            {/* The row of pages has no room for a seventh on a phone. */}
+            <a
+              href={hrefs.settings}
+              aria-label={tStaff('dashboard.nav.settings')}
+              title={tStaff('dashboard.nav.settings')}
+              aria-current={current === 'settings' ? 'page' : undefined}
+              className={cn(
+                iconButtonVariants({ variant: 'quiet' }),
+                current === 'settings' && 'bg-primary-soft text-ink',
+              )}
+            >
+              <Settings aria-hidden="true" />
+            </a>
+            <SignOutButton />
+          </div>
         </div>
         <div className="flex items-center gap-3">
           {logo === null ? (
@@ -116,6 +133,11 @@ export function DashboardFrame({
             <li>
               <NavLink href={hrefs.orders} icon={<ClipboardList />}>
                 {tStaff('dashboard.nav.orders')}
+              </NavLink>
+            </li>
+            <li className="max-lg:hidden">
+              <NavLink href={hrefs.settings} icon={<Settings />} current={current === 'settings'}>
+                {tStaff('dashboard.nav.settings')}
               </NavLink>
             </li>
           </ul>

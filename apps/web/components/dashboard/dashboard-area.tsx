@@ -87,6 +87,7 @@ export async function DashboardArea<T>({
         codes: `${dashboard}/codes${here}`,
         rewards: `${dashboard}/rewards${here}`,
         staff: `${dashboard}/staff${here}`,
+        settings: `${dashboard}/settings${here}`,
         orders: orders || '/',
       }}
     >

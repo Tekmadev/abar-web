@@ -139,6 +139,15 @@ export interface AnalyticsEvents {
   restaurant_opened: { restaurant: string; gift: boolean; tables: number; counter: boolean };
   /** An owner went to do what the dashboard's home page (C3) says is next. `step`: which thing. */
   next_step_opened: { restaurant: string; step: string };
+  /** An owner or manager set how guests order (C10): through Abar, or with a link elsewhere. */
+  ordering_changed: { restaurant: string; takes_orders: boolean };
+  /** The restaurant closed for a while, and opened again (C10). */
+  restaurant_paused: { restaurant: string };
+  restaurant_resumed: { restaurant: string };
+  /** An Orders screen was signed out from the settings page. Never its name. */
+  screen_signed_out: { restaurant: string };
+  /** An owner deleted a restaurant. `guests`: how many it had. */
+  restaurant_deleted: { restaurant: string; guests: number };
   /** Tables were added on the QR codes page (C4). `added`: how many. Never their names. */
   tables_added: { restaurant: string; added: number };
   /** The one code for the whole restaurant was made. */

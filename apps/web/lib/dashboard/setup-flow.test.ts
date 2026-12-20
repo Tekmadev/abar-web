@@ -63,6 +63,10 @@ describe('setupStep', () => {
     expect(setupStep('open', whole, live)).toBe('live');
     expect(setupStep('offer', whole, live)).toBe('offer');
     expect(setupStep('brand', whole, live)).toBe('brand');
+    // One that is closed for a while has no steps either.
+    const paused = fakeOpening({ status: 'paused', needs: [] });
+    expect(setupStep(undefined, whole, paused)).toBe('live');
+    expect(setupStep('basics', whole, paused)).toBe('basics');
   });
 
   it('ends at the menu while what opening needs cannot be read', () => {

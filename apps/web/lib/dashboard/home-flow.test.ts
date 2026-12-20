@@ -168,6 +168,11 @@ describe('what to do next', () => {
     expect(step({ rewards: false, waiting: 4 })).toBe('rewards');
   });
 
+  it('is opening again while the restaurant is closed, whatever else is missing', () => {
+    const next = { ...fakeNumbers().next, codes: false };
+    expect(nextStep(fakeNumbers({ status: 'paused', next }))).toBe('paused');
+  });
+
   it('is then the rewards that wait, or nothing', () => {
     expect(step({ waiting: 4 })).toBe('waiting');
     expect(step({})).toBeNull();

@@ -173,10 +173,11 @@ export function figureGroups(numbers: RestaurantNumbers): FigureGroup[] {
 }
 
 /** The one thing worth doing next. */
-export type NextStep = 'codes' | 'staff' | 'scanned' | 'gift' | 'rewards' | 'waiting';
+export type NextStep = 'paused' | 'codes' | 'staff' | 'scanned' | 'gift' | 'rewards' | 'waiting';
 
 /** The first thing that is missing, then the rewards that wait; null when there is nothing. */
-export function nextStep({ next }: RestaurantNumbers): NextStep | null {
+export function nextStep({ status, next }: RestaurantNumbers): NextStep | null {
+  if (status === 'paused') return 'paused';
   if (!next.codes) return 'codes';
   if (!next.staff) return 'staff';
   if (!next.scanned) return 'scanned';

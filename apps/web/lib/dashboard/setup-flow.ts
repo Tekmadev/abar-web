@@ -40,7 +40,8 @@ export function setupStep(
 ): SetupStep | 'live' {
   // Nothing comes before the restaurant itself.
   if (setup === null) return 'basics';
-  const isOpen = opening?.status === 'live';
+  // Closed for a while counts too: nothing is left to set up.
+  const isOpen = opening !== null && opening.status !== 'draft';
   const step = SETUP_STEPS.slice(0, opening === null ? 3 : undefined).find(
     (each) => each === wanted,
   );
@@ -214,7 +215,7 @@ export function tidyPostalCode(typed: string): string {
 const POSTAL_CODE = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] \d[ABCEGHJ-NPRSTV-Z]\d$/;
 
 /** A pasted link, with the https:// people leave out. Null when it is no link. */
-function httpsLink(typed: string): string | null {
+export function httpsLink(typed: string): string | null {
   const link = /^[a-z]+:/i.test(typed) ? typed : `https://${typed}`;
   if (!URL.canParse(link) || /\s/.test(link) || link.length > 500) return null;
   const url = new URL(link);

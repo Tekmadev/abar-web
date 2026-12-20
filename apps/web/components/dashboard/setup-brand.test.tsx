@@ -227,3 +227,29 @@ describe('setting up a restaurant, step 2', () => {
     expect(track).not.toHaveBeenCalled();
   });
 });
+
+it('changes the colors of an open restaurant, and goes back to the settings', async () => {
+  const user = userEvent.setup();
+  render(
+    <SetupBrand
+      setup={fakeSetupWithDetails({ theme: { ...swatchTheme(RED, 'own'), source: 'owner_hex' } })}
+      hrefs={HREFS}
+      slug="bella-casa"
+      back="/dashboard/settings"
+    />,
+  );
+  expect(screen.getByRole('heading', { level: 1, name: 'Logo and colors' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: tStaff('setup.back') })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: tStaff('setup.exit') })).toHaveAttribute(
+    'href',
+    '/dashboard/settings',
+  );
+  await user.clear(hex());
+  await user.type(hex(), BLUE);
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => {
+    expect(router.push).toHaveBeenCalledWith('/dashboard/settings');
+  });
+  expect(actions.saveColorAction).toHaveBeenCalledTimes(1);
+  expect(track).not.toHaveBeenCalledWith('setup_step_saved', expect.anything());
+});
