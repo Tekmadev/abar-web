@@ -71,6 +71,7 @@ export const fakeDraftDish = (fields: Partial<DraftDish> = {}): DraftDish => ({
   badges: ['popular'],
   extras: {},
   needs_review: false,
+  review_reasons: [],
   ai_confidence: null,
   variants: [],
   choice_ids: [CRUST.id],
@@ -87,6 +88,7 @@ export const DIAVOLA = fakeDraftDish({
   base_price_cents: null,
   badges: ['spicy_level_2'],
   needs_review: true,
+  review_reasons: ['price'],
   ai_confidence: 0.6,
   choice_ids: [],
   tags: [
@@ -129,6 +131,7 @@ export const fakeDraftMenu = (fields: Partial<DraftMenu> = {}): DraftMenu => ({
   restaurant_id: '7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d',
   name: 'Dinner',
   live_menu_id: LIVE_ID,
+  import_id: null,
   updated_at: '2026-12-19T20:00:00Z',
   sections: [
     {

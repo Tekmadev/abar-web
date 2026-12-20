@@ -9,6 +9,7 @@ import {
   MAX_MENUS,
   MAX_OPTIONS_PER_CHOICE,
   MAX_SIZES_PER_DISH,
+  REVIEW_REASONS,
   TAG_CODES,
 } from '../constants';
 import {
@@ -66,6 +67,8 @@ export const DraftDishTag = z.object({
 });
 export type DraftDishTag = z.infer<typeof DraftDishTag>;
 
+export const ReviewReasonSchema = z.enum(REVIEW_REASONS);
+
 export const DraftDish = z.object({
   id: Uuid,
   /** The same dish on the live menu; null for one guests have not seen yet. */
@@ -82,6 +85,8 @@ export const DraftDish = z.object({
   extras: MenuItemExtras,
   /** Read from a file by the AI and not looked at yet. The menu cannot be published until it is. */
   needs_review: z.boolean(),
+  /** What to look at, while it needs a look. Empty for a reason this version does not know. */
+  review_reasons: z.array(ReviewReasonSchema).catch([]),
   /** 0 to 1: how sure the AI was. Null for a dish a person typed. */
   ai_confidence: z.number().min(0).max(1).nullable(),
   variants: z.array(MenuVariant),
@@ -119,6 +124,8 @@ export const DraftMenu = z.object({
   name: z.string(),
   /** The menu guests see today, which publishing changes. Null for one never published. */
   live_menu_id: Uuid.nullable(),
+  /** The import it was read from (`get_menu_import()`). Null for a menu someone typed. */
+  import_id: Uuid.nullable().default(null),
   updated_at: Timestamp,
   sections: z.array(DraftSection),
   choices: z.array(DraftChoice),

@@ -313,6 +313,7 @@ export function typedAsGuestsSee(id: string, typed: TypedDish): MenuItem {
     is_available: true,
     sold_out_until: null,
     needs_review: false,
+    review_reasons: [],
     ai_confidence: null,
     tags: dish.tags.map((tag) => ({ ...tag, kind: tagKind(tag.code), source: 'owner' })),
   });

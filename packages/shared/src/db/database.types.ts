@@ -906,6 +906,78 @@ export type Database = {
         };
         Relationships: [];
       };
+      menu_import_parts: {
+        Row: {
+          answer: Json | null;
+          attempts: number;
+          cache_read_tokens: number;
+          cache_write_tokens: number;
+          created_at: string;
+          error: string | null;
+          file_group: number;
+          import_id: string;
+          input_tokens: number;
+          kind: string;
+          model: string | null;
+          output_tokens: number;
+          position: number;
+          restaurant_id: string;
+          sections: string[];
+          status: string;
+          task: NonNullable<Json>;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer?: Json | null;
+          attempts?: number;
+          cache_read_tokens?: number;
+          cache_write_tokens?: number;
+          created_at?: string;
+          error?: string | null;
+          file_group: number;
+          import_id: string;
+          input_tokens?: number;
+          kind: string;
+          model?: string | null;
+          output_tokens?: number;
+          position: number;
+          restaurant_id: string;
+          sections?: string[];
+          status?: string;
+          task?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Update: {
+          answer?: Json | null;
+          attempts?: number;
+          cache_read_tokens?: number;
+          cache_write_tokens?: number;
+          created_at?: string;
+          error?: string | null;
+          file_group?: number;
+          import_id?: string;
+          input_tokens?: number;
+          kind?: string;
+          model?: string | null;
+          output_tokens?: number;
+          position?: number;
+          restaurant_id?: string;
+          sections?: string[];
+          status?: string;
+          task?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'menu_import_parts_import_id_restaurant_id_fkey';
+            columns: ['import_id', 'restaurant_id'];
+            isOneToOne: false;
+            referencedRelation: 'menu_imports';
+            referencedColumns: ['id', 'restaurant_id'];
+          },
+        ];
+      };
       menu_imports: {
         Row: {
           cost_cents: number | null;
@@ -913,11 +985,20 @@ export type Database = {
           created_by: string | null;
           duration_ms: number | null;
           error: string | null;
+          file_names: string[];
           files: string[];
+          files_deleted_at: string | null;
+          finished_at: string | null;
           id: string;
+          input_tokens: number | null;
+          lease_until: string | null;
           model: string | null;
+          notes: string[];
+          output_tokens: number | null;
           restaurant_id: string;
           result: Json | null;
+          retries: number;
+          runs: number;
           status: Database['public']['Enums']['import_status'];
           updated_at: string;
         };
@@ -928,11 +1009,20 @@ export type Database = {
           created_by?: string | null;
           duration_ms?: number | null;
           error?: string | null;
+          file_names?: string[];
           files: string[];
+          files_deleted_at?: string | null;
+          finished_at?: string | null;
           id?: string;
+          input_tokens?: number | null;
+          lease_until?: string | null;
           model?: string | null;
+          notes?: string[];
+          output_tokens?: number | null;
           restaurant_id: string;
           result?: Json | null;
+          retries?: number;
+          runs?: number;
           status?: Database['public']['Enums']['import_status'];
           updated_at?: string;
         };
@@ -942,11 +1032,20 @@ export type Database = {
           created_by?: string | null;
           duration_ms?: number | null;
           error?: string | null;
+          file_names?: string[];
           files?: string[];
+          files_deleted_at?: string | null;
+          finished_at?: string | null;
           id?: string;
+          input_tokens?: number | null;
+          lease_until?: string | null;
           model?: string | null;
+          notes?: string[];
+          output_tokens?: number | null;
           restaurant_id?: string;
           result?: Json | null;
+          retries?: number;
+          runs?: number;
           status?: Database['public']['Enums']['import_status'];
           updated_at?: string;
         };
@@ -977,6 +1076,7 @@ export type Database = {
           photo_path: string | null;
           position: number;
           restaurant_id: string;
+          review_reasons: string[];
           section_id: string;
           sold_out_until: string | null;
           updated_at: string;
@@ -998,6 +1098,7 @@ export type Database = {
           photo_path?: string | null;
           position?: number;
           restaurant_id: string;
+          review_reasons?: string[];
           section_id: string;
           sold_out_until?: string | null;
           updated_at?: string;
@@ -1018,6 +1119,7 @@ export type Database = {
           photo_path?: string | null;
           position?: number;
           restaurant_id?: string;
+          review_reasons?: string[];
           section_id?: string;
           sold_out_until?: string | null;
           updated_at?: string;
@@ -2661,6 +2763,16 @@ export type Database = {
       delete_menu_choice: { Args: { p_choice_id: string; p_menu_id: string }; Returns: Json };
       edit_menu: { Args: { p_menu_id: string }; Returns: Json };
       ensure_guest: { Args: { p_first_name: string }; Returns: string };
+      fail_menu_import: {
+        Args: {
+          p_cost_cents: number;
+          p_duration_ms: number;
+          p_error: string;
+          p_import_id: string;
+          p_model: string;
+        };
+        Returns: undefined;
+      };
       find_guest: { Args: { p_code: string }; Returns: Json };
       find_table_groups: { Args: { p_table_id: string }; Returns: Json };
       finish_menu_chat: {
@@ -2680,10 +2792,21 @@ export type Database = {
         };
         Returns: undefined;
       };
+      finish_menu_import: {
+        Args: {
+          p_cost_cents: number;
+          p_duration_ms: number;
+          p_import_id: string;
+          p_model: string;
+          p_result: Json;
+        };
+        Returns: Json;
+      };
       finish_push_tickets: {
         Args: { p_checked: string[]; p_unregistered?: string[] };
         Returns: undefined;
       };
+      forget_menu_import_files: { Args: { p_import_ids: string[] }; Returns: undefined };
       get_draft_menu: { Args: { p_menu_id: string }; Returns: Json };
       get_due_push_tickets: { Args: Record<PropertyKey, never>; Returns: string[] };
       get_group_order: { Args: { p_group_id: string }; Returns: Json };
@@ -2713,6 +2836,7 @@ export type Database = {
         }[];
       };
       get_managed_restaurants: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_menu_import: { Args: { p_import_id: string }; Returns: Json };
       get_menu_preview: { Args: { p_menu_id: string }; Returns: Json };
       get_my_account: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_account_code: { Args: Record<PropertyKey, never>; Returns: string };
@@ -2800,8 +2924,10 @@ export type Database = {
       };
       get_staff: { Args: { p_restaurant_id: string }; Returns: Json };
       hand_over_group: { Args: { p_group_id: string; p_member_id: string }; Returns: Json };
+      hold_menu_import: { Args: { p_import_id: string }; Returns: boolean };
       join_group_order: { Args: { p_code: string }; Returns: Json };
       lead_keep_alive: { Args: Record<PropertyKey, never>; Returns: number };
+      lease_menu_import: { Args: { p_import_id: string }; Returns: Json };
       leave_group_order: { Args: { p_group_id: string }; Returns: Json };
       leave_orders_screen: { Args: Record<PropertyKey, never>; Returns: boolean };
       lock_group_order: { Args: { p_group_id: string }; Returns: Json };
@@ -2810,6 +2936,13 @@ export type Database = {
       mark_restaurant_lead_notified: { Args: { p_lead_id: string }; Returns: undefined };
       menu_chat_upkeep: { Args: Record<PropertyKey, never>; Returns: Json };
       nudge_group: { Args: { p_group_id: string }; Returns: Json };
+      old_menu_import_files: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          files: string[];
+          import_id: string;
+        }[];
+      };
       place_order: { Args: { p_order: Json }; Returns: Json };
       publish_menu: { Args: { p_allergens_checked: boolean; p_menu_id: string }; Returns: Json };
       record_push_tickets: {
@@ -2827,6 +2960,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      release_menu_import: { Args: { p_import_id: string }; Returns: undefined };
       remove_group_line: { Args: { p_group_id: string; p_line_id: string }; Returns: Json };
       remove_group_member: { Args: { p_group_id: string; p_member_id: string }; Returns: Json };
       remove_staff: { Args: { p_staff_id: string }; Returns: Json };
@@ -2840,11 +2974,13 @@ export type Database = {
           table_label: string;
         }[];
       };
+      retry_menu_import: { Args: { p_import_id: string }; Returns: Json };
       save_group_line: {
         Args: { p_for_everyone?: boolean; p_group_id: string; p_line: Json; p_line_id: string };
         Returns: Json;
       };
       save_menu_choice: { Args: { p_choice: Json; p_menu_id: string }; Returns: Json };
+      save_menu_import_parts: { Args: { p_import_id: string; p_parts: Json }; Returns: undefined };
       save_menu_item: { Args: { p_item: Json; p_menu_id: string }; Returns: Json };
       save_menu_section: { Args: { p_menu_id: string; p_section: Json }; Returns: Json };
       save_points_reward: {
@@ -2895,6 +3031,10 @@ export type Database = {
       start_device_pairing: { Args: { p_label: string; p_restaurant_id: string }; Returns: string };
       start_group_order: {
         Args: { p_request_id: string; p_restaurant_slug: string; p_table_id: string };
+        Returns: Json;
+      };
+      start_menu_import: {
+        Args: { p_files: Json; p_import_id: string; p_restaurant_id: string };
         Returns: Json;
       };
       submit_restaurant_lead: {

@@ -39,6 +39,9 @@ import {
   MAX_DONE_ORDERS_ON_BOARD,
   MAX_DRAFT_RESTAURANTS,
   MAX_GROUP_PEOPLE,
+  MAX_IMPORT_FILE_BYTES,
+  MAX_IMPORT_FILES,
+  MAX_IMPORTS_PER_DAY,
   MAX_MENU_CHOICES,
   MAX_MENU_DISHES,
   MAX_MENU_SECTIONS,
@@ -62,6 +65,7 @@ import {
   QR_CODE_LENGTH,
   QR_CODE_MAX_LENGTH,
   QR_CODE_MIN_LENGTH,
+  REVIEW_REASONS,
   REWARD_CODE_LIMIT,
   STAFF_PIN_MAX_LENGTH,
   STAFF_PIN_MIN_LENGTH,
@@ -100,6 +104,11 @@ import {
   MAX_RECENT_RESTAURANTS,
   MEMBER_ROLES,
   MENU_CHANGE_ERRORS,
+  MENU_IMPORT_ERRORS,
+  MENU_IMPORT_FILE_TYPES,
+  MENU_IMPORT_MEDIA_TYPES,
+  MENU_IMPORT_START_ERRORS,
+  MENU_IMPORTS_BUCKET,
   OFFER_KINDS,
   OPEN_MENU_ERRORS,
   ORDER_CHANNELS,
@@ -727,6 +736,38 @@ describe('editing a menu (W3)', () => {
     expect(latest('public.set_dish_availability')).toContain(
       `not in (${DISH_AVAILABILITIES.map((state) => `'${state}'`).join(', ')})`,
     );
+  });
+});
+
+describe('importing a menu (W3)', () => {
+  const start = latest('public.start_menu_import');
+
+  it('has the same limits', () => {
+    expect(start).toContain(`not between 1 and ${MAX_IMPORT_FILES}\n`);
+    expect(start).toContain(`c_restaurant_per_day constant int := ${MAX_IMPORTS_PER_DAY};`);
+  });
+
+  it('keeps the same kinds of files in the same place', () => {
+    const bucket = between("'menu-imports', 'menu-imports', false", 'on conflict');
+    expect(bucket).toContain(`false, ${MAX_IMPORT_FILE_BYTES},`);
+    for (const type of MENU_IMPORT_FILE_TYPES) {
+      expect(bucket).toContain(`'${MENU_IMPORT_MEDIA_TYPES[type]}'`);
+    }
+    expect(bucket).toContain(`'${MENU_IMPORTS_BUCKET}'`);
+    expect(start).toContain(
+      `not in (${MENU_IMPORT_FILE_TYPES.map((type) => `'${type}'`).join(', ')})`,
+    );
+  });
+
+  it('has the same errors and reasons', () => {
+    const errorsOf = (name: string) =>
+      [...latest(name).matchAll(/menu_refusal\(\s*'([a-z_]+)'/g)].map((match) => match[1]);
+    expect(new Set(errorsOf('public.start_menu_import'))).toEqual(
+      new Set(MENU_IMPORT_START_ERRORS),
+    );
+    expect(errorsOf('public.retry_menu_import')).toEqual(['not_found', 'too_many']);
+    expect(MENU_IMPORT_ERRORS).toContain('unreadable');
+    expect(quoted(between('review_reasons <@ array[', ']'))).toEqual([...REVIEW_REASONS]);
   });
 });
 
