@@ -122,6 +122,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # The database listens on 54322 (supabase/config.jsonc), inside the range Linux gives to
+      # outgoing connections. One that gets it first keeps the database from starting, so these
+      # ports are kept out of that range before anything is downloaded.
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
