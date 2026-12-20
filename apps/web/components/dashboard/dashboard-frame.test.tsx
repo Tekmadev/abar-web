@@ -37,6 +37,7 @@ const frame = (restaurants = [BELLA], setup: string | null = null) => (
     current="staff"
     hrefs={{
       setup,
+      home: '/dashboard',
       menu: '/dashboard/menu',
       codes: '/dashboard/codes',
       rewards: '/dashboard/rewards',
@@ -61,6 +62,7 @@ describe('the dashboard', () => {
     const orders = screen.getByRole('link', { name: 'Orders' });
     expect(orders).toHaveAttribute('href', '/orders');
     expect(orders).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/dashboard');
     expect(screen.queryByRole('link', { name: 'Set up' })).not.toBeInTheDocument();
   });
 
@@ -70,6 +72,8 @@ describe('the dashboard', () => {
       'href',
       '/dashboard/setup?restaurant=bella-casa',
     );
+    // In the place of the home page, which has nothing to show yet.
+    expect(screen.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument();
   });
 
   it('switches between restaurants for someone who runs several', async () => {

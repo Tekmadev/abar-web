@@ -3,10 +3,7 @@ import { getStaff } from '@/lib/dashboard/api';
 import { DashboardArea, type DashboardSearchParams } from './dashboard-area';
 import { StaffPageView } from './staff-page';
 
-/**
- * C6: the Staff page, or signing in to it. It is also what the dashboard's own address shows
- * until the dashboard has a home page (C3).
- */
+/** C6: the Staff page, or signing in to it. */
 export function StaffArea({ searchParams }: { searchParams: DashboardSearchParams }) {
   return (
     <DashboardArea

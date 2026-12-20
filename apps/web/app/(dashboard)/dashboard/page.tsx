@@ -3,15 +3,14 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { BrandLoader } from '@/components/brand/brand-loader';
-import { StaffArea } from '@/components/dashboard/staff-area';
+import { HomeArea } from '@/components/dashboard/home-area';
 
 export const metadata: Metadata = {
   title: tStaff('dashboard.title'),
   robots: { index: false, follow: false },
 };
 
-/** The dashboard's own address (dashboard.abar.food). Until it has a home page (C1) it opens on
- * the one page there is, Staff. */
+/** C3: the dashboard's own address (dashboard.abar.food), how the restaurant is doing. */
 export default function DashboardPage({ searchParams }: PageProps<'/dashboard'>) {
   return (
     <Suspense
@@ -21,7 +20,7 @@ export default function DashboardPage({ searchParams }: PageProps<'/dashboard'>)
         </main>
       }
     >
-      <StaffArea searchParams={searchParams} />
+      <HomeArea searchParams={searchParams} />
     </Suspense>
   );
 }

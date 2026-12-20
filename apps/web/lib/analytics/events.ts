@@ -137,6 +137,8 @@ export interface AnalyticsEvents {
   setup_gift_skipped: { restaurant: string };
   /** "Open now" let guests in. Which parts that can wait were there. */
   restaurant_opened: { restaurant: string; gift: boolean; tables: number; counter: boolean };
+  /** An owner went to do what the dashboard's home page (C3) says is next. `step`: which thing. */
+  next_step_opened: { restaurant: string; step: string };
   /** Tables were added on the QR codes page (C4). `added`: how many. Never their names. */
   tables_added: { restaurant: string; added: number };
   /** The one code for the whole restaurant was made. */
