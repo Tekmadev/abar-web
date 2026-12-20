@@ -29,6 +29,7 @@ export interface HomeHrefs {
   gift: string;
   rewards: string;
   staff: string;
+  settings: string;
   /** This page, for other days. */
   days: Record<NumbersDays, string>;
 }
@@ -113,7 +114,7 @@ function NextThing({
 }) {
   const step = nextStep(numbers);
   if (step === null) return null;
-  const href = { ...hrefs, scanned: hrefs.codes };
+  const href = { ...hrefs, scanned: hrefs.codes, paused: hrefs.settings };
   return (
     <section
       aria-labelledby="home-next"

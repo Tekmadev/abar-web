@@ -48,6 +48,7 @@ describe('teamStartLinks', () => {
       { key: 'orders', href: 'https://abar.food/orders' },
       { key: 'staff', href: 'https://abar.food/dashboard/staff' },
       { key: 'rewards', href: 'https://abar.food/dashboard/rewards' },
+      { key: 'settings', href: 'https://abar.food/dashboard/settings' },
       { key: 'redeem', href: 'https://abar.food/orders/redeem' },
       { key: 'openingSoon', href: 'https://abar.food/opening-soon' },
     ]);
@@ -69,6 +70,7 @@ describe('teamStartLinks', () => {
       'orders',
       'staff',
       'rewards',
+      'settings',
       'redeem',
       'openingSoon',
     ]);
@@ -92,6 +94,7 @@ describe('teamStartLinks', () => {
       'orders',
       'staff',
       'rewards',
+      'settings',
       'redeem',
       'openingSoon',
     ]);
@@ -111,6 +114,7 @@ describe('teamStartLinks', () => {
       { key: 'orders', href: 'http://localhost:3101/orders' },
       { key: 'staff', href: 'http://localhost:3101/dashboard/staff' },
       { key: 'rewards', href: 'http://localhost:3101/dashboard/rewards' },
+      { key: 'settings', href: 'http://localhost:3101/dashboard/settings' },
       { key: 'redeem', href: 'http://localhost:3101/orders/redeem' },
       { key: 'openingSoon', href: 'http://localhost:3101/opening-soon' },
     ]);

@@ -67,7 +67,7 @@ export async function openMenus(
   request: APIRequestContext,
   testInfo: TestInfo,
   owner: { areaCode: string; test: number },
-  data: { live?: boolean; review?: string[] } = {},
+  data: { live?: boolean; review?: string[]; open?: boolean } = {},
 ) {
   const response = await request.post(`${SUPABASE_MOCK_URL}/mock/menus`, {
     headers: { apikey: SUPABASE_MOCK_KEY },

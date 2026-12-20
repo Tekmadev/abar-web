@@ -1,7 +1,9 @@
 'use client';
 
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import { type ReactNode, useId } from 'react';
 
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { TextInput, type TextInputProps } from '@/components/ui/text-input';
 import { useTypedBeforeHydration } from '@/components/ui/typed-before-hydration';
@@ -21,6 +23,15 @@ export function SetupTextField({
         onValueChange(event.target.value);
       }}
     />
+  );
+}
+
+/** The way out of a form that changes one thing of an open restaurant, saving nothing. */
+export function ExitLink({ href }: { href: string }) {
+  return (
+    <Button asChild variant="secondary" size="sm">
+      <a href={href}>{tStaff('setup.exit')}</a>
+    </Button>
   );
 }
 

@@ -155,6 +155,7 @@ test.describe('with team access', () => {
       '/orders',
       '/dashboard/staff',
       '/dashboard/rewards',
+      '/dashboard/settings',
       '/orders/redeem',
       '/opening-soon',
     ];

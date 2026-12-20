@@ -117,7 +117,8 @@ The Orders screen is `orders.abar.food` (on previews and in development, `/order
 4. Add it to the home screen (Share, then Add to Home Screen; or Chrome's Install app). It opens full screen and keeps the display awake while it is open.
 
 - **"Reconnecting..."** shows while the tablet is offline or the live link dropped; it reads every order it missed when it is back, and checks for news every 30 seconds in any case.
-- **"This screen is signed out"**: someone signed it out ("Sign out this screen") or revoked it. "Set it up" starts again from step 1.
+- **A tablet that was lost, sold or given away:** **Settings** in the dashboard, "Orders screens", **Sign out**. It stops showing orders within half a minute, when it next asks for them.
+- **"This screen is signed out"**: someone signed it out, on the tablet or from the settings. "Set it up" starts again from step 1.
 - **The domain:** `orders.abar.food` must be added to the Vercel project first (Q21). Until then use the preview address with `/orders`.
 
 ### Order alerts on guests' phones
@@ -157,6 +158,44 @@ The guest's phone gets a notification when the restaurant accepts their order, m
 - **"A restaurant can offer 20 rewards":** stop offering one first.
 - **How many points a guest earns:** `centsPerPoint` in the restaurant's `settings` (10 when not set: $1 is 10 points). There is no page for this yet (W2).
 - **A guest picked the wrong reward:** points cannot be given back from a page yet (Q87).
+
+### Closing for a while, and deleting a restaurant
+
+**Settings** in the dashboard (`/dashboard/settings`). On a phone it is the gear at the top.
+
+- **Close for now** stops orders and welcome gifts; guests still see the menu. **Open again** is then the first thing on the page. An owner or a manager can do both.
+- **Delete** is for the owner, who types the restaurant's name. "Guests are waiting for their orders" means that an order or a group's bill is still open on the Orders screen.
+
+**A deleted restaurant** is hidden, not erased. To bring one back, check first that the person asking was its owner. This changes live data, so only with Shajeed's yes for that restaurant, and never from a build session on its own. Shajeed runs it in Supabase's SQL editor, with the restaurant's address in the first line:
+
+```sql
+do $$
+declare
+  v_slug text := 'bella-casa';
+  v_id uuid;
+  v_last jsonb;
+begin
+  select r.id, l.details into strict v_id, v_last
+  from public.audit_log l
+  join public.restaurants r on r.id = l.restaurant_id
+  where l.action = 'restaurant.deleted' and l.details ->> 'slug' = v_slug
+    and r.deleted_at is not null
+  order by l.seq desc
+  limit 1;
+
+  update public.restaurants
+  set deleted_at = null,
+      slug = v_slug,
+      status = (case when v_last ->> 'status' = 'draft' then 'draft' else 'paused' end)::public.restaurant_status
+  where id = v_id;
+
+  insert into public.restaurant_members (restaurant_id, user_id, role)
+  select v_id, (m ->> 'user_id')::uuid, (m ->> 'role')::public.member_role
+  from jsonb_array_elements(v_last -> 'members') m;
+end $$;
+```
+
+It comes back closed, with its people, menu, codes, guests and points. The owner opens it again in the settings and sets the Orders screens up anew. Either all of it happens or nothing: an error about the address means that a newer restaurant has it (only possible for one that never opened), so give it another one.
 
 ### Menu chat
 

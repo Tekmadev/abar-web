@@ -1,6 +1,7 @@
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import { restaurantLink } from '@tekmadev/abar-shared/rules';
 import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 
 import { MenuLoadError } from '@/components/diner/menu-load-error';
 import { teamStartOrigin } from '@/lib/access/start-links';
@@ -34,12 +35,26 @@ export async function SetupArea({ searchParams }: { searchParams: DashboardSearc
   const hrefs = { setup: `${dashboard}/setup`, exit: `${dashboard || '/'}${here}` };
   const step = setupStep(typeof wantedStep === 'string' ? wantedStep : undefined, setup, opening);
   const stepHref = (to: SetupStep) => `${hrefs.setup}${here}&step=${to}`;
+  const isOpen = restaurant !== null && restaurant.status !== 'draft';
+  const settings = `${dashboard}/settings${here}`;
+  // Once it is open, the details and the colors are changed from the settings, one at a time.
+  const back = isOpen ? settings : undefined;
+  // "Is open" would not be true of a restaurant that is closed for a while.
+  if (restaurant?.status === 'paused' && step === 'live') redirect(settings);
 
   if (restaurant === null || setup === null || step === 'basics') {
-    return <SetupBasics key={restaurant?.id ?? 'new'} setup={setup} hrefs={hrefs} />;
+    return <SetupBasics key={restaurant?.id ?? 'new'} setup={setup} hrefs={hrefs} back={back} />;
   }
   if (step === 'brand') {
-    return <SetupBrand key={restaurant.id} setup={setup} hrefs={hrefs} slug={restaurant.slug} />;
+    return (
+      <SetupBrand
+        key={restaurant.id}
+        setup={setup}
+        hrefs={hrefs}
+        slug={restaurant.slug}
+        back={back}
+      />
+    );
   }
   const menu = `${dashboard}/menu${here}`;
   const codes = `${dashboard}/codes${here}`;

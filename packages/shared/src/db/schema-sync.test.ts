@@ -131,6 +131,8 @@ import {
   REWARD_REFUSALS,
   REWARD_STATUSES,
   SET_ORDER_STATUS_ERRORS,
+  SETTINGS_ERRORS,
+  SettingsPage,
   STAFF_ERRORS,
   THEME_SOURCES,
 } from '../schemas';
@@ -740,6 +742,21 @@ it("counts the dashboard's numbers over the same days", () => {
   const numbers = latest('private.restaurant_numbers');
   const keys = [...numbers.matchAll(/^ {4}'([a-z_]+)', \(/gm)].map((match) => match[1]);
   expect(keys.sort()).toEqual(Object.keys(PeriodNumbers.shape).sort());
+});
+
+it('shows the same settings, and refuses to change them for the same reasons', () => {
+  const settings = latest('private.settings_json');
+  const keys = [...settings.matchAll(/^ {4}'([a-z_]+)', /gm)].map((match) => match[1]);
+  expect(keys.sort()).toEqual(Object.keys(SettingsPage.shape).sort());
+  const errors = [
+    'public.save_ordering',
+    'public.set_restaurant_paused',
+    'public.sign_out_screen',
+    'public.delete_restaurant',
+  ].flatMap((name) =>
+    [...latest(name).matchAll(/settings_refusal\('([a-z_]+)'/g)].map((match) => match[1]),
+  );
+  expect([...new Set(errors)].sort()).toEqual([...SETTINGS_ERRORS].sort());
 });
 
 describe('editing a menu (W3)', () => {

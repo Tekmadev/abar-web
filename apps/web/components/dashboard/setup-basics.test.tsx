@@ -165,6 +165,34 @@ describe('setting up a restaurant, step 1', () => {
   });
 });
 
+it('changes the details of an open restaurant, and goes back to the settings', async () => {
+  const user = userEvent.setup();
+  saveBasicsAction.mockResolvedValue({ ok: true, slug: 'bella-casa' });
+  const setup = fakeSetupWithDetails();
+  render(<SetupBasics setup={setup} hrefs={HREFS} back="/dashboard/settings" />);
+  expect(
+    screen.getByRole('heading', { level: 1, name: 'Details and opening hours' }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: tStaff('setup.continue') })).not.toBeInTheDocument();
+  expect(screen.queryByText(/^Step 1/)).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: tStaff('setup.exit') })).toHaveAttribute(
+    'href',
+    '/dashboard/settings',
+  );
+  // It stays whole: guests see it already.
+  await user.clear(field('city'));
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(field('city')).toBeInvalid();
+  expect(saveBasicsAction).not.toHaveBeenCalled();
+  await user.type(field('city'), 'Ottawa');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => {
+    expect(router.push).toHaveBeenCalledWith('/dashboard/settings');
+  });
+  expect(saveBasicsAction.mock.calls[0]?.[0]).toBe(setup.id);
+  expect(track).not.toHaveBeenCalled();
+});
+
 describe('the opening hours', () => {
   const time = (name: string) => screen.getByLabelText(name);
 

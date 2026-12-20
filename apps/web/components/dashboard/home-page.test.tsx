@@ -20,6 +20,7 @@ const HREFS: HomeHrefs = {
   gift: '/dashboard/setup?restaurant=bella-casa&step=offer',
   rewards: '/dashboard/rewards',
   staff: '/dashboard/staff',
+  settings: '/dashboard/settings',
   days: { 7: '/dashboard', 30: '/dashboard?days=30', 90: '/dashboard?days=90' },
 };
 const show = (
@@ -55,6 +56,15 @@ describe("the dashboard's home", () => {
     ).toBeInTheDocument();
     // Nothing is missing and nothing waits.
     expect(screen.getAllByRole('region')).toHaveLength(3);
+  });
+
+  it('says first that the restaurant is closed for now', () => {
+    show({ ...missing({ staff: false }), status: 'paused' });
+    const next = screen.getByRole('region', { name: 'You are closed for now' });
+    expect(within(next).getByRole('link', { name: 'Go to settings' })).toHaveAttribute(
+      'href',
+      '/dashboard/settings',
+    );
   });
 
   it('leads to other days', () => {

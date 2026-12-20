@@ -13,6 +13,7 @@ export type TeamStartLinkKey =
   | 'orders'
   | 'staff'
   | 'rewards'
+  | 'settings'
   | 'redeem'
   | 'openingSoon';
 
@@ -56,7 +57,7 @@ export function teamStartOrigin(host: string, rootDomain: string): string {
  * The /access page's start list once team access is on: the test restaurant's page and welcome
  * gift (when ABAR_TEAM_RESTAURANT_SLUG is set), a table's QR code link (`/q/<code>`, when
  * ABAR_TEAM_TABLE_CODE is set: the menu with the table set, as after a scan), setting up a new
- * restaurant, its dashboard's Home, Menu and QR codes pages, the Orders screen, the Staff and Rewards pages, staff
+ * restaurant, its dashboard's Home, Menu and QR codes pages, the Orders screen, the Staff, Rewards and Settings pages, staff
  * redeem, and the opening-soon page as everyone else sees it.
  * Only parts that are built: the leads list joins when it exists.
  */
@@ -88,6 +89,7 @@ export function teamStartLinks({
     { key: 'orders', href: `${origin}/orders` },
     { key: 'staff', href: `${origin}/dashboard/staff` },
     { key: 'rewards', href: `${origin}/dashboard/rewards` },
+    { key: 'settings', href: `${origin}/dashboard/settings` },
     { key: 'redeem', href: `${origin}/orders/redeem` },
     { key: 'openingSoon', href: `${origin}${OPENING_SOON_PATH}` },
   ];

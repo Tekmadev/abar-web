@@ -32,7 +32,7 @@ import { cleanMoney } from '@/lib/money';
 import { formatMoney } from '@/lib/restaurants/labels';
 
 import { SetupFrame } from './setup-frame';
-import { SetupSection, SetupTextField } from './setup-parts';
+import { ExitLink, SetupSection, SetupTextField } from './setup-parts';
 import { TableCard } from './table-card';
 
 const IDEAS = ['dessert', 'drink', 'starter', 'percent'] as const;
@@ -149,9 +149,7 @@ export function SetupGift({
       titleRef={titleRef}
       exit={
         changing ? (
-          <Button asChild variant="secondary" size="sm">
-            <a href={hrefs.back}>{tStaff('setup.exit')}</a>
-          </Button>
+          <ExitLink href={hrefs.back} />
         ) : (
           <Button
             variant="secondary"

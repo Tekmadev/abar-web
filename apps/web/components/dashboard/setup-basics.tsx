@@ -37,7 +37,7 @@ import {
 
 import { HoursField } from './hours-field';
 import { SetupFrame } from './setup-frame';
-import { SetupSection, SetupTextField } from './setup-parts';
+import { ExitLink, SetupSection, SetupTextField } from './setup-parts';
 
 type SaveProblem = Extract<SaveBasicsResult, { ok: false }>['error'];
 
@@ -77,10 +77,12 @@ export interface SetupBasicsProps {
   setup: RestaurantSetup | null;
   /** The setup pages' own address on this host, and where "Save and exit" goes. */
   hrefs: { setup: string; exit: string };
+  /** Where this came from, once the restaurant is open: then it is no step, and goes back there. */
+  back?: string;
 }
 
 /** Step 1 (C1): the restaurant's details, where it is and when it opens. */
-export function SetupBasics({ setup, hrefs }: SetupBasicsProps) {
+export function SetupBasics({ setup, hrefs, back }: SetupBasicsProps) {
   const router = useRouter();
   const live = usePageLive();
   const [typed, setTyped] = useState<TypedBasics>(() => typedBasics(setup));
@@ -167,6 +169,10 @@ export function SetupBasics({ setup, hrefs }: SetupBasicsProps) {
       return;
     }
     if (setup === null) track('restaurant_created', {});
+    if (back !== undefined) {
+      leave(back);
+      return;
+    }
     if (then === 'continue') track('setup_step_saved', { step: 'basics' });
     leave(then === 'exit' ? hrefs.exit : `${hrefs.setup}?restaurant=${result.slug}&step=brand`);
   };
@@ -184,22 +190,28 @@ export function SetupBasics({ setup, hrefs }: SetupBasicsProps) {
 
   return (
     <SetupFrame
-      step="basics"
+      step={back === undefined ? 'basics' : null}
       title={
-        setup === null
-          ? tStaff('setup.titleNew')
-          : tStaff('setup.title', { restaurant: setup.name })
+        back !== undefined
+          ? tStaff('settingsPage.about.details')
+          : setup === null
+            ? tStaff('setup.titleNew')
+            : tStaff('setup.title', { restaurant: setup.name })
       }
       exit={
-        <Button
-          variant="secondary"
-          size="sm"
-          loading={busy === 'exit'}
-          disabled={!live || busy !== null}
-          onClick={() => void save('exit')}
-        >
-          {tStaff('setup.saveAndExit')}
-        </Button>
+        back === undefined ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={busy === 'exit'}
+            disabled={!live || busy !== null}
+            onClick={() => void save('exit')}
+          >
+            {tStaff('setup.saveAndExit')}
+          </Button>
+        ) : (
+          <ExitLink href={back} />
+        )
       }
     >
       <form
@@ -381,7 +393,7 @@ export function SetupBasics({ setup, hrefs }: SetupBasicsProps) {
           disabled={!live || busy !== null}
           className="sm:self-end"
         >
-          {tStaff('setup.continue')}
+          {tStaff(back === undefined ? 'setup.continue' : 'settingsPage.about.save')}
         </Button>
       </form>
     </SetupFrame>

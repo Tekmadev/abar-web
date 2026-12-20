@@ -42,6 +42,7 @@ const frame = (restaurants = [BELLA], setup: string | null = null) => (
       codes: '/dashboard/codes',
       rewards: '/dashboard/rewards',
       staff: '/dashboard/staff',
+      settings: '/dashboard/settings',
       orders: '/orders',
     }}
   >
