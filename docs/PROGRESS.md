@@ -2,6 +2,25 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W10 Hardening, first part: the security review (branch `phase/W10a-security`)
+
+What protects Abar, gone through risk by risk and written down in `docs/SECURITY.md`. Three gaps closed on the way.
+
+### Shipped
+
+- **Fewer direct writes** (migration `20261231090000_least_privilege`): the early phases let owners write to many tables directly. The dashboard now uses functions that check more, so ten tables and six columns no longer take direct writes, and a test holds the exact list of what is left.
+- **Content security policy** on every answer: pages load scripts only from the site, send data only to our own services, and cannot be put in a frame. Every browser test fails when a page breaks it, and `security.spec.ts` tries a foreign script, request, frame and form.
+- **Ten phones per account** for notifications (migration `20261231100000_push_token_limit`): made-up phones could have turned one order into thousands of notifications.
+- **Checked and fine:** row security on every table, what visitors can call, short codes and their limits, tampered orders and rewards, secrets in the code, packages with known holes (none), and Supabase's security advisor (no errors).
+
+### Changed from the plan
+
+- Inline scripts stay allowed in the policy, so pages can stay prepared ahead and fast.
+
+### Known issues
+
+- No limit per address over the whole site yet (OPEN_QUESTIONS 125).
+
 ## W9 Settings (branch `phase/W9c-settings`)
 
 What an owner needs after opening day: change the details, stop orders for a while, sign a lost tablet out, and leave. This ends W9.
