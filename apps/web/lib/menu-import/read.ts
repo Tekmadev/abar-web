@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { MENU_IMPORT_FILE_TYPES, type MenuImportFileType } from '@tekmadev/abar-shared/constants';
+import { MENU_IMPORT_FILE_TYPES, type MenuImportFileType } from '@tekmadev/abar-shared/menu-limits';
 
 import { Answer, type OutlineSection } from './answer';
 import { type Answered, type Ask, costOf, isBusy } from './claude';

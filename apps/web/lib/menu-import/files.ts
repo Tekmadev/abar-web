@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { MAX_IMPORT_PAGES, type MenuImportFileType } from '@tekmadev/abar-shared/constants';
+import { MAX_IMPORT_PAGES, type MenuImportFileType } from '@tekmadev/abar-shared/menu-limits';
 import type { MenuImportError } from '@tekmadev/abar-shared/schemas';
 import decodeHeic from 'heic-decode';
 import Papa from 'papaparse';

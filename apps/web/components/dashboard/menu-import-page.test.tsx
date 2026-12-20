@@ -1,5 +1,5 @@
-import { MAX_IMPORT_FILE_BYTES } from '@tekmadev/abar-shared/constants';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
+import { MAX_IMPORT_FILE_BYTES } from '@tekmadev/abar-shared/menu-limits';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

@@ -4,12 +4,11 @@ import {
   ALLERGEN_CODES,
   type AllergenCode,
   DIET_CODES,
-  MAX_CHOICES_PER_DISH,
-  MAX_SIZES_PER_DISH,
   type TagStatus,
 } from '@tekmadev/abar-shared/constants';
 import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
+import { MAX_CHOICES_PER_DISH, MAX_SIZES_PER_DISH } from '@tekmadev/abar-shared/menu-limits';
 import { dinerTags, priceLabel } from '@tekmadev/abar-shared/rules';
 import {
   DISH_AVAILABILITIES,

@@ -1,4 +1,4 @@
-import { MAX_IMPORT_FILE_BYTES, MAX_IMPORT_FILES } from '@tekmadev/abar-shared/constants';
+import { MAX_IMPORT_FILE_BYTES, MAX_IMPORT_FILES } from '@tekmadev/abar-shared/menu-limits';
 import { MenuImportFile } from '@tekmadev/abar-shared/schemas';
 import { describe, expect, it } from 'vitest';
 

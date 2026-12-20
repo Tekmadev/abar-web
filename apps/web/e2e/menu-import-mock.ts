@@ -12,7 +12,7 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-import { MAX_IMPORTS_PER_DAY } from '@tekmadev/abar-shared/constants';
+import { MAX_IMPORTS_PER_DAY } from '@tekmadev/abar-shared/menu-limits';
 import type {
   MenuImportFile,
   MenuImportProgress,

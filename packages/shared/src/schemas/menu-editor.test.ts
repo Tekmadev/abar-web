@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MAX_SIZES_PER_DISH } from '../constants';
+import { MAX_SIZES_PER_DISH } from '../menu-limits';
 import {
   DraftMenu,
   MenuChangeResult,

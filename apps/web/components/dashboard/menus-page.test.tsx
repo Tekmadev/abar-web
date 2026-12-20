@@ -1,5 +1,5 @@
-import { MAX_MENUS } from '@tekmadev/abar-shared/constants';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
+import { MAX_MENUS } from '@tekmadev/abar-shared/menu-limits';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

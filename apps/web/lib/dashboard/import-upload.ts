@@ -1,4 +1,4 @@
-import { MENU_IMPORT_MEDIA_TYPES } from '@tekmadev/abar-shared/constants';
+import { MENU_IMPORT_MEDIA_TYPES } from '@tekmadev/abar-shared/menu-limits';
 
 import { publicEnv } from '@/lib/env/public';
 

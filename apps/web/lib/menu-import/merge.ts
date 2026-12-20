@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import { type TagCode } from '@tekmadev/abar-shared';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import {
   MAX_CHOICES_PER_DISH,
   MAX_IMPORTED_MENUS,
@@ -9,9 +11,7 @@ import {
   MAX_OPTIONS_PER_CHOICE,
   MAX_SIZES_PER_DISH,
   type ReviewReason,
-  type TagCode,
-} from '@tekmadev/abar-shared';
-import { tStaff } from '@tekmadev/abar-shared/copy/staff';
+} from '@tekmadev/abar-shared/menu-limits';
 import {
   type ImportedChoice,
   type ImportedDish,

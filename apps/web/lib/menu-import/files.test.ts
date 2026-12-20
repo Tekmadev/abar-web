@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { MAX_IMPORT_PAGES, type MenuImportFileType } from '@tekmadev/abar-shared/constants';
+import { MAX_IMPORT_PAGES, type MenuImportFileType } from '@tekmadev/abar-shared/menu-limits';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 

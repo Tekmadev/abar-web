@@ -5,7 +5,7 @@ import {
   MAX_MENU_SECTIONS,
   MAX_OPTIONS_PER_CHOICE,
   MAX_SIZES_PER_DISH,
-} from '@tekmadev/abar-shared';
+} from '@tekmadev/abar-shared/menu-limits';
 import { describe, expect, it } from 'vitest';
 
 import { dish } from '@/test/menu-import-fixture';

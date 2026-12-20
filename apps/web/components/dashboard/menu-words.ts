@@ -1,14 +1,13 @@
+import { MAX_PRICE_CENTS, MAX_PRICE_DELTA_CENTS } from '@tekmadev/abar-shared/constants';
+import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import {
   MAX_IMPORT_FILE_BYTES,
   MAX_IMPORT_FILES,
   MAX_IMPORT_PAGES,
   MAX_IMPORTS_PER_DAY,
   MAX_MENUS,
-  MAX_PRICE_CENTS,
-  MAX_PRICE_DELTA_CENTS,
-} from '@tekmadev/abar-shared/constants';
-import { t } from '@tekmadev/abar-shared/copy';
-import { tStaff } from '@tekmadev/abar-shared/copy/staff';
+} from '@tekmadev/abar-shared/menu-limits';
 import type { DraftDish, MenuImportError, ServingWindow } from '@tekmadev/abar-shared/schemas';
 
 import type { ImportFileProblem, ImportStartError } from '@/lib/dashboard/import-flow';

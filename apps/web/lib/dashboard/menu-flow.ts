@@ -4,14 +4,13 @@ import {
   DIET_CODES,
   type DietCode,
   type ItemBadge,
-  MAX_OPTIONS_PER_CHOICE,
   MAX_PRICE_CENTS,
   MAX_PRICE_DELTA_CENTS,
-  type ReviewReason,
   type TagCode,
   tagKind,
   type TagStatus,
 } from '@tekmadev/abar-shared/constants';
+import { MAX_OPTIONS_PER_CHOICE, type ReviewReason } from '@tekmadev/abar-shared/menu-limits';
 import type {
   DishAvailability,
   DraftChoice,

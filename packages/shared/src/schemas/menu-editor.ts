@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
+import { MAX_BADGES_PER_ITEM, TAG_CODES } from '../constants';
 import {
-  MAX_BADGES_PER_ITEM,
   MAX_CHOICES_PER_DISH,
   MAX_MENU_CHOICES,
   MAX_MENU_DISHES,
@@ -10,8 +10,7 @@ import {
   MAX_OPTIONS_PER_CHOICE,
   MAX_SIZES_PER_DISH,
   REVIEW_REASONS,
-  TAG_CODES,
-} from '../constants';
+} from '../menu-limits';
 import {
   Cents,
   DaysOfWeek,

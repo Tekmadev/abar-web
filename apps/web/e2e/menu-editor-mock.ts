@@ -9,7 +9,8 @@
  */
 import { randomUUID } from 'node:crypto';
 
-import { MAX_MENUS, tagKind } from '@tekmadev/abar-shared/constants';
+import { tagKind } from '@tekmadev/abar-shared/constants';
+import { MAX_MENUS } from '@tekmadev/abar-shared/menu-limits';
 import type {
   DraftChoice,
   DraftDish,

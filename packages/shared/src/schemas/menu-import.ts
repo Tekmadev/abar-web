@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
+import { MAX_BADGES_PER_ITEM } from '../constants';
 import {
-  MAX_BADGES_PER_ITEM,
   MAX_CHOICES_PER_DISH,
   MAX_IMPORT_FILES,
   MAX_IMPORTED_MENUS,
@@ -11,7 +11,7 @@ import {
   MAX_OPTIONS_PER_CHOICE,
   MAX_SIZES_PER_DISH,
   MENU_IMPORT_FILE_TYPES,
-} from '../constants';
+} from '../menu-limits';
 import { Cents, ItemBadgeSchema, PriceDeltaCents, TagCodeSchema, text, Uuid } from './common';
 import { MenuItemExtras } from './menu';
 import { ReviewReasonSchema } from './menu-editor';

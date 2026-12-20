@@ -1,7 +1,7 @@
 'use client';
 
-import { MAX_IMPORT_FILES } from '@tekmadev/abar-shared/constants';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
+import { MAX_IMPORT_FILES } from '@tekmadev/abar-shared/menu-limits';
 import { FileText, Image as ImageIcon, type LucideIcon, Sheet, X } from 'lucide-react';
 import { type DragEvent, useRef, useState } from 'react';
 

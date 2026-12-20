@@ -1,6 +1,6 @@
 'use server';
 
-import { MAX_MENU_DISHES } from '@tekmadev/abar-shared/constants';
+import { MAX_MENU_DISHES } from '@tekmadev/abar-shared/menu-limits';
 import {
   DishAvailability,
   MenuChoiceInput,

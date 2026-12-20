@@ -97,6 +97,11 @@
       "import": "./dist/constants.js",
       "default": "./dist/constants.js"
     },
+    "./menu-limits": {
+      "types": "./dist/menu-limits.d.ts",
+      "import": "./dist/menu-limits.js",
+      "default": "./dist/menu-limits.js"
+    },
     "./consent-wordings": {
       "types": "./dist/consent-wordings.d.ts",
       "import": "./dist/consent-wordings.js",

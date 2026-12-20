@@ -2,7 +2,7 @@ import {
   MAX_IMPORT_FILE_BYTES,
   MAX_IMPORT_FILES,
   type MenuImportFileType,
-} from '@tekmadev/abar-shared/constants';
+} from '@tekmadev/abar-shared/menu-limits';
 import type { MENU_IMPORT_START_ERRORS, MenuImportProgress } from '@tekmadev/abar-shared/schemas';
 
 /**
