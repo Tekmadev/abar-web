@@ -479,37 +479,6 @@ export const en = {
     /** Under "The Abar app is coming soon", until the app is in the stores. */
     soon: 'Until then, scan the QR code on your table to order on your own.',
   },
-  /** The page abar.food shows before launch. */
-  launch: {
-    metaTitle: 'Opening soon',
-    badge: 'Opening soon',
-    title: "We're setting the table",
-    body: "Abar helps restaurants welcome first-time guests and bring them back again. We're adding the finishing touches.",
-    /** Not shown since 0.2.1 (the "For restaurants" section below replaced it); goes in 0.3.0. */
-    forRestaurants:
-      'Run a restaurant? Abar will give your guests a welcome gift, a menu they can ask questions, and a reason to come back.',
-    signoff: 'See you again soon.',
-    /** Why Abar, for restaurants first (the page's first readers), then for guests. */
-    restaurants: {
-      eyebrow: 'For restaurants',
-      title: 'Turn first visits into regulars',
-      points: {
-        gift: { title: 'Welcome gifts', body: 'Guests come back to claim them' },
-        menu: { title: 'A menu that answers', body: 'Guests ask, then order' },
-        comeback: { title: 'Automatic reminders', body: 'Birthday treats, rewards and more' },
-        setup: { title: 'Your colours', body: 'Set up from your logo' },
-      },
-    },
-    guests: {
-      eyebrow: 'For guests',
-      title: 'Rewards from places you love',
-      points: {
-        gift: { title: 'A welcome gift', body: "Scan your table's QR code" },
-        menu: { title: 'Ask the menu', body: "Find dishes you'll love" },
-        app: { title: 'One app', body: 'All your rewards together' },
-      },
-    },
-  },
   /**
    * The restaurant pre-sign-up form on the opening-soon page. The two consent statements are
    * versioned (see `consent.ts`): change their wording only together with a new version.
@@ -517,7 +486,7 @@ export const en = {
   leads: {
     heading: 'Get an early invitation for your restaurant',
     intro:
-      "Restaurants that sign up early get a special launch offer. Leave your details, and when Abar opens for restaurants we'll email you an invitation with your offer.",
+      "Restaurants that sign up early get a special launch offer. We'll email it to you when Abar opens.",
     /** The button that shows the form. */
     reveal: "I'm interested",
     restaurantName: 'Restaurant name',

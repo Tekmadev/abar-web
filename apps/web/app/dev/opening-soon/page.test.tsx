@@ -1,5 +1,6 @@
 import { leadConsentWording } from '@tekmadev/abar-shared/consent';
 import { t } from '@tekmadev/abar-shared/copy';
+import { tLaunch } from '@tekmadev/abar-shared/copy/launch';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -34,7 +35,7 @@ afterEach(() => {
 describe('opening-soon preview with the lead form', () => {
   it('shows the opening-soon page with the form on, with fictional details while the switch is off', async () => {
     await renderPage();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('launch.title'));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(tLaunch('title'));
     const form = await screen.findByRole('form', { name: t('leads.heading') });
     expect(form.closest('section')).toHaveAttribute('id', 'restaurants');
     // Closed behind its button, as on abar.food: the page is checked as people will see it.
