@@ -29,6 +29,15 @@ For the menu editor on the website; the app needs nothing from it. Additions onl
 
 **App action:** none.
 
+## 0.2.31 (the opening-soon page, told with pictures)
+
+For the page abar.food shows before launch; the app needs nothing from it.
+
+- Copy: the page's words moved from `en.launch` to `launchEn` in a new entry point, `@tekmadev/abar-shared/copy/launch`, read with `tLaunch()` (types `LaunchCopyKey`, `LaunchCopyVars`), so that pages which never show them stop downloading them. The eyebrows and the icon points are gone; `title`, `body` and `restaurants.body` are new, with `ownerAction`, `gift.*` and `pictures.*`. `leads.intro` is shorter.
+- Tokens: `typography.heroLarge` (72) and `typography.hero` (44), for a page that persuades. Not for the app's screens.
+
+**App action:** none; the app never showed `launch.*`.
+
 ## 0.2.30 (the restaurant's setup pages)
 
 For the restaurant's setup on the website; the app needs nothing from it. Additions only.
