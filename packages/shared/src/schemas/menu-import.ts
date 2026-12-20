@@ -10,6 +10,7 @@ import {
   MAX_MENU_SECTIONS,
   MAX_OPTIONS_PER_CHOICE,
   MAX_SIZES_PER_DISH,
+  MENU_IMPORT_FILE_TYPES,
 } from '../constants';
 import { Cents, ItemBadgeSchema, PriceDeltaCents, TagCodeSchema, text, Uuid } from './common';
 import { MenuItemExtras } from './menu';
@@ -19,21 +20,6 @@ import { ReviewReasonSchema } from './menu-editor';
  * A menu read from files (docs/DATA_MODEL.md, "Importing a menu"): what the owner's page sends and
  * gets, and what the reader writes as drafts for the owner to check.
  */
-
-/** What an owner can import a menu from. Each is also the ending of the file in storage. */
-export const MENU_IMPORT_FILE_TYPES = ['pdf', 'jpg', 'png', 'webp', 'heic', 'csv', 'xlsx'] as const;
-export type MenuImportFileType = (typeof MENU_IMPORT_FILE_TYPES)[number];
-
-/** What the storage bucket takes, by kind of file. */
-export const MENU_IMPORT_MEDIA_TYPES = {
-  pdf: 'application/pdf',
-  jpg: 'image/jpeg',
-  png: 'image/png',
-  webp: 'image/webp',
-  heic: 'image/heic',
-  csv: 'text/csv',
-  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-} as const satisfies Record<MenuImportFileType, string>;
 
 export const MENU_IMPORTS_BUCKET = 'menu-imports';
 

@@ -1,11 +1,11 @@
 // @vitest-environment node
-import type { MenuImportFileType } from '@tekmadev/abar-shared/schemas';
+import { MAX_IMPORT_PAGES, type MenuImportFileType } from '@tekmadev/abar-shared/constants';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 
 import { heicPhoto, lockedPdf, pdfOf, xlsxOf } from '@/test/menu-import-fixture';
 
-import { MAX_PAGES, openFiles } from './files';
+import { openFiles } from './files';
 
 const file = (type: MenuImportFileType, bytes: Buffer | string, name = `menu.${type}`) => ({
   name,
@@ -115,7 +115,7 @@ describe('opening the files of an import', () => {
     ['file_broken', async () => Promise.resolve(file('jpg', 'not a photo'))],
     ['file_broken', async () => Promise.resolve(file('heic', heicPhoto().subarray(0, 60)))],
     ['file_broken', async () => Promise.resolve(file('xlsx', 'not a spreadsheet'))],
-    ['too_long', async () => file('pdf', await pdfOf(MAX_PAGES + 1))],
+    ['too_long', async () => file('pdf', await pdfOf(MAX_IMPORT_PAGES + 1))],
     [
       'too_long',
       async () => Promise.resolve(file('xlsx', xlsxOf({ A: [['Item', 'Price']] }, 2 ** 31))),

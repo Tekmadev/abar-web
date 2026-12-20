@@ -95,8 +95,25 @@ export type ReviewReason = (typeof REVIEW_REASONS)[number];
 /** One import (`start_menu_import()`): its files, and the menus they can become. */
 export const MAX_IMPORT_FILES = 10;
 export const MAX_IMPORT_FILE_BYTES = 25 * 1024 * 1024;
+/** Pages of its PDFs and photos, together. */
+export const MAX_IMPORT_PAGES = 40;
 export const MAX_IMPORTED_MENUS = 5;
 export const MAX_IMPORTS_PER_DAY = 10;
+
+/** What an owner can import a menu from. Each is also the ending of the file in storage. */
+export const MENU_IMPORT_FILE_TYPES = ['pdf', 'jpg', 'png', 'webp', 'heic', 'csv', 'xlsx'] as const;
+export type MenuImportFileType = (typeof MENU_IMPORT_FILE_TYPES)[number];
+
+/** What the storage bucket takes, by kind of file. */
+export const MENU_IMPORT_MEDIA_TYPES = {
+  pdf: 'application/pdf',
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  heic: 'image/heic',
+  csv: 'text/csv',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+} as const satisfies Record<MenuImportFileType, string>;
 
 /**
  * Reward and QR codes: Crockford base32 without the characters people misread

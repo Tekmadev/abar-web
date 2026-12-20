@@ -177,6 +177,7 @@ describe('allergens and diets', () => {
     ['vegetarian', 'fish'],
     ['gluten_free', 'wheat'],
     ['dairy_free', 'dairy'],
+    ['kosher', 'shellfish'],
   ] as const)('need a look when a %s dish names %s', (diet, code) => {
     expect(
       tags({ diets: [diet], allergens: [{ code, how: 'contains', printed: false }] }).reasons,

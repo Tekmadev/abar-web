@@ -3,6 +3,15 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.36 (the menu import's words)
+
+For importing a menu on the website; the app needs nothing from it.
+
+- Copy (`/copy/staff`): `menuImport.*`, `menuPage.imports.*`, `menuPage.editor.review.*`, and two lines of `menuPage.empty`.
+- Constants: `MAX_IMPORT_PAGES`. `MENU_IMPORT_FILE_TYPES`, `MenuImportFileType` and `MENU_IMPORT_MEDIA_TYPES` moved here from `/schemas`, so that a page can use them without zod.
+
+**App action:** none.
+
 ## 0.2.35 (importing a menu)
 
 For importing a menu from files on the website; the app needs nothing from it.

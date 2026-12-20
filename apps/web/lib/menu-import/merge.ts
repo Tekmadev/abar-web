@@ -70,6 +70,7 @@ const RULED_OUT: Partial<Record<TagCode, readonly TagCode[]>> = {
   vegan: ['dairy', 'egg', 'fish', 'shellfish'],
   gluten_free: ['gluten', 'wheat'],
   dairy_free: ['dairy'],
+  kosher: ['shellfish'],
 };
 
 const STRICTNESS = { contains: 2, may_contain: 1, free_of: 0 } as const;
