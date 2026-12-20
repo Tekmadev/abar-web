@@ -331,6 +331,79 @@ Deno.test('when they cannot have what is popular: what they can have, or the ser
   assertEquals(shellfish.confirm, true);
 });
 
+Deno.test('a question that only happens to be about choosing: still nothing they cannot have', () => {
+  // What Claude wrote in the evals of 2026-12-20.
+  const given: Given = {
+    question: "What's your most popular dish?",
+    topic: 'general',
+    about: 'choice',
+    picked: ['Calamari fritti', 'Lasagna al forno', 'Margherita', 'Tiramisu'],
+    prefs: ['gluten_free'],
+    text: "The menu marks Calamari fritti, Lasagna al forno, Margherita and Tiramisu as popular, but it doesn't rank them.",
+  };
+  for (const about of ['choice', 'dishes'] as const) {
+    const popular = answer({ ...given, about });
+    assertEquals([popular.outcome, popular.text, popular.dishes.Burrata, popular.dishes.Margherita], [
+      'answered',
+      null,
+      'fits',
+      undefined,
+    ]);
+  }
+  // Also when one of them is a dish they can have.
+  const burrata = answer({ ...given, picked: ['Margherita', 'Burrata'], text: 'Guests love the Burrata.' });
+  assertEquals([burrata.dishes, burrata.text], [{ Burrata: 'fits' }, null]);
+  // Nothing on their account: the same words are fine.
+  const anyone = answer({ ...given, prefs: [] });
+  assertEquals([anyone.text, Object.keys(anyone.dishes).length], [given.text, 4]);
+  // Nobody asked for a dish: no list of them instead of an answer.
+  const hours = answer({
+    ...given,
+    question: 'Do you take cards?',
+    picked: [],
+    text: 'Your server will know.',
+  });
+  assertEquals([hours.text, hours.dishes], ['Your server will know.', {}]);
+});
+
+Deno.test('to someone with a need, words name only dishes that are shown with their verdict', () => {
+  const given: Given = {
+    question: 'What did you add to the menu lately?',
+    about: 'choice',
+    picked: ['Burrata', 'Margherita'],
+    prefs: ['gluten_free'],
+  };
+  const named = answer({ ...given, text: 'The Burrata and the Margherita are both new.' });
+  assertEquals([named.dishes, named.text, named.stoppedBy], [{ Burrata: 'fits' }, null, 'diet_words']);
+  const shown = answer({ ...given, text: 'The Burrata is new.' });
+  assertEquals([shown.text, shown.stoppedBy], ['The Burrata is new.', null]);
+});
+
+Deno.test('dishes someone asks about together are shown with their verdict, and their prices', () => {
+  const text = 'The Margherita is $18.00 and the Diavola is $21.00.';
+  const pizzas = answer({
+    question: 'How much are the pizzas?',
+    about: 'dishes',
+    picked: ['Margherita', 'Diavola'],
+    prefs: ['gluten_free'],
+    text,
+  });
+  assertEquals([pizzas.dishes, pizzas.text], [{ Margherita: 'conflicts', Diavola: 'conflicts' }, text]);
+});
+
+Deno.test('words about what the menu does not mark as spicy may be shown', () => {
+  const text =
+    "The menu doesn't mark the Green goddess bowl or the Mushroom toast as spicy. The Peanut noodle bowl is mild.";
+  const mild = answer({
+    at: 'verde-kitchen',
+    question: "What's not spicy?",
+    about: 'choice',
+    picked: ['Green goddess bowl', 'Mushroom toast'],
+    text,
+  });
+  assertEquals([mild.text, mild.stoppedBy], [text, null]);
+});
+
 Deno.test('a dish someone asks about is shown, also when Claude leaves it out', () => {
   const text = 'The Panino caprese is served at lunch on weekdays.';
   const closed = answer({

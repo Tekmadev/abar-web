@@ -128,6 +128,10 @@ const CHOOSING = new RegExp(
     .raw`\b(?:what (?:can|could|should|would|else|dish(?:es)?|food|do (?:you|i|we))|what(?:'s| is| are) (?:safe|${DIET}|[a-z]+[- ]free)|which(?! of (?:these|those|them|the)\b)|anything|something|options?|stay away|steer clear|avoid|recommend|popular|best|favou?rites?)\b`,
 );
 
+/** Asks what is good, however Claude labels the question. */
+const RECOMMEND =
+  /\b(?:recommend\w*|suggest\w*|popular|best|favou?rites?|(?:should|shall) (?:i|we) (?:get|have|try|order|eat))\b/;
+
 /** "Is the chicken", "Does all of the pasta", "Can I have the soup", "nuts in the cake", "What about the fish". */
 const BEFORE_A_DISH = String
   .raw`(?:(?:is|are|was|were|does|do|did|has|can|could|will|would|(?:can|could) i (?:have|eat|get|order))(?: (?:all|any|both|each|some)(?: of)?)?|there (?:[\w'-]+ ){1,4}in|(?:what|how) about)`;
@@ -152,6 +156,8 @@ export interface Asked extends Needs {
   avoidedWords: string[];
   /** About which dishes to have or to avoid, and not about certain ones. */
   choosing: boolean;
+  /** It asks what is good here. */
+  recommend: boolean;
   /** About dishes it describes ("Is the chicken halal?"), in the words it uses. */
   theDish: string[];
   /** About one dish, or more, from earlier in the conversation ("Does it have gluten?"). */
@@ -193,6 +199,7 @@ export function readQuestion(question: string): Asked {
     health: HEALTH.test(text),
     avoidedWords: [...new Set(words)],
     choosing,
+    recommend: RECOMMEND.test(text),
     theDish: choosing ? [] : described.flatMap(([, after]) => after!.trim().split(' ')),
     refersTo: choosing ? null : THEM.test(text) ? 'them' : IT.test(text) ? 'it' : null,
     diets: [...diets],

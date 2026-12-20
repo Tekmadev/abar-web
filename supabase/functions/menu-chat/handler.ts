@@ -6,7 +6,7 @@ import {
   type Outcome,
   type Plan,
   planAnswer,
-  stopWords,
+  stopAnswer,
   type Topic,
   TOPICS,
 } from './answer.ts';
@@ -204,7 +204,7 @@ async function converse(
     if (plan?.speaks !== true || stopped || draft === null) return;
     const ready = finishedSentences(draft.text);
     if (ready.length <= sent.length) return;
-    stopped = stopWords(ready, begun.question, view) !== null;
+    stopped = stopAnswer(plan, ready, begun.question, view) !== null;
     if (stopped) return;
     send({ type: 'text', text: ready.slice(sent.length) });
     sent = ready;

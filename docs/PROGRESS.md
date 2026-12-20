@@ -16,6 +16,7 @@ Both were tested against Claude for the first time on 2026-12-20. Reports: `docs
 - **Every answer that knows of a need** says to confirm it with the server.
 - **Prices with options added** count as prices of the menu.
 - **Nine more test questions** (84 now), and the report shows what Claude wrote and how long answers took.
+- **After the second run** (82 of 84, branch `fix/menu-chat-last-misses`): someone with a need is never told the name of a dish without its verdict beside it, "most popular" and "what do you recommend" are recognised in code, and a dish without a spice level counts as not marked spicy. Four more questions (88).
 
 ### Known issues
 
