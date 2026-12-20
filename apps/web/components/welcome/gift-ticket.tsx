@@ -46,7 +46,7 @@ export function GiftTicket({
       className={cn('relative overflow-hidden rounded-reward-card shadow-reward-card', className)}
     >
       <div className="flex flex-col gap-5 rounded-t-reward-card bg-header-bg p-6 pb-7 text-on-header">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {logo === null ? (
             <span
               aria-hidden="true"
@@ -63,10 +63,13 @@ export function GiftTicket({
               className="size-12 shrink-0 rounded-logo bg-surface object-cover"
             />
           )}
-          <p className="min-w-0 flex-1 font-heading text-h3">{restaurantName}</p>
+          {/* Beside the logo where a name has room, below it with large text. */}
+          <p className="min-w-0 flex-1 basis-32 font-heading text-h3 wrap-anywhere">
+            {restaurantName}
+          </p>
         </div>
         <div className="flex flex-col gap-2">
-          <Title className="font-heading text-h1 text-balance">{title}</Title>
+          <Title className="font-heading text-h1 text-balance wrap-anywhere">{title}</Title>
           {description === '' ? null : <p className="text-body text-pretty">{description}</p>}
           {forLine === undefined ? null : <p className="text-small">{forLine}</p>}
         </div>

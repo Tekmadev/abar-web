@@ -9,7 +9,7 @@ Every page measured for people who set their text large, use a narrow phone or h
 ### Shipped
 
 - **Text follows the size set in the browser.** It was fixed in pixels, so only zooming made it larger. Now text, buttons, fields and the column of a guest page grow with it.
-- **Pages hold at 125%, 150% and 200%**: rows wrap, long names break, buttons grow around their words, and the menu editor's bar scrolls away. The order sheet, the "View order" bar, the app banner, the dashboard's row of pages and the Orders screen's top bar needed it most.
+- **Pages hold at 125%, 150% and 200%**: rows wrap, long names break, buttons grow around their words, and the menu editor's bar scrolls away. The order sheet, the "View order" bar, the app banner, the opening-soon page, the gift ticket, the dashboard's row of pages and the Orders screen's top bar needed it most.
 - **The keyboard is always in view** on the menu: the bars at the top and the bottom no longer cover the dish it reached, and the row of sections moves along.
 - **Narrow screens:** two dashboard pages could scroll sideways at 320 px.
 - **Titles:** a page that says something went wrong has a title of its own.
