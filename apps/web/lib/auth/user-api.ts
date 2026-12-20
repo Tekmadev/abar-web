@@ -23,8 +23,11 @@ import { publicEnv } from '@/lib/env/public';
  * here, on the server.
  */
 
-/** Why a call failed: the session is not accepted, an argument was refused, or anything else. */
-export type UserApiFailure = 'signed_out' | 'refused' | 'unavailable';
+/**
+ * Why a call failed: the session is not accepted, an argument was refused, something with that name
+ * is there already, or anything else.
+ */
+export type UserApiFailure = 'signed_out' | 'refused' | 'taken' | 'unavailable';
 
 export class UserApiError extends Error {
   constructor(
@@ -44,7 +47,7 @@ export async function request(
   path: string,
   accessToken: string,
   init: {
-    method: 'GET' | 'POST' | 'PATCH';
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
     body?: unknown;
     /** PostgREST's `Prefer` header, such as `return=representation`. */
     prefer?: string;
@@ -89,7 +92,9 @@ export async function request(
         ? 'signed_out'
         : code === '22023'
           ? 'refused'
-          : 'unavailable';
+          : code === '23505'
+            ? 'taken'
+            : 'unavailable';
     throw new UserApiError(failure, `${path} answered ${String(response.status)} ${code}.`);
   }
   // A function that returns nothing answers 204, with no body.

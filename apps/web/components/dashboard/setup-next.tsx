@@ -9,17 +9,14 @@ import { mediaUrl } from '@/lib/restaurants/labels';
 import { PhonePreview } from './phone-preview';
 import { SetupFrame } from './setup-frame';
 
-/**
- * After the colors: what is done, as guests will see it. Adding the menu is the next step, and it
- * is not built yet (W3), so this says so instead of leading to an empty page.
- */
+/** After the colors: what is done, as guests will see it, and on to the menu. */
 export function SetupNext({
   setup,
   hrefs,
 }: {
   setup: RestaurantSetup;
-  /** `change`: this restaurant's first step. */
-  hrefs: { dashboard: string; change: string };
+  /** `menu`: its menus; `change`: this restaurant's first step. */
+  hrefs: { dashboard: string; menu: string; change: string };
 }) {
   return (
     <SetupFrame
@@ -37,7 +34,7 @@ export function SetupNext({
           <p className="text-body text-pretty text-muted">{tStaff('setup.next.body')}</p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <Button asChild>
-              <a href={hrefs.dashboard}>{tStaff('setup.next.dashboard')}</a>
+              <a href={hrefs.menu}>{tStaff('setup.next.menu')}</a>
             </Button>
             <a href={hrefs.change} className={textButtonVariants({ size: 'touch' })}>
               {tStaff('setup.next.change')}

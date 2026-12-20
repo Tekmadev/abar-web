@@ -53,7 +53,7 @@ export function MoneyInput({
           id={inputId}
           type="text"
           inputMode="decimal"
-          aria-invalid={error ? true : undefined}
+          aria-invalid={error ? true : props['aria-invalid']}
           aria-describedby={describedBy(inputId, { hint, error })}
           className={cn(
             controlClasses,

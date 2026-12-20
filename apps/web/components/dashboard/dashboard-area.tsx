@@ -14,21 +14,37 @@ import { DashboardSignIn, NoRestaurant } from './dashboard-sign-in';
 /** A page's `?restaurant=`, and whatever else its address holds. */
 export type DashboardSearchParams = Promise<Record<string, string | string[] | undefined>>;
 
+/** `${list}/<menu id>${query}` is a menu's editor, whichever host the dashboard is on. */
+export interface MenuLinks {
+  list: string;
+  /** "?restaurant=bella-casa" for someone who runs several, else empty. */
+  query: string;
+}
+
 /**
  * One page of the dashboard, or signing in to it: the frame around it, for the restaurant the
  * address names, with what `load` reads about it.
  */
 export async function DashboardArea<T>({
   current,
+  bare = false,
   searchParams,
   load,
   render,
 }: {
   current: DashboardPageKey;
+  /** Without the frame: a page that shows what guests see. */
+  bare?: boolean;
   searchParams: DashboardSearchParams;
   load: (accessToken: string, restaurantId: string) => Promise<T>;
-  /** `orders`: where the Orders screen is on this host. */
-  render: (view: { restaurant: ManagedRestaurant; page: T; orders: string }) => ReactNode;
+  render: (view: {
+    restaurant: ManagedRestaurant;
+    page: T;
+    /** Where the Orders screen is on this host. */
+    orders: string;
+    /** The Menu pages: the list of menus, and what comes after a menu's id in its address. */
+    menus: MenuLinks;
+  }) => ReactNode;
 }) {
   const wanted = (await searchParams).restaurant;
   const start = await startDashboard(typeof wanted === 'string' ? wanted : undefined, load);
@@ -45,6 +61,13 @@ export async function DashboardArea<T>({
   const { restaurant, restaurants, signedInAs, page } = start;
   const orders = areaBasePath('orders', host, root);
   const here = restaurants.length > 1 ? `?restaurant=${restaurant.slug}` : '';
+  const shown = render({
+    restaurant,
+    page,
+    orders,
+    menus: { list: `${dashboard}/menu`, query: here },
+  });
+  if (bare) return shown;
   return (
     <DashboardFrame
       current={current}
@@ -54,12 +77,13 @@ export async function DashboardArea<T>({
       hrefs={{
         // A restaurant that is open has no setup left to finish.
         setup: restaurant.status === 'draft' ? `${setup}?restaurant=${restaurant.slug}` : null,
+        menu: `${dashboard}/menu${here}`,
         rewards: `${dashboard}/rewards${here}`,
         staff: `${dashboard}/staff${here}`,
         orders: orders || '/',
       }}
     >
-      {render({ restaurant, page, orders })}
+      {shown}
     </DashboardFrame>
   );
 }
