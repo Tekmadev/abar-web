@@ -32,6 +32,25 @@ export interface TypeStyle {
 
 /** Mobile type scale. Never go below 12 px. Body text is at least 16 px. */
 export const typography = {
+  /**
+   * The opening line of a page that persuades, such as the opening-soon page: `heroLarge` on a
+   * wide screen, `hero` on a phone and for that page's other headings on a wide screen. Never on
+   * a screen where people do something.
+   */
+  heroLarge: {
+    fontFamily: 'heading',
+    fontWeight: 800,
+    fontSize: 72,
+    lineHeight: 76,
+    letterSpacing: -1.8,
+  },
+  hero: {
+    fontFamily: 'heading',
+    fontWeight: 800,
+    fontSize: 44,
+    lineHeight: 48,
+    letterSpacing: -0.88,
+  },
   display: {
     fontFamily: 'heading',
     fontWeight: 800,
