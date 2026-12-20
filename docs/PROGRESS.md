@@ -2,6 +2,30 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W3 Menu editor, second part: the editor's pages (branch `phase/W3b-menu-editor`)
+
+The dashboard's "Menu" section (C2): an owner or manager builds a menu, changes it and publishes it, on a phone or a computer.
+
+### Shipped
+
+- **The list of menus** (`/dashboard/menu`): start a first one, add another, edit, see it as guests do, throw away changes, take one down.
+- **The editor** (`/dashboard/menu/<draft id>`): sections with their dishes as guests will read them, search, "To check", and one step to publish. What stops a menu from being published is listed, and each dish there opens.
+- **A dish**: price or sizes, allergens and diets with "I checked these and they are right", choices shared between dishes, highlights, details, and how guests will see it beside the form. What was typed stays while the owner looks at another dish, and leaving the page asks first. "Save and add another" goes on to the next one.
+- **"On the menu today"** (sold out, hidden) changes the live menu at once, without publishing.
+- **The order** of sections and dishes with arrows that work with a finger, a keyboard and a screen reader, saved in one go.
+- **"Preview as guest"** draws the draft with the diner menu's own components.
+- **Tests:** the rules behind the forms, every screen, and six journeys in real browsers with axe, the keyboard and no sideways scroll.
+
+### Changed from the plan
+
+- Arrows in place of dragging: dragging a long list on a phone is hard, and impossible with a keyboard.
+- The editor was built before the import, because the import needs the Claude key and the editor does not.
+
+### Known issues
+
+- Photos of dishes come next, then the import from a PDF, photo or spreadsheet (W3c).
+- Until the database deploy with the W3 migration is approved, the page says the menu cannot be reached and to try again.
+
 ## W3 Menu editor, first part: drafts and publishing (branch `phase/W3a-menu-drafts`)
 
 What the menu editor stands on. Nothing to see on the site yet.

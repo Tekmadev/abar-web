@@ -164,7 +164,7 @@ export function MenuOrderView({
           );
         })}
       </div>
-      <div className="sticky bottom-0 z-10 -mx-screen flex items-center gap-2 border-t border-line bg-surface px-screen py-3 lg:-mx-9 lg:px-9">
+      <div className="sticky bottom-0 z-10 -mx-screen -mb-6 flex items-center gap-2 border-t border-line bg-surface px-screen py-3 lg:-mx-9 lg:-mb-8 lg:px-9">
         <Button loading={busy} className="max-sm:flex-1" onClick={() => void save()}>
           {tStaff('menuPage.editor.order.save')}
         </Button>

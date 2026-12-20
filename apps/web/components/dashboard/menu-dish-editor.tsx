@@ -349,7 +349,7 @@ export function DishEditor({
         <GuestView dishId={dishId} typed={typed} dish={dish} currency={currency} />
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-screen flex flex-wrap items-center gap-2 border-t border-line bg-surface px-screen py-3 lg:-mx-9 lg:px-9">
+      <div className="sticky bottom-0 z-10 -mx-screen -mb-6 flex flex-wrap items-center gap-2 border-t border-line bg-surface px-screen py-3 lg:-mx-9 lg:-mb-8 lg:px-9">
         <Button type="submit" loading={saving === 'save'} disabled={busy} className="max-sm:flex-1">
           {tStaff('menuPage.dish.save')}
         </Button>

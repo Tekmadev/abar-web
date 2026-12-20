@@ -3,6 +3,14 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.33 (the menu editor's words)
+
+For the menu editor on the website; the app needs nothing from it. Additions only.
+
+- Copy (`/copy/staff`): `menuPage.*`, `dashboard.nav.menu`, and the team page's link to the editor.
+
+**App action:** none.
+
 ## 0.2.32 (editing and publishing a menu)
 
 For the menu editor on the website; the app needs nothing from it. Additions only.
