@@ -153,6 +153,24 @@ export const serverEnvSchema = z.object({
    * (lib/env/menu-chat.ts).
    */
   ABAR_MENU_CHAT: flag,
+  /**
+   * Reading an owner's menu from a PDF, photos or a spreadsheet (lib/menu-import). Off unless `1`
+   * or `true`. On Vercel it needs ANTHROPIC_API_KEY, SUPABASE_SECRET_KEY and CRON_SECRET
+   * (lib/env/menu-import.ts).
+   */
+  ABAR_MENU_IMPORT: flag,
+  /**
+   * Claude API key for reading menus, with a spending limit of its own (docs/RUNBOOK.md, "Menu
+   * import"). Server only. The menu chat has another key, in its Edge Function.
+   */
+  ANTHROPIC_API_KEY: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .trim()
+      .startsWith('sk-ant-', 'Must be a Claude API key (it starts with sk-ant-)')
+      .optional(),
+  ),
   /** Supabase secret key (`sb_secret_...`) of the project that stores leads. Server only. */
   SUPABASE_SECRET_KEY: z.preprocess(
     blankToUndefined,

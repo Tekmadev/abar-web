@@ -17,6 +17,7 @@
       ],
       "passThroughEnv": [
         "SUPABASE_SECRET_KEY",
+        "ANTHROPIC_API_KEY",
         "ABAR_LEAD_IP_SECRET",
         "RESEND_API_KEY",
         "CRON_SECRET",

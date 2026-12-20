@@ -1110,4 +1110,18 @@ export const staffEn = {
       showAll: 'Show all {count}',
     },
   },
+  /** Reading a menu from an owner's files. */
+  menuImport: {
+    /** What a draft says where the files say nothing, and what the owner is told about them. */
+    read: {
+      menuName: 'Menu',
+      sectionName: 'More dishes',
+      dishName: 'Dish without a name',
+      choiceName: 'Choose',
+      sizeName: 'Size {number}',
+      unread: "We couldn't read {sections}. Add those dishes yourself, or import them again.",
+      short: 'We may have missed dishes in {sections}. Compare them with your menu.',
+      leftOut: 'A menu holds {max} dishes, so {number} were left out.',
+    },
+  },
 } as const;
