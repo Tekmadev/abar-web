@@ -1,0 +1,51 @@
+# One busy evening on Abar's database, then five times that (scripts/load.mjs, docs/LOAD_TEST.md).
+# It runs against a Supabase stack of its own on the runner, never against the hosted project.
+name: Load test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/load*.mjs'
+      - '.github/workflows/load-test.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SUPABASE_CLI_VERSION: 3.6.0
+
+jobs:
+  evening:
+    name: Busy evening
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      # As in ci.yml: the stack's ports, kept out of the range for outgoing connections.
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Start a local stack with every migration
+        run: supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector
+      # Two cores and 1 GB, as on the smallest computer of Supabase's paid plan.
+      - name: Play the evening
+        env:
+          ABAR_LOAD_CPUS: '2'
+          ABAR_LOAD_MEMORY: 1g
+        run: node scripts/load.mjs
+      - name: Stop the stack
+        if: always()
+        run: supabase stop --no-backup
