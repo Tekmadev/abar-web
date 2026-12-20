@@ -24,7 +24,7 @@ The dashboard's "Menu" section (C2): an owner or manager builds a menu, changes 
 ### Known issues
 
 - Photos of dishes come next, then the import from a PDF, photo or spreadsheet (W3c).
-- Until the database deploy with the W3 migration is approved, the page says the menu cannot be reached and to try again.
+- Until the database deploy with the W3 migration is approved, the Menu page says it could not be opened and to try again.
 
 ## W3 Menu editor, first part: drafts and publishing (branch `phase/W3a-menu-drafts`)
 
