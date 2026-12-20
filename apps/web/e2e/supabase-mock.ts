@@ -53,6 +53,9 @@
  * `POST /mock/menus` (`{ "phone", "restaurant" }`) makes one with a live menu, or with none when
  * `"live": false`; the dishes named in `"review"` are still to be checked.
  *
+ * And opening a restaurant (W9, opening-mock.ts), for the same ones: its tables and their codes, the
+ * welcome gift, and the step after which guests find it here.
+ *
  * Run it with `node e2e/supabase-mock.ts` (from apps/web), then build and start the site with
  * NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3199 and
  * NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e_mock. Nothing here is a real key.
@@ -79,8 +82,10 @@ import { answerGroup, groupsOnBoard, makeGroup, type MockGroup } from './group-m
 import {
   addLiveMenu,
   answerMenuEditor,
+  guestMenus,
   MENU_EDITOR_ROUTES,
   type MenuEditorState,
+  menuFacts,
   newMenuEditorState,
 } from './menu-editor-mock.ts';
 import {
@@ -90,6 +95,15 @@ import {
   type MenuImportState,
   newMenuImportState,
 } from './menu-import-mock.ts';
+import {
+  answerOpening,
+  guestCode,
+  guestProfile,
+  newOpeningState,
+  OPENING_ROUTES,
+  type OpeningState,
+  seedOpening,
+} from './opening-mock.ts';
 import { attachRealtime, type RealtimeMock } from './realtime-mock.ts';
 import {
   answerRedeem,
@@ -314,6 +328,8 @@ interface DinerState {
   setup: SetupState;
   /** Their menus. */
   menuEditor: MenuEditorState;
+  /** Their tables, codes and welcome gifts. */
+  opening: OpeningState;
   /** Menus on their way from files, and the files. */
   menuImport: MenuImportState;
   /** Set once the server listens: broadcasts go through it. */
@@ -342,6 +358,7 @@ function newState(): DinerState {
     pointsRewards: newPointsRewards(),
     setup: newSetupState(),
     menuEditor: newMenuEditorState(),
+    opening: newOpeningState(),
     menuImport: newMenuImportState(),
     realtime: null,
   };
@@ -395,6 +412,7 @@ function randomCode(length: number): string {
 const E164 = /^\+[1-9]\d{7,14}$/;
 const MENU_EDITOR_ROUTE = new RegExp(`^/rest/v1/(${MENU_EDITOR_ROUTES})$`);
 const MENU_IMPORT_ROUTE = new RegExp(`^/rest/v1/(${MENU_IMPORT_ROUTES})$`);
+const OPENING_ROUTE = new RegExp(`^/rest/v1/(${OPENING_ROUTES})$`);
 
 function newDiner(state: DinerState, fields: Partial<Diner>): Diner {
   const diner: Diner = {
@@ -583,9 +601,11 @@ async function answerDiner(
 ): Promise<boolean> {
   const editing = MENU_EDITOR_ROUTE.exec(url.pathname)?.[1];
   const importing = MENU_IMPORT_ROUTE.exec(url.pathname)?.[1];
+  const opening = OPENING_ROUTE.exec(url.pathname)?.[1];
   const name =
     editing ??
     importing ??
+    opening ??
     /^\/rest\/v1\/(guests|legal_acceptances|restaurants|rpc\/(?:create_restaurant|complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open))$/.exec(
       url.pathname,
     )?.[1];
@@ -616,6 +636,19 @@ async function answerDiner(
       response,
       ...answerMenuImport(state.menuImport, state.menuEditor, own, importing, url, args),
     );
+    return true;
+  }
+  if (opening !== undefined) {
+    const seeded = managedRestaurants(seed, diner).find(
+      ({ profile }) => profile.id === args.p_restaurant_id,
+    );
+    if (opening === 'rpc/get_opening' && seeded !== undefined) {
+      send(response, 200, seedOpening(seeded.profile));
+      return true;
+    }
+    const own = state.setup.restaurants.filter(({ ownerId }) => ownerId === diner.id);
+    const menuOf = (id: string) => menuFacts(state.menuEditor, id);
+    send(response, ...answerOpening(state.opening, own, menuOf, opening, args));
     return true;
   }
   switch (name) {
@@ -1384,7 +1417,11 @@ export function createSupabaseMock(): Server {
             send(response, 500, { message: 'Boom' });
             return;
           }
-          const profile = seed.profiles[slug];
+          const made = state.setup.restaurants.find((each) => each.slug === slug);
+          const profile =
+            made === undefined
+              ? seed.profiles[slug]
+              : guestProfile(state.opening, made, seed.profiles['bella-casa'] ?? {});
           send(response, 200, profile ? [profile] : []);
           return;
         }
@@ -1393,7 +1430,20 @@ export function createSupabaseMock(): Server {
             send(response, 500, { message: 'Boom' });
             return;
           }
-          send(response, 200, seed.menus[slug] ?? null);
+          const made = state.setup.restaurants.find(
+            (each) => each.slug === slug && each.columns.status === 'live',
+          );
+          send(
+            response,
+            200,
+            made === undefined
+              ? (seed.menus[slug] ?? null)
+              : guestMenus(state.menuEditor, {
+                  id: made.id,
+                  currency: String(made.columns.currency),
+                  timezone: String(made.columns.timezone),
+                }),
+          );
           return;
         }
         case 'resolve_qr_code': {
@@ -1402,7 +1452,7 @@ export function createSupabaseMock(): Server {
             send(response, 500, { message: 'Boom' });
             return;
           }
-          const row = QR_CODES[code];
+          const row = QR_CODES[code] ?? guestCode(state.opening, state.setup.restaurants, code);
           send(response, 200, row ? [row] : []);
           return;
         }

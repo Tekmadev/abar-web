@@ -371,6 +371,26 @@ function asPublished(
   };
 }
 
+/** What opening a restaurant asks about its menus (opening-mock.ts). */
+export const menuFacts = (state: MenuEditorState, restaurantId: string) => {
+  const own = state.menus.filter((menu) => menu.restaurantId === restaurantId);
+  return {
+    published: own.some((menu) => menu.live && dishesOf(menu).length > 0),
+    draft: own.some((menu) => !menu.live),
+  };
+};
+
+/** `get_published_menu`: every live menu of a restaurant, as guests get it. */
+export function guestMenus(state: MenuEditorState, restaurant: MockMenuRestaurant): PublishedMenu {
+  const live = state.menus.filter((menu) => menu.live && menu.restaurantId === restaurant.id);
+  return {
+    restaurant_id: restaurant.id,
+    currency: restaurant.currency,
+    timezone: restaurant.timezone,
+    menus: live.flatMap((menu) => asPublished(state, restaurant, menu).menus),
+  };
+}
+
 /** Rows the editor reads or changes itself, with what row level security lets its owner do. */
 function answerRows(
   state: MenuEditorState,

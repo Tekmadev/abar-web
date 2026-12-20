@@ -102,6 +102,10 @@ test('an owner opens the rewards from the menu and sees what each costs', async 
   await expect(pizza).toContainText(tStaff('rewardsPage.list.spend', { amount: '$250' }));
   await expect(pizza).toContainText(tStaff('rewardsPage.list.minSpend', { amount: '$30' }));
   await expect(heading(page, tStaff('rewardsPage.former.title'), 2)).toBeVisible();
+  const welcome = page.getByRole('region', { name: tStaff('rewardsPage.welcome.title') });
+  await expect(
+    welcome.getByRole('link', { name: tStaff('rewardsPage.welcome.change') }),
+  ).toBeVisible();
   await checkPage(page);
 });
 
