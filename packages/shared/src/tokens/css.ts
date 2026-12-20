@@ -81,13 +81,17 @@ function rem(px: number): string {
   return `${String(px / 16)}rem`;
 }
 
-/** Heights of controls that hold text: they grow with it, and never shrink below the design. */
+/**
+ * Controls that hold text, and the column a guest page is on a wide screen: they grow with the
+ * text, and never shrink below the design.
+ */
 const GROWS_WITH_TEXT: ReadonlySet<string> = new Set<keyof typeof layout>([
   'minTouchTarget',
   'buttonHeight',
   'buttonHeightLarge',
   'inputHeight',
   'chipHeight',
+  'maxPhoneWidth',
 ]);
 
 /** All fixed tokens as CSS variables (colors, radii, shadows, motion, type sizes). */

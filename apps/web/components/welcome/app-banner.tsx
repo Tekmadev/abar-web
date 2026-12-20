@@ -30,8 +30,8 @@ export function AppBanner({ text }: { text: AppBannerText }) {
   return (
     <>
       <aside className="border-b border-line bg-surface text-ink">
-        <div className="mx-auto flex w-full max-w-phone items-center gap-2 py-1 pr-1 pl-screen">
-          <p className="min-w-0 flex-1 text-small">{text.text}</p>
+        <div className="mx-auto flex w-full max-w-phone flex-wrap items-center gap-2 py-1 pr-1 pl-screen">
+          <p className="min-w-24 flex-1 text-small">{text.text}</p>
           <button
             type="button"
             onClick={() => {
@@ -50,7 +50,7 @@ export function AppBanner({ text }: { text: AppBannerText }) {
               track('app_banner_dismissed', {});
               setHidden(true);
             }}
-            className={iconButtonVariants({ variant: 'quiet' })}
+            className={`${iconButtonVariants({ variant: 'quiet' })} ml-auto`}
           >
             <X aria-hidden="true" />
           </button>

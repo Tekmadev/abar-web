@@ -277,6 +277,7 @@ describe('CSS output', () => {
     );
     expect(vars['--abar-min-touch-target']).toBe('max(48px, 3rem)');
     expect(vars['--abar-button-height']).toBe('max(52px, 3.25rem)');
+    expect(vars['--abar-max-phone-width']).toBe('max(430px, 26.875rem)');
   });
 
   it('builds tokens.css with :root and one block per demo theme', () => {

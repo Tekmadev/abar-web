@@ -306,9 +306,9 @@ function OrderLine({
   const reason = problem ?? (view.price.ok || view.name === null ? null : view.price.reason);
   return (
     <li className={divider ? 'border-t border-line py-3' : 'py-3'}>
-      <div className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="font-semibold text-ink">{name}</p>
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="flex min-w-32 flex-1 flex-col gap-0.5">
+          <p className="font-semibold wrap-anywhere text-ink">{name}</p>
           {view.choices === null ? null : <p className="text-small text-muted">{view.choices}</p>}
           {view.price.ok ? (
             <p className="text-small text-ink tabular-nums">

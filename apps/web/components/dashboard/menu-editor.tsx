@@ -627,7 +627,8 @@ export function MenuEditor({
 
       {draft.sections.length === 0 ? null : (
         // On a phone only the buttons stay in view: with the search, it was a quarter of the screen.
-        <div className="sticky top-0 z-10 -mx-screen flex flex-wrap items-center gap-2 border-b border-line bg-bg px-screen py-3 max-sm:-top-16 lg:-mx-9 lg:px-9">
+        // With large text even those are too much.
+        <div className="sticky top-0 z-10 -mx-screen flex flex-wrap items-center gap-2 border-b border-line bg-bg px-screen py-3 max-sm:-top-16 lg:-mx-9 lg:px-9 large-text:static">
           <SearchInput
             label={tStaff('menuPage.editor.search')}
             value={query}

@@ -86,7 +86,7 @@ export function MenuRow({
       >
         {/* The spaces between the parts are not drawn (flex), but keep the words apart in the
             text, so the visible text stays part of the spoken name (WCAG 2.5.3). */}
-        <span className="font-heading text-h3 text-ink">{item.name}</span>{' '}
+        <span className="font-heading text-h3 wrap-anywhere text-ink">{item.name}</span>{' '}
         {description ? (
           <span className="line-clamp-2 text-small text-muted">{description}</span>
         ) : null}{' '}
