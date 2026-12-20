@@ -55,6 +55,6 @@ Run on the hosted project on 2026-12-20: no errors. Its warnings are expected:
 
 ## Still to do before launch
 
-- The load test, `abar-prod` with its backups, and monitoring (W10).
+- `abar-prod` with its backups, and monitoring (W10).
 - A firewall rule per address in Vercel for the whole site (OPEN_QUESTIONS 126).
 - A look from outside by someone who did not build it (OPEN_QUESTIONS 127).

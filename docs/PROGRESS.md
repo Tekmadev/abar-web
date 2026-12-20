@@ -2,6 +2,26 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W10 Hardening, third part: speed and the load test (branch `phase/W10c-speed`)
+
+A busy evening was played against the database for the first time, and it did not hold: 1 in 8 calls failed. Now it holds at five times the pace. Numbers: `docs/LOAD_TEST.md`.
+
+### Shipped
+
+- **The load test** (`scripts/load.mjs`, workflow "Load test"): 50 restaurants, 500 people on a menu and 2,000 orders an hour, then five times that, on a Supabase stack of its own on GitHub.
+- **Read rules that look up who is asking once per query**, not once per row. The app's count of a guest's rewards went from 5 seconds to 2 ms under load. Who may read what did not change. Tables that guests and members both read have one read policy instead of two.
+- **A menu and the Orders screen's board in fewer steps:** 27 to 16 ms and 42 to 7 ms. A test compares the menu with the function it replaces.
+- **Indexes** for 13 foreign keys that had none, and for the orders still being made.
+
+### Changed from the plan
+
+- The load test runs on GitHub, not on `abar-dev`, which holds real leads (OPEN_QUESTIONS 130).
+
+### Known issues
+
+- At five times the pace the database is full, nearly all of it with menus. `docs/LOAD_TEST.md` says what to do then.
+- Live connections were not part of the test: Supabase's plan limits how many Orders screens and groups can be on at once.
+
 ## Menu chat and menu import: the first runs against Claude (branch `fix/menu-chat-answers`)
 
 Both were tested against Claude for the first time on 2026-12-20. Reports: `docs/evals/`.
