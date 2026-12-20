@@ -38,6 +38,8 @@ import {
   moveSection,
   orderOf,
   publishBlocks,
+  reviewBy,
+  reviewQuestions,
   saysNothingOfAllergens,
   setTag,
   typedAsGuestsSee,
@@ -46,6 +48,7 @@ import {
   typedMoney,
   typedTime,
   usesOf,
+  withAgreed,
 } from './menu-flow';
 
 const MARGHERITA = fakeDraftDish();
@@ -328,5 +331,54 @@ describe('the whole menu', () => {
     expect(canMoveDish(order, MARGHERITA.id, -1)).toBe(false);
     expect(canMoveDish(order, ESPRESSO_DISH.id, 1)).toBe(false);
     expect(canMoveDish(order, 'gone', 1)).toBe(false);
+  });
+});
+
+describe('dishes that were read from a file', () => {
+  const read = { ...DIAVOLA, base_price_cents: 1900 };
+  const vegan = fakeTag('vegan', 'diet', { source: 'ai', confirmed: false });
+  const dairy = fakeTag('dairy', 'allergen', { source: 'ai', confirmed: false });
+
+  it('ask about what was not sure, and for a price that is missing', () => {
+    expect(reviewQuestions(MARGHERITA)).toEqual([]);
+    expect(reviewQuestions({ ...read, review_reasons: ['name', 'price'] })).toEqual([
+      'name',
+      'price',
+    ]);
+    expect(reviewQuestions({ ...DIAVOLA, review_reasons: ['price', 'description'] })).toEqual([
+      'noPrice',
+      'description',
+    ]);
+    // A dish that only lacks a price, and one that nobody said why to look at.
+    expect(reviewQuestions({ ...MARGHERITA, base_price_cents: null })).toEqual(['noPrice']);
+    expect(reviewQuestions({ ...read, review_reasons: [] })).toEqual(['anything']);
+  });
+
+  it('are put right by a price, by agreeing, or on their own page', () => {
+    expect(reviewBy(DIAVOLA)).toBe('price');
+    expect(reviewBy(read)).toBe('price');
+    expect(reviewBy({ ...read, review_reasons: ['name'] })).toBe('agree');
+    // The prices of sizes are on the dish's page; agreeing is enough when they are right.
+    expect(reviewBy({ ...ESPRESSO_DISH, needs_review: true, review_reasons: ['price'] })).toBe(
+      'agree',
+    );
+    expect(reviewBy({ ...read, tags: [vegan, dairy] })).toBe('page');
+  });
+
+  it('leave the list at once, at the price that was typed', () => {
+    const draft = fakeDraftMenu();
+    const agreed = withAgreed(draft, { [DIAVOLA.id]: 2100 });
+    expect(agreed.sections[0]?.items).toEqual([
+      MARGHERITA,
+      { ...DIAVOLA, needs_review: false, base_price_cents: 2100 },
+    ]);
+    const asItWas = withAgreed(
+      { ...draft, sections: draft.sections.map((each) => ({ ...each, items: [read] })) },
+      { [DIAVOLA.id]: null },
+    );
+    expect(asItWas.sections[0]?.items[0]).toMatchObject({
+      needs_review: false,
+      base_price_cents: 1900,
+    });
   });
 });

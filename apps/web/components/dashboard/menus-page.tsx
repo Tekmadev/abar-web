@@ -2,7 +2,7 @@
 
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 import type { ManagedMenu, ManagedRestaurant } from '@tekmadev/abar-shared/schemas';
-import { Plus, UtensilsCrossed } from 'lucide-react';
+import { FileUp, Plus, UtensilsCrossed } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Tag } from '@/components/ui/tag';
 import { TextButton, textButtonVariants } from '@/components/ui/text-button';
 import { track } from '@/lib/analytics/client';
+import type { RecentImport } from '@/lib/dashboard/import-flow';
 import {
   createMenuAction,
   deleteDraftAction,
@@ -42,10 +43,23 @@ export interface MenusPageProps {
   links: MenuLinks;
   /** The menu that was just published, by its id: the page opens with the good news. */
   published: string | null;
+  /** Menus can be read from files here. */
+  canImport: boolean;
+  /** A menu that is being read, or could not be, in the past day. */
+  lastImport: RecentImport | null;
 }
 
 /** C2: the restaurant's menus, most often one. Each is edited on a page of its own. */
-export function MenusPage({ restaurant, menus, timeZone, links, published }: MenusPageProps) {
+export function MenusPage({
+  restaurant,
+  menus,
+  timeZone,
+  links,
+  published,
+  canImport,
+  lastImport,
+}: MenusPageProps) {
+  const importHref = `${links.list}/import${links.query}`;
   const router = useRouter();
   const news = menus.find((menu) => menu.live_menu_id !== null && menu.live_menu_id === published);
   // Next.js keeps this page while the owner edits a menu, so the news is worked out each time: a
@@ -174,17 +188,26 @@ export function MenusPage({ restaurant, menus, timeZone, links, published }: Men
           <p className="text-body text-pretty text-muted">{tStaff('menuPage.body')}</p>
         </div>
         {menus.length === 0 ? null : (
-          <Button
-            variant="secondary"
-            size="sm"
-            className="self-start"
-            leadingIcon={<Plus className="size-5" />}
-            onClick={() => {
-              setNaming((last) => ({ open: true, turn: last.turn + 1 }));
-            }}
-          >
-            {tStaff('menuPage.add')}
-          </Button>
+          <div className="flex flex-wrap gap-2 md:shrink-0 md:justify-end">
+            {canImport ? (
+              <Button asChild variant="secondary" size="sm">
+                <a href={importHref}>
+                  <FileUp aria-hidden="true" className="size-5" />
+                  {tStaff('menuPage.imports.add')}
+                </a>
+              </Button>
+            ) : null}
+            <Button
+              variant="secondary"
+              size="sm"
+              leadingIcon={<Plus className="size-5" />}
+              onClick={() => {
+                setNaming((last) => ({ open: true, turn: last.turn + 1 }));
+              }}
+            >
+              {tStaff('menuPage.add')}
+            </Button>
+          </div>
         )}
       </div>
 
@@ -198,15 +221,31 @@ export function MenusPage({ restaurant, menus, timeZone, links, published }: Men
         />
       )}
 
+      {lastImport === null ? null : <ImportLine last={lastImport} links={links} />}
+
       {menus.length === 0 ? (
         <EmptyState
           icon={<UtensilsCrossed />}
           title={tStaff('menuPage.empty.title')}
-          body={tStaff('menuPage.empty.body')}
+          body={tStaff(canImport ? 'menuPage.empty.importBody' : 'menuPage.empty.body')}
           action={
-            <Button loading={opening === 'new' || leaving} onClick={() => void start()}>
-              {tStaff('menuPage.empty.action')}
-            </Button>
+            <div className="flex flex-col items-center gap-2">
+              {canImport ? (
+                <Button asChild>
+                  <a href={importHref}>
+                    <FileUp aria-hidden="true" className="size-5" />
+                    {tStaff('menuPage.imports.action')}
+                  </a>
+                </Button>
+              ) : null}
+              <Button
+                variant={canImport ? 'tertiary' : 'primary'}
+                loading={opening === 'new' || leaving}
+                onClick={() => void start()}
+              >
+                {tStaff(canImport ? 'menuPage.empty.byHand' : 'menuPage.empty.action')}
+              </Button>
+            </div>
           }
           className="rounded-card bg-surface ring-line"
         />
@@ -255,6 +294,27 @@ export function MenusPage({ restaurant, menus, timeZone, links, published }: Men
         }}
       />
     </div>
+  );
+}
+
+/** A menu that is on its way from files: an owner who left that page finds it here. */
+function ImportLine({ last, links }: { last: RecentImport; links: MenuLinks }) {
+  const query = new URLSearchParams(links.query);
+  query.set('import', last.id);
+  const reading = last.status === 'reading';
+  return (
+    <Banner
+      tone={reading ? 'info' : 'warning'}
+      title={tStaff(reading ? 'menuPage.imports.reading' : 'menuPage.imports.failed')}
+      action={
+        <a
+          href={`${links.list}/import?${query.toString()}`}
+          className={textButtonVariants({ size: 'touch' })}
+        >
+          {tStaff(reading ? 'menuPage.imports.see' : 'menuPage.imports.why')}
+        </a>
+      }
+    />
   );
 }
 

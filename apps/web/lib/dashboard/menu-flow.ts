@@ -7,6 +7,7 @@ import {
   MAX_OPTIONS_PER_CHOICE,
   MAX_PRICE_CENTS,
   MAX_PRICE_DELTA_CENTS,
+  type ReviewReason,
   type TagCode,
   tagKind,
   type TagStatus,
@@ -533,6 +534,47 @@ export function dishProblem(dish: DraftDish): 'noPrice' | 'needsReview' | null {
   if (hasNoPrice(dish)) return 'noPrice';
   return dish.needs_review ? 'needsReview' : null;
 }
+
+// Dishes read from a file that their owner still has to look at (docs/AI.md, "Menu import").
+
+export type ReviewQuestion = ReviewReason | 'noPrice' | 'anything';
+
+/** What the owner is asked about a dish. A missing price comes first: it has to be typed. */
+export function reviewQuestions(dish: DraftDish): ReviewQuestion[] {
+  const missing = hasNoPrice(dish);
+  const asked: ReviewQuestion[] = dish.needs_review
+    ? dish.review_reasons.filter((reason) => !(missing && reason === 'price'))
+    : [];
+  if (missing) asked.unshift('noPrice');
+  return asked.length === 0 && dish.needs_review ? ['anything'] : asked;
+}
+
+/**
+ * How a dish is put right from the list: by its price, by agreeing with it as it is, or only on its
+ * own page, because a diet it is marked with does not go with what it contains.
+ */
+export function reviewBy(dish: DraftDish): 'price' | 'agree' | 'page' {
+  if (dietConflicts(typedDish(dish, '').tags).length > 0) return 'page';
+  const asksPrice = hasNoPrice(dish) || dish.review_reasons.includes('price');
+  return asksPrice && dish.variants.length === 0 ? 'price' : 'agree';
+}
+
+/** The draft once the owner agreed with dishes, by id: at the price given, or at the one they have. */
+export const withAgreed = (
+  draft: DraftMenu,
+  agreed: Readonly<Record<string, number | null>>,
+): DraftMenu => ({
+  ...draft,
+  sections: draft.sections.map((section) => ({
+    ...section,
+    items: section.items.map((dish) => {
+      const price = agreed[dish.id];
+      return price === undefined
+        ? dish
+        : { ...dish, needs_review: false, base_price_cents: price ?? dish.base_price_cents };
+    }),
+  })),
+});
 
 /** Nothing said about allergens: fine for a soda, worth a second look for a pasta. */
 export const saysNothingOfAllergens = (dish: DraftDish) =>

@@ -55,7 +55,7 @@ import { dishFacts, groupHint, mediaUrl, priceText } from '@/lib/restaurants/lab
 
 import { DishPhoto } from './dish-photo';
 import { ChoiceFormModal } from './menu-choice-form';
-import { dietConflictText, dishProblemText } from './menu-words';
+import { dietConflictText, dishProblemText, reviewQuestionTexts } from './menu-words';
 import { SetupSection } from './setup-parts';
 
 const MAX_DISH_NAME_LENGTH = 120;
@@ -164,7 +164,13 @@ export function DishEditor({
       </div>
       {problem === null ? null : <Banner tone="danger" title={problem} />}
       {dish?.needs_review === true ? (
-        <Banner tone="warning" title={tStaff('menuPage.dish.check')} />
+        <Banner tone="warning" title={tStaff('menuPage.dish.check')}>
+          <ul className="flex flex-col">
+            {reviewQuestionTexts(dish).map((question) => (
+              <li key={question}>{question}</li>
+            ))}
+          </ul>
+        </Banner>
       ) : null}
 
       {/* On a phone "On the menu today" comes first: during service it is what the dish is opened for. */}

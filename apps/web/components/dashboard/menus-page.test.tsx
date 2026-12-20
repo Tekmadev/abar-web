@@ -37,6 +37,8 @@ const page = (props: Partial<MenusPageProps> = {}) => (
     timeZone="America/Toronto"
     links={{ list: '/dashboard/menu', query: '?restaurant=bella-casa' }}
     published={null}
+    canImport={false}
+    lastImport={null}
     {...props}
   />
 );
@@ -86,6 +88,40 @@ describe('the list of menus', () => {
       restaurant: 'bella-casa',
       kind: 'new',
     });
+  });
+
+  it('offers to read a menu from files, where that is on', () => {
+    const importUrl = '/dashboard/menu/import?restaurant=bella-casa';
+    const { rerender } = render(page({ menus: [], canImport: true }));
+    expect(screen.getByText(tStaff('menuPage.empty.importBody'))).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Bring in your menu' })).toHaveAttribute(
+      'href',
+      importUrl,
+    );
+    expect(button(tStaff('menuPage.empty.byHand'))).toBeInTheDocument();
+    rerender(page({ canImport: true }));
+    expect(screen.getByRole('link', { name: 'Bring in a menu' })).toHaveAttribute(
+      'href',
+      importUrl,
+    );
+    rerender(page());
+    expect(screen.queryByRole('link', { name: 'Bring in a menu' })).not.toBeInTheDocument();
+  });
+
+  it('leads back to a menu that is being read, or that could not be', () => {
+    const importUrl = `/dashboard/menu/import?restaurant=bella-casa&import=${DRAFT_ID}`;
+    const { rerender } = render(page({ lastImport: { id: DRAFT_ID, status: 'reading' } }));
+    expect(screen.getByText(tStaff('menuPage.imports.reading'))).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: tStaff('menuPage.imports.see') })).toHaveAttribute(
+      'href',
+      importUrl,
+    );
+    rerender(page({ lastImport: { id: DRAFT_ID, status: 'failed' } }));
+    expect(screen.getByText(tStaff('menuPage.imports.failed'))).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: tStaff('menuPage.imports.why') })).toHaveAttribute(
+      'href',
+      importUrl,
+    );
   });
 
   it('adds another one by name', async () => {

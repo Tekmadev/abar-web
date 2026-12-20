@@ -35,6 +35,7 @@ const api = vi.hoisted(() => ({
   editMenu: vi.fn(),
   getDraftMenu: vi.fn(),
   getMenuPreview: vi.fn(),
+  markDishesReviewed: vi.fn(),
   photosIn: vi.fn(),
   photosInUse: vi.fn(),
   publishMenu: vi.fn(),
@@ -121,6 +122,11 @@ describe('the actions of the Menu pages', () => {
         [RESTAURANT, window],
       ],
       [actions.takeDownMenuAction(LIVE_ID), api.takeDownMenu, [LIVE_ID]],
+      [
+        actions.markDishesReviewedAction(DRAFT_ID, [DISH.id]),
+        api.markDishesReviewed,
+        [DRAFT_ID, [DISH.id]],
+      ],
     ] as const) {
       refresh.mockReset();
       await expect(run).resolves.toEqual({ ok: true });
@@ -167,6 +173,7 @@ describe('the actions of the Menu pages', () => {
     const notFound = { ok: false, error: 'not_found' };
     await expect(actions.createMenuAction(RESTAURANT, DRAFT_ID, '  ')).resolves.toEqual(invalid);
     await expect(actions.createMenuAction('bella', DRAFT_ID, 'A')).resolves.toEqual(notFound);
+    await expect(actions.markDishesReviewedAction(DRAFT_ID, [])).resolves.toEqual(invalid);
     await expect(actions.createMenuAction(RESTAURANT, null, 'A')).resolves.toEqual(notFound);
     await expect(actions.editMenuAction('menu')).resolves.toEqual(notFound);
     await expect(actions.takeDownMenuAction({})).resolves.toEqual(notFound);

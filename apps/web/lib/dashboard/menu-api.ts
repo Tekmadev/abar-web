@@ -250,6 +250,13 @@ export const saveChoice = (accessToken: string, menuId: string, choice: MenuChoi
 export const deleteChoice = (accessToken: string, menuId: string, choiceId: string) =>
   changeDraft('delete_menu_choice', accessToken, { p_menu_id: menuId, p_choice_id: choiceId });
 
+/** The owner agrees with dishes that were read from a file, as they are. */
+export const markDishesReviewed = (
+  accessToken: string,
+  menuId: string,
+  dishIds: readonly string[],
+) => changeDraft('mark_dishes_reviewed', accessToken, { p_menu_id: menuId, p_item_ids: dishIds });
+
 export const sortMenu = (accessToken: string, menuId: string, order: MenuOrderInput) =>
   changeDraft('sort_menu', accessToken, { p_menu_id: menuId, p_order: order });
 
