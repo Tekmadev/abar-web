@@ -1,6 +1,7 @@
 import { defaultTheme } from '@tekmadev/abar-shared/theme';
 import { describe, expect, it } from 'vitest';
 
+import { fakeGift, fakeOpening } from '@/test/opening-fixture';
 import { fakeSetup, fakeSetupWithDetails } from '@/test/setup-fixture';
 
 import {
@@ -17,6 +18,7 @@ import {
   setDayOpen,
   setPeriod,
   setupStep,
+  stepsLeft,
   swatchesFor,
   tidyPostalCode,
   type TypedBasics,
@@ -30,23 +32,52 @@ const periodsOf = (week: readonly DayHours[], day: number) =>
   week.find((each) => each.day === day)?.periods;
 
 describe('setupStep', () => {
+  const whole = fakeSetupWithDetails({ theme: THEME });
+
   it('starts with the restaurant itself', () => {
-    expect(setupStep(undefined, null)).toBe('basics');
-    expect(setupStep('brand', null)).toBe('basics');
+    expect(setupStep(undefined, null, null)).toBe('basics');
+    expect(setupStep('open', null, null)).toBe('basics');
   });
 
   it('goes on where the owner stopped', () => {
-    expect(setupStep(undefined, fakeSetup())).toBe('basics');
-    expect(setupStep(undefined, fakeSetupWithDetails({ hours: [] }))).toBe('basics');
-    expect(setupStep(undefined, fakeSetupWithDetails())).toBe('brand');
-    expect(setupStep(undefined, fakeSetupWithDetails({ theme: THEME }))).toBe('menu');
+    const start = fakeOpening();
+    expect(setupStep(undefined, fakeSetup(), start)).toBe('basics');
+    expect(setupStep(undefined, fakeSetupWithDetails({ hours: [] }), start)).toBe('basics');
+    expect(setupStep(undefined, fakeSetupWithDetails(), start)).toBe('brand');
+    expect(setupStep(undefined, whole, start)).toBe('menu');
+    expect(setupStep(undefined, whole, fakeOpening({ needs: [] }))).toBe('offer');
+    expect(setupStep(undefined, whole, fakeOpening({ needs: [], gift: fakeGift() }))).toBe('open');
   });
 
-  it('opens the step the address asks for, but none that is not built', () => {
-    expect(setupStep('basics', fakeSetupWithDetails({ theme: THEME }))).toBe('basics');
-    expect(setupStep('brand', fakeSetup())).toBe('brand');
-    expect(setupStep('offer', fakeSetup())).toBe('basics');
-    expect(setupStep('somewhere', fakeSetup())).toBe('basics');
+  it('opens the step the address asks for, done or not', () => {
+    expect(setupStep('basics', whole, fakeOpening())).toBe('basics');
+    expect(setupStep('brand', fakeSetup(), fakeOpening())).toBe('brand');
+    expect(setupStep('offer', fakeSetup(), fakeOpening())).toBe('offer');
+    expect(setupStep('open', fakeSetup(), fakeOpening())).toBe('open');
+    expect(setupStep('somewhere', fakeSetup(), fakeOpening())).toBe('basics');
+  });
+
+  it('says that an open restaurant is open, and still changes one thing of it', () => {
+    const live = fakeOpening({ status: 'live', needs: [] });
+    expect(setupStep(undefined, whole, live)).toBe('live');
+    expect(setupStep('open', whole, live)).toBe('live');
+    expect(setupStep('offer', whole, live)).toBe('offer');
+    expect(setupStep('brand', whole, live)).toBe('brand');
+  });
+
+  it('ends at the menu while what opening needs cannot be read', () => {
+    expect(setupStep('offer', whole, null)).toBe('menu');
+    expect(setupStep('open', fakeSetup(), null)).toBe('basics');
+    expect(setupStep('brand', whole, null)).toBe('brand');
+  });
+});
+
+describe('stepsLeft', () => {
+  it('names the steps that still wait for something', () => {
+    const bare = fakeOpening({ needs: ['details', 'menu'] });
+    expect(stepsLeft(fakeSetup(), bare)).toEqual(['basics', 'brand', 'menu', 'offer']);
+    const whole = fakeSetupWithDetails({ theme: THEME });
+    expect(stepsLeft(whole, fakeOpening({ needs: [], gift: fakeGift() }))).toEqual([]);
   });
 });
 

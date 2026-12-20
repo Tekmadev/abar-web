@@ -29,6 +29,8 @@ import { openMenuProblemText, shortDate } from './menu-words';
 interface Notice {
   tone: 'success' | 'danger';
   text: string;
+  /** With the way on to the rest of the setup. */
+  next?: boolean;
 }
 const DONE = {
   discard: 'menuPage.done.discarded',
@@ -47,6 +49,8 @@ export interface MenusPageProps {
   canImport: boolean;
   /** A menu that is being read, or could not be, in the past day. */
   lastImport: RecentImport | null;
+  /** The setup pages, which go on after a first menu of a restaurant that is not open yet. */
+  setup: string;
 }
 
 /** C2: the restaurant's menus, most often one. Each is edited on a page of its own. */
@@ -58,6 +62,7 @@ export function MenusPage({
   published,
   canImport,
   lastImport,
+  setup,
 }: MenusPageProps) {
   const importHref = `${links.list}/import${links.query}`;
   const router = useRouter();
@@ -77,6 +82,7 @@ export function MenusPage({
       ? null
       : {
           tone: 'success',
+          next: restaurant.status === 'draft',
           text: tStaff(
             restaurant.status === 'draft'
               ? 'menuPage.done.publishedDraft'
@@ -215,6 +221,13 @@ export function MenusPage({
         <Banner
           tone={notice.tone}
           title={notice.text}
+          action={
+            notice.next === true ? (
+              <a href={setup} className={textButtonVariants({ size: 'touch' })}>
+                {tStaff('dashboard.finishSetup')}
+              </a>
+            ) : undefined
+          }
           onDismiss={() => {
             setNotice(null);
           }}

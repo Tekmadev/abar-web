@@ -44,6 +44,9 @@ export async function DashboardArea<T>({
     orders: string;
     /** The Menu pages: the list of menus, and what comes after a menu's id in its address. */
     menus: MenuLinks;
+    /** Where the dashboard is on this host (empty on its own), and the setup pages. */
+    dashboard: string;
+    setup: string;
   }) => ReactNode;
 }) {
   const wanted = (await searchParams).restaurant;
@@ -66,6 +69,8 @@ export async function DashboardArea<T>({
     page,
     orders,
     menus: { list: `${dashboard}/menu`, query: here },
+    dashboard,
+    setup: `${setup}?restaurant=${restaurant.slug}`,
   });
   if (bare) return shown;
   return (
@@ -78,6 +83,7 @@ export async function DashboardArea<T>({
         // A restaurant that is open has no setup left to finish.
         setup: restaurant.status === 'draft' ? `${setup}?restaurant=${restaurant.slug}` : null,
         menu: `${dashboard}/menu${here}`,
+        codes: `${dashboard}/codes${here}`,
         rewards: `${dashboard}/rewards${here}`,
         staff: `${dashboard}/staff${here}`,
         orders: orders || '/',

@@ -39,6 +39,7 @@ const page = (props: Partial<MenusPageProps> = {}) => (
     published={null}
     canImport={false}
     lastImport={null}
+    setup="/dashboard/setup?restaurant=bella-casa"
     {...props}
   />
 );
@@ -202,6 +203,8 @@ describe('the list of menus', () => {
     const view = render(page({ published: LIVE_ID }));
     const news = tStaff('menuPage.done.published', { menu: 'Dinner' });
     expect(screen.getByText(news)).toBeInTheDocument();
+    const goOn = () => screen.queryByRole('link', { name: tStaff('dashboard.finishSetup') });
+    expect(goOn()).not.toBeInTheDocument();
     await user.click(button('Dismiss'));
     expect(screen.queryByText(news)).not.toBeInTheDocument();
     // Published again, on a page that was kept meanwhile.
@@ -214,5 +217,7 @@ describe('the list of menus', () => {
     expect(
       screen.getByText(tStaff('menuPage.done.publishedDraft', { menu: 'Dinner' })),
     ).toBeInTheDocument();
+    // Not open yet, so it leads on to the rest of the setup.
+    expect(goOn()).toHaveAttribute('href', expect.stringContaining('/setup'));
   });
 });

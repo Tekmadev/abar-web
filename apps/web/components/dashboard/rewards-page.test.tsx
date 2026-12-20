@@ -3,6 +3,8 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { giftOnCard } from '@/lib/dashboard/opening-flow';
+import { fakeGift } from '@/test/opening-fixture';
 import { fakeManagedRestaurant } from '@/test/orders-board-fixture';
 import { ESPRESSO, fakePointsReward, fakePointsRewardsPage } from '@/test/rewards-fixture';
 
@@ -63,6 +65,34 @@ describe('the Rewards page', () => {
     render(view(fakePointsRewardsPage({ cents_per_point: null })));
     expect(screen.getByText(/gives no points right now/)).toBeInTheDocument();
     expect(screen.queryByText(/\$\d+ spent/)).not.toBeInTheDocument();
+  });
+
+  it('shows the gift new guests get, and where to change it', () => {
+    const href = '/dashboard/setup?restaurant=bella-casa&step=offer';
+    const welcome = (gift: ReturnType<typeof giftOnCard>) => (
+      <RewardsPageView restaurant={BELLA} page={fakePointsRewardsPage()} welcome={{ gift, href }} />
+    );
+    const { rerender } = render(view());
+    const section = () =>
+      screen.queryByRole('region', { name: tStaff('rewardsPage.welcome.title') });
+    expect(section()).not.toBeInTheDocument();
+
+    rerender(welcome(giftOnCard(fakeGift())));
+    expect(section()).toHaveTextContent('A free dessert');
+    expect(section()).toHaveTextContent(tStaff('rewardsPage.welcome.bodyFrom', { amount: '$20' }));
+    expect(
+      screen.getByRole('link', { name: tStaff('rewardsPage.welcome.change') }),
+    ).toHaveAttribute('href', href);
+
+    rerender(welcome(giftOnCard(fakeGift({ min_spend_cents: null }))));
+    expect(section()).toHaveTextContent(tStaff('rewardsPage.welcome.body'));
+
+    rerender(welcome(null));
+    expect(section()).toHaveTextContent(tStaff('rewardsPage.welcome.none'));
+    expect(screen.getByRole('link', { name: tStaff('rewardsPage.welcome.add') })).toHaveAttribute(
+      'href',
+      href,
+    );
   });
 
   it('adds a reward with its rules, says so, and gives the focus back', async () => {

@@ -768,6 +768,7 @@ function ProgressSection() {
       <Progress label={t('a11y.stepOf', { current: 1, total: 2 })} value={1} max={2} size="thin" />
       <Stepper steps={STEPS} current={0} />
       <Stepper steps={STEPS} current={2} />
+      <Stepper steps={STEPS} current={2} later={[1]} />
     </Section>
   );
 }

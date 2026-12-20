@@ -141,6 +141,10 @@ const START_WORDS: Record<
     title: tStaff('access.start.menu.title'),
     body: () => tStaff('access.start.menu.body'),
   },
+  codes: {
+    title: tStaff('access.start.codes.title'),
+    body: () => tStaff('access.start.codes.body'),
+  },
   orders: {
     title: tStaff('access.start.orders.title'),
     body: () => tStaff('access.start.orders.body'),

@@ -9,7 +9,10 @@ import { cn } from '@/lib/cn';
 import { SETUP_STEPS, type SetupStep } from '@/lib/dashboard/setup-flow';
 
 export interface SetupFrameProps {
-  step: SetupStep;
+  /** Null leaves the steps out: the restaurant is open, and one thing is being changed. */
+  step: SetupStep | null;
+  /** Earlier steps that still wait for something. */
+  later?: readonly SetupStep[];
   title: string;
   /** The way out, which saves first where there is something to save. */
   exit: ReactNode;
@@ -17,6 +20,8 @@ export interface SetupFrameProps {
   titleRef?: Ref<HTMLHeadingElement>;
   /** Room for something next to the form, such as the phone with the colors. */
   wide?: boolean;
+  /** A picture over the title, and beside it all on a wide screen. */
+  art?: ReactNode;
   children: ReactNode;
 }
 
@@ -26,10 +31,12 @@ export interface SetupFrameProps {
  */
 export function SetupFrame({
   step,
+  later = [],
   title,
   exit,
   titleRef,
   wide = false,
+  art,
   children,
 }: SetupFrameProps) {
   return (
@@ -45,15 +52,23 @@ export function SetupFrame({
         className={cn(
           'mx-auto flex w-full flex-1 flex-col gap-7 px-screen pt-6 pb-10 lg:pt-8',
           wide ? 'max-w-5xl' : 'max-w-2xl',
+          art !== undefined &&
+            'lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:grid-rows-[auto_1fr] lg:content-start lg:gap-x-16 lg:pt-16',
         )}
       >
+        {art === undefined ? null : (
+          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">{art}</div>
+        )}
         <div className="flex flex-col gap-6">
-          <Stepper
-            label={tStaff('setup.steps.label')}
-            steps={SETUP_STEPS.map((each) => tStaff(`setup.steps.${each}`))}
-            current={SETUP_STEPS.indexOf(step)}
-            className="max-w-2xl"
-          />
+          {step === null ? null : (
+            <Stepper
+              label={tStaff('setup.steps.label')}
+              steps={SETUP_STEPS.map((each) => tStaff(`setup.steps.${each}`))}
+              current={SETUP_STEPS.indexOf(step)}
+              later={later.map((each) => SETUP_STEPS.indexOf(each))}
+              className="max-w-2xl"
+            />
+          )}
           <h1
             ref={titleRef}
             tabIndex={-1}
