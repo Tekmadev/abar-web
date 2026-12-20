@@ -110,7 +110,7 @@ select is(
     'get_menu_preview', 'get_my_account', 'get_my_account_code', 'get_my_group_order',
     'get_my_order', 'get_my_orders', 'get_my_points', 'get_my_recent_restaurants',
     'get_my_restaurants', 'get_my_rewards', 'get_opening', 'get_orders_board', 'get_points_rewards',
-    'get_published_menu', 'get_redeem_screen', 'get_restaurant_profile', 'get_staff',
+    'get_published_menu', 'get_redeem_screen', 'get_restaurant_numbers', 'get_restaurant_profile', 'get_staff',
     'hand_over_group', 'join_group_order', 'leave_group_order', 'leave_orders_screen',
     'lock_group_order', 'lock_redeem', 'mark_dishes_reviewed', 'nudge_group', 'open_restaurant',
     'place_order', 'publish_menu', 'record_restaurant_open', 'redeem_merge_ticket', 'redeem_reward',

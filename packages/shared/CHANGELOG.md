@@ -3,6 +3,16 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.38 (the dashboard's numbers)
+
+For the dashboard's home page on the website; the app needs nothing from it.
+
+- Schemas: `RestaurantNumbers`, `PeriodNumbers` and `NUMBERS_DAYS`.
+- Database types: `get_restaurant_numbers`.
+- Copy (`/copy/staff`): `homePage.*`, `dashboard.nav.home` and `access.start.home`.
+
+**App action:** none.
+
 ## 0.2.37 (opening a restaurant)
 
 For opening a restaurant on the website; the app needs nothing from it.

@@ -49,6 +49,10 @@ export const staffEn = {
         title: 'Set up a restaurant',
         body: 'What a new owner does first: details, colors, menu and gift, then opening. Guests see it only once it is open.',
       },
+      home: {
+        title: 'Dashboard home',
+        body: 'An owner or manager sees here how the restaurant is doing and what to do next.',
+      },
       menu: {
         title: 'Menu page',
         body: 'An owner or manager adds dishes, sizes, choices and allergens here, then publishes the menu.',
@@ -672,6 +676,8 @@ export const staffEn = {
     title: 'Restaurant dashboard',
     nav: {
       label: 'Dashboard',
+      /** Once the restaurant is open. Before that, "Set up" has its place. */
+      home: 'Home',
       /** Only while the restaurant is not live yet. */
       setup: 'Set up',
       menu: 'Menu',
@@ -695,6 +701,90 @@ export const staffEn = {
     /** Signed in with an account that runs no restaurant. */
     noRestaurant: 'Set one up, or sign in with the account your restaurant uses on Abar.',
     loadFailed: "We couldn't load this page. Check the connection and try again.",
+  },
+  /** C3: how the restaurant is doing, and what to do next. */
+  homePage: {
+    title: 'How it is going',
+    range: { label: 'Days to look at', days: '{count} days' },
+    /** Under the title. The days are the restaurant's own. */
+    compared: '{from} to {to}, compared with the {days} days before.',
+    /** When the days before are partly from before the restaurant opened. */
+    opened: '{from} to {to}. You opened on {opened}.',
+    /** When it opened within the days. */
+    since: 'Since you opened on {opened}.',
+    guests: {
+      title: 'Guests',
+      scans: 'Codes scanned',
+      joined: 'New guests',
+      returned: 'Came back',
+      returnedOf: { one: '{returned} of {count} guest', other: '{returned} of {count} guests' },
+      /** Instead of a share of nobody. */
+      noVisits: 'No visits counted',
+    },
+    rewards: {
+      title: 'Rewards',
+      claimed: 'Claimed',
+      used: 'Used',
+      waiting: 'Not used yet',
+      /** These are the ones guests have today, whatever the days. */
+      today: 'Right now',
+    },
+    orders: {
+      title: 'Orders',
+      count: 'Placed',
+      total: 'Total',
+      beforeTax: 'Before tax and tip',
+      rating: 'Rating',
+      ratings: { one: '{count} rating', other: '{count} ratings' },
+    },
+    /** How a number did against the days before. */
+    change: { up: 'Up from {before}', down: 'Down from {before}', same: 'Same as before' },
+    /** The one thing worth doing next, the first of these that fits. */
+    next: {
+      codes: {
+        title: 'Put a code on every table',
+        body: 'Guests scan it to see your menu, order and join.',
+        action: 'Make your QR codes',
+      },
+      staff: {
+        title: 'Give your staff a PIN',
+        body: 'They need one to give points and to take a reward at the counter.',
+        action: 'Add your staff',
+      },
+      scanned: {
+        title: 'Put your cards on the tables',
+        body: 'Nobody has scanned a code yet. Try one with your own phone first.',
+        action: 'Print the cards',
+      },
+      gift: {
+        title: 'Offer a welcome gift',
+        body: 'It gives first-time guests a reason to join.',
+        action: 'Pick a gift',
+      },
+      rewards: {
+        title: 'Add something to spend points on',
+        body: 'Guests collect points with every bill, and there is nothing to spend them on yet.',
+        action: 'Add a reward',
+      },
+      /** With `waiting` rewards. Nothing to press: it is for the staff at the table. */
+      waiting: {
+        title: {
+          one: '{count} reward is waiting to be used',
+          other: '{count} rewards are waiting to be used',
+        },
+        body: 'Ask your staff to bring it up with the bill.',
+      },
+    },
+    /** Open, and no guest yet. */
+    empty: {
+      title: 'Your numbers start with your first guest',
+      body: 'Scans, new guests, rewards and orders show up here.',
+    },
+    draft: {
+      title: '{restaurant} is not open yet',
+      body: 'Finish setting up and guests can find you. Your numbers start then.',
+    },
+    unavailable: 'We cannot show your numbers right now. Try again in a few minutes.',
   },
   /** C2: the restaurant's menus, editing a draft of one, and publishing it. */
   menuPage: {

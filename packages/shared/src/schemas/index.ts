@@ -13,6 +13,7 @@ export * from './menu';
 export * from './menu-editor';
 export * from './menu-import';
 export * from './messaging';
+export * from './numbers';
 export * from './opening';
 export * from './orders';
 export * from './orders-screen';
