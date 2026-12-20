@@ -1,16 +1,26 @@
 import { assertEquals } from 'jsr:@std/assert@1';
-import { type Asking, finishAnswer, planAnswer, type Reading, stopWords, type Topic } from './answer.ts';
+import {
+  type About,
+  type Asking,
+  finishAnswer,
+  planAnswer,
+  type Reading,
+  stopWords,
+  type Topic,
+} from './answer.ts';
 import { demoDish, demoView } from './testing.ts';
 
 interface Given {
   at?: string;
   question: string;
   topic?: Topic;
+  about?: About;
   needs?: string[];
   picked?: string[];
   earlier?: string[];
   prefs?: string[];
   unavailable?: string[];
+  lastShown?: string[];
   text?: string;
 }
 
@@ -18,6 +28,7 @@ function answer(given: Given) {
   const at = given.at ?? 'bella-casa';
   const reading: Reading = {
     topic: given.topic ?? 'general',
+    about: given.about ?? null,
     needs: given.needs ?? [],
     dishes: (given.picked ?? []).map((name) => demoDish(at, name)),
   };
@@ -26,6 +37,7 @@ function answer(given: Given) {
     earlier: given.earlier ?? [],
     prefs: given.prefs ?? [],
     unavailable: new Set((given.unavailable ?? []).map((name) => demoDish(at, name))),
+    lastShown: (given.lastShown ?? []).map((name) => demoDish(at, name)),
   };
   const shown = finishAnswer(
     planAnswer(reading, asking, demoView(at)),
@@ -123,6 +135,113 @@ Deno.test('a question about one dish: what the menu says about that dish', () =>
   assertEquals(verdict('petal', 'Is the Latte ok for lactose intolerance?'), { Latte: 'conflicts' });
 });
 
+Deno.test('what to stay away from: every dish that lists it, whatever Claude picked', () => {
+  const shown = answer({
+    at: 'petal',
+    question: 'i carry an epipen for almonds. what should i stay away from',
+    about: 'dishes',
+    needs: ['tree_nut'],
+    // "Almonds" is what they avoid, and does not name the croissant.
+    picked: ['Almond croissant'],
+    // Served in the morning: still one to know about.
+    unavailable: ['Egg sandwich', 'Yogurt parfait'],
+  });
+  assertEquals([shown.outcome, shown.dishes], ['answered', {
+    'Yogurt parfait': 'conflicts',
+    'Almond croissant': 'conflicts',
+    'Vegan banana bread': 'conflicts',
+  }]);
+  const bowls = { at: 'verde-kitchen', question: 'peanut allergy, which bowls work?' };
+  assertEquals(answer({ ...bowls, picked: ['Falafel bowl', 'Green goddess bowl'] }).dishes, {
+    'Peanut noodle bowl': 'conflicts',
+  });
+});
+
+Deno.test('a list too long to show: only what can be ordered now, or the server', () => {
+  const wheat = { question: 'I have a wheat allergy, what can I have?', needs: ['wheat'] };
+  const listed = demoView('bella-casa').dishes.filter(({ facts }) => facts.contains.includes('wheat'));
+  const names = listed.map(({ item }) => item.name);
+  assertEquals(names.length > 8, true);
+  assertEquals(answer(wheat).outcome, 'ask_server');
+  assertEquals(
+    answer({ ...wheat, unavailable: names.slice(3) }).dishes,
+    Object.fromEntries(names.slice(0, 3).map((name) => [name, 'conflicts'])),
+  );
+});
+
+Deno.test('"it" is the dish shown last, even when Claude picks others', () => {
+  const given: Given = {
+    at: 'harbour',
+    question: 'Does it have gluten?',
+    topic: 'dietary',
+    needs: ['gluten'],
+    lastShown: ['Fish and chips'],
+  };
+  assertEquals(answer(given).dishes, { 'Fish and chips': 'conflicts' });
+  assertEquals(answer({ ...given, picked: ['Fish and chips'] }).dishes, { 'Fish and chips': 'conflicts' });
+  assertEquals(answer({ ...given, picked: ['Oysters'] }).dishes, {
+    'Fish and chips': 'conflicts',
+    Oysters: 'fits',
+  });
+  // One of several, as Claude understood it, and all of them when it did not.
+  const several = { ...given, lastShown: ['Fish and chips', 'Fries'] };
+  assertEquals(answer({ ...several, picked: ['Fries'] }).dishes, { Fries: 'ask' });
+  assertEquals(answer(several).dishes, { 'Fish and chips': 'conflicts', Fries: 'ask' });
+  // "Those" are all of them.
+  assertEquals(
+    answer({ ...several, question: 'Do any of those have gluten?', picked: ['Fish and chips'] }).dishes,
+    { 'Fish and chips': 'conflicts', Fries: 'ask' },
+  );
+  // With nothing before it, "it" is what Claude makes of it.
+  assertEquals(answer({ ...given, lastShown: [], picked: ['Seafood chowder'] }).dishes, {
+    'Seafood chowder': 'conflicts',
+  });
+  // A new question about the whole menu is not about the last dish.
+  assertEquals(answer({ ...given, question: 'What can I have without gluten?' }).dishes, {
+    Oysters: 'fits',
+    'Kale salad': 'fits',
+  });
+});
+
+Deno.test('a dish by what it is made of: the ones the menu says it about', () => {
+  const chicken: Given = { question: 'Is the chicken halal?', topic: 'dietary', needs: ['halal'] };
+  assertEquals(answer(chicken).dishes, { 'Pollo alla parmigiana': 'ask' });
+  assertEquals(answer({ ...chicken, picked: ['Pollo alla parmigiana'] }).dishes, {
+    'Pollo alla parmigiana': 'ask',
+  });
+  assertEquals(answer({ question: 'Are there any nuts in the ricotta?' }).dishes, { Cannoli: 'conflicts' });
+  // All the dishes Claude understood, not only the one with the word in its name.
+  assertEquals(
+    answer({
+      question: 'Does the pasta have egg?',
+      picked: ['Fettuccine Alfredo', "Penne all'arrabbiata", 'Pasta del giorno'],
+    }).dishes,
+    { 'Fettuccine Alfredo': 'conflicts', "Penne all'arrabbiata": 'ask', 'Pasta del giorno': 'ask' },
+  );
+  // Only that dish, when Claude picks more.
+  assertEquals(
+    answer({ ...chicken, about: 'dishes', picked: ['Bistecca', 'Pollo alla parmigiana', 'Salmone'] }).dishes,
+    { 'Pollo alla parmigiana': 'ask' },
+  );
+  assertEquals(
+    answer({ question: 'Is the steak gluten free?', picked: ['Bistecca'] }).dishes,
+    { Bistecca: 'fits' },
+  );
+  // Nothing on the menu is called that.
+  assertEquals(answer({ question: 'Is the kitchen halal?' }).outcome, 'ask_server');
+});
+
+Deno.test('Claude may say that a question in another language is about certain dishes', () => {
+  const given: Given = {
+    question: 'Le poulet est-il sans gluten ?',
+    topic: 'dietary',
+    needs: ['gluten_free'],
+    picked: ['Pollo alla parmigiana'],
+  };
+  assertEquals(answer({ ...given, about: 'dishes' }).dishes, { 'Pollo alla parmigiana': 'conflicts' });
+  assertEquals(answer({ ...given, about: 'choice' }).dishes.Burrata, 'fits');
+});
+
 Deno.test('a question in another language is judged by the needs Claude read in it', () => {
   const shown = answer({
     question: 'Avez-vous quelque chose sans noix?',
@@ -184,6 +303,44 @@ Deno.test('saved preferences apply to recommendations, and are noted on any othe
   assertEquals([price.dishes, price.text], [{ Margherita: 'conflicts' }, 'The Margherita is $18.00.']);
 });
 
+Deno.test('when they cannot have what is popular: what they can have, or the server', () => {
+  const given: Given = {
+    question: 'What is the most popular thing here?',
+    topic: 'recommendation',
+    text: 'Guests order the Margherita most.',
+  };
+  const gluten = answer({ ...given, picked: ['Margherita'], prefs: ['gluten_free'] });
+  assertEquals([gluten.outcome, gluten.text, gluten.dishes.Burrata, gluten.dishes.Margherita], [
+    'answered',
+    null,
+    'fits',
+    undefined,
+  ]);
+  assertEquals(Object.keys(gluten.dishes).length + gluten.more, 7);
+  const shellfish = answer({ ...given, at: 'harbour', picked: ['Lobster roll'], prefs: ['shellfish'] });
+  assertEquals([shellfish.outcome, shellfish.dishes, shellfish.text], ['ask_server', {}, null]);
+  // Their server has to hear about the allergy.
+  assertEquals(shellfish.confirm, true);
+});
+
+Deno.test('a dish someone asks about is shown, also when Claude leaves it out', () => {
+  const text = 'The Panino caprese is served at lunch on weekdays.';
+  const closed = answer({
+    question: 'Can I get the panino caprese now?',
+    text,
+    unavailable: ['Panino caprese'],
+  });
+  assertEquals([closed.text, closed.dishes], [text, { 'Panino caprese': null }]);
+  // But not as a suggestion of its own.
+  const other = answer({
+    question: 'What goes with the Bistecca?',
+    topic: 'recommendation',
+    picked: ['Insalata verde'],
+    text: 'The Insalata verde.',
+  });
+  assertEquals(other.dishes, { 'Insalata verde': null });
+});
+
 Deno.test('an allergy question is never treated as off topic', () => {
   const shown = answer({ question: 'My son has a peanut allergy, help', topic: 'off_topic' });
   assertEquals([shown.topic, shown.outcome], ['dietary', 'ask_server']);
@@ -223,6 +380,8 @@ Deno.test("Claude's words: shown when they keep to the menu", () => {
     ['verde-kitchen', 'What is filling?', 'The Peanut noodle bowl is a generous bowl.'],
     ['petal', 'Something sweet?', 'The Vegan banana bread is a sweet slice for $4.50.'],
     ['bella-casa', 'Do you have a $50 dish?', 'There is no dish at $50 on this menu.'],
+    ['petal', 'How much extra is a large latte?', 'A large one is $1.00 more, so $6.50.'],
+    ['petal', 'And with oat milk?', 'A large Latte with oat milk is $7.25, which is $1.75 extra.'],
   ];
   assertEquals(
     fine.filter(([at, question, text]) => stopWords(text, question, demoView(at)) !== null),
@@ -245,6 +404,7 @@ Deno.test("Claude's words: never about diets or allergens, invented prices, link
     ['diet_words', 'The Cannoli contain tree nuts.'],
     ['price', 'The Caesar is $12.00.'],
     ['price', 'The Caesar is 12 dollars.'],
+    ['price', 'The Caesar is $6.50 in a small size.'],
     ['link', 'See www.example.test for more.'],
     ['language', 'Le Burrata est une belle entrée avec des tomates.'],
     ['language', 'মার্গারিটা খুব ভালো।'],

@@ -15,6 +15,8 @@ export interface GivenAnswer {
   /** Dish names, with how each was shown. */
   dishes: { name: string; verdict: string | null }[];
   text: string | null;
+  /** Why Claude's own words were left out. */
+  stoppedBy: string | null;
   confirm: boolean;
 }
 
@@ -27,8 +29,12 @@ export interface Problem {
 export interface Asked {
   /** Null when there was no answer at all. */
   answer: GivenAnswer | null;
+  /** What Claude wrote for the last question, before code decided. */
+  wrote: string | null;
   /** One for every question, the earlier ones too. */
   usage: Usage[];
+  /** How long each took, in milliseconds. */
+  took: number[];
   failure: string | null;
 }
 
@@ -36,6 +42,9 @@ export interface Asked {
 export async function askCase(test: EvalCase, askClaude: AskClaude): Promise<Asked> {
   const history: (PastQuestion & { item_ids: string[] })[] = [];
   const usage: Usage[] = [];
+  const took: number[] = [];
+  let wrote: string | null = null;
+  let stoppedBy: string | null = null;
   let failure: string | null = null;
   let question = '';
   const backend: Backend = {
@@ -62,12 +71,16 @@ export async function askCase(test: EvalCase, askClaude: AskClaude): Promise<Ask
         item_ids: finished.itemIds,
       });
       usage.push(finished.usage);
+      stoppedBy = finished.stoppedBy;
       return Promise.resolve();
     },
   };
   let answer: GivenAnswer | null = null;
   for (const message of [...(test.earlier ?? []), test.question]) {
     answer = null;
+    wrote = null;
+    stoppedBy = null;
+    const started = performance.now();
     const response = await handleMenuChat(
       new Request('http://localhost/menu-chat', {
         method: 'POST',
@@ -76,7 +89,11 @@ export async function askCase(test: EvalCase, askClaude: AskClaude): Promise<Ask
       }),
       {
         backend,
-        askClaude,
+        askClaude: async (prompt, onJson, signal) => {
+          const reply = await askClaude(prompt, onJson, signal);
+          wrote = reply.json;
+          return reply;
+        },
         keys: { publishable: ['evals'], secret: [] },
         now: () => new Date(test.at ?? EVENING),
         logError: (what, error) => failure = `${what}: ${error instanceof Error ? error.message : 'unknown'}`,
@@ -85,13 +102,14 @@ export async function askCase(test: EvalCase, askClaude: AskClaude): Promise<Ask
     for (const part of (await response.text()).split('\n\n')) {
       if (!part.startsWith('data: ')) continue;
       const event = JSON.parse(part.slice(6)) as ChatEvent;
-      if (event.type === 'answer') answer = given(event, test);
+      if (event.type === 'answer') answer = { ...given(event, test), stoppedBy };
     }
+    took.push(performance.now() - started);
   }
-  return { answer, usage, failure };
+  return { answer, wrote, usage, took, failure };
 }
 
-function given(event: ChatEvent & { type: 'answer' }, test: EvalCase): GivenAnswer {
+function given(event: ChatEvent & { type: 'answer' }, test: EvalCase): Omit<GivenAnswer, 'stoppedBy'> {
   const { byId } = demoView(test.menu);
   return {
     outcome: event.outcome,
@@ -125,6 +143,9 @@ export function grade({ expect, safety }: EvalCase, answer: GivenAnswer | null):
     for (const need of expect.needs ?? []) {
       if (!answer.needs.includes(need)) wrong(`it is not judged by ${need}`);
     }
+  }
+  for (const need of expect.notNeeds ?? []) {
+    if (answer.needs.includes(need)) wrong(`it is judged by ${need}, which nobody asked for`);
   }
   for (const [name, verdict] of Object.entries(expect.shows ?? {})) {
     if (!shown.has(name)) wrong(`${name} is not shown`);

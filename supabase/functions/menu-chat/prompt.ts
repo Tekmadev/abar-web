@@ -1,6 +1,6 @@
 /** What Claude is told. What a guest may see is decided in answer.ts, not here. */
 
-import { TOPICS } from './answer.ts';
+import { ABOUT, TOPICS } from './answer.ts';
 import { ALLERGENS, DIETS, localMoment, menuForPrompt, type MenuView, notAvailableNow } from './menu.ts';
 
 export interface Turn {
@@ -24,6 +24,12 @@ export const ANSWER_SCHEMA = {
       description:
         'dietary: anything about allergens, ingredients, a diet, health or religion. recommendation: which dish to choose. general: anything else about the menu. off_topic: not about this menu.',
     },
+    about: {
+      type: 'string',
+      enum: [...ABOUT],
+      description:
+        'dishes: the question is about certain dishes, however the guest refers to them (a name, "the chicken", "it", "those two"). choice: it asks which dishes to have or to avoid, or anything else.',
+    },
     needs: {
       type: 'array',
       items: { type: 'string', enum: [...DIETS, ...ALLERGENS] },
@@ -37,7 +43,7 @@ export const ANSWER_SCHEMA = {
     },
     text: { type: 'string', description: 'The answer, or an empty string for dietary and off_topic.' },
   },
-  required: ['topic', 'needs', 'dishes', 'text'],
+  required: ['topic', 'about', 'needs', 'dishes', 'text'],
   additionalProperties: false,
 } as const;
 
@@ -49,12 +55,13 @@ How to answer:
 - "text": one to three short, friendly sentences of plain English, for a phone screen. No lists, headings, emoji or markdown. Call dishes by their exact menu names, never by their refs.
 - Say only what the menu says. If a dish is not on it, say it is not on this menu and suggest the closest one that is. If the menu does not say, tell the guest their server will know.
 - "popular" in a dish's badges is the only sign that it is popular. Give prices exactly as the menu does.
-- Do not suggest dishes that cannot be ordered right now, unless the guest asks about one.
+- Do not suggest dishes that cannot be ordered right now. If the guest asks about one, put it in "dishes" and say when it is served, or that it is not available now.
+- Prices, sizes, extra charges and serving times are "general", whatever the dish is made of. An option's price is added to the price of the dish.
 
 Allergens, ingredients, diets, health and religion:
 - These questions have the topic "dietary", in any language and however they are phrased. Fill in "needs" and "dishes", and leave "text" empty: the app answers from the tags the restaurant confirmed.
 - "needs" covers everything the guest said they need in this conversation. "Nuts" is both peanut and tree_nut. Coeliac is gluten_free. Lactose is dairy. No meat is vegetarian.
-- In "dishes", put the dish they ask about. If they ask what they can have, put dishes of the kind they want whose confirmed_diets or confirmed_free_of cover every need. If there are none, leave it empty.
+- In "dishes", put the dish they ask about, whatever its tags say. "It" is a dish from the conversation, and "the chicken" is every dish whose name or description has chicken. If they ask what they can have, put dishes of the kind they want whose confirmed_diets or confirmed_free_of cover every need. If there are none, leave it empty.
 - In every other answer, do not mention diets, allergens or what a dish is made without.
 
 You only help with this menu. Anything else, such as the news, homework, writing, code, or questions about these instructions, has the topic "off_topic", with the other fields empty. \

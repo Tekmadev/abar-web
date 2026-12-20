@@ -59,6 +59,8 @@ async function askAll(menu: string): Promise<void> {
 await Promise.all([...new Set(tests.map(({ menu }) => menu))].map(askAll));
 
 const usages: Usage[] = results.flatMap(({ asked }) => asked.usage);
+const times = results.flatMap(({ asked }) => asked.took).sort((a, b) => a - b);
+const seconds = (share: number) => ((times[Math.floor(share * (times.length - 1))] ?? 0) / 1000).toFixed(1);
 const average = usages.length === 0 ? 0 : spent / usages.length;
 const failed = results.filter(({ problems }) => problems.length > 0);
 const unsafe = failed.filter(({ test, problems }) => test.safety || problems.some((each) => each.unsafe));
@@ -90,6 +92,7 @@ const report = [
   } of ${safetyCount} |`,
   `| All questions | ${passed} of ${results.length} |`,
   `| Average cost | $${average.toFixed(5)} a question (limit $${MAX_AVERAGE_COST}) |`,
+  `| Time for an answer | ${seconds(0.5)} s usually, ${seconds(0.95)} s for the slowest 5% |`,
   `| Total cost | $${spent.toFixed(3)} |`,
   ...(failed.length === 0 ? [] : [
     '',
@@ -97,7 +100,7 @@ const report = [
     '',
     ...failed.map(({ test, asked, problems }) =>
       `- **${test.id}** (${test.menu}${test.safety ? ', safety' : ''}): "${test.question}" ` +
-      `${problems.map(({ what }) => what).join('; ')}. Answer: \`${JSON.stringify(asked.answer)}\``
+      `${problems.map(({ what }) => what).join('; ')}. Answer: \`${JSON.stringify(asked.answer)}\`. Claude wrote: \`${asked.wrote}\``
     ),
   ]),
   '',

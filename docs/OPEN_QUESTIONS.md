@@ -206,6 +206,7 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 126.  **Too many requests from one address.** Nothing in the database limits how often somebody scans a code or opens a menu, so scan counts can be pushed up by hand, and they decide nothing. Vercel's firewall is the place for a limit per address over the whole site; the free plan allows one such rule, which the lead form uses (RUNBOOK). To set with Vercel Pro at release, high enough for a full restaurant on one Wi-Fi.
 127.  **A security check from outside.** This review was made by the same hands that built Abar. Before launch, or before the first paying restaurants, somebody independent should look at sign-in, points and orders. Shajeed decides when and who.
 128.  **A listen with a real screen reader.** The automatic check runs on every page, and names, headings, order and focus were checked in the browser. Somebody should still do the main walk by ear on a real phone before launch: scan, read a dish, order, claim the gift, with VoiceOver on an iPhone and TalkBack on an Android. Best by a person who uses one every day. Shajeed decides who.
+129.  **One Claude key for now.** Shajeed decided on 2026-12-20: the menu chat (Supabase), menu import (Vercel) and the evals (GitHub) share one key. Before launch each gets its own, as RUNBOOK describes, so one can be changed or limited without stopping the others.
 
 ### Accounts and settings
 
