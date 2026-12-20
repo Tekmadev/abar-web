@@ -2,6 +2,34 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W9 Going live, first part: tables, codes, the gift and opening (branch `phase/W9a-going-live`)
+
+The end of setup: an owner picks a gift for new guests, prints a card with a QR code for each table, and opens. Until now a restaurant could only be made live by hand.
+
+### Shipped
+
+- **Database** (migration `20261228090000_opening`): adding, renaming and removing tables with their codes, a code for the whole restaurant, the welcome gift, and `open_restaurant`, the only way to live, for the owner and only with a city, opening hours and a published menu. 62 pgTAP tests.
+- **The last steps of setup**: Gift (four ideas or the owner's own words, a minimum bill, days to use it), Open (what is there, what is needed, what can wait) and "is open", with the address to share. The steps now count five, and the menu's "Finish setting up" leads on from a first menu.
+- **QR codes page** (`/dashboard/codes`): "How many tables?" makes them all at once; more can be added as names or ranges ("13-20, Patio 1 to 4"). A table can be renamed, and its printed code keeps working. Taking one away asks first.
+- **Cards to print**: a PDF for letter paper in the restaurant's colors with its logo, the code, the gift and the table, to cut and fold into a tent that reads from both sides. Each code can also be downloaded as a picture.
+- **Rewards page**: the welcome gift and where to change it.
+- **Team page** (`/access`): a link to the QR codes page.
+- **Shared** (0.2.37): the opening's shapes, limits and words, in an entry of their own (`/opening`), so guest pages do not carry them.
+- **Guest pages stay under their limit:** the site now has enough parts that the build numbers them with one digit more, which added 0.5 KB to the menu page. The page for a crash, which every page loads, no longer brings the kit's buttons along (a test keeps its button the same as the kit's).
+- **Design review** at 360, 390 and 1280 px: critique 35/40, audit 19/20, no P0 or P1 left.
+- **Tests:** about 95 for the cards, the rules and the pages, where every picture of a code is read back as a phone would, and four walks in Safari and Chrome at four sizes. One goes from a new phone number to a guest on the open restaurant's page, with the ten minutes of the plan as its limit; a computer needs about ten seconds.
+
+### Changed from the plan
+
+- The gift can be skipped (OPEN_QUESTIONS 113). The design's fourth step was "First offer"; it is called "Gift", the word guests read.
+- The design's preview is a table tent in perspective. Here it is the card itself, flat and exact, drawn by the same code as the PDF.
+
+### Known issues
+
+- Words in letters the card's font lacks, such as Bengali, are left off the card (OPEN_QUESTIONS 115).
+- The dashboard's home with its numbers, the settings (pausing, deleting a restaurant) come next.
+- Until the database deploy with the migration is approved, these pages say they could not be opened and to try again.
+
 ## W3 Menu import, second part: the owner's screens (branch `phase/W3d-menu-import-screens`)
 
 An owner sends the menu they have and checks what was read. Offered only while `ABAR_MENU_IMPORT` is on.

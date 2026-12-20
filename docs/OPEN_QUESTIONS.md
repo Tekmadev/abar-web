@@ -190,6 +190,10 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 110.  **Photos nobody saved.** A photo is stored when its owner places it, before the dish is saved, so leaving the page without saving keeps a file that is on no dish. It is small (about 200 KB) and at an address nobody knows. The jobs worker (W8) can delete those older than a day: files under `<restaurant id>/items/` that are on no dish.
 111.  **Limits on importing menus.** Each import costs money to read, about 20 to 50 cents. Safe option chosen: 10 a day for a restaurant and 40 for all of them together, plus the spending limit on the Claude key. Look again once real restaurants use it: 40 is low for a busy launch week.
 112.  **How long the files of a menu are kept.** 30 days, so that an owner can have them read again and a mistake can be looked into, then they are deleted. The draft and what it cost stay.
+113.  **Opening without a gift or codes.** The plan's setup ends with an offer. Safe option chosen: the gift and the QR codes can wait, and opening needs only what guests cannot do without: a city, opening hours and a published menu with a dish on it. The last step shows both as "Can wait", and the Rewards and QR codes pages bring them later.
+114.  **Closing for a while.** A restaurant that is open cannot go back to a draft. Pausing it (holidays, a kitchen that is down) comes with the settings page, in the next part of W9.
+115.  **Names in other letters on printed cards.** The cards print in Nunito, which has Latin and Cyrillic letters. Words in Bengali, Arabic or Chinese are left off the card, which then shows the logo, the code and whatever it can write. The card on the page shows it as it will print, but nothing says why. Printing those names needs a font for each script in the PDF.
+116.  **The size of the cards.** Letter paper, two folded cards to a page, 4.25 by 5.5 inches each. A4, stickers and window signs can come once restaurants ask; the picture of each code can be downloaded for a printer of their own.
 
 ### Accounts and settings
 
