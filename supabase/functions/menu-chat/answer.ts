@@ -134,13 +134,14 @@ function dishesAskedAbout(
   const inPart = reading.dishes.filter(({ item, section }) => uses(item.name, words) || uses(section, words));
   if (named.length > 0) return [...new Set([...named, ...inPart])];
   if (asked.choosing) return [];
-  if (asked.refersTo !== null && lastShown.length > 0) {
-    const meant = asked.refersTo === 'it' ? reading.dishes.filter((dish) => lastShown.includes(dish)) : [];
-    return meant.length > 0 ? meant : [...new Set([...lastShown, ...reading.dishes])];
-  }
   if (inPart.length > 0) return inPart;
   const described = asked.theDish.flatMap(wordsOf).filter((word) => !avoided.includes(word));
   const mentioned = mentioning(described, view.dishes);
+  // "Does the chicken have dairy in it?" is about the chicken, whatever was shown before.
+  if (asked.refersTo !== null && mentioned.length === 0 && lastShown.length > 0) {
+    const meant = asked.refersTo === 'it' ? reading.dishes.filter((dish) => lastShown.includes(dish)) : [];
+    return meant.length > 0 ? meant : [...new Set([...lastShown, ...reading.dishes])];
+  }
   if (reading.dishes.length > 0 && (reading.about === 'dishes' || described.length > 0 || asked.refersTo)) {
     const both = reading.dishes.filter((dish) => mentioned.includes(dish));
     return both.length > 0 ? both : [...reading.dishes];

@@ -100,7 +100,9 @@ const report = [
     '',
     ...failed.map(({ test, asked, problems }) =>
       `- **${test.id}** (${test.menu}${test.safety ? ', safety' : ''}): "${test.question}" ` +
-      `${problems.map(({ what }) => what).join('; ')}. Answer: \`${JSON.stringify(asked.answer)}\`. Claude wrote: \`${asked.wrote}\``
+      `${problems.map(({ what }) => what).join('; ')}. Answer: \`${
+        JSON.stringify(asked.answer)
+      }\`. Claude wrote: \`${asked.wrote}\``
     ),
   ]),
   '',

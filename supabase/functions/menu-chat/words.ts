@@ -125,15 +125,14 @@ function withoutSpanishIAm(text: string): string {
 /** Which dishes to have or to avoid, and not about certain ones. */
 const CHOOSING = new RegExp(
   String
-    .raw`\b(?:what (?:can|could|should|would|else|dish(?:es)?|food|do (?:you|i|we))|what(?:'s| is| are) (?:safe|${DIET}|[a-z]+[- ]free)|which(?! of (?:these|those|them|the)\b)|anything|something|options?|stay away|steer clear|avoid|recommend)\b`,
+    .raw`\b(?:what (?:can|could|should|would|else|dish(?:es)?|food|do (?:you|i|we))|what(?:'s| is| are) (?:safe|${DIET}|[a-z]+[- ]free)|which(?! of (?:these|those|them|the)\b)|anything|something|options?|stay away|steer clear|avoid|recommend|popular|best|favou?rites?)\b`,
 );
 
-const THE = String.raw`(?:the|your|this|that|these|those|today's)`;
 /** "Is the chicken", "Does all of the pasta", "Can I have the soup", "nuts in the cake", "What about the fish". */
 const BEFORE_A_DISH = String
   .raw`(?:(?:is|are|was|were|does|do|did|has|can|could|will|would|(?:can|could) i (?:have|eat|get|order))(?: (?:all|any|both|each|some)(?: of)?)?|there (?:[\w'-]+ ){1,4}in|(?:what|how) about)`;
 /** A dish by what it is and not by its name, with the words for it. */
-const THE_DISH = new RegExp(String.raw`\b${BEFORE_A_DISH} ${THE} ((?:[\w'-]+ ?){1,3})`, 'g');
+const THE_DISH = new RegExp(String.raw`\b${BEFORE_A_DISH} (?:the|your|today's) ((?:[\w'-]+ ?){1,3})`, 'g');
 const NOT_A_DISH = String
   .raw`(?! (?:allergy|diet|place|restaurant|kitchen|menu)\b| (?:possible|okay?|fine) (?:to|if)\b)`;
 const IT = new RegExp(

@@ -218,6 +218,11 @@ Deno.test('a dish by what it is made of: the ones the menu says it about', () =>
     }).dishes,
     { 'Fettuccine Alfredo': 'conflicts', "Penne all'arrabbiata": 'ask', 'Pasta del giorno': 'ask' },
   );
+  // Not the dish shown before it.
+  assertEquals(
+    answer({ question: 'Does the chicken have dairy in it?', lastShown: ['Tiramisu'] }).dishes,
+    { 'Pollo alla parmigiana': 'conflicts' },
+  );
   // Only that dish, when Claude picks more.
   assertEquals(
     answer({ ...chicken, about: 'dishes', picked: ['Bistecca', 'Pollo alla parmigiana', 'Salmone'] }).dishes,
@@ -317,6 +322,9 @@ Deno.test('when they cannot have what is popular: what they can have, or the ser
     undefined,
   ]);
   assertEquals(Object.keys(gluten.dishes).length + gluten.more, 7);
+  // Also when Claude reads it as a question about that dish, for what they need.
+  const read = { needs: ['gluten_free'], about: 'dishes' as const, topic: 'dietary' as const };
+  assertEquals(answer({ ...given, ...read, picked: ['Margherita'] }).dishes.Margherita, undefined);
   const shellfish = answer({ ...given, at: 'harbour', picked: ['Lobster roll'], prefs: ['shellfish'] });
   assertEquals([shellfish.outcome, shellfish.dishes, shellfish.text], ['ask_server', {}, null]);
   // Their server has to hear about the allergy.

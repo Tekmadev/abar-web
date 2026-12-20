@@ -67,6 +67,8 @@ Deno.test('which dishes to choose, or about certain ones', () => {
     ["What's gluten free?", 'choosing'],
     ['Which desserts are vegan?', 'choosing'],
     ['Do you have anything without nuts in it?', 'choosing'],
+    ["What's your most popular dish?", 'choosing'],
+    ["What's the best pizza without dairy?", 'choosing'],
     ['Does it have gluten?', 'it'],
     ['Can I have that with a nut allergy?', 'it'],
     ["What's in it?", 'it'],
@@ -78,7 +80,7 @@ Deno.test('which dishes to choose, or about certain ones', () => {
     ['Are there nuts in the cake?', 'described'],
     ['What about the soup, any dairy?', 'described'],
     ['Are all the bowls vegan?', 'described'],
-    ['Is this restaurant halal?', 'described'],
+    ['Is this restaurant halal?', 'neither'],
     ['Is it possible to order vegan?', 'neither'],
     ['vegan please', 'neither'],
   ];
