@@ -328,6 +328,11 @@ test('a dish gets a photo, placed by its owner, and guests get it once it is pub
   await inDialog(page, tStaff('menuPage.dish.photo.place.use')).click();
   await expect(dialog(page)).toHaveCount(0);
   await loaded(photo.locator('img'));
+  // From the top: where the page stands now, the bar at the bottom cuts a chip in two, which axe
+  // takes for a button too small to touch.
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
   await checkPage(page);
   await saveDish(page).click();
   await expect(page.getByText('Margherita is saved.')).toBeVisible();
