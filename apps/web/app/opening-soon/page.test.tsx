@@ -1,11 +1,16 @@
 import { leadConsentWording } from '@tekmadev/abar-shared/consent';
-import { en, t } from '@tekmadev/abar-shared/copy';
+import { t } from '@tekmadev/abar-shared/copy';
+import { tLaunch } from '@tekmadev/abar-shared/copy/launch';
 import { ABAR_INSTAGRAM_URL } from '@tekmadev/abar-shared/rules';
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { brandOgImage } from '@/lib/brand/metadata';
 import type { LeadFormSetup } from '@/lib/leads/config';
+
+/** A picture's name, whether it is an image or a group of things shown as one. */
+const imageName = (image: HTMLElement) =>
+  image.getAttribute('aria-label') ?? image.getAttribute('alt');
 
 /** A footer link's name: its label where it has one (the Instagram icon), else its text. */
 const linkName = (link: HTMLElement) => link.getAttribute('aria-label') ?? link.textContent;
@@ -66,86 +71,104 @@ describe('opening-soon page', () => {
   it('says the site is opening soon in a main landmark', () => {
     render(<OpeningSoonPage />);
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('launch.title'));
-    expect(screen.getByText(t('launch.badge'))).toBeInTheDocument();
-    expect(screen.getByText(t('launch.body'))).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(tLaunch('title'));
+    expect(screen.getByText(tLaunch('badge'))).toBeInTheDocument();
+    expect(screen.getByText(tLaunch('body'))).toBeInTheDocument();
   });
 
   it('signs off, and shows no Bengali text for now', () => {
     const { container } = render(<OpeningSoonPage />);
-    expect(screen.getByText(t('launch.signoff'))).toBeInTheDocument();
+    expect(screen.getByText(tLaunch('signoff'))).toBeInTheDocument();
     expect(container.querySelector('[lang="bn"]')).toBeNull();
     // Bengali script is U+0980 to U+09FF.
     expect(container.textContent).not.toMatch(/[\u0980-\u09FF]/);
     expect(container.textContent).not.toContain(t('brand.meaning'));
   });
 
-  it('tells restaurants why Abar, with every point under its own heading', () => {
+  it('shows what a guest gets: the pictures, and an example of the gift as one picture', () => {
     render(<OpeningSoonPage />);
-    const heading = screen.getByRole('heading', {
-      level: 2,
-      name: t('launch.restaurants.title'),
-    });
-    const section = sectionOf(heading);
-    expect(section).toHaveAccessibleName(t('launch.restaurants.title'));
-    expect(section).toContainElement(screen.getByText(t('launch.restaurants.eyebrow')));
-    const points = Object.values(en.launch.restaurants.points);
-    expect(within(section).getAllByRole('listitem')).toHaveLength(points.length);
-    for (const point of points) {
-      expect(within(section).getByRole('heading', { level: 3, name: point.title })).toBeVisible();
-      expect(within(section).getByText(point.body)).toBeInTheDocument();
-    }
+    const section = sectionOf(
+      screen.getByRole('heading', { level: 2, name: tLaunch('gift.title') }),
+    );
+    expect(section).toHaveAccessibleName(tLaunch('gift.title'));
+    expect(within(section).getByText(tLaunch('gift.body'))).toBeInTheDocument();
+    // The ticket is the real one, shown as an example: nothing in it is read on its own.
+    expect(within(section).getAllByRole('img').map(imageName)).toEqual([
+      tLaunch('pictures.scan'),
+      'Free tiramisu, On your next visit, Your favourite spot',
+      tLaunch('pictures.dessert'),
+    ]);
+    expect(
+      within(section).getByText(tLaunch('gift.ticket.show')).closest('[aria-hidden="true"]'),
+    ).not.toBeNull();
   });
 
-  it('tells guests why Abar too, after the restaurants', () => {
-    render(<OpeningSoonPage />);
-    const heading = screen.getByRole('heading', { level: 2, name: t('launch.guests.title') });
-    const section = sectionOf(heading);
-    expect(section).toHaveAccessibleName(t('launch.guests.title'));
-    expect(section).toContainElement(screen.getByText(t('launch.guests.eyebrow')));
-    const points = Object.values(en.launch.guests.points);
-    expect(within(section).getAllByRole('listitem')).toHaveLength(points.length);
-    for (const point of points) {
-      expect(within(section).getByRole('heading', { level: 3, name: point.title })).toBeVisible();
-      expect(within(section).getByText(point.body)).toBeInTheDocument();
-    }
-    // Short on purpose: no point runs past a few words.
-    for (const point of [...Object.values(en.launch.restaurants.points), ...points]) {
-      expect(point.title.split(' ').length).toBeLessThanOrEqual(4);
-      expect(point.body.split(' ').length).toBeLessThanOrEqual(6);
-    }
-  });
-
-  it('reads restaurants first, then the form, then guests', async () => {
+  it('tells restaurants why Abar, with the form beside it', async () => {
     switchLeadFormOn();
     await renderPage();
-    const order = [
-      t('launch.title'),
-      t('launch.restaurants.title'),
+    const heading = screen.getByRole('heading', {
+      level: 2,
+      name: tLaunch('restaurants.title'),
+    });
+    const section = sectionOf(heading);
+    expect(section).toHaveAccessibleName(tLaunch('restaurants.title'));
+    expect(within(section).getByText(tLaunch('restaurants.body'))).toBeInTheDocument();
+    expect(within(section).getByRole('img', { name: tLaunch('pictures.owner') })).toBeVisible();
+    expect(within(section).getByRole('form', { name: t('leads.heading') })).toBeInTheDocument();
+  });
+
+  it('takes owners from the opening straight to the form, when there is one', async () => {
+    const { unmount } = render(<OpeningSoonPage />);
+    expect(screen.queryByRole('link', { name: tLaunch('ownerAction') })).toBeNull();
+    unmount();
+
+    switchLeadFormOn();
+    await renderPage();
+    const link = screen.getByRole('link', { name: tLaunch('ownerAction') });
+    const target = document.querySelector(link.getAttribute('href') ?? '');
+    expect(target).toContainElement(screen.getByRole('form', { name: t('leads.heading') }));
+  });
+
+  it('reads the opening first, then the gift, then restaurants and their form', async () => {
+    switchLeadFormOn();
+    await renderPage();
+    expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
+      tLaunch('title'),
+      tLaunch('gift.title'),
+      tLaunch('restaurants.title'),
       t('leads.heading'),
-      t('launch.guests.title'),
-    ].map((name) => screen.getByRole('heading', { name }));
-    for (const [earlier, later] of order
-      .slice(0, -1)
-      .map((heading, index) => [heading, order[index + 1]])) {
-      expect(later).toBeDefined();
-      if (earlier && later) {
-        expect(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
-          Node.DOCUMENT_POSITION_FOLLOWING,
-        );
-      }
+    ]);
+  });
+
+  it('is told with pictures: few words, and no line runs long', () => {
+    for (const title of [tLaunch('title'), tLaunch('gift.title'), tLaunch('restaurants.title')]) {
+      expect(title.split(' ').length, title).toBeLessThanOrEqual(7);
+    }
+    for (const body of [
+      tLaunch('body'),
+      tLaunch('gift.body'),
+      tLaunch('restaurants.body'),
+      t('leads.intro'),
+    ]) {
+      expect(body.split(' ').length, body).toBeLessThanOrEqual(18);
     }
   });
 
-  it('shows the Abar logo, and the Table sun as decoration', () => {
-    const { container } = render(<OpeningSoonPage />);
+  it("shows the Abar logo, then the mark's table, which the browser fetches before the rest", () => {
+    render(<OpeningSoonPage />);
     expect(screen.getByRole('img', { name: t('brand.name') })).toHaveAttribute(
       'src',
       '/brand/abar-logo-horizontal-color.svg',
     );
-    const loader = container.querySelector('img[src="/brand/abar-loader-on-cream.svg"]');
-    expect(loader).toHaveAttribute('alt', '');
-    expect(loader?.closest('[aria-hidden="true"]')).not.toBeNull();
+    const table = screen.getByRole('img', { name: tLaunch('pictures.table') });
+    expect(table).toHaveAttribute('fetchpriority', 'high');
+    expect(table).not.toHaveAttribute('loading');
+    for (const name of ['scan', 'dessert', 'owner'] as const) {
+      expect(screen.getByRole('img', { name: tLaunch(`pictures.${name}`) })).toHaveAttribute(
+        'loading',
+        'lazy',
+      );
+    }
   });
 
   it('has no form while the restaurant lead form is switched off', () => {
@@ -157,7 +180,7 @@ describe('opening-soon page', () => {
   it('shows the restaurant lead form when it is switched on, with its consent statements', async () => {
     switchLeadFormOn();
     const { container } = await renderPage();
-    const heading = screen.getByRole('heading', { level: 2, name: t('leads.heading') });
+    const heading = screen.getByRole('heading', { level: 3, name: t('leads.heading') });
     // The form's code loads when the page renders the form (lead-form-loader.tsx).
     const form = await screen.findByRole('form', { name: t('leads.heading') });
     const section = heading.closest('section');
@@ -242,7 +265,7 @@ describe('opening-soon page', () => {
   });
 
   it('has its own title and description, and the brand social image', () => {
-    expect(metadata.title).toBe(t('launch.metaTitle'));
+    expect(metadata.title).toBe(tLaunch('metaTitle'));
     expect(metadata.description).toBe(t('brand.tagline'));
     expect(metadata.openGraph?.images).toEqual([brandOgImage]);
   });
