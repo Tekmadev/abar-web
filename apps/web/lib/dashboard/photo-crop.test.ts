@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { areaOf, CENTERED, closestZoom, movePhoto, type Placing, zoomPhoto } from './photo-crop';
+import {
+  areaOf,
+  CENTERED,
+  closestZoom,
+  movePhoto,
+  type Placing,
+  ZOOM_STEP,
+  zoomPhoto,
+} from './photo-crop';
 
 const UPRIGHT = { width: 3000, height: 4000 };
 const WIDE = { width: 4000, height: 1500 };
@@ -24,13 +32,13 @@ describe('placing a photo', () => {
   });
 
   it('comes closer around the middle of the frame, while it stays sharp', () => {
-    const closer = zoomPhoto(UPRIGHT, CENTERED, 'in');
+    const closer = zoomPhoto(UPRIGHT, CENTERED, ZOOM_STEP);
     expect(closer.zoom).toBeCloseTo(1.25);
     expect(areaOf(UPRIGHT, closer)).toMatchObject({ left: 300, width: 2400, height: 1800 });
     let closest: Placing = CENTERED;
-    for (let press = 0; press < 20; press += 1) closest = zoomPhoto(UPRIGHT, closest, 'in');
+    for (let press = 0; press < 20; press += 1) closest = zoomPhoto(UPRIGHT, closest, ZOOM_STEP);
     expect(closest.zoom).toBe(closestZoom(UPRIGHT));
-    expect(zoomPhoto(UPRIGHT, CENTERED, 'out')).toEqual(CENTERED);
+    expect(zoomPhoto(UPRIGHT, CENTERED, 1 / ZOOM_STEP)).toEqual(CENTERED);
   });
 
   it('fills the frame again when it goes back out near an edge', () => {

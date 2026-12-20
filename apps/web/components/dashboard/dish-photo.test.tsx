@@ -60,7 +60,8 @@ const closed = () =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 /** The part of the photo that was cut out last. */
-const area = () => picture.cutPhoto.mock.lastCall?.[1] as { left: number; top: number };
+const area = () =>
+  picture.cutPhoto.mock.lastCall?.[1] as Record<'left' | 'top' | 'width' | 'height', number>;
 
 describe("a dish's photo", () => {
   it('is chosen, placed, stored, and shown', async () => {
@@ -103,16 +104,39 @@ describe("a dish's photo", () => {
     await choose(user);
     const held = await frame();
     held.getBoundingClientRect = () => new DOMRect(0, 0, 400, 300);
-    fireEvent.pointerMove(held, { clientX: 200, clientY: 250 });
-    fireEvent.pointerDown(held, { pointerId: 1, clientX: 200, clientY: 100 });
-    fireEvent.pointerMove(held, { clientX: 200, clientY: 40 });
-    fireEvent.pointerUp(held);
-    fireEvent.pointerMove(held, { clientX: 200, clientY: 300 });
+    const finger = (pointerId: number, clientY: number) => ({ pointerId, clientX: 200, clientY });
+    fireEvent.pointerMove(held, finger(1, 250));
+    fireEvent.pointerDown(held, finger(1, 100));
+    fireEvent.pointerMove(held, finger(1, 40));
+    fireEvent.pointerUp(held, finger(1, 40));
+    fireEvent.pointerMove(held, finger(1, 300));
     await user.click(use());
     // Only what was dragged while held: a fifth of the frame, up.
     await waitFor(() => {
       expect(area().top).toBeCloseTo(875 + 450);
     });
+  });
+
+  it('comes closer when two fingers spread', async () => {
+    const user = userEvent.setup();
+    render(<Dish />);
+    await choose(user);
+    const held = await frame();
+    held.getBoundingClientRect = () => new DOMRect(0, 0, 400, 300);
+    const finger = (pointerId: number, clientX: number) => ({ pointerId, clientX, clientY: 150 });
+    fireEvent.pointerDown(held, finger(1, 150));
+    fireEvent.pointerDown(held, finger(2, 250));
+    fireEvent.pointerMove(held, finger(1, 100));
+    fireEvent.pointerMove(held, finger(2, 300));
+    // One finger left moves the photo again, without a jump.
+    fireEvent.pointerUp(held, finger(2, 300));
+    fireEvent.pointerMove(held, finger(1, 100));
+    await user.click(use());
+    await closed();
+    const { left, width, height } = area();
+    expect([width, height]).toEqual([1500, 1125]);
+    // Spread evenly around the middle, so it is still the middle.
+    expect(Math.abs(left - 750)).toBeLessThan(50);
   });
 
   it('comes closer and goes back', async () => {

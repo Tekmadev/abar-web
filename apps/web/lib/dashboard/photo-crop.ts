@@ -26,7 +26,7 @@ export interface Area extends Size {
 const RATIO = MEDIA_SIZES.sheet.width / MEDIA_SIZES.sheet.height;
 const MAX_ZOOM = 4;
 /** One press of "Zoom in". */
-const ZOOM_STEP = 1.25;
+export const ZOOM_STEP = 1.25;
 
 export const CENTERED: Placing = { zoom: 1, x: 0.5, y: 0.5 };
 
@@ -65,8 +65,6 @@ export function movePhoto(photo: Size, placing: Placing, right: number, down: nu
   });
 }
 
-export const zoomPhoto = (photo: Size, placing: Placing, direction: 'in' | 'out'): Placing =>
-  inside(photo, {
-    ...placing,
-    zoom: direction === 'in' ? placing.zoom * ZOOM_STEP : placing.zoom / ZOOM_STEP,
-  });
+/** Comes `times` as close (or goes back, under 1), around the middle of the frame. */
+export const zoomPhoto = (photo: Size, placing: Placing, times: number): Placing =>
+  inside(photo, { ...placing, zoom: placing.zoom * times });
