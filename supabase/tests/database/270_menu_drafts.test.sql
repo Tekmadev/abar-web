@@ -61,7 +61,7 @@ language sql
 stable
 as $$
   select (d - 'live_item_id' - 'photo_path' - 'is_available' - 'sold_out_until' - 'needs_review'
-      - 'ai_confidence')
+      - 'ai_confidence' - 'review_reasons')
     || jsonb_build_object(
       'section_id', public.get_draft_menu(tests.draft_id()) #>> '{sections,0,id}'
     ) || p_changes
@@ -139,7 +139,7 @@ select is(
     'live_item_id', tests.uid('item_a_published'), 'name', 'Spaghetti',
     'description', 'Tomato and basil', 'base_price_cents', 1800, 'photo_path', null,
     'is_available', true, 'sold_out_until', null, 'badges', '[]'::jsonb, 'extras', '{}'::jsonb,
-    'needs_review', false, 'ai_confidence', null,
+    'needs_review', false, 'review_reasons', '[]'::jsonb, 'ai_confidence', null,
     'tags', jsonb_build_array(
       jsonb_build_object('code', 'gluten', 'kind', 'allergen', 'status', 'contains',
         'source', 'ai', 'confirmed', true),

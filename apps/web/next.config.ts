@@ -6,6 +6,7 @@ import { assertAuthReady } from './lib/env/auth';
 import { assertLeadFormReady } from './lib/env/lead-form';
 import { assertLegalPagesReady } from './lib/env/legal-pages';
 import { assertMenuChatReady } from './lib/env/menu-chat';
+import { assertMenuImportReady } from './lib/env/menu-import';
 import { parseEnv, publicEnvSchema, serverEnvSchema } from './lib/env/schema';
 import { assertTeamAccessReady } from './lib/env/team-access';
 
@@ -22,6 +23,7 @@ assertLegalPagesReady({ server: buildServerEnv, missingDetails: missingBusinessD
 assertTeamAccessReady({ server: buildServerEnv });
 assertAuthReady(buildServerEnv);
 assertMenuChatReady(buildServerEnv);
+assertMenuImportReady(buildServerEnv);
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },

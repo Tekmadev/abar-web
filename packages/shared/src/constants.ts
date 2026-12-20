@@ -78,6 +78,27 @@ export const MAX_OPTIONS_PER_CHOICE = 50;
 export const MAX_SIZES_PER_DISH = 20;
 
 /**
+ * Why a dish read from a file needs a look before publishing: the part of it that was hard to read,
+ * or `twice` when the menu has it twice (`menu_items.review_reasons`).
+ */
+export const REVIEW_REASONS = [
+  'name',
+  'description',
+  'price',
+  'sizes',
+  'choices',
+  'tags',
+  'twice',
+] as const;
+export type ReviewReason = (typeof REVIEW_REASONS)[number];
+
+/** One import (`start_menu_import()`): its files, and the menus they can become. */
+export const MAX_IMPORT_FILES = 10;
+export const MAX_IMPORT_FILE_BYTES = 25 * 1024 * 1024;
+export const MAX_IMPORTED_MENUS = 5;
+export const MAX_IMPORTS_PER_DAY = 10;
+
+/**
  * Reward and QR codes: Crockford base32 without the characters people misread
  * (no 0, 1, I, L, O, U). 30 characters.
  */

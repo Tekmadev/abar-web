@@ -26,8 +26,8 @@ select is(
    from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r'
      and not exists (select 1 from pg_policy p where p.polrelid = c.oid)),
-  array['app_releases', 'chat_messages', 'chat_sessions', 'consent_wordings', 'lead_submission_attempts', 'legal_versions', 'merge_tickets', 'restaurant_leads'],
-  'only the app releases, AI chat logs, consent wordings, legal versions, merge tickets and the restaurant lead tables have no policies (no client access at all)'
+  array['app_releases', 'chat_messages', 'chat_sessions', 'consent_wordings', 'lead_submission_attempts', 'legal_versions', 'menu_import_parts', 'merge_tickets', 'restaurant_leads'],
+  'only the app releases, the AI logs, consent wordings, legal versions, merge tickets and the restaurant lead tables have no policies (no client access at all)'
 );
 
 select is(
@@ -106,7 +106,8 @@ select is(
     'complete_device_pairing', 'complete_sign_up', 'create_menu', 'create_merge_ticket',
     'create_restaurant', 'delete_menu_choice', 'edit_menu', 'ensure_guest', 'find_guest',
     'find_table_groups', 'get_draft_menu', 'get_group_order', 'get_latest_app_release',
-    'get_managed_menus', 'get_managed_restaurants', 'get_menu_preview', 'get_my_account',
+    'get_managed_menus', 'get_managed_restaurants', 'get_menu_import', 'get_menu_preview',
+    'get_my_account',
     'get_my_account_code', 'get_my_group_order', 'get_my_order', 'get_my_orders', 'get_my_points',
     'get_my_recent_restaurants', 'get_my_restaurants', 'get_my_rewards', 'get_orders_board',
     'get_points_rewards', 'get_published_menu', 'get_redeem_screen', 'get_restaurant_profile',
@@ -114,11 +115,11 @@ select is(
     'lock_group_order', 'lock_redeem', 'mark_dishes_reviewed', 'nudge_group', 'place_order',
     'publish_menu', 'record_restaurant_open', 'redeem_merge_ticket', 'redeem_reward',
     'register_push_token', 'remove_group_line', 'remove_group_member', 'remove_staff',
-    'resolve_qr_code', 'save_group_line', 'save_menu_choice', 'save_menu_item', 'save_menu_section',
+    'resolve_qr_code', 'retry_menu_import', 'save_group_line', 'save_menu_choice', 'save_menu_item', 'save_menu_section',
     'save_points_reward', 'send_group_order', 'set_dish_availability', 'set_group_member_paid',
     'set_group_ready', 'set_group_split', 'set_order_status', 'set_points_reward_active',
-    'set_staff_pin', 'sort_menu', 'start_device_pairing', 'start_group_order', 'take_down_menu',
-    'undo_bill', 'unlock_group_order', 'unlock_redeem', 'unregister_push_token', 'update_consent'
+    'set_staff_pin', 'sort_menu', 'start_device_pairing', 'start_group_order',
+    'start_menu_import', 'take_down_menu', 'undo_bill', 'unlock_group_order', 'unlock_redeem', 'unregister_push_token', 'update_consent'
   ],
   'signed-in users (anonymous sessions included) can call exactly these public functions'
 );
@@ -128,12 +129,14 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('service_role', p.oid, 'execute')),
   array[
-    'begin_menu_chat', 'begin_order_alert', 'finish_menu_chat', 'finish_push_tickets',
-    'get_due_push_tickets', 'get_published_menu', 'get_restaurant_profile', 'lead_keep_alive',
-    'mark_restaurant_lead_notified', 'menu_chat_upkeep', 'record_push_tickets',
+    'begin_menu_chat', 'begin_order_alert', 'fail_menu_import', 'finish_menu_chat',
+    'finish_menu_import', 'finish_push_tickets', 'forget_menu_import_files', 'get_due_push_tickets',
+    'get_published_menu', 'get_restaurant_profile', 'hold_menu_import', 'lead_keep_alive',
+    'lease_menu_import', 'mark_restaurant_lead_notified', 'menu_chat_upkeep',
+    'old_menu_import_files', 'record_push_tickets', 'release_menu_import', 'save_menu_import_parts',
     'submit_restaurant_lead'
   ],
-  'the service role can call the diner read functions and the restaurant lead, menu chat and notification functions, never the ones that act for the signed-in caller'
+  'the service role can call the diner read functions and the restaurant lead, menu chat, menu import and notification functions, never the ones that act for the signed-in caller'
 );
 
 select is(
@@ -142,11 +145,13 @@ select is(
    where n.nspname = 'public' and has_function_privilege('service_role', p.oid, 'execute')
      and not has_function_privilege('authenticated', p.oid, 'execute')),
   array[
-    'begin_menu_chat', 'begin_order_alert', 'finish_menu_chat', 'finish_push_tickets',
-    'get_due_push_tickets', 'lead_keep_alive', 'mark_restaurant_lead_notified', 'menu_chat_upkeep',
-    'record_push_tickets', 'submit_restaurant_lead'
+    'begin_menu_chat', 'begin_order_alert', 'fail_menu_import', 'finish_menu_chat',
+    'finish_menu_import', 'finish_push_tickets', 'forget_menu_import_files', 'get_due_push_tickets',
+    'hold_menu_import', 'lead_keep_alive', 'lease_menu_import', 'mark_restaurant_lead_notified',
+    'menu_chat_upkeep', 'old_menu_import_files', 'record_push_tickets', 'release_menu_import',
+    'save_menu_import_parts', 'submit_restaurant_lead'
   ],
-  'only the restaurant lead, menu chat and notification functions are reserved for server code'
+  'only the restaurant lead, menu chat, menu import and notification functions are reserved for server code'
 );
 
 select is(

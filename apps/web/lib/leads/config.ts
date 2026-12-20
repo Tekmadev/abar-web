@@ -102,10 +102,12 @@ export function leadServerConfig(
 
 /** What the daily keep-alive job needs (app/api/cron/keep-alive). Secrets: server only. */
 export interface KeepAliveConfig {
-  /** ABAR_LEAD_FORM or ABAR_MENU_CHAT: while both are off, the job does nothing. */
+  /** ABAR_LEAD_FORM, ABAR_MENU_CHAT or ABAR_MENU_IMPORT: while all are off, the job does nothing. */
   enabled: boolean;
   /** ABAR_MENU_CHAT */
   chatOn: boolean;
+  /** ABAR_MENU_IMPORT */
+  importOn: boolean;
   /** CRON_SECRET, which Vercel sends as `Authorization: Bearer <CRON_SECRET>`. */
   cronSecret: string | undefined;
   /** The project that stores leads, when its URL and secret key are both set. */
@@ -115,15 +117,16 @@ export interface KeepAliveConfig {
 export function keepAliveConfig(
   server: Pick<
     ServerEnv,
-    'ABAR_LEAD_FORM' | 'ABAR_MENU_CHAT' | 'CRON_SECRET' | 'SUPABASE_SECRET_KEY'
+    'ABAR_LEAD_FORM' | 'ABAR_MENU_CHAT' | 'ABAR_MENU_IMPORT' | 'CRON_SECRET' | 'SUPABASE_SECRET_KEY'
   > = serverEnv,
   publicVars: Pick<PublicEnv, 'NEXT_PUBLIC_SUPABASE_URL'> = publicEnv,
 ): KeepAliveConfig {
   const supabaseUrl = publicVars.NEXT_PUBLIC_SUPABASE_URL;
   const secretKey = server.SUPABASE_SECRET_KEY;
   return {
-    enabled: server.ABAR_LEAD_FORM || server.ABAR_MENU_CHAT,
+    enabled: server.ABAR_LEAD_FORM || server.ABAR_MENU_CHAT || server.ABAR_MENU_IMPORT,
     chatOn: server.ABAR_MENU_CHAT,
+    importOn: server.ABAR_MENU_IMPORT,
     cronSecret: server.CRON_SECRET,
     store:
       supabaseUrl === undefined || secretKey === undefined ? undefined : { supabaseUrl, secretKey },

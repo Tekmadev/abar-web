@@ -156,6 +156,7 @@ describe('what the functions answer', () => {
       restaurant_id: id(8),
       name: 'Dinner',
       live_menu_id: null,
+      import_id: null,
       updated_at: '2026-12-20T06:00:00.123456+00:00',
       sections: [
         {
@@ -176,6 +177,7 @@ describe('what the functions answer', () => {
               badges: [],
               extras: {},
               needs_review: true,
+              review_reasons: ['price'],
               ai_confidence: 0.62,
               variants: [],
               choice_ids: [id(3)],

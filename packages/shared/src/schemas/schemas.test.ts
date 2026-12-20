@@ -21,7 +21,6 @@ import {
   HexColor,
   LatestAppReleaseInput,
   LEGAL_ACCEPTANCE_SOURCES,
-  MenuImportResult,
   MenuItemExtras,
   ModifierSnapshot,
   MyAccount,
@@ -351,45 +350,6 @@ describe('MenuItemExtras', () => {
   it('rejects unknown keys', () => {
     expect(MenuItemExtras.safeParse({ wine: 'Chianti' }).success).toBe(false);
   });
-});
-
-it('MenuImportResult describes an extracted menu', () => {
-  const result = MenuImportResult.safeParse({
-    menus: [
-      {
-        name: 'Dinner',
-        sections: [
-          {
-            name: 'Pasta',
-            description: null,
-            items: [
-              {
-                name: 'Carbonara',
-                description: 'Egg, pecorino, guanciale',
-                base_price_cents: 2200,
-                variants: [],
-                modifier_groups: [
-                  {
-                    name: 'Add',
-                    min_select: 0,
-                    max_select: null,
-                    options: [{ name: 'Truffle', price_delta_cents: 500 }],
-                  },
-                ],
-                tags: [{ code: 'egg', status: 'contains' }],
-                badges: [],
-                extras: {},
-                confidence: 0.92,
-              },
-            ],
-          },
-        ],
-      },
-    ],
-    warnings: [],
-  });
-  expect(result.success).toBe(true);
-  expect(MenuImportResult.safeParse({ menus: [], warnings: [] }).success).toBe(false);
 });
 
 describe('automation configs', () => {

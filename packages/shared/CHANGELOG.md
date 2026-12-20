@@ -3,6 +3,17 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.35 (importing a menu)
+
+For importing a menu from files on the website; the app needs nothing from it.
+
+- Database (reaches `abar-dev` when the migration deploy is approved): an owner's PDF, photos or spreadsheet become a draft menu to check and publish.
+- Schemas (`/schemas`): `MenuImportFile`, `MenuImportFiles`, `StartMenuImportResult`, `RetryMenuImportResult`, `MenuImportProgress`, `ImportedDish`, `ImportedChoice`, `ImportedMenu`, the lists of file types and errors, and `MENU_IMPORTS_BUCKET`. `DraftDish` has `review_reasons` and `DraftMenu` has `import_id`.
+- **Changed:** `MenuImportResult` has a new shape. Nothing used the old one.
+- Constants: `REVIEW_REASONS`, `MAX_IMPORT_FILES`, `MAX_IMPORT_FILE_BYTES`, `MAX_IMPORTED_MENUS`, `MAX_IMPORTS_PER_DAY`.
+
+**App action:** none.
+
 ## 0.2.34 (photos of dishes)
 
 For the menu editor on the website. Additions only. Dishes can now have a photo: `photo_path` in `get_published_menu()` was always there, and is no longer always null.

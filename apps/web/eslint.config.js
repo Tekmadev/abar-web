@@ -17,9 +17,15 @@ export default defineConfig(
   },
   {
     // Server secrets must never reach the browser: only lib/env/server.ts may read them,
-    // and it is guarded by the `server-only` package.
+    // and it is guarded by the `server-only` package. Tests and evals are no part of the site.
     files: ['**/*.{ts,tsx}'],
-    ignores: ['lib/env/**', '**/*.test.{ts,tsx}', 'e2e/**', '*.config.ts', 'instrumentation*.ts'],
+    ignores: [
+      'lib/env/**',
+      '**/*.{test,eval}.{ts,tsx}',
+      'e2e/**',
+      '*.config.ts',
+      'instrumentation*.ts',
+    ],
     rules: {
       'no-restricted-properties': [
         'error',

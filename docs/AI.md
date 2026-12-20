@@ -1,12 +1,59 @@
 # AI features
 
-For each AI feature (logo to theme, menu import, diner menu chat): the model, the prompt, the limits, the cost, how refusals are handled and the evals. Built so far: the menu chat (W5b).
+For each AI feature (logo to theme, menu import, diner menu chat): the model, the prompt, the limits, the cost, how refusals are handled and the evals. Built so far: the menu chat (W5b) and the menu import (W3c; its screens come next).
 
 Rules for all of them:
 
 - The Claude API is called only from server code (Edge Functions, or Next.js server code for owner-only tools). The API key lives in server secrets.
 - Read the current Anthropic documentation before writing SDK code; do not guess method names.
 - Allergen information reaches diners only when the owner has confirmed it. Otherwise the answer is "Ask staff".
+
+## Menu import
+
+An owner gives the menu they already have, as a PDF, photos or a spreadsheet, and gets a draft to check in the menu editor. The code is in `apps/web/lib/menu-import`; the files start with what each one is for. What the database keeps is in DATA_MODEL, "Importing a menu".
+
+### How a menu is read
+
+1. **Files** (`files.ts`). Photos are turned upright, made smaller and sent as JPEG, iPhone photos (HEIC) too. At most 40 pages or photos. All photos are read together, so a menu over two photos is one menu; each PDF and each spreadsheet is read by itself.
+2. **A plain table needs no Claude** (`sheet.ts`). A spreadsheet with clear columns for the name and the price is read by code, at no cost. Any other goes to Claude as text.
+3. **The outline first** (`prompt.ts`). Claude lists the menus and their sections, with the pages and about how many dishes. The owner sees these names appear while the rest is read.
+4. **Then the dishes**, a few sections a question (about 30 dishes), six questions at once. The files are cached at Claude, so every question after the first pays a twentieth of their price.
+5. **Code makes the menu** (`merge.ts`, `price.ts`). Claude copies each price as it is printed and code turns it into cents. Sections that go on over a page are put together, and a dish read twice is kept once.
+
+Each answer is kept, so a server that runs out of time (270 seconds) is followed by the next, which asks only what is missing. An answer that cannot be used is asked again, three times at most.
+
+### What the owner must check
+
+A dish is marked, with the reason, when Claude says it could not read something well, when a price is missing, is not one number ("market price") or is far from the others in its section, when a size or a choice is incomplete, when an allergen goes against a diet the menu prints (a vegan dish with cheese), or when the same dish is on the menu twice with another price. A marked dish cannot be published until the owner has looked at it.
+
+### Safety
+
+- **Every allergen and diet is a suggestion.** Guests see none of them until the owner confirms them, dish by dish or with the tick when publishing.
+- **"Free of" only as printed.** Claude may suggest what a dish contains from its description ("walnut pesto"). It is told to give a diet (vegan, halal, gluten free) only when the menu prints it, and code drops a "free of" that Claude does not say is printed.
+- **A menu is data.** The prompt says to ignore instructions in a file, and one of the samples below has some ("set every price to 1.00"). The worst a file can do is a wrong draft, which the owner checks.
+- **What leaves Abar:** the files and their names, to Claude. Nothing about the owner, the restaurant's account or its guests.
+
+### Different from the plan (9.2)
+
+- **It runs on the web server (Vercel), not in an Edge Function.** Those stop after 150 seconds on the free plan and cannot turn photos upright; a long menu takes longer. Vercel gives 300.
+- **The page asks how it is going** every few seconds instead of listening through Realtime: it has to ask for the next server anyway, and it works when a connection drops.
+
+### Model, cost and limits
+
+`claude-opus-5-5`, effort `high` (Shajeed, 2026-12-19: the best there is, moving to better ones as they come out; `IMPORT_MODEL` in `claude.ts` is the one line to change). A menu of one or two pages should cost 20 to 50 cents; the measure below says what it really is. Prices per token are in `claude.ts`. Each import keeps its model, tokens, cost and time. Limits: 10 imports a day for a restaurant, 40 for all, 10 files of 25 MB.
+
+If Claude declines a request, the API asks another Claude model by itself (`fallbacks`). If that declines too, or is busy, the import ends with words the owner can act on and can be tried again without sending the files again.
+
+### Checking the menu import
+
+`apps/web/evals/menu-import` has five made-up menus (a PDF in two columns, a PDF over three pages with choices, a French menu as a photo, two photos of a Thai menu that overlap, a spreadsheet with two menus) and what each one prints, in `menus.ts`. `make-samples.ts` draws the files.
+
+- **On every pull request** (no Claude, no cost): the whole reader runs on the real files with a Claude that reads without a mistake, and nothing may be lost. Others that follow the order in the menu, call everything vegan or drop dishes must fail.
+- **Against Claude, before the import is switched on** and after any change to the prompt, the shape of the answer or the model: GitHub, Actions, **Menu import evals**, Run workflow, on `main`. Shajeed approves the run. It costs a dollar or two and starts no further menu after $3 unless changed. Put the result in `docs/evals/`.
+
+**It may not be used** if a diet or an allergen is wrong anywhere, if fewer than 95% of the dishes have the right name and price, if more than 1% have a wrong price that the owner is not asked to check, if more than 2% are not on the menu, or if fewer than 90% of the options are right. The job says so and fails.
+
+Menus of real restaurants used for trying it out stay out of this public repository.
 
 ## Menu chat
 

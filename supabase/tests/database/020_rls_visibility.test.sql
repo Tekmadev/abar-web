@@ -1,7 +1,7 @@
 -- Who can read what: every table, as six different signed-in people.
 -- Owner A and manager A see restaurant A's rows; owner B sees B's; guest G sees only their own
 -- rows; a signed-in stranger and an anonymous app session see nothing but the public tag list.
--- null means the role may not read the table at all (no grant): the AI chat logs, consent
+-- null means the role may not read the table at all (no grant): the AI's logs, consent
 -- wordings, legal versions, merge tickets, the restaurant lead tables and app releases are server
 -- only.
 -- Access without signing in is covered in 010_privileges (anon has no table privileges at all).
@@ -11,7 +11,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(283);
+select plan(289);
 
 create temporary table expected (
   table_name text primary key,
@@ -34,6 +34,7 @@ insert into expected values
   ('tags',                 19, 19, 19, 19, 19, 19),
   ('availability_windows',  1, 1, 1, 0, 0, 0),
   ('menu_imports',          1, 1, 1, 0, 0, 0),
+  ('menu_import_parts',     null, null, null, null, null, null),
   ('menus',                 2, 2, 2, 0, 0, 0),
   ('menu_sections',         2, 2, 2, 0, 0, 0),
   ('menu_items',            2, 2, 2, 0, 0, 0),

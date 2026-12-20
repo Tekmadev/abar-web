@@ -13,6 +13,7 @@ const SECRET = 'fake-cron-secret-'.padEnd(40, 'x');
 const serverVars = {
   ABAR_LEAD_FORM: true,
   ABAR_MENU_CHAT: false,
+  ABAR_MENU_IMPORT: false,
   CRON_SECRET: SECRET as string | undefined,
   SUPABASE_SECRET_KEY: 'sb_secret_fake' as string | undefined,
 };
@@ -36,22 +37,29 @@ function call(authorization?: string) {
 let fetchSpy: MockInstance<typeof fetch>;
 let databaseAnswer: () => Promise<Response>;
 let upkeepAnswer: () => Promise<Response>;
+let oldFilesAnswer: () => Promise<Response>;
+
+const RPC = `${publicVars.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc`;
 
 beforeEach(() => {
   databaseAnswer = () => Promise.resolve(Response.json(1));
   upkeepAnswer = () => Promise.resolve(Response.json({ conversations_deleted: 0, usage: [] }));
-  fetchSpy = vi
-    .spyOn(globalThis, 'fetch')
-    .mockImplementation((url) =>
-      url === `${publicVars.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/menu_chat_upkeep`
-        ? upkeepAnswer()
-        : databaseAnswer(),
-    );
+  // The import is off, and its migration is not in the database yet.
+  oldFilesAnswer = () => Promise.resolve(new Response('', { status: 404 }));
+  fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+    if (url === `${RPC}/menu_chat_upkeep`) return upkeepAnswer();
+    if (url === `${RPC}/old_menu_import_files`) return oldFilesAnswer();
+    if (url === `${RPC}/forget_menu_import_files`) {
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
+    return databaseAnswer();
+  });
 });
 
 afterEach(() => {
   serverVars.ABAR_LEAD_FORM = true;
   serverVars.ABAR_MENU_CHAT = false;
+  serverVars.ABAR_MENU_IMPORT = false;
   serverVars.CRON_SECRET = SECRET;
   serverVars.SUPABASE_SECRET_KEY = 'sb_secret_fake';
 });
@@ -95,7 +103,34 @@ describe('GET /api/cron/keep-alive', () => {
     expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual([
       'https://exampleprodref.supabase.co/rest/v1/rpc/lead_keep_alive',
       'https://exampleprodref.supabase.co/rest/v1/rpc/menu_chat_upkeep',
+      'https://exampleprodref.supabase.co/rest/v1/rpc/old_menu_import_files',
     ]);
+  });
+
+  it('deletes the files of old menu imports, also with only the import on', async () => {
+    serverVars.ABAR_LEAD_FORM = false;
+    serverVars.ABAR_MENU_IMPORT = true;
+    oldFilesAnswer = () =>
+      Promise.resolve(
+        Response.json([
+          { import_id: '00000000-0000-4000-8000-000000000001', files: ['a/b/1.pdf'] },
+        ]),
+      );
+    expect((await call(`Bearer ${SECRET}`)).status).toBe(200);
+    expect(fetchSpy.mock.calls.slice(3).map(([url]) => url)).toEqual([
+      'https://exampleprodref.supabase.co/storage/v1/object/menu-imports',
+      `${RPC}/forget_menu_import_files`,
+    ]);
+    expect(reportServerError).not.toHaveBeenCalled();
+  });
+
+  it('answers 200 and reports it when the old files cannot be listed', async () => {
+    serverVars.ABAR_MENU_IMPORT = true;
+    expect((await call(`Bearer ${SECRET}`)).status).toBe(200);
+    expect(reportServerError).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ message: 'old_menu_import_files answered 404' }),
+      'menu-import-upkeep',
+    );
   });
 
   it('answers 200 and reports it when only the upkeep fails', async () => {

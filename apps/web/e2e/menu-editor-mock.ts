@@ -93,6 +93,7 @@ export function answerMenuEditor(
               restaurant_id: draft.restaurantId,
               name: draft.name,
               live_menu_id: draft.draftOf,
+              import_id: null,
               updated_at: new Date().toISOString(),
               sections: draft.sections,
               choices: draft.choices,
@@ -191,6 +192,7 @@ function changeDraft(state: MenuEditorState, draft: MockMenu, name: string, args
         ...before,
         ...input,
         needs_review: false,
+        review_reasons: [],
         tags: tags.map(({ code, status, confirmed }) => {
           const last = before?.tags.find((tag) => tag.code === code && tag.status === status);
           return last !== undefined && !last.confirmed && !confirmed
@@ -480,6 +482,7 @@ export function addLiveMenu(
             live_item_id: null,
             photo_path: null,
             needs_review: read,
+            review_reasons: read ? ['price'] : [],
             ai_confidence: read ? 0.6 : null,
             choice_ids: modifier_groups.map((choice) => choice.id),
             tags: tags.map((tag) => ({

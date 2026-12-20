@@ -113,15 +113,17 @@ describe('keepAliveConfig', () => {
   const server = {
     ABAR_LEAD_FORM: true,
     ABAR_MENU_CHAT: false,
+    ABAR_MENU_IMPORT: false,
     CRON_SECRET: 'c'.repeat(40),
     SUPABASE_SECRET_KEY: 'sb_secret_example',
   };
   const publicVars = { NEXT_PUBLIC_SUPABASE_URL: 'https://exampleprodref.supabase.co' };
 
-  it('follows the form and chat switches and carries the cron secret and the store settings', () => {
+  it('follows the form, chat and import switches and carries the cron secret and the store settings', () => {
     expect(keepAliveConfig(server, publicVars)).toEqual({
       enabled: true,
       chatOn: false,
+      importOn: false,
       cronSecret: 'c'.repeat(40),
       store: { supabaseUrl: 'https://exampleprodref.supabase.co', secretKey: 'sb_secret_example' },
     });
@@ -129,6 +131,9 @@ describe('keepAliveConfig', () => {
     expect(
       keepAliveConfig({ ...server, ABAR_LEAD_FORM: false, ABAR_MENU_CHAT: true }, publicVars),
     ).toMatchObject({ enabled: true, chatOn: true });
+    expect(
+      keepAliveConfig({ ...server, ABAR_LEAD_FORM: false, ABAR_MENU_IMPORT: true }, publicVars),
+    ).toMatchObject({ enabled: true, importOn: true });
     expect(keepAliveConfig({ ...server, CRON_SECRET: undefined }, publicVars).cronSecret).toBe(
       undefined,
     );
