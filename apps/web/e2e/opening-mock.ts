@@ -10,6 +10,7 @@ import { MAX_TABLE_LABEL_LENGTH } from '@tekmadev/abar-shared/constants';
 import { MAX_TABLES, type OpeningNeed } from '@tekmadev/abar-shared/opening';
 import type { RestaurantOpening, WelcomeGift } from '@tekmadev/abar-shared/schemas';
 
+import type { MadeFacts } from './numbers-mock.ts';
 import type { MockRestaurant } from './setup-mock.ts';
 
 interface MockTable {
@@ -205,6 +206,20 @@ export function seedOpening(profile: Record<string, unknown>): RestaurantOpening
           },
     tables: [],
     counter: null,
+  };
+}
+
+/** What the dashboard's home page says about a restaurant a test made (numbers-mock.ts). */
+export function openingFacts(state: OpeningState, { id, columns }: MockRestaurant): MadeFacts {
+  const { tables, counter, gift, openedAt } = openingOf(state, id);
+  const active = tables.filter((table) => table.active);
+  return {
+    currency: String(columns.currency),
+    status: columns.status as MadeFacts['status'],
+    openedAt,
+    codes: active.length > 0 || counter !== null,
+    gift: gift !== null,
+    scans: tables.reduce((sum, { scans }) => sum + scans, counter?.scan_count ?? 0),
   };
 }
 

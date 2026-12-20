@@ -178,7 +178,7 @@ test('saving to finish later keeps everything, and makes one restaurant', async 
   await expect(goOn(page)).toBeEnabled();
   await field(page, 'name').fill(name);
   await button(page, tStaff('setup.saveAndExit')).click();
-  await expect(page.getByText(name)).toBeVisible();
+  await expect(heading(page, tStaff('homePage.draft.title', { restaurant: name }))).toBeVisible();
 
   // It opens where it stopped, with what was there.
   await page.getByRole('link', { name: tStaff('dashboard.nav.setup') }).click();
@@ -196,7 +196,7 @@ test('saving to finish later keeps everything, and makes one restaurant', async 
   await page.goBack();
   await expect(field(page, 'city')).toHaveValue('Ottawa');
   await button(page, tStaff('setup.saveAndExit')).click();
-  await expect(page.getByText(name)).toBeVisible();
+  await expect(heading(page, tStaff('homePage.draft.title', { restaurant: name }))).toBeVisible();
   // One restaurant: there is nothing to switch between.
   await expect(
     page.getByRole('combobox', { name: tStaff('dashboard.switchRestaurant') }),

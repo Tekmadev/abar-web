@@ -205,7 +205,30 @@ test('the last steps ask for what is missing, and then let guests in', async ({
   await expect(guest.getByText(tStaff('setup.gift.ideas.dessert'))).toBeVisible();
   await expect(guest.getByText(/\$25/)).toBeVisible();
 
-  // It is changed on the Rewards page from now on.
+  // The dashboard's home takes it from there: one thing at a time, and numbers once guests come.
+  await link(page, tStaff('setup.live.dashboard')).click();
+  await expect(heading(page, tStaff('homePage.title'))).toBeVisible();
+  await expect(shown(page).getByText(tStaff('homePage.empty.title'))).toBeVisible();
+  await checkPage(page);
+  await link(page, tStaff('homePage.next.codes.action')).click();
+  await button(page, tStaff('codesPage.start.counter')).click();
+  const whole = tStaff('codesPage.list.whole');
+  const printed = link(
+    page,
+    new RegExp(`^${tStaff('codesPage.list.printNamed', { table: whole })}`),
+  );
+  const code = /code=(\w+)/.exec((await printed.getAttribute('href')) ?? '')?.[1] ?? '';
+  const scanned = await asGuest(browser, testInfo, `/q/${code}`);
+  await expect(scanned.getByRole('heading', { level: 1, name: 'Trattoria Prova' })).toBeVisible();
+  await link(page, tStaff('dashboard.nav.home')).click();
+  await expect(heading(page, tStaff('homePage.next.staff.title'), 2)).toBeVisible();
+  await expect(shown(page).getByRole('definition').filter({ hasText: /^1$/ })).toHaveCount(1);
+  // No days before it opened to compare with.
+  await expect(shown(page).getByText(/^Since you opened on/)).toBeVisible();
+  await expect(shown(page).getByText(tStaff('homePage.change.same'))).toHaveCount(0);
+  await checkPage(page);
+
+  // The gift is changed on the Rewards page from now on.
   await page.goto(`/dashboard/rewards?restaurant=${slug}`);
   await checkPage(page);
   await link(page, tStaff('rewardsPage.welcome.change')).click();
