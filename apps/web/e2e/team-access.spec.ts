@@ -1,4 +1,4 @@
-import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { type BrowserContext, type Page } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 import { tLaunch } from '@tekmadev/abar-shared/copy/launch';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
@@ -8,6 +8,7 @@ import { newTeamAccess, TEAM_ACCESS_COOKIE } from '../lib/access/token';
 import { expectNoViolations } from './axe';
 import { E2E_TEAM_ACCESS, PRELAUNCH_BASE_URL } from './prelaunch-server';
 import { MOCK } from './supabase-mock';
+import { expect, test } from './test';
 
 // Against the second local server (e2e/prelaunch-server.ts): the site as abar.food shows it
 // before launch, with team access set up with fictional values. Each code sent counts towards

@@ -1,8 +1,9 @@
-import { expect, type Page, test } from '@playwright/test';
+import { type Page } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 
 import { expectNoViolations } from './axe';
 import { PRELAUNCH_BASE_URL } from './prelaunch-server';
+import { expect, test } from './test';
 
 // The menu chat (W5b): the page and its route against the real Edge Function's rules, with Claude
 // and the database played by the Supabase stand-in (chat-mock.ts, which lists the words it knows).

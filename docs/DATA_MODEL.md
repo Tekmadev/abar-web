@@ -25,7 +25,9 @@ The database behind Abar: every table, column, enum, index, trigger and row leve
 
 ## Security model
 
-- **Default deny.** Default privileges in `public` are revoked from `anon` and `authenticated`. Every table has row level security on, and clients get only the table or column privileges listed in the migration for that table. Columns that hold secrets (`staff.pin_hash`, `devices.device_token_hash`, `printers.poll_secret_hash`) are never granted to clients.
+The review of the whole site, risk by risk, is in `docs/SECURITY.md`.
+
+- **Default deny.** Default privileges in `public` are revoked from `anon` and `authenticated`. Every table has row level security on, and clients get only the table or column privileges listed in the migration for that table. Signed-in people write directly only to: a restaurant's details, a draft menu's name, a dish's photo, opening hours of sections, their own `guests` row, and deletes in drafts, of their phones and of their recent restaurants. `010_privileges` holds the exact list (migration `20261231090000_least_privilege`); a new direct write needs a reason a function cannot serve. Columns that hold secrets (`staff.pin_hash`, `devices.device_token_hash`, `printers.poll_secret_hash`) are never granted to clients.
 - **Members.** `private.is_member(restaurant_id, roles default {owner,manager})` is a security definer helper used by every owner and manager policy. Owners manage the member list; a restaurant always keeps at least one owner (`keep_one_owner` trigger).
 - **Guests** read and update their own `guests` row (not the phone number, which comes from the verified sign-in) and read their own restaurant relationships, rewards, points, consents, referrals, orders and ratings. Owners never read the `guests` table directly; guest lists for the dashboard come through server functions in W7.
 - **Public.** `anon` can select only `tags`, and execute only `get_restaurant_profile(slug)`, `get_published_menu(slug)` and `unregister_push_token(token)`. The first two are security definer functions that return safe columns of live and paused restaurants (members also see their drafts), published menus only, and owner-confirmed tags only. The third only disables a push token the caller already knows.
@@ -238,7 +240,7 @@ After the code is confirmed, the app asks for a first name and calls `ensure_gue
 
 ### Push tokens
 
-- `register_push_token(token, platform, app_version)` is for any signed-in account, anonymous sessions included. It upserts on the token: the row moves to the caller (a token belongs to one phone, and another account may sign in on it), with the new platform and app version, `disabled_at` cleared and `last_seen_at` set. The token must match the table's format (`ExponentPushToken[...]`) and be at most 200 characters; the app version is trimmed and at most 40 characters.
+- `register_push_token(token, platform, app_version)` is for any signed-in account, anonymous sessions included. It upserts on the token: the row moves to the caller (a token belongs to one phone, and another account may sign in on it), with the new platform and app version, `disabled_at` cleared and `last_seen_at` set. The token must match the table's format (`ExponentPushToken[...]`) and be at most 200 characters; the app version is trimmed and at most 40 characters. An account keeps its ten most recently used phones; the rest are deleted when one registers (migration `20261231100000_push_token_limit`).
 - On Android the app creates three notification channels: `orders` (high importance), `rewards` (default) and `offers` (low). Their names and descriptions are `app.notificationChannels.*` in the shared copy. From app version 0.6.0 there is a fourth, `order-ready`, which rings like a restaurant pager (see Order alerts). The ids are `PUSH_CHANNELS` in `@tekmadev/abar-shared/push`. Android does not show a notification sent to a channel the phone does not have, so the server picks one by the token's `app_version`.
 - `unregister_push_token(token)` sets `disabled_at` instead of deleting, so registering again brings the token back. It works signed in or not, because the app may call it after its session has ended; knowing the token is the proof. An unknown token is a quiet no-op. A malformed or missing token is an error (22023), so a bug in the app shows up instead of silently doing nothing.
 
@@ -713,9 +715,7 @@ Triggers: `automations_set_updated_at`
 
 Policies:
 
-- members add automations (INSERT, authenticated)
 - members read automations (SELECT, authenticated)
-- members update automations (UPDATE, authenticated)
 
 ### `availability_windows`
 
@@ -737,7 +737,6 @@ Triggers: `availability_windows_set_updated_at`
 Policies:
 
 - members add availability windows (INSERT, authenticated)
-- members delete availability windows (DELETE, authenticated)
 - members read availability windows (SELECT, authenticated)
 - members update availability windows (UPDATE, authenticated)
 
@@ -894,7 +893,6 @@ Triggers: `devices_set_updated_at`
 Policies:
 
 - members read devices (SELECT, authenticated)
-- members update devices (UPDATE, authenticated)
 
 ### `dining_tables`
 
@@ -914,10 +912,7 @@ Triggers: `dining_tables_set_updated_at`
 
 Policies:
 
-- members add tables (INSERT, authenticated)
-- members delete tables (DELETE, authenticated)
 - members read tables (SELECT, authenticated)
-- members update tables (UPDATE, authenticated)
 
 ### `guest_restaurants`
 
@@ -1008,10 +1003,7 @@ Triggers: `item_tags_guard_live_menu`, `item_tags_set_updated_at`, `item_tags_st
 
 Policies:
 
-- members add item tags (INSERT, authenticated)
-- members delete item tags (DELETE, authenticated)
 - members read item tags (SELECT, authenticated)
-- members update item tags (UPDATE, authenticated)
 
 ### `item_variants`
 
@@ -1034,10 +1026,7 @@ Triggers: `item_variants_guard_live_menu`, `item_variants_one_default_check`, `i
 
 Policies:
 
-- members add item variants (INSERT, authenticated)
-- members delete item variants (DELETE, authenticated)
 - members read item variants (SELECT, authenticated)
-- members update item variants (UPDATE, authenticated)
 
 ### `lead_submission_attempts`
 
@@ -1187,7 +1176,6 @@ Triggers: `menu_items_guard_live_menu`, `menu_items_set_updated_at`
 
 Policies:
 
-- members add menu items (INSERT, authenticated)
 - members delete menu items (DELETE, authenticated)
 - members read menu items (SELECT, authenticated)
 - members update menu items (UPDATE, authenticated)
@@ -1213,10 +1201,8 @@ Triggers: `menu_sections_guard_live_menu`, `menu_sections_set_updated_at`
 
 Policies:
 
-- members add menu sections (INSERT, authenticated)
 - members delete menu sections (DELETE, authenticated)
 - members read menu sections (SELECT, authenticated)
-- members update menu sections (UPDATE, authenticated)
 
 ### `menus`
 
@@ -1241,7 +1227,6 @@ Triggers: `menus_set_updated_at`
 
 Policies:
 
-- members create draft menus (INSERT, authenticated)
 - members delete draft menus (DELETE, authenticated)
 - members edit draft menus (UPDATE, authenticated)
 - members read menus (SELECT, authenticated)
@@ -1372,10 +1357,7 @@ Triggers: `offers_audit`, `offers_set_updated_at`
 
 Policies:
 
-- members add offers (INSERT, authenticated)
-- members delete offers (DELETE, authenticated)
 - members read offers (SELECT, authenticated)
-- members update offers (UPDATE, authenticated)
 
 ### `order_events`
 
@@ -1532,7 +1514,6 @@ Triggers: `printers_set_updated_at`
 Policies:
 
 - members read printers (SELECT, authenticated)
-- members rename printers (UPDATE, authenticated)
 
 ### `push_tokens`
 
@@ -1576,10 +1557,7 @@ Triggers: `qr_codes_set_updated_at`
 
 Policies:
 
-- members add QR codes (INSERT, authenticated)
-- members delete QR codes (DELETE, authenticated)
 - members read QR codes (SELECT, authenticated)
-- members update QR codes (UPDATE, authenticated)
 
 ### `ratings`
 
@@ -1721,9 +1699,6 @@ Triggers: `restaurant_members_keep_one_owner`, `restaurant_members_set_updated_a
 Policies:
 
 - members read the member list (SELECT, authenticated)
-- owners add members (INSERT, authenticated)
-- owners change roles (UPDATE, authenticated)
-- owners remove members (DELETE, authenticated)
 
 ### `restaurants`
 
@@ -1822,7 +1797,6 @@ Triggers: `staff_lose_pin`, `staff_set_updated_at`
 Policies:
 
 - members read staff (SELECT, authenticated)
-- members update staff (UPDATE, authenticated)
 
 ### `tags`
 

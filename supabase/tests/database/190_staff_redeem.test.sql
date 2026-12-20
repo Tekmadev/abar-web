@@ -456,9 +456,9 @@ select is(
   public.set_staff_pin((select (answer #>> '{staff,id}')::uuid from answers where name = 'ana'), '6148') #>> '{staff,active}',
   'true', 'a new PIN brings them back'
 );
--- Members may also switch someone off through the table, as W1 allowed.
-update public.staff set active = false where id = (select (answer #>> '{staff,id}')::uuid from answers where name = 'luca');
+-- Server code that switches someone off in the table takes their PIN with it.
 select tests.as_postgres();
+update public.staff set active = false where id = (select (answer #>> '{staff,id}')::uuid from answers where name = 'luca');
 select is(
   (select pin_hash from public.staff where id = (select (answer #>> '{staff,id}')::uuid from answers where name = 'luca')),
   null, 'switching someone off in the table takes their PIN too'

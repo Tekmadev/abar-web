@@ -102,13 +102,13 @@ select throws_ok(
 -- ---------------------------------------------------------------------------------------------
 
 select tests.authenticate_as('owner_a');
-select is(
-  tests.rows($$update public.printers set label = 'Pass' where id = tests.uid('printer_a')$$),
-  1, 'owner A renames their printer'
+select throws_ok(
+  $$update public.printers set label = 'Pass' where id = tests.uid('printer_a')$$,
+  '42501', null, 'printers are not changed directly'
 );
-select is(
-  tests.rows($$update public.printers set label = 'Pass' where id = tests.uid('printer_b')$$),
-  0, 'owner A cannot rename restaurant B''s printer'
+select throws_ok(
+  $$update public.printers set label = 'Pass' where id = tests.uid('printer_b')$$,
+  '42501', null, 'owner A cannot rename restaurant B''s printer'
 );
 
 -- ---------------------------------------------------------------------------------------------
@@ -135,13 +135,13 @@ select throws_ok(
 );
 
 select tests.authenticate_as('owner_a');
-select is(
-  tests.rows($$update public.automations set enabled = false where id = tests.uid('automation_a')$$),
-  1, 'owner A turns an automation off'
+select throws_ok(
+  $$update public.automations set enabled = false where id = tests.uid('automation_a')$$,
+  '42501', null, 'automations are not changed directly'
 );
-select is(
-  tests.rows($$update public.automations set enabled = false where id = tests.uid('automation_b')$$),
-  0, 'owner A cannot change restaurant B''s automations'
+select throws_ok(
+  $$update public.automations set enabled = false where id = tests.uid('automation_b')$$,
+  '42501', null, 'owner A cannot change restaurant B''s automations'
 );
 select throws_ok(
   $$update public.messages set status = 'sent'$$,

@@ -1,9 +1,10 @@
-import { expect, type Page, test, type TestInfo } from '@playwright/test';
+import { type Page, type TestInfo } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 import { formatNanp } from '@tekmadev/abar-shared/phone';
 
 import { expectNoViolations } from './axe';
 import { MOCK, SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
+import { expect, test } from './test';
 
 // The welcome gift on the web (W4): from a table's QR code to the reward, against the Supabase
 // stand-in (supabase-mock.ts), which plays Supabase Auth and the database. Its texted code is

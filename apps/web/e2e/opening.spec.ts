@@ -1,4 +1,4 @@
-import { type Browser, expect, type Page, test, type TestInfo } from '@playwright/test';
+import { type Browser, type Page, type TestInfo } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 import { MAX_TABLES } from '@tekmadev/abar-shared/opening';
@@ -8,6 +8,7 @@ import sharp from 'sharp';
 
 import { button, checkPage, heading, openMenus } from './menu-owner';
 import { MOCK } from './supabase-mock';
+import { expect, test } from './test';
 
 // Opening a restaurant (W9, C1 and C4): its tables with their QR codes, the gift for first-time
 // guests, and the step that lets guests in, against the Supabase stand-in (opening-mock.ts).

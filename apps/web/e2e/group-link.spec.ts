@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 
 import { expectNoViolations } from './axe';
+import { expect, test } from './test';
 
 const LINK = '/g/K7M3QP2AK7M3QP2A';
 

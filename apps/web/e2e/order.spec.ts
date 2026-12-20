@@ -1,8 +1,9 @@
-import { expect, type Page, test, type TestInfo } from '@playwright/test';
+import { type Page, type TestInfo } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 
 import { expectNoViolations } from './axe';
 import { MOCK, SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
+import { expect, test } from './test';
 
 // Ordering on the web (W6a), against the Supabase stand-in (supabase-mock.ts), which prices the
 // order with the shared rules and keeps it until it stops. Bella Casa has tables 12 and 14. A

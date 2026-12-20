@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 import { abarPage, DEMO_THEME_IDS, demoThemes } from '@tekmadev/abar-shared/theme';
+
+import { expect, test } from './test';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/dev/components');

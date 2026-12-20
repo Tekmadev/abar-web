@@ -6,7 +6,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(33);
+select plan(34);
 
 -- ---------------------------------------------------------------------------------------------
 -- guests
@@ -91,20 +91,33 @@ select throws_ok(
 -- ---------------------------------------------------------------------------------------------
 
 select tests.authenticate_as('owner_a');
+select throws_ok(
+  $$update public.offers set title = 'A sweet welcome' where id = tests.uid('offer_a')$$,
+  '42501', null, 'owner A cannot change an offer directly'
+);
 select is(
-  tests.rows($$update public.offers set title = 'A sweet welcome' where id = tests.uid('offer_a')$$),
-  1, 'owner A edits their offer'
+  public.save_welcome_gift(tests.uid('rest_a'), jsonb_build_object(
+    'title', 'A sweet welcome', 'description', 'A free dessert', 'min_spend_cents', null,
+    'dine_in_only', true, 'expiry_days', 14
+  )) ->> 'ok',
+  'true', 'owner A changes their welcome gift'
 );
 select ok(
   exists (select 1 from public.audit_log where action = 'offer.update'
     and target_id = tests.uid('offer_a') and actor_user_id = tests.uid('owner_a')
-    and details -> 'changed' ? 'title'),
+    and details -> 'changed' ? 'reward_description'),
   'the change is in the audit log with who made it and what changed'
 );
-select is(
-  tests.rows($$update public.offers set active = false where id = tests.uid('offer_b')$$),
-  0, 'owner A cannot edit restaurant B''s offer'
+select throws_ok(
+  $$update public.offers set active = false where id = tests.uid('offer_b')$$,
+  '42501', null, 'owner A cannot edit restaurant B''s offer'
 );
+select throws_ok(
+  $$insert into public.audit_log (restaurant_id, action) values (tests.uid('rest_a'), 'offer.fake')$$,
+  '42501', null, 'members cannot write the audit log'
+);
+
+select tests.as_service();
 select throws_ok(
   $$insert into public.offers (restaurant_id, kind, title, reward_description)
     values (tests.uid('rest_a'), 'welcome', 'Second welcome', 'Two welcomes')$$,
@@ -113,10 +126,6 @@ select throws_ok(
 select throws_ok(
   $$delete from public.offers where id = tests.uid('offer_a')$$,
   '23503', null, 'an offer that issued rewards is deactivated, not deleted'
-);
-select throws_ok(
-  $$insert into public.audit_log (restaurant_id, action) values (tests.uid('rest_a'), 'offer.fake')$$,
-  '42501', null, 'members cannot write the audit log'
 );
 
 select tests.authenticate_as('guest_g');

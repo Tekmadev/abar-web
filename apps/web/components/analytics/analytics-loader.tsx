@@ -32,6 +32,8 @@ export function AnalyticsLoader() {
         capture_pageleave: true,
         autocapture: false,
         disable_session_recording: true,
+        // Nothing but our own scripts runs on our pages (lib/security/content-security-policy.ts).
+        disable_external_dependency_loading: true,
         respect_dnt: true,
         person_profiles: 'identified_only',
         persistence: 'localStorage',

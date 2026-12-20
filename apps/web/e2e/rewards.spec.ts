@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { type APIRequestContext, expect, type Page, test, type TestInfo } from '@playwright/test';
+import { type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 
@@ -8,6 +8,7 @@ import { encodeSession } from '../lib/auth/session';
 import { expectNoViolations } from './axe';
 import { MOCK_STAFF } from './redeem-mock';
 import { MOCK, SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
+import { expect, test } from './test';
 
 // The Rewards page (W7, the first part of C5) at /dashboard/rewards, against the Supabase
 // stand-in (rewards-mock.ts). Every project works on the same Bella Casa at the same time, so each

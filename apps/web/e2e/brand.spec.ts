@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
+
+import { expect, test } from './test';
 
 const LOADER = 'img[src="/brand/abar-loader-on-cream.svg"]';
 const STILL = 'img[src="/brand/abar-symbol-color.svg"]';
