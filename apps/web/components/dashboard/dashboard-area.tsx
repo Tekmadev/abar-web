@@ -82,6 +82,7 @@ export async function DashboardArea<T>({
       hrefs={{
         // A restaurant that is open has no setup left to finish.
         setup: restaurant.status === 'draft' ? `${setup}?restaurant=${restaurant.slug}` : null,
+        home: `${dashboard || '/'}${here}`,
         menu: `${dashboard}/menu${here}`,
         codes: `${dashboard}/codes${here}`,
         rewards: `${dashboard}/rewards${here}`,

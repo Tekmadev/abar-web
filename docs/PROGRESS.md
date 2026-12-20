@@ -2,6 +2,32 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W9 Dashboard home (branch `phase/W9b-dashboard-home`)
+
+What an owner sees first: how the restaurant is doing, and the one thing worth doing next. Until now the dashboard opened on the Staff page.
+
+### Shipped
+
+- **Home** (`/dashboard`): codes scanned, new guests and how many came back; rewards claimed, used and waiting; orders and their total. For the last 7, 30 or 90 days, each next to what it was in the days before.
+- **What to do next**: the first thing that is missing, from making codes to rewards for points, with the way there. When nothing is, how many rewards are waiting to be used.
+- **The first days**: before the first guest the page says where the numbers will come from, and nothing is compared with days before opening. A restaurant that is not open yet is led back to its setup.
+- **Database** (migration `20261229090000_restaurant_numbers`): scans and visits are counted by the restaurant's own day from here on, and one function adds everything up. 41 pgTAP tests.
+- **Team page** (`/access`): a link to the dashboard's home.
+- **Shared** (0.2.38): the shape of the numbers and the page's words.
+- **Design review** at 360, 390 and 1280 px: critique 35/40, audit 19/20, no P0 or P1 left.
+- **Tests:** 26 for the rules and the page, two walks in Safari and Chrome at four sizes, and the walk that opens a restaurant now ends on this page with a guest's first scan.
+
+### Changed from the plan
+
+- No referrals and no rating trend yet, and orders instead (OPEN_QUESTIONS 117).
+- The design's separate cards are one surface with three groups, which is shorter on a phone and lines up on a computer.
+
+### Known issues
+
+- Scans and visits from before the migration have no day, so a restaurant that was already open starts near nought.
+- Until the database deploy with the migration is approved, the page says that the numbers cannot be shown; the rest of the dashboard works.
+- Settings (the profile, pausing, deleting a restaurant) come next.
+
 ## W9 Going live, first part: tables, codes, the gift and opening (branch `phase/W9a-going-live`)
 
 The end of setup: an owner picks a gift for new guests, prints a card with a QR code for each table, and opens. Until now a restaurant could only be made live by hand.
@@ -27,7 +53,7 @@ The end of setup: an owner picks a gift for new guests, prints a card with a QR 
 ### Known issues
 
 - Words in letters the card's font lacks, such as Bengali, are left off the card (OPEN_QUESTIONS 115).
-- The dashboard's home with its numbers, the settings (pausing, deleting a restaurant) come next.
+- The settings (pausing, deleting a restaurant) are still to come.
 - Until the database deploy with the migration is approved, these pages say they could not be opened and to try again.
 
 ## W3 Menu import, second part: the owner's screens (branch `phase/W3d-menu-import-screens`)

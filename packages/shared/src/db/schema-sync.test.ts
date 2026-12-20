@@ -113,12 +113,14 @@ import {
   MENU_IMPORT_ERRORS,
   MENU_IMPORT_START_ERRORS,
   MENU_IMPORTS_BUCKET,
+  NUMBERS_DAYS,
   OFFER_KINDS,
   OPEN_MENU_ERRORS,
   OPENING_ERRORS,
   ORDER_CHANNELS,
   ORDER_STATUSES,
   ORDERING_MODES,
+  PeriodNumbers,
   PLACE_ORDER_ISSUE_CODES,
   POINTS_REWARD_ERRORS,
   POS_PROVIDERS,
@@ -729,6 +731,15 @@ describe('opening a restaurant (W9)', () => {
     );
     expect([...new Set(errors)].sort()).toEqual([...OPENING_ERRORS].sort());
   });
+});
+
+it("counts the dashboard's numbers over the same days", () => {
+  expect(latest('public.get_restaurant_numbers')).toContain(
+    `p_days not in (${NUMBERS_DAYS.join(', ')})`,
+  );
+  const numbers = latest('private.restaurant_numbers');
+  const keys = [...numbers.matchAll(/^ {4}'([a-z_]+)', \(/gm)].map((match) => match[1]);
+  expect(keys.sort()).toEqual(Object.keys(PeriodNumbers.shape).sort());
 });
 
 describe('editing a menu (W3)', () => {

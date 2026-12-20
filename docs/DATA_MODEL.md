@@ -168,6 +168,7 @@ The app's sign-in functions (next section) act for the signed-in caller. The ser
 | `set_dish_availability(p_item_id, p_state)`                                                                                                   | a member                                                                                       | `{ ok: true, is_available, sold_out_until }`. Changes the live menu at once.                                                                                                                                            |
 | `take_down_menu(p_menu_id)`                                                                                                                   | a member                                                                                       | `{ ok: true, menu_id }`, the draft it leaves, or `{ ok: false, error: 'not_found' }`.                                                                                                                                   |
 | `get_opening(p_restaurant_id)`                                                                                                                | a member                                                                                       | What it needs before it opens, its welcome gift, its tables with their codes and scans, and the code for the whole restaurant (`RestaurantOpening`).                                                                    |
+| `get_restaurant_numbers(p_restaurant_id, p_days)`                                                                                             | a member                                                                                       | How the restaurant did in the last 7, 30 or 90 days (`now`) and in as many days before (`before`), and what there is to do next. Other days are refused (`22023`).                                                      |
 | `add_tables(p_restaurant_id, p_labels)`, `rename_table(p_table_id, p_label)`, `remove_table(p_table_id)`, `add_counter_code(p_restaurant_id)` | a member                                                                                       | `{ ok: true, opening }`, or `{ ok: false, error }`: `not_found`, `name_taken` or `too_many`.                                                                                                                            |
 | `save_welcome_gift(p_restaurant_id, p_gift)`                                                                                                  | a member                                                                                       | `{ ok: true, opening }`.                                                                                                                                                                                                |
 | `open_restaurant(p_restaurant_id)`                                                                                                            | the owner                                                                                      | `{ ok: true, opening }`, also when it is open already, or `{ ok: false, error }`: `owner_only`, or `not_ready` with `needs`.                                                                                            |
@@ -379,6 +380,15 @@ What stands between a menu and the first guest (migration `20261228090000_openin
 - **The whole restaurant** has one code of the kind `counter` (`add_counter_code`), for the counter, the door or a place without table service.
 - **The welcome gift** is the one active offer of the kind `welcome`. `save_welcome_gift` writes it; gifts already given keep their own words and rules.
 - **Opening.** `open_restaurant` is the only way to `live`, and only for the owner. It needs a city, a province, opening hours and a published menu with a dish on it (`private.opening_needs()`); the gift and the codes can wait. It keeps the first time in `opened_at` and goes in the audit log.
+
+## The dashboard's numbers (W9)
+
+How a restaurant is doing (migration `20261229090000_restaurant_numbers`), for the dashboard's home page. `get_restaurant_numbers` answers with the last 7, 30 or 90 days, as many days before them, and what the page needs to say what to do next. It names no guest.
+
+- **A day is the restaurant's own**, from midnight to midnight in its time zone, and today counts.
+- **Scans and visits by day.** Before this, both were only added up. `resolve_qr_code` now also counts in `private.scan_days`, and `private.record_visit` writes each visit in `private.visit_days`, with whether the guest had been there before. Nobody but these functions reads or writes the two tables. Of the visits made earlier only each guest's last one has a day; earlier scans have none. An owner trying a code before opening is not counted by day.
+- **What each number is.** `new_guests` are the guests who joined in those days. `visitors` are guests who were there, each once however often they came, and `returning` are those of them who had been before. Claimed rewards count on the day they were given and used ones on the day they were redeemed, so the two can be about different rewards; one that was taken back is neither. Orders leave out the cancelled ones, and their total is before tax and tip.
+- **What to do next** (`next`): whether there are codes, whether one was ever scanned, the gift, rewards for points, staff with a PIN, and how many rewards guests hold right now. The page picks the first thing that is missing (`nextStep` in `lib/dashboard/home-flow.ts`).
 
 ## Placing an order (W6)
 
@@ -912,7 +922,7 @@ Policies:
 | `created_at`     | timestamp with time zone | no   | `now()`             |
 | `updated_at`     | timestamp with time zone | no   | `now()`             |
 
-Indexes: `guest_restaurants_guest_id_restaurant_id_key`, `guest_restaurants_pkey`, `guest_restaurants_restaurant_idx`
+Indexes: `guest_restaurants_first_seen_idx`, `guest_restaurants_guest_id_restaurant_id_key`, `guest_restaurants_pkey`, `guest_restaurants_restaurant_idx`
 
 Triggers: `guest_restaurants_set_updated_at`
 
@@ -1770,7 +1780,7 @@ Policies:
 | `title`                | text                     | no   |                           |
 | `description`          | text                     | no   |                           |
 
-Indexes: `rewards_active_code_per_restaurant`, `rewards_guest_idx`, `rewards_offer_idx`, `rewards_pkey`, `rewards_request_once`, `rewards_restaurant_status_idx`
+Indexes: `rewards_active_code_per_restaurant`, `rewards_guest_idx`, `rewards_issued_idx`, `rewards_offer_idx`, `rewards_pkey`, `rewards_redeemed_idx`, `rewards_request_once`, `rewards_restaurant_status_idx`
 
 Triggers: `rewards_broadcast`, `rewards_name`, `rewards_set_updated_at`
 

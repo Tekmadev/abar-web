@@ -195,6 +195,8 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 115.  **Closing for a while.** A restaurant that is open cannot go back to a draft. Pausing it (holidays, a kitchen that is down) comes with the settings page, in the next part of W9.
 116.  **Names in other letters on printed cards.** The cards print in Nunito, which has Latin and Cyrillic letters. Words in Bengali, Arabic or Chinese are left off the card, which then shows the logo, the code and whatever it can write. The card on the page shows it as it will print, but nothing says why. Printing those names needs a font for each script in the PDF.
 117.  **The size of the cards.** Letter paper, two folded cards to a page, 4.25 by 5.5 inches each. A4, stickers and window signs can come once restaurants ask; the picture of each code can be downloaded for a printer of their own.
+118.  **What the dashboard's home counts.** The design lists referrals and the trend of ratings. Referrals are not built, and nothing asks guests for a rating yet, so there is no number for the first and the rating shows once there is one. Added instead, because the data is there: orders, their total, and the rewards guests have not used yet. The example in the design, "Send a reminder", needs text messages (W8); until then the page suggests that staff bring it up.
+119.  **Coming back.** "Came back" is the share of the guests who were there in those days and had been before, not of all guests ever. It only knows visits Abar sees: a served order, a redeemed reward or a bill with points, once a day.
 
 ### Accounts and settings
 

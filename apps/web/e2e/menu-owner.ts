@@ -3,13 +3,52 @@ import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 
 import { encodeSession } from '../lib/auth/session';
 import { expectNoViolations } from './axe';
-import { SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
+import { MOCK, SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
 
-/** What the tests of the Menu pages share: an owner with a restaurant of their own. */
+/** What the tests of the dashboard share: an owner with a restaurant of their own, or of the seed's. */
 
+interface MockSession {
+  access_token: string;
+  refresh_token: string;
+  expires_at: number;
+}
 interface MadeRestaurant {
-  session: { access_token: string; refresh_token: string; expires_at: number };
+  session: MockSession;
   slug: string;
+}
+
+/** Puts a session in this browser, as signing in there would. */
+async function keepSession(page: Page, testInfo: TestInfo, session: MockSession) {
+  await page.context().addCookies([
+    {
+      name: 'abar_session',
+      value: encodeSession({
+        accessToken: session.access_token,
+        refreshToken: session.refresh_token,
+        expiresAt: session.expires_at,
+      }),
+      url: testInfo.project.use.baseURL ?? 'http://localhost:3100',
+      httpOnly: true,
+      sameSite: 'Lax',
+    },
+  ]);
+}
+
+/** Signs in as this project's owner of the seed's restaurants (`MOCK.ownerPhones`). */
+export async function signInAsSeedOwner(
+  page: Page,
+  request: APIRequestContext,
+  testInfo: TestInfo,
+) {
+  const projects = testInfo.config.projects.map((project) => project.name);
+  const phone = MOCK.ownerPhones[projects.indexOf(testInfo.project.name)];
+  if (phone === undefined) throw new Error('Add an owner number for this project.');
+  const response = await request.post(`${SUPABASE_MOCK_URL}/mock/sessions`, {
+    headers: { apikey: SUPABASE_MOCK_KEY },
+    data: { phone },
+  });
+  expect(response.ok()).toBe(true);
+  await keepSession(page, testInfo, (await response.json()) as MockSession);
 }
 
 /**
@@ -40,19 +79,7 @@ export async function openMenus(
   });
   expect(response.ok()).toBe(true);
   const { session, slug } = (await response.json()) as MadeRestaurant;
-  await page.context().addCookies([
-    {
-      name: 'abar_session',
-      value: encodeSession({
-        accessToken: session.access_token,
-        refreshToken: session.refresh_token,
-        expiresAt: session.expires_at,
-      }),
-      url: testInfo.project.use.baseURL ?? 'http://localhost:3100',
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ]);
+  await keepSession(page, testInfo, session);
   const menus = `/dashboard/menu?restaurant=${slug}`;
   await page.goto(menus);
   await expect(heading(page, tStaff('menuPage.title'))).toBeVisible();

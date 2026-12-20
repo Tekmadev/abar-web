@@ -1,6 +1,14 @@
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { ManagedRestaurant } from '@tekmadev/abar-shared/schemas';
-import { ClipboardList, Gift, IdCard, ListChecks, QrCode, UtensilsCrossed } from 'lucide-react';
+import {
+  ClipboardList,
+  Gift,
+  House,
+  IdCard,
+  ListChecks,
+  QrCode,
+  UtensilsCrossed,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { AbarLogo } from '@/components/brand/abar-logo';
@@ -11,7 +19,7 @@ import { mediaUrl } from '@/lib/restaurants/labels';
 import { RestaurantPicker, SignOutButton } from './dashboard-controls';
 
 /** The dashboard's own pages, as its menu names them. */
-export type DashboardPageKey = 'menu' | 'codes' | 'rewards' | 'staff';
+export type DashboardPageKey = 'home' | 'menu' | 'codes' | 'rewards' | 'staff';
 
 export interface DashboardFrameProps {
   current: DashboardPageKey;
@@ -73,13 +81,18 @@ export function DashboardFrame({
         </div>
         <nav aria-label={tStaff('dashboard.nav.label')}>
           <ul className="flex *:flex-1 md:gap-1 md:*:flex-none lg:flex-col">
-            {hrefs.setup === null ? null : (
-              <li>
+            <li>
+              {/* One of the two: before it opens, a restaurant has no numbers to look at. */}
+              {hrefs.setup === null ? (
+                <NavLink href={hrefs.home} icon={<House />} current={current === 'home'}>
+                  {tStaff('dashboard.nav.home')}
+                </NavLink>
+              ) : (
                 <NavLink href={hrefs.setup} icon={<ListChecks />}>
                   {tStaff('dashboard.nav.setup')}
                 </NavLink>
-              </li>
-            )}
+              )}
+            </li>
             <li>
               <NavLink href={hrefs.menu} icon={<UtensilsCrossed />} current={current === 'menu'}>
                 {tStaff('dashboard.nav.menu')}

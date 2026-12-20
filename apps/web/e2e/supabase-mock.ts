@@ -54,7 +54,8 @@
  * `"live": false`; the dishes named in `"review"` are still to be checked.
  *
  * And opening a restaurant (W9, opening-mock.ts), for the same ones: its tables and their codes, the
- * welcome gift, and the step after which guests find it here.
+ * welcome gift, and the step after which guests find it here. And how a restaurant is doing
+ * (numbers-mock.ts).
  *
  * Run it with `node e2e/supabase-mock.ts` (from apps/web), then build and start the site with
  * NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3199 and
@@ -95,12 +96,14 @@ import {
   type MenuImportState,
   newMenuImportState,
 } from './menu-import-mock.ts';
+import { isDays, madeNumbers, seedNumbers } from './numbers-mock.ts';
 import {
   answerOpening,
   guestCode,
   guestProfile,
   newOpeningState,
   OPENING_ROUTES,
+  openingFacts,
   type OpeningState,
   seedOpening,
 } from './opening-mock.ts';
@@ -606,7 +609,7 @@ async function answerDiner(
     editing ??
     importing ??
     opening ??
-    /^\/rest\/v1\/(guests|legal_acceptances|restaurants|rpc\/(?:create_restaurant|complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open))$/.exec(
+    /^\/rest\/v1\/(guests|legal_acceptances|restaurants|rpc\/(?:create_restaurant|complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open|get_restaurant_numbers))$/.exec(
       url.pathname,
     )?.[1];
   if (name === undefined) return false;
@@ -654,6 +657,19 @@ async function answerDiner(
   switch (name) {
     case 'restaurants': {
       send(response, ...answerRestaurantRow(state.setup, diner.id, request.method, url, args));
+      return true;
+    }
+    case 'rpc/get_restaurant_numbers': {
+      const { p_restaurant_id: id, p_days: days } = args;
+      const seeded = managedRestaurants(seed, diner).find(({ profile }) => profile.id === id);
+      const made = state.setup.restaurants.find(
+        (each) => each.id === id && each.ownerId === diner.id,
+      );
+      if (!isDays(days)) send(response, 400, { code: '22023', message: 'invalid' });
+      else if (seeded !== undefined) send(response, 200, seedNumbers(seeded.profile, days));
+      else if (made !== undefined) {
+        send(response, 200, madeNumbers(openingFacts(state.opening, made), days));
+      } else send(response, ...refused);
       return true;
     }
     case 'rpc/create_restaurant': {

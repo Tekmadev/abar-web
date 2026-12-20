@@ -2906,6 +2906,7 @@ export type Database = {
       get_points_rewards: { Args: { p_restaurant_id: string }; Returns: Json };
       get_published_menu: { Args: { p_slug: string }; Returns: Json };
       get_redeem_screen: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_restaurant_numbers: { Args: { p_days: number; p_restaurant_id: string }; Returns: Json };
       get_restaurant_profile: {
         Args: { p_slug: string };
         Returns: {

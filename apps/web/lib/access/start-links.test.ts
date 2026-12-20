@@ -42,6 +42,7 @@ describe('teamStartLinks', () => {
       { key: 'table', href: 'https://abar.food/q/7KQ2MXPA' },
       { key: 'welcome', href: 'https://abar.food/r/bella-casa/welcome' },
       { key: 'setup', href: 'https://abar.food/dashboard/setup' },
+      { key: 'home', href: 'https://abar.food/dashboard' },
       { key: 'menu', href: 'https://abar.food/dashboard/menu' },
       { key: 'codes', href: 'https://abar.food/dashboard/codes' },
       { key: 'orders', href: 'https://abar.food/orders' },
@@ -60,7 +61,17 @@ describe('teamStartLinks', () => {
         restaurantSlug: undefined,
         tableCode: undefined,
       }).map(({ key }) => key),
-    ).toEqual(['setup', 'menu', 'codes', 'orders', 'staff', 'rewards', 'redeem', 'openingSoon']);
+    ).toEqual([
+      'setup',
+      'home',
+      'menu',
+      'codes',
+      'orders',
+      'staff',
+      'rewards',
+      'redeem',
+      'openingSoon',
+    ]);
   });
 
   it('leaves the table scan out until its code is set, and lists it on its own', () => {
@@ -75,6 +86,7 @@ describe('teamStartLinks', () => {
       'restaurant',
       'welcome',
       'setup',
+      'home',
       'menu',
       'codes',
       'orders',
@@ -93,6 +105,7 @@ describe('teamStartLinks', () => {
     ).toEqual([
       { key: 'table', href: 'http://localhost:3101/q/7KQ2MXPA' },
       { key: 'setup', href: 'http://localhost:3101/dashboard/setup' },
+      { key: 'home', href: 'http://localhost:3101/dashboard' },
       { key: 'menu', href: 'http://localhost:3101/dashboard/menu' },
       { key: 'codes', href: 'http://localhost:3101/dashboard/codes' },
       { key: 'orders', href: 'http://localhost:3101/orders' },

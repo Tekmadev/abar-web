@@ -9,6 +9,7 @@ import { type ReactNode, useState } from 'react';
 import { CancelOrderModal } from '@/components/orders/cancel-order-modal';
 import { GroupBill } from '@/components/orders/group-bill';
 import { OrderTicket } from '@/components/orders/order-ticket';
+import { SegmentedLinks } from '@/components/ui/segmented-links';
 import {
   SegmentedTab,
   SegmentedTabs,
@@ -81,6 +82,15 @@ export function OrdersSection({
             38 served or cancelled today.
           </SegmentedTabsContent>
         </SegmentedTabs>
+        <p className="text-small text-muted">The same look for links, each to a page of its own</p>
+        <SegmentedLinks
+          label="Days to look at"
+          links={[7, 30, 90].map((days) => ({
+            href: `?days=${String(days)}#orders`,
+            label: `${String(days)} days`,
+            current: days === 7,
+          }))}
+        />
       </div>
       <p className="text-small text-muted">
         Orders: new (outlined, a slow wash until accepted), preparing, ready, sending, served,
