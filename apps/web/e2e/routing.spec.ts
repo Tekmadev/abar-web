@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
+import { tLaunch } from '@tekmadev/abar-shared/copy/launch';
 import { tLegal } from '@tekmadev/abar-shared/copy/legal';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 
@@ -51,9 +52,9 @@ test.describe('areas', () => {
     // The page abar.food shows before launch. The redirect rules around it are unit tested
     // (lib/routing/prelaunch.test.ts, proxy.test.ts); this build runs with them off.
     await page.goto('/opening-soon');
-    await expect(page.getByRole('heading', { level: 1, name: t('launch.title') })).toBeVisible();
-    await expect(page).toHaveTitle(`${t('launch.metaTitle')} · ${t('brand.name')}`);
-    await expect(page.getByText(t('launch.signoff'))).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: tLaunch('title') })).toBeVisible();
+    await expect(page).toHaveTitle(`${tLaunch('metaTitle')} · ${t('brand.name')}`);
+    await expect(page.getByText(tLaunch('signoff'))).toBeVisible();
     await expect(page.locator('[lang="bn"]')).toHaveCount(0);
     // The restaurant lead form is off unless ABAR_LEAD_FORM is set, and this build leaves it off.
     await expect(page.getByRole('heading', { name: t('leads.heading') })).toHaveCount(0);

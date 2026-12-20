@@ -1,5 +1,6 @@
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
+import { tLaunch } from '@tekmadev/abar-shared/copy/launch';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 
 import { TEAM_RETURN_COOKIE } from '../lib/access/return-to';
@@ -33,12 +34,20 @@ const homeHeading = (page: Page) =>
 const startHeading = (page: Page) =>
   page.getByRole('heading', { level: 2, name: tStaff('access.start.title') });
 const openingSoonHeading = (page: Page) =>
-  page.getByRole('heading', { level: 1, name: t('launch.title') });
+  page.getByRole('heading', { level: 1, name: tLaunch('title') });
 
 test('everyone else sees only the opening-soon page', async ({ page }) => {
   await page.goto('/r/bella-casa');
   await expect(page).toHaveURL(`${String(PRELAUNCH_BASE_URL)}/`);
   await expect(openingSoonHeading(page)).toBeVisible();
+  // Its pictures get past the gate too.
+  const table = page.getByRole('img', { name: tLaunch('pictures.table') });
+  expect(
+    await table.evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      return img.naturalWidth;
+    }),
+  ).toBeGreaterThan(0);
 });
 
 test('the access page is open to all, says nothing about the site and is not indexed', async ({

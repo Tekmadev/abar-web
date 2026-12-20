@@ -12,6 +12,8 @@ export default defineConfig({
     'copy/app': 'src/copy/app.ts',
     // The text of /privacy and /terms; only those two pages import it, on the server.
     'copy/legal': 'src/copy/legal.ts',
+    // The words of /opening-soon; only that page imports them, on the server.
+    'copy/launch': 'src/copy/launch.ts',
     business: 'src/business.ts',
     chat: 'src/chat.ts',
     consent: 'src/consent.ts',
