@@ -782,6 +782,29 @@ export const staffEn = {
         add: 'Add a size',
         remove: 'Remove size {number}',
       },
+      photo: {
+        title: 'Photo',
+        body: 'A JPG or PNG. You choose the part guests see.',
+        add: 'Add a photo',
+        change: 'Change photo',
+        remove: 'Remove photo',
+        added: 'The photo is added. Save the dish to keep it.',
+        removed: 'The photo is off. Save the dish to keep it that way.',
+        place: {
+          title: 'Place your photo',
+          body: 'Drag the dish into the middle. Your menu shows it as a square.',
+          /** The frame, for screen readers and the keyboard. */
+          move: 'Move the photo with the arrow keys',
+          zoomIn: 'Zoom in',
+          zoomOut: 'Zoom out',
+          use: 'Use this photo',
+        },
+        errors: {
+          type: 'We could not read that file. Try a JPG or PNG.',
+          small: 'That photo is too small. Use one at least {min} pixels wide.',
+          failed: 'We could not save the photo. Try again.',
+        },
+      },
       choices: {
         title: 'Choices',
         body: 'What a guest picks with this dish, like a sauce or extra toppings.',

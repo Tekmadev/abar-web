@@ -11,11 +11,15 @@ import {
   Uuid,
 } from '@tekmadev/abar-shared/schemas';
 import { refresh } from 'next/cache';
-import type { z } from 'zod';
+import { after } from 'next/server';
+import { z } from 'zod';
 
 import { answerAs } from '@/lib/auth/answer-as';
 import { currentSession } from '@/lib/auth/server';
+import { getManagedRestaurants } from '@/lib/orders-screen/api';
+import { reportServerError } from '@/lib/report-server-error';
 
+import { MediaStoreError } from './media-store';
 import {
   createMenu,
   deleteChoice,
@@ -23,6 +27,7 @@ import {
   deleteDraft,
   deleteSection,
   editMenu,
+  photosIn,
   publishMenu,
   renameMenu,
   saveChoice,
@@ -30,10 +35,19 @@ import {
   saveSection,
   saveServingWindow,
   setDishAvailability,
+  setDishPhoto,
   sortMenu,
   takeDownMenu,
 } from './menu-api';
-import type { MenuActionResult, OpenMenuActionResult, PublishActionResult } from './menu-flow';
+import type {
+  MenuActionResult,
+  OpenMenuActionResult,
+  PublishActionResult,
+  UploadPhotoResult,
+} from './menu-flow';
+import { makePhoto, photoRestaurant, storePhoto } from './photo';
+import { PHOTO_MAX_BYTES } from './photo-limits';
+import { draftPhotos, replacedPhotos, tidyingPhotos } from './photo-tidy';
 
 /**
  * The server actions of the Menu pages. Each is a public POST endpoint: every input is checked
@@ -115,7 +129,9 @@ export async function renameMenuAction(
 
 /** "Throw away changes", and "Delete" for a menu that was never live. */
 export async function deleteDraftAction(menuId: unknown): Promise<MenuActionResult> {
-  return checked(menuId, Uuid, menuId, deleteDraft);
+  return checked(menuId, Uuid, menuId, (accessToken, id) =>
+    tidyingPhotos(accessToken, draftPhotos(accessToken, id), () => deleteDraft(accessToken, id)),
+  );
 }
 
 /** The page leaves for the list of menus when this works, so it is not read again here. */
@@ -125,7 +141,11 @@ export async function publishMenuAction(
 ): Promise<PublishActionResult> {
   const menu = Uuid.safeParse(menuId);
   if (!menu.success) return { ok: false, error: 'no_draft' };
-  return run((accessToken) => publishMenu(accessToken, menu.data, allergensChecked === true));
+  return run((accessToken) =>
+    tidyingPhotos(accessToken, replacedPhotos(accessToken, menu.data), () =>
+      publishMenu(accessToken, menu.data, allergensChecked === true),
+    ),
+  );
 }
 
 // What is on a draft
@@ -138,15 +158,70 @@ export async function saveSectionAction(
 }
 
 export async function deleteSectionAction(sectionId: unknown): Promise<MenuActionResult> {
-  return checked(sectionId, Uuid, sectionId, deleteSection);
+  return checked(sectionId, Uuid, sectionId, (accessToken, id) =>
+    tidyingPhotos(accessToken, photosIn(accessToken, { section: id }), () =>
+      deleteSection(accessToken, id),
+    ),
+  );
 }
 
-export async function saveDishAction(menuId: unknown, dish: unknown): Promise<MenuActionResult> {
-  return checked(menuId, MenuDishInput, dish, saveDish);
+/** `photoPath`: the photo to put on the dish, or null for none. Left out, its photo stays. */
+export async function saveDishAction(
+  menuId: unknown,
+  dish: unknown,
+  photoPath?: unknown,
+): Promise<MenuActionResult> {
+  if (photoPath === undefined) return checked(menuId, MenuDishInput, dish, saveDish);
+  const path = z.string().nullable().safeParse(photoPath).data;
+  const restaurantId = typeof path === 'string' ? photoRestaurant(path) : null;
+  if (path === undefined || (path !== null && restaurantId === null)) {
+    return { ok: false, error: 'invalid' };
+  }
+  const photo = path === null || restaurantId === null ? null : { path, restaurantId };
+  return checked(menuId, MenuDishInput, dish, async (accessToken, menu, input) => {
+    const saved = await saveDish(accessToken, menu, input);
+    if (!saved.ok) return saved;
+    return tidyingPhotos(accessToken, photosIn(accessToken, { dish: input.id }), () =>
+      setDishPhoto(accessToken, input.id, photo),
+    );
+  });
+}
+
+/** Stores a photo, as the part of it the browser cut out (`photo`), to put on a dish. */
+export async function uploadDishPhotoAction(
+  restaurantId: unknown,
+  form: unknown,
+): Promise<UploadPhotoResult> {
+  const id = Uuid.safeParse(restaurantId);
+  const file = form instanceof FormData ? form.get('photo') : null;
+  if (!id.success) return { ok: false, error: 'not_found' };
+  if (!(file instanceof Blob) || file.size === 0 || file.size > PHOTO_MAX_BYTES) {
+    return { ok: false, error: 'not_an_image' };
+  }
+  return answerAs<UploadPhotoResult>(currentSession, 'menu-editor', async (accessToken) => {
+    // Storing takes the secret key, which Postgres does not look over: so first, whose it is.
+    const restaurants = await getManagedRestaurants(accessToken);
+    if (!restaurants.some((restaurant) => restaurant.id === id.data)) {
+      return { ok: false, error: 'not_found' };
+    }
+    const photo = await makePhoto(new Uint8Array(await file.arrayBuffer()));
+    if (!photo.ok) return photo;
+    try {
+      return { ok: true, photoPath: await storePhoto(id.data, photo) };
+    } catch (error) {
+      if (!(error instanceof MediaStoreError)) throw error;
+      after(() => reportServerError(error, 'menu-editor'));
+      return { ok: false, error: 'unavailable' };
+    }
+  });
 }
 
 export async function deleteDishAction(dishId: unknown): Promise<MenuActionResult> {
-  return checked(dishId, Uuid, dishId, deleteDish);
+  return checked(dishId, Uuid, dishId, (accessToken, id) =>
+    tidyingPhotos(accessToken, photosIn(accessToken, { dish: id }), () =>
+      deleteDish(accessToken, id),
+    ),
+  );
 }
 
 export async function saveChoiceAction(

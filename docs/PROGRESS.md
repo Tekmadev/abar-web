@@ -2,6 +2,24 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W3 Menu editor, third part: photos of dishes (branch `phase/W3-dish-photos`)
+
+### Shipped
+
+- **A photo on a dish:** "Add a photo" on the dish's page, from a phone's camera roll or a computer. The owner moves and zooms it in the frame guests see, with a finger, a mouse or the keyboard.
+- **Small files:** the browser cuts the photo before it is sent, so a photo of many megabytes goes up quickly. The server draws both sizes guests get anew, so nothing else in the file is kept, such as where it was taken.
+- **Nothing left behind:** a photo that is on no dish any more is deleted.
+- **Tests:** placing, cutting, making, storing and deleting a photo, the form, and a journey in real browsers from a photo to the published menu and back.
+
+### Changed from the plan
+
+- No migration was needed: the database already had a place for photos.
+
+### Known issues
+
+- A photo that was added to a dish that was then never saved stays in storage, on no dish (Q111).
+- The import from a PDF, photo or spreadsheet comes next (W3c).
+
 ## W3 Menu editor, second part: the editor's pages (branch `phase/W3b-menu-editor`)
 
 The dashboard's "Menu" section (C2): an owner or manager builds a menu, changes it and publishes it, on a phone or a computer.
@@ -23,7 +41,7 @@ The dashboard's "Menu" section (C2): an owner or manager builds a menu, changes 
 
 ### Known issues
 
-- Photos of dishes come next, then the import from a PDF, photo or spreadsheet (W3c).
+- The import from a PDF, photo or spreadsheet is still to come (W3c).
 - Until the database deploy with the W3 migration is approved, the Menu page says it could not be opened and to try again.
 
 ## W3 Menu editor, first part: drafts and publishing (branch `phase/W3a-menu-drafts`)

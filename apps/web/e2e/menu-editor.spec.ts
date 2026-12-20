@@ -1,5 +1,13 @@
-import { type APIRequestContext, expect, type Page, test, type TestInfo } from '@playwright/test';
+import {
+  type APIRequestContext,
+  expect,
+  type Locator,
+  type Page,
+  test,
+  type TestInfo,
+} from '@playwright/test';
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
+import sharp from 'sharp';
 
 import { encodeSession } from '../lib/auth/session';
 import { expectNoViolations } from './axe';
@@ -261,6 +269,111 @@ test('a dish gets sizes and a choice, and leaving asks first', async ({
   await expect(size(1)).toHaveValue('Small');
   await expect(price(2)).toHaveValue('19');
   await expect(button(page, 'Edit Dip')).toBeVisible();
+});
+
+/** A plate as a phone takes it: upright, with the dish above the middle. */
+const takenPhoto = () =>
+  sharp(
+    Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="2000"><rect width="1500" height="2000" fill="#6B4A33"/><circle cx="750" cy="700" r="560" fill="#F4EFE6"/><circle cx="750" cy="700" r="430" fill="#C4622D"/></svg>`,
+    ),
+  )
+    .jpeg()
+    .toBuffer();
+
+/** The picture of a dish has loaded. It only does once it is on the screen. */
+async function loaded(picture: Locator) {
+  await picture.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => picture.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth))
+    .toBe(480);
+}
+
+test('a dish gets a photo, placed by its owner, and guests get it once it is published', async ({
+  page,
+  request,
+}, testInfo) => {
+  const menus = await openMenus(page, request, testInfo, 6);
+  await editMenu(page);
+  await dish(page, 'Margherita').click();
+  const photo = page.getByRole('region', { name: tStaff('menuPage.dish.photo.title') });
+  const chosen = page.locator('input[type=file]');
+  await chosen.setInputFiles({
+    name: 'menu.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from('not a picture'),
+  });
+  await expect(photo.getByRole('alert')).toHaveText(tStaff('menuPage.dish.photo.errors.type'));
+
+  await chosen.setInputFiles({
+    name: 'plate.jpg',
+    mimeType: 'image/jpeg',
+    buffer: await takenPhoto(),
+  });
+  const frame = button(page, tStaff('menuPage.dish.photo.place.move'));
+  await expect(frame).toBeVisible();
+  const top = () => frame.locator('img').evaluate((image: HTMLElement) => image.offsetTop);
+  const before = await top();
+  // Dragged down, the dish above the middle comes into the frame.
+  const box = await frame.boundingBox();
+  if (box === null) throw new Error('The frame is on the page');
+  const middle = box.x + box.width / 2;
+  await page.mouse.move(middle, box.y + box.height * 0.4);
+  await page.mouse.down();
+  await page.mouse.move(middle, box.y + box.height * 0.6, { steps: 4 });
+  await page.mouse.up();
+  expect(await top()).toBeGreaterThan(before + 20);
+  await inDialog(page, tStaff('menuPage.dish.photo.place.zoomIn')).click();
+  await checkPage(page);
+  await inDialog(page, tStaff('menuPage.dish.photo.place.use')).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await loaded(photo.locator('img'));
+  // From the top: where the page stands now, the bar at the bottom cuts a chip in two, which axe
+  // takes for a button too small to touch.
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  await checkPage(page);
+  await saveDish(page).click();
+  await expect(page.getByText('Margherita is saved.')).toBeVisible();
+
+  // Guests get it with the menu, once that is published. It is the only photo on this menu.
+  const shown = page.locator('img[src*="/items/"]').filter({ visible: true }).first();
+  const list = () => page.getByRole('link', { name: tStaff('menuPage.editor.back') }).click();
+  const asGuest = async () => {
+    await page
+      .getByRole('link', { name: tStaff('menuPage.list.viewNamed', { menu: LIVE }) })
+      .click();
+    await expect(page.getByText(tStaff('menuPage.preview.bodyLive'))).toBeVisible();
+    await expect(button(page, /^Margherita/).first()).toBeVisible();
+  };
+  const published = async () => {
+    await confirmPublish(page);
+    await expect(
+      page.getByText(tStaff('menuPage.done.publishedDraft', { menu: LIVE })),
+    ).toBeVisible();
+  };
+  await list();
+  await asGuest();
+  await expect(shown).toHaveCount(0);
+  await page.goto(menus);
+  await editMenu(page);
+  await published();
+  await asGuest();
+  await loaded(shown);
+  const stored = (await shown.getAttribute('src')) ?? '';
+
+  // Taken off and published, the file goes too.
+  await page.goto(menus);
+  await editMenu(page);
+  await dish(page, 'Margherita').click();
+  await button(page, tStaff('menuPage.dish.photo.remove')).click();
+  await expect(photo.locator('img')).toHaveCount(0);
+  await saveDish(page).click();
+  await expect(page.getByText('Margherita is saved.')).toBeVisible();
+  expect((await request.get(stored)).ok(), 'the live menu still has it').toBe(true);
+  await published();
+  await expect.poll(async () => (await request.get(stored)).ok()).toBe(false);
 });
 
 test('sections have times, and the order changes with the keyboard', async ({

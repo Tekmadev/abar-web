@@ -53,6 +53,7 @@ import {
 } from '@/lib/dashboard/menu-flow';
 import { dishFacts, groupHint, mediaUrl, priceText } from '@/lib/restaurants/labels';
 
+import { DishPhoto } from './dish-photo';
 import { ChoiceFormModal } from './menu-choice-form';
 import { dietConflictText, dishProblemText } from './menu-words';
 import { SetupSection } from './setup-parts';
@@ -226,6 +227,14 @@ export function DishEditor({
             />
           </SetupSection>
 
+          <DishPhoto
+            restaurantId={draft.restaurant_id}
+            path={typed.photoPath}
+            onChange={(photoPath) => {
+              change({ photoPath });
+            }}
+          />
+
           <AllergenSection
             dish={dish}
             tags={typed.tags}
@@ -346,7 +355,7 @@ export function DishEditor({
           )}
         </div>
 
-        <GuestView dishId={dishId} typed={typed} dish={dish} currency={currency} />
+        <GuestView dishId={dishId} typed={typed} currency={currency} />
       </div>
 
       <div className="sticky bottom-0 z-10 -mx-screen -mb-6 flex flex-wrap items-center gap-2 border-t border-line bg-surface px-screen py-3 lg:-mx-9 lg:-mb-8 lg:px-9">
@@ -827,15 +836,13 @@ function AvailabilityCard({
 function GuestView({
   dishId,
   typed,
-  dish,
   currency,
 }: {
   dishId: string;
   typed: TypedDish;
-  dish: DraftDish | null;
   currency: string;
 }) {
-  const item = typedAsGuestsSee(dishId, typed, dish);
+  const item = typedAsGuestsSee(dishId, typed);
   const photo = mediaUrl(item.photo_path, 'card');
   return (
     <Card

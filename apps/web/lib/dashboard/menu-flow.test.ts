@@ -165,7 +165,7 @@ describe('a dish', () => {
     expect(suggested.tags).toEqual([]);
     expect(suggested.allergens_unconfirmed).toBe(true);
     const typed = { ...typedDish(DIAVOLA, PIZZE_ID), price: '19', choiceIds: [CRUST.id, 'gone'] };
-    const seen = typedAsGuestsSee(DIAVOLA.id, { ...typed, tags: confirmTags(typed.tags) }, null);
+    const seen = typedAsGuestsSee(DIAVOLA.id, { ...typed, tags: confirmTags(typed.tags) });
     expect(seen).toMatchObject({
       base_price_cents: 1900,
       allergens_unconfirmed: false,

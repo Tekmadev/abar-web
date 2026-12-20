@@ -47,6 +47,9 @@ export type MenuActionResult =
 export type OpenMenuActionResult =
   { ok: true; menu_id: string } | { ok: false; error: OpenMenuError | 'invalid' | NotDone };
 export type PublishActionResult = PublishMenuResult | { ok: false; error: NotDone };
+export type UploadPhotoResult =
+  | { ok: true; photoPath: string }
+  | { ok: false; error: 'not_an_image' | 'too_small' | 'not_found' | NotDone };
 
 /** The network failing is an answer like any other. */
 export async function menuAnswer<T>(
@@ -82,6 +85,8 @@ export type Spice = 0 | (typeof SPICE_LEVELS)[number];
 /** A dish as its form holds it. */
 export interface TypedDish {
   readonly sectionId: string;
+  /** Where its photo is stored. A new photo is stored at once, and on the dish once it is saved. */
+  readonly photoPath: string | null;
   readonly name: string;
   readonly description: string;
   readonly price: string;
@@ -111,6 +116,7 @@ const spiceOf = (dish: DraftDish): Spice =>
 export function typedDish(dish: DraftDish | null, sectionId: string): TypedDish {
   return {
     sectionId,
+    photoPath: dish?.photo_path ?? null,
     name: dish?.name ?? '',
     description: dish?.description ?? '',
     price: typedMoney(dish?.base_price_cents ?? null),
@@ -298,12 +304,12 @@ const choicesOf = (ids: readonly string[], choices: readonly DraftChoice[]): Men
   ids.flatMap((id) => choices.find((choice) => choice.id === id) ?? []);
 
 /** The form as guests would see the dish once it is saved and published. */
-export function typedAsGuestsSee(id: string, typed: TypedDish, saved: DraftDish | null): MenuItem {
+export function typedAsGuestsSee(id: string, typed: TypedDish): MenuItem {
   const { dish } = checkDish(id, typed);
   return asGuestsSee({
     ...dish,
     live_item_id: null,
-    photo_path: saved?.photo_path ?? null,
+    photo_path: typed.photoPath,
     is_available: true,
     sold_out_until: null,
     needs_review: false,
