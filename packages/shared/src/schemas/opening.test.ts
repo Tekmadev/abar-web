@@ -6,6 +6,7 @@ import { OpeningResult, RestaurantOpening, TableLabels, WelcomeGiftInput } from 
 const opening = {
   status: 'draft',
   opened_at: null,
+  currency: 'CAD',
   needs: ['menu'],
   has_draft_menu: true,
   gift: {

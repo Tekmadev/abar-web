@@ -47,11 +47,15 @@ export const staffEn = {
       },
       setup: {
         title: 'Set up a restaurant',
-        body: 'What a new owner does first: details and hours, then logo and colors. It makes a real draft, which guests do not see.',
+        body: 'What a new owner does first: details, colors, menu and gift, then opening. Guests see it only once it is open.',
       },
       menu: {
         title: 'Menu page',
         body: 'An owner or manager adds dishes, sizes, choices and allergens here, then publishes the menu.',
+      },
+      codes: {
+        title: 'QR codes page',
+        body: 'An owner or manager adds tables here and prints a card with a code for each.',
       },
       orders: {
         title: 'Orders screen',
@@ -427,7 +431,8 @@ export const staffEn = {
       basics: 'Details',
       brand: 'Logo and colors',
       menu: 'Menu',
-      offer: 'First offer',
+      offer: 'Gift',
+      open: 'Open',
     },
     signIn: {
       body: 'Start with your mobile number. There is no password to remember.',
@@ -531,7 +536,8 @@ export const staffEn = {
         percent: '10% off your bill',
       },
       what: 'What guests get',
-      whatHint: 'In a few words. It is printed under your QR codes.',
+      own: 'In your words',
+      whatHint: 'A few words. They go on the cards with your QR codes.',
       minSpend: 'Minimum bill',
       minSpendHint: 'Leave it empty for any bill.',
       expiry: 'Days to use it',
@@ -540,6 +546,8 @@ export const staffEn = {
       /** The gift's name in the guest's rewards, made once. */
       name: 'Welcome to {restaurant}',
       save: 'Save and continue',
+      /** Once the restaurant is open, and the gift is only being changed. */
+      saveChange: 'Save',
       skip: 'Skip for now',
       preview: 'On the table',
     },
@@ -572,6 +580,8 @@ export const staffEn = {
       draftMenu: 'Your menu is a draft. Publish it first.',
       menuReady: 'Published',
       open: 'Open now',
+      /** Beside the button while it cannot be pressed. */
+      first: 'Finish what is needed first.',
       /** A manager sees this in place of the button. */
       ownerOnly: 'Only the owner can open the restaurant.',
     },
@@ -591,6 +601,15 @@ export const staffEn = {
       body: 'Your details and colors are saved. Now add what you serve, section by section. Guests see nothing until you publish it.',
       menu: 'Add your menu',
       change: 'Change details or colors',
+      later: 'Do this later',
+      /** The menu is begun, but not published. */
+      draftTitle: 'Your menu is a draft',
+      draftBody: 'Publish it when it looks right. Guests see it once you open.',
+      draftMenu: 'Finish your menu',
+      /** It is published. */
+      doneTitle: 'Your menu is ready',
+      doneBody: 'Guests see it once you open. Next, a gift for the first ones.',
+      changeMenu: 'Change the menu',
     },
     errors: {
       check: 'Check the marked fields.',
@@ -611,7 +630,7 @@ export const staffEn = {
       tooManyDrafts: 'You have {max} restaurants that are not finished. Finish one of them first.',
       gift: 'Say what guests get, in up to {max} letters.',
       minSpend: 'Enter up to {amount}, or leave it empty.',
-      expiry: 'Enter a number of days from 1 to 365.',
+      expiry: 'Enter a number of days from 1 to {max}.',
       ownerOnly: 'Only the owner can open the restaurant.',
       notReady: 'Something is still missing. Look at the list again.',
       notFound: 'This restaurant is not yours to change.',
@@ -662,6 +681,8 @@ export const staffEn = {
       orders: 'Orders',
     },
     role: { owner: 'Owner', manager: 'Manager' },
+    /** Leads back to the setup pages, on others of a restaurant that is not open yet. */
+    finishSetup: 'Finish setting up',
     switchRestaurant: 'Restaurant',
     signOut: 'Sign out',
     signIn: {
@@ -1069,8 +1090,7 @@ export const staffEn = {
     title: 'QR codes',
     body: 'A guest scans the code on their table to see your menu and order to that table.',
     /** While the restaurant is a draft. */
-    notOpen: 'You can print these now. They start working when you open.',
-    finishSetup: 'Finish setting up',
+    notOpen: 'They start working when you open.',
     start: {
       title: 'How many tables do you have?',
       body: 'Each one gets its own code. You can rename them after.',
@@ -1093,16 +1113,15 @@ export const staffEn = {
       actions: 'Actions',
       print: 'Print',
       printNamed: 'Print: {table}',
-      picture: 'Save as a picture',
-      pictureNamed: 'Save as a picture: {table}',
-      rename: 'Rename',
-      renameNamed: 'Rename: {table}',
-      remove: 'Remove',
-      removeNamed: 'Remove: {table}',
+      /** The code alone, for a sign or a menu made elsewhere. */
+      picture: 'Save the code as a picture',
+      pictureNamed: 'Save the code as a picture: {table}',
+      edit: 'Edit',
+      editNamed: 'Edit: {table}',
     },
     print: {
       title: 'Ready to print',
-      body: 'Print on letter paper, cut along the lines and fold each one in half.',
+      body: 'Use letter paper. Cut each page in half, then fold the halves so they stand.',
       all: { one: 'Print {count} code', other: 'Print all {count} codes' },
       preview: 'What you print',
       previewAlt: 'A table card for {restaurant} with its QR code, in its colors.',
@@ -1111,6 +1130,8 @@ export const staffEn = {
     card: {
       scan: 'Scan to see the menu and order',
       scanGift: 'Scan to get your gift',
+      /** Under a gift that takes a minimum bill. */
+      onBills: 'On bills of {amount} or more',
       /** Under the code, for a phone that cannot scan. */
       link: 'or go to {link}',
     },
@@ -1122,12 +1143,13 @@ export const staffEn = {
       save: 'Add',
       cancel: 'Cancel',
     },
-    renameForm: {
-      title: 'Rename {table}',
+    editForm: {
+      title: 'Edit {table}',
       name: 'Name',
       hint: 'The code stays the same, so a printed one still works.',
       save: 'Save',
       cancel: 'Cancel',
+      remove: 'Remove this table',
     },
     removeForm: {
       title: 'Remove {table}?',
@@ -1142,6 +1164,7 @@ export const staffEn = {
     errors: {
       count: 'Enter a number from 1 to {max}.',
       names: 'Enter at least one name.',
+      name: 'Enter a name.',
       nameLong: 'A name has up to {max} letters.',
       not_found: "That table isn't on the list any more.",
       name_taken: 'You already have a table with that name.',
@@ -1183,6 +1206,15 @@ export const staffEn = {
       editNamed: 'Edit {reward}',
       stop: 'Stop',
       stopNamed: 'Stop offering {reward}',
+    },
+    /** The gift new guests get, over the rewards for points. */
+    welcome: {
+      title: 'Welcome gift',
+      body: 'New guests get it for signing up.',
+      bodyFrom: 'New guests get it for signing up, on a bill of {amount} or more.',
+      none: 'New guests get nothing for signing up.',
+      change: 'Change the gift',
+      add: 'Add a gift',
     },
     former: {
       title: 'Not on offer',

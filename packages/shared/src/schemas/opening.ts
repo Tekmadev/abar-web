@@ -52,6 +52,7 @@ export type WelcomeGift = z.infer<typeof WelcomeGift>;
 export const RestaurantOpening = z.object({
   status: z.enum(['draft', 'live', 'paused']),
   opened_at: Timestamp.nullable(),
+  currency: z.string().length(3),
   needs: z.array(z.enum(OPENING_NEEDS)),
   has_draft_menu: z.boolean(),
   gift: WelcomeGift.nullable(),

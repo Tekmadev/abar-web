@@ -101,7 +101,7 @@ select is(
 select tests.authenticate_as('owner_d');
 select is(
   public.get_opening(tests.uid('rest_d')) - 'needs' - 'has_draft_menu',
-  '{"status": "draft", "opened_at": null, "gift": null, "tables": [], "counter": null}'::jsonb,
+  '{"status": "draft", "opened_at": null, "currency": "CAD", "gift": null, "tables": [], "counter": null}'::jsonb,
   'a new restaurant has no gift, no tables and no code'
 );
 select ok(

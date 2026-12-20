@@ -74,6 +74,7 @@ as $$
   select jsonb_build_object(
     'status', r.status,
     'opened_at', r.opened_at,
+    'currency', r.currency,
     'needs', to_jsonb(private.opening_needs(r)),
     'has_draft_menu', exists (
       select 1 from public.menus m where m.restaurant_id = r.id and m.status = 'draft'
