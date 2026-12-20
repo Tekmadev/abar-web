@@ -467,6 +467,18 @@ export const en = {
     title: 'The Abar app is coming soon',
     body: "Your rewards are saved to your number. When the app is out, sign in with the same number and they'll be there.",
   },
+  /** The host's link to a group order (`/g/<code>`) on a phone that did not open it in the app. */
+  groupLink: {
+    metaTitle: 'Order together',
+    title: 'Your friends are ordering together',
+    description: 'Join their order in the Abar app.',
+    body: 'Join them in the Abar app and pick your dishes on your own phone.',
+    cta: 'Get the app',
+    update: 'Have the app already? Update it, then open this link again.',
+    alone: 'To order on your own, scan the QR code on your table.',
+    /** Under "The Abar app is coming soon", until the app is in the stores. */
+    soon: 'Until then, scan the QR code on your table to order on your own.',
+  },
   /** The page abar.food shows before launch. */
   launch: {
     metaTitle: 'Opening soon',

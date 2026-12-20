@@ -2,6 +2,22 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W6c Group ordering, third part: the page behind a group's link (branch `phase/W6c-3-group-link`)
+
+A host shares `https://abar.food/g/<code>`. A phone with the app opens it there; every other phone gets this page.
+
+### Shipped
+
+- **The page** says that friends are ordering together, how to get or update the app, and how to order alone. It is the same for every code and says nothing about the group. A chat shows a title and a picture under the link.
+- **The code stays out of reports:** it is taken out of every address sent to PostHog and Sentry.
+- **Team access** comes back to a group's link after the code at `/access`, as it does for a table's QR code.
+- **Shared** (0.2.28): the page's words (`groupLink.*`). The app needs nothing from it.
+- **Tests:** unit tests, and end to end on a phone and a desktop.
+
+### Known issues
+
+- "Get the app" says that the app is coming until it is in the stores (Q103).
+
 ## W6c Group ordering, second part: the Orders screen (branch `phase/W6c-2-orders-screen-groups`)
 
 What the kitchen and the counter need when a table orders together in the app.
@@ -38,8 +54,8 @@ Friends at one table order together from their own phones and split the bill (Sh
 
 ### Known issues
 
-- The app's screens (its phase M6b) and the link's page (W6c-3) come next.
-- Whether the MVP also takes card payments in the app is Shajeed's to say (Q96).
+- The app's screens (its phase M6b) come next.
+- The MVP takes no card payments in the app: guests pay their parts at the restaurant (Shajeed, 2026-12-19, Q96).
 
 ## W8a Order alerts on the guest's phone (branch `phase/W8a-order-alerts`)
 

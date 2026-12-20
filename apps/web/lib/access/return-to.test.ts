@@ -6,6 +6,7 @@ describe('teamReturnPath', () => {
   it('keeps restaurants, QR codes, rewards, the Orders screen and the dashboard', () => {
     for (const path of [
       '/q/7KQ2MXPA',
+      '/g/K7M3QP2AK7M3QP2A',
       '/r/bella-casa',
       '/r/bella-casa?t=12',
       '/r/bella-casa/welcome',
@@ -30,6 +31,7 @@ describe('teamReturnPath', () => {
       '/dev/components',
       '/r/',
       '/q/',
+      '/g/',
       '/ordersx',
       '/dashboards',
     ]) {
