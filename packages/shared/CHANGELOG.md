@@ -3,6 +3,15 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.37 - 2026-12-20
+
+Opening a restaurant (W9, first part). The app needs nothing from it.
+
+- New entry `/opening`: `OPENING_NEEDS`, `MAX_TABLES`, `MAX_GIFT_LENGTH`, `MAX_GIFT_MIN_SPEND_CENTS` and `DEFAULT_GIFT_EXPIRY_DAYS`, apart from `/constants` so that guest pages do not load them.
+- Schemas: `RestaurantOpening`, `OpeningResult`, `OPENING_ERRORS`, `RestaurantTable`, `WelcomeGift`, `WelcomeGiftInput`, `TableLabel` and `TableLabels`.
+- Database types: `get_opening`, `add_tables`, `rename_table`, `remove_table`, `add_counter_code`, `save_welcome_gift`, `open_restaurant` and `restaurants.opened_at`.
+- Staff words: `codesPage`, `setup.gift`, `setup.open` and `setup.live`.
+
 ## 0.2.36 (the menu import's words)
 
 For importing a menu on the website; the app needs nothing from it.

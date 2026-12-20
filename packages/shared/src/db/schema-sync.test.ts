@@ -49,6 +49,7 @@ import {
   MAX_STAFF,
   MAX_STAFF_ACTIVITY,
   MAX_STAFF_NAME_LENGTH,
+  MAX_TABLE_LABEL_LENGTH,
   MAX_TODAYS_REDEMPTIONS,
   ORDER_RATE_LIMIT,
   PIN_LIMIT,
@@ -83,6 +84,7 @@ import {
   MENU_IMPORT_MEDIA_TYPES,
   REVIEW_REASONS,
 } from '../menu-limits';
+import { MAX_GIFT_LENGTH, MAX_GIFT_MIN_SPEND_CENTS, MAX_TABLES, OPENING_NEEDS } from '../opening';
 import { ORDER_ALERT_STATUSES } from '../push';
 import { ORDER_TRANSITIONS } from '../rules/orders';
 import type { CartIssueCode } from '../rules/pricing';
@@ -113,6 +115,7 @@ import {
   MENU_IMPORTS_BUCKET,
   OFFER_KINDS,
   OPEN_MENU_ERRORS,
+  OPENING_ERRORS,
   ORDER_CHANNELS,
   ORDER_STATUSES,
   ORDERING_MODES,
@@ -697,6 +700,35 @@ it('creating a restaurant has the same limits and errors (W2)', () => {
   expect(create).toContain(`) >= ${MAX_DRAFT_RESTAURANTS} then`);
   const errors = [...create.matchAll(/'error', '([a-z_]+)'/g)].map((match) => match[1]);
   expect(errors).toEqual([...CREATE_RESTAURANT_ERRORS]);
+});
+
+describe('opening a restaurant (W9)', () => {
+  const changes = [
+    'public.add_tables',
+    'public.rename_table',
+    'public.remove_table',
+    'public.add_counter_code',
+    'public.save_welcome_gift',
+    'public.open_restaurant',
+  ];
+
+  it('has the same limits', () => {
+    expect(latest('private.max_tables')).toContain(`select ${MAX_TABLES} `);
+    expect(latest('private.table_label')).toContain(`between 1 and ${MAX_TABLE_LABEL_LENGTH} and`);
+    const gift = latest('public.save_welcome_gift');
+    expect(gift).toContain(`length(v_description) not between 1 and ${MAX_GIFT_LENGTH} `);
+    expect(gift).toContain(`v_expiry_days not between 1 and ${MAX_REWARD_EXPIRY_DAYS}`);
+    expect(gift).toContain(`v_min_spend not between 1 and ${MAX_GIFT_MIN_SPEND_CENTS}`);
+  });
+
+  it('needs the same things, and refuses for the same reasons', () => {
+    const needs = [...latest('private.opening_needs').matchAll(/then '([a-z]+)' end/g)];
+    expect(needs.map((match) => match[1])).toEqual([...OPENING_NEEDS]);
+    const errors = changes.flatMap((name) =>
+      [...latest(name).matchAll(/opening_refusal\('([a-z_]+)'/g)].map((match) => match[1]),
+    );
+    expect([...new Set(errors)].sort()).toEqual([...OPENING_ERRORS].sort());
+  });
 });
 
 describe('editing a menu (W3)', () => {

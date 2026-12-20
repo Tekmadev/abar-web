@@ -20,8 +20,10 @@ export default defineConfig({
     features: 'src/features.ts',
     phone: 'src/phone.ts',
     constants: 'src/constants.ts',
-    // Staff screens and the server; kept out of diner pages (see src/menu-limits.ts).
+    // Staff screens and the server; kept out of diner pages (see src/menu-limits.ts and
+    // src/opening.ts).
     'menu-limits': 'src/menu-limits.ts',
+    opening: 'src/opening.ts',
     'consent-wordings': 'src/consent-wordings.ts',
     'db/index': 'src/db/index.ts',
     'rules/index': 'src/rules/index.ts',

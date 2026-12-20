@@ -2420,6 +2420,7 @@ export type Database = {
           id: string;
           logo_path: string | null;
           name: string;
+          opened_at: string | null;
           ordering_mode: Database['public']['Enums']['ordering_mode'];
           page_theme: Json | null;
           phone: string | null;
@@ -2450,6 +2451,7 @@ export type Database = {
           id?: string;
           logo_path?: string | null;
           name: string;
+          opened_at?: string | null;
           ordering_mode?: Database['public']['Enums']['ordering_mode'];
           page_theme?: Json | null;
           phone?: string | null;
@@ -2479,6 +2481,7 @@ export type Database = {
           id?: string;
           logo_path?: string | null;
           name?: string;
+          opened_at?: string | null;
           ordering_mode?: Database['public']['Enums']['ordering_mode'];
           page_theme?: Json | null;
           phone?: string | null;
@@ -2696,10 +2699,12 @@ export type Database = {
         };
         Returns: Json;
       };
+      add_counter_code: { Args: { p_restaurant_id: string }; Returns: Json };
       add_staff: {
         Args: { p_name: string; p_pin: string; p_restaurant_id: string };
         Returns: Json;
       };
+      add_tables: { Args: { p_labels: string[]; p_restaurant_id: string }; Returns: Json };
       answer_join_request: {
         Args: { p_group_id: string; p_let_in: boolean; p_member_id: string };
         Returns: Json;
@@ -2896,6 +2901,7 @@ export type Database = {
           title: string;
         }[];
       };
+      get_opening: { Args: { p_restaurant_id: string }; Returns: Json };
       get_orders_board: { Args: Record<PropertyKey, never>; Returns: Json };
       get_points_rewards: { Args: { p_restaurant_id: string }; Returns: Json };
       get_published_menu: { Args: { p_slug: string }; Returns: Json };
@@ -2943,6 +2949,7 @@ export type Database = {
           import_id: string;
         }[];
       };
+      open_restaurant: { Args: { p_restaurant_id: string }; Returns: Json };
       place_order: { Args: { p_order: Json }; Returns: Json };
       publish_menu: { Args: { p_allergens_checked: boolean; p_menu_id: string }; Returns: Json };
       record_push_tickets: {
@@ -2964,6 +2971,8 @@ export type Database = {
       remove_group_line: { Args: { p_group_id: string; p_line_id: string }; Returns: Json };
       remove_group_member: { Args: { p_group_id: string; p_member_id: string }; Returns: Json };
       remove_staff: { Args: { p_staff_id: string }; Returns: Json };
+      remove_table: { Args: { p_table_id: string }; Returns: Json };
+      rename_table: { Args: { p_label: string; p_table_id: string }; Returns: Json };
       resolve_qr_code: {
         Args: { p_code: string };
         Returns: {
@@ -2997,6 +3006,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      save_welcome_gift: { Args: { p_gift: Json; p_restaurant_id: string }; Returns: Json };
       send_group_order: {
         Args: {
           p_cart_version: number;
