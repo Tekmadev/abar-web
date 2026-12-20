@@ -9,7 +9,7 @@ What protects Abar, gone through risk by risk and written down in `docs/SECURITY
 ### Shipped
 
 - **Fewer direct writes** (migration `20261231090000_least_privilege`): the early phases let owners write to many tables directly. The dashboard now uses functions that check more, so ten tables and six columns no longer take direct writes, and a test holds the exact list of what is left.
-- **Content security policy** on every answer: pages load scripts only from the site, send data only to our own services, and cannot be put in a frame. Every browser test fails when a page breaks it, and `security.spec.ts` tries a foreign script, request, frame and form.
+- **Content security policy** on every page: pages load scripts only from the site, send data only to our own services, and cannot be put in a frame. Every browser test fails when a page breaks it, and `security.spec.ts` tries a foreign script, request, frame and form.
 - **Ten phones per account** for notifications (migration `20261231100000_push_token_limit`): made-up phones could have turned one order into thousands of notifications.
 - **Checked and fine:** row security on every table, what visitors can call, short codes and their limits, tampered orders and rewards, secrets in the code, packages with known holes (none), and Supabase's security advisor (no errors).
 

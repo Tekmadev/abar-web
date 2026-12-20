@@ -46,8 +46,8 @@ for (const path of ['/r/bella-casa', '/dashboard', '/orders', '/opening-soon']) 
   });
 }
 
-test('every answer carries the security headers, files and errors too', async ({ request }) => {
-  for (const path of ['/r/bella-casa', '/nobody-here', '/api/health', '/icon.svg']) {
+test('every page carries the security headers, files and errors too', async ({ request }) => {
+  for (const path of ['/', '/r/bella-casa', '/nobody-here', '/api/health', '/icon.svg']) {
     const headers = (await request.get(path)).headers();
     expect(headers['content-security-policy'], path).toContain("frame-ancestors 'none'");
     expect(headers['x-content-type-options'], path).toBe('nosniff');

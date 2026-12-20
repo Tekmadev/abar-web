@@ -1,5 +1,5 @@
 /**
- * What a page may load and where it may send data (next.config.ts sends it with every answer).
+ * What a page may load and where it may send data (next.config.ts sends it with every page).
  * Pages are prerendered, so there is no nonce per visit and inline scripts stay allowed (Next's
  * own are inline). What it does stop: scripts, frames and plugins from elsewhere, data sent to an
  * address that is not ours, a form or a `<base>` that points elsewhere, and our pages in a frame.

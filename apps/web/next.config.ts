@@ -27,18 +27,19 @@ assertAuthReady(buildServerEnv);
 assertMenuChatReady(buildServerEnv);
 assertMenuImportReady(buildServerEnv);
 
+const policyHeader = {
+  key: 'Content-Security-Policy',
+  value: contentSecurityPolicy({
+    supabaseUrl: buildPublicEnv.NEXT_PUBLIC_SUPABASE_URL,
+    posthogKey: buildPublicEnv.NEXT_PUBLIC_POSTHOG_KEY,
+    posthogHost: buildPublicEnv.NEXT_PUBLIC_POSTHOG_HOST,
+    sentryDsn: buildPublicEnv.NEXT_PUBLIC_SENTRY_DSN,
+    development: buildServerEnv.NODE_ENV === 'development',
+    preview: buildServerEnv.VERCEL_ENV === 'preview',
+  }),
+};
+
 const securityHeaders = [
-  {
-    key: 'Content-Security-Policy',
-    value: contentSecurityPolicy({
-      supabaseUrl: buildPublicEnv.NEXT_PUBLIC_SUPABASE_URL,
-      posthogKey: buildPublicEnv.NEXT_PUBLIC_POSTHOG_KEY,
-      posthogHost: buildPublicEnv.NEXT_PUBLIC_POSTHOG_HOST,
-      sentryDsn: buildPublicEnv.NEXT_PUBLIC_SENTRY_DSN,
-      development: buildServerEnv.NODE_ENV === 'development',
-      preview: buildServerEnv.VERCEL_ENV === 'preview',
-    }),
-  },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },
@@ -80,6 +81,9 @@ const nextConfig: NextConfig = {
     const camera = [permissionsPolicy('(self)')];
     return [
       { source: '/:path*', headers: [...securityHeaders, permissionsPolicy('()')] },
+      // Not on the build's own files: a policy is read from the page, and on every script it would
+      // cost a guest's page 5 KB of its budget.
+      { source: '/((?!_next/static/).*)', headers: [policyHeader] },
       // The whole area, not only /redeem: moving from the orders to it loads no new document,
       // and a document keeps the policy it came with. The last match wins.
       { source: '/orders/:path*', headers: camera },
