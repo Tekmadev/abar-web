@@ -605,6 +605,7 @@ These are designed but not built in W1, because they belong to the feature that 
 - `240_group_orders` covers who gets into a group and how, what someone outside it can learn, the shared order, the lock, sending, who reads a round and its notes, the parts to the cent, points for each guest, a bill for the whole table, who is told that a round is ready, and how a group ends.
 - `270_menu_drafts` covers who may open, change and publish a menu, retries, that nothing reaches guests before it is published, that published dishes, sizes and options keep their ids, each refusal, and "sold out today".
 - `330_faster_reads` fails when a table gets two policies for the same role and command, or a read policy that calls a helper once per row, and covers someone who is both a guest and a manager.
+- `340_menu_in_one_go` holds the menu as it was put together before, dish by dish, and fails when `menu_sections_json()` gives anything else on a menu full of odd cases. A change to what a menu carries goes in both.
 - `pnpm db:types` regenerates `packages/shared/src/db/database.types.ts`; CI fails when it is out of date. Without Docker, point `ABAR_TYPES_DB_URL` at a local Postgres that has every migration.
 - `packages/shared/src/db/schema-sync.test.ts` fails when the shared constants (tag codes, badges, code alphabet, features, order transitions, enum lists, the order issue codes and rate limit) drift from the migrations.
 
@@ -1432,7 +1433,7 @@ Policies:
 | `group_id`        | uuid                     | yes  |                       |
 | `group_round`     | smallint                 | yes  |                       |
 
-Indexes: `orders_group_idx`, `orders_guest_idx`, `orders_id_restaurant_id_key`, `orders_pkey`, `orders_restaurant_active_idx`, `orders_restaurant_id_local_date_daily_number_key`, `orders_table_idx`, `orders_user_id_idempotency_key_key`, `orders_user_idx`
+Indexes: `orders_group_idx`, `orders_guest_idx`, `orders_id_restaurant_id_key`, `orders_on_board_idx`, `orders_pkey`, `orders_restaurant_active_idx`, `orders_restaurant_id_local_date_daily_number_key`, `orders_table_idx`, `orders_user_id_idempotency_key_key`, `orders_user_idx`
 
 Triggers: `orders_assign_daily_number`, `orders_broadcast`, `orders_check_change`, `orders_count_visit`, `orders_record_event`, `orders_set_updated_at`, `orders_touch_group`
 
