@@ -2,6 +2,21 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W2 Owner sign-up and brand setup, first part: the groundwork (branch `phase/W2a-owner-foundations`)
+
+What the owner's setup pages stand on. Nothing to see on the site yet.
+
+### Shipped
+
+- **Theme engine** (`packages/shared/src/theme/engine.ts`, build plan section 8): one brand color gives the restaurant's five theme colors, with text that always passes WCAG AA, and three alternates: deeper, warmer and black. A pale brand color (a yellow, a pastel) keeps the header and gets darker buttons, so buttons stand out from the page (Q51). White, grey or black gives Abar's theme and asks for a color, unless the owner picked it on purpose.
+- **Logo colors** (`logo.ts`): the brand colors in a logo's pixels, without its background or black lettering.
+- **Creating a restaurant** (migration `20261225090000_create_restaurant`): a draft with its first owner, an address made from the name, and no second one after a retry.
+- **Shared** (0.2.29): all of the above. The app needs nothing from it.
+
+### Next
+
+- Owner accounts (sign up, sign in with email or Google, reset a password), then the setup pages: details and hours, then logo and colors.
+
 ## W6c Group ordering, third part: the page behind a group's link (branch `phase/W6c-3-group-link`)
 
 A host shares `https://abar.food/g/<code>`. A phone with the app opens it there; every other phone gets this page.

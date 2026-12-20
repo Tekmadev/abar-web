@@ -15,4 +15,5 @@ export * from './orders';
 export * from './orders-screen';
 export * from './restaurant';
 export * from './rewards';
+export * from './setup';
 export * from './staff';

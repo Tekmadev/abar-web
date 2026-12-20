@@ -3,6 +3,16 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.29 (the theme engine, and creating a restaurant)
+
+For the restaurant's setup on the website; the app needs nothing from it. Additions only.
+
+- Theme (`/theme`): `themeFromColor(color)` makes a restaurant's five theme colors from one brand color, always readable; `themeAlternates(color)` gives a deeper, a warmer and a black one; `logoColors(pixels)` finds a logo's brand colors; `isNeutralColor(color)`.
+- Database (reaches `abar-dev` when the migration deploy is approved): `create_restaurant(p_request_id, p_name, p_timezone)`.
+- Schemas (`/schemas`): `RestaurantName`, `CreateRestaurantInput`, `CreateRestaurantResult`, `CREATE_RESTAURANT_ERRORS`. Constants: `MAX_RESTAURANT_NAME_LENGTH`, `MAX_DRAFT_RESTAURANTS`.
+
+**App action:** none.
+
 ## 0.2.28 (the page behind a group's link)
 
 For the website; the app needs nothing from it. Additions only.
