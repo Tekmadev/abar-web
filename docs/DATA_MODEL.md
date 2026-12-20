@@ -163,6 +163,8 @@ The app's sign-in functions (next section) act for the signed-in caller. The ser
 | `create_menu(...)`, `edit_menu(p_menu_id)`                                                                           | a member                                                                                       | `{ ok: true, menu_id }`, a new draft or the draft of a live menu, or why not. See "Editing and publishing a menu".                                                                                                      |
 | `save_menu_section`, `save_menu_item`, `save_menu_choice`, `delete_menu_choice`, `sort_menu`, `mark_dishes_reviewed` | a member                                                                                       | `{ ok: true }`, or `{ ok: false, error }` with `no_draft`, `not_found` or `too_many`. They change a draft only.                                                                                                         |
 | `publish_menu(p_menu_id, p_allergens_checked)`                                                                       | a member                                                                                       | `{ ok: true, menu_id, version }`, or `{ ok: false, error }`, with the dishes to put right in `item_ids`.                                                                                                                |
+| `start_menu_import(p_restaurant_id, p_import_id, p_files)`, `retry_menu_import(p_import_id)`                         | a member                                                                                       | `{ ok: true }`, with where each file goes for a new one, or `{ ok: false, error }`: `daily_limit`, `busy`, `too_many` or `not_found`. See "Importing a menu".                                                           |
+| `get_menu_import(p_import_id)`                                                                                       | a member                                                                                       | How an import is doing (`MenuImportProgress`): its sections so far, its drafts, or what went wrong. Null when it is not the caller's.                                                                                   |
 | `set_dish_availability(p_item_id, p_state)`                                                                          | a member                                                                                       | `{ ok: true, is_available, sold_out_until }`. Changes the live menu at once.                                                                                                                                            |
 | `take_down_menu(p_menu_id)`                                                                                          | a member                                                                                       | `{ ok: true, menu_id }`, the draft it leaves, or `{ ok: false, error: 'not_found' }`.                                                                                                                                   |
 | `redeem_merge_ticket(token)`                                                                                         | signed in with a phone (not anonymous)                                                         | `{ orders_moved, orders_skipped, push_tokens_moved, chat_sessions_moved, google_linked }`: four integers, and whether the ticket's Google sign-in moved to the caller. Recently opened restaurants move too, uncounted. |
@@ -351,6 +353,18 @@ Guests read the live menu; an owner or manager edits a **draft** of it, and publ
 - **Availability belongs to the live menu.** `set_dish_availability` works on a live dish or its copy in a draft, changes the live menu at once, and publishing never touches it. "Sold out today" ends at 05:00 where the restaurant is, so a late night stays one day. `availability_windows` ("Lunch, 11:00 to 15:00") also count at once, for every section that uses them (Q109).
 - **Limits** (`private.menu_limits()`, shared `MENU_LIMITS`): 10 menus, and in each 50 sections, 500 dishes and 100 choices; on one dish 20 sizes and 10 choices; 50 options in a choice.
 
+## Importing a menu (W3)
+
+An owner or manager gives the files of a menu they already have (a PDF, photos, a CSV or an Excel file) and gets a draft (migration `20261227090000_menu_imports`). How Claude reads them is in docs/AI.md, "Menu import". The web server does the reading; the database is its queue, keeps what was read, and writes the draft.
+
+- **Starting.** `start_menu_import` answers with the path of each file in the private bucket `menu-imports` (25 MB a file, 10 files). Nobody signed in has any access to the bucket: the server makes an address for each file that takes one upload. The page makes the import's id and keeps it for retries, so a lost answer starts nothing twice.
+- **One server at a time.** `lease_menu_import` gives the import to whoever asks, for one minute, with the parts already asked for; `hold_menu_import` makes it another minute. A server that stops halfway lets the minute run out, and the page, which sees `waiting` in `get_menu_import`, asks the server to go on. Five such servers and the import fails.
+- **Parts** (`menu_import_parts`): one request to Claude each. The first gives the outline of a file, the others the dishes of a few sections. Each answer is kept as soon as it is there, so nothing is read, or paid for, twice. A part says what went wrong, never what a menu said.
+- **Finishing.** `finish_menu_import` writes every menu as a draft in one transaction and ends the import. A dish the reader was not sure of has `needs_review` and `review_reasons` (`price`, `name`, `description`, `sizes`, `choices`, `tags`, `twice`), and publishing refuses it until the owner looked at it. **Every tag is a suggestion of the AI and unconfirmed**, so guests see "Ask staff" until the owner confirms it. The draft remembers its import (`source_import_id`).
+- **When it goes wrong.** `fail_menu_import` keeps the reason (`MENU_IMPORT_ERRORS` in the shared package) and what was read. `retry_menu_import` reads the same files again, three times at most.
+- **Limits.** 10 imports a day for a restaurant and 40 for all of them together, because each costs money to read. The spending limit on the Claude key is the last stop (RUNBOOK, "Menu import").
+- **Files are kept for 30 days**, then the daily job deletes them (`old_menu_import_files`, `forget_menu_import_files`). The import's row stays, with its model, tokens, cost and time.
+
 ## Placing an order (W6)
 
 Migration `20261216070000_place_order` lets a diner place an order at the table and follow it live, from the web and the app. Signed-in accounts and anonymous sessions can both order; nobody needs to sign up first.
@@ -534,7 +548,6 @@ The app changes the number with `updateUser({ phone })`, which keeps it in `auth
 These are designed but not built in W1, because they belong to the feature that uses them. Until then the tables allow no client writes for them.
 
 - Making a restaurant live (W9). Creating one arrived with W2 (above).
-- Menu import and the AI tag suggestions (the rest of W3). Editing and publishing a menu arrived with W3's first part (above).
 - Rewards bought with points: the next part of W7. Placing an order and the Orders screen arrived with W6, staff PINs, redemption and points for a bill with W7 (above). `devices.device_token_hash` is unused: Orders screens sign in as anonymous sessions instead.
 - Consent changes from settings and the push primer, and push token registration, arrived early with app sign-in support (above). Claiming a welcome reward arrived with W4 (above).
 - A cleanup job that deletes anonymous accounts once their things have moved (or after a long time unused), and old merge tickets.
@@ -1042,30 +1055,69 @@ Triggers: `legal_versions_append_only`
 
 Policies: none (no client access).
 
+### `menu_import_parts`
+
+What was asked of Claude while reading a menu, and what it answered. Server only.
+
+| Column               | Type                     | Null | Default           |
+| -------------------- | ------------------------ | ---- | ----------------- |
+| `import_id`          | uuid                     | no   |                   |
+| `restaurant_id`      | uuid                     | no   |                   |
+| `file_group`         | smallint                 | no   |                   |
+| `kind`               | text                     | no   |                   |
+| `position`           | smallint                 | no   |                   |
+| `sections`           | text[]                   | no   | `'{}'::text[]`    |
+| `task`               | jsonb                    | no   | `'{}'::jsonb`     |
+| `status`             | text                     | no   | `'waiting'::text` |
+| `attempts`           | smallint                 | no   | `0`               |
+| `answer`             | jsonb                    | yes  |                   |
+| `error`              | text                     | yes  |                   |
+| `model`              | text                     | yes  |                   |
+| `input_tokens`       | integer                  | no   | `0`               |
+| `cache_read_tokens`  | integer                  | no   | `0`               |
+| `cache_write_tokens` | integer                  | no   | `0`               |
+| `output_tokens`      | integer                  | no   | `0`               |
+| `created_at`         | timestamp with time zone | no   | `now()`           |
+| `updated_at`         | timestamp with time zone | no   | `now()`           |
+
+Indexes: `menu_import_parts_pkey`, `menu_import_parts_restaurant_idx`
+
+Triggers: `menu_import_parts_set_updated_at`
+
+Policies: none (no client access).
+
 ### `menu_imports`
 
-| Column          | Type                     | Null | Default                   |
-| --------------- | ------------------------ | ---- | ------------------------- |
-| `id`            | uuid                     | no   | `gen_random_uuid()`       |
-| `restaurant_id` | uuid                     | no   |                           |
-| `files`         | text[]                   | no   |                           |
-| `status`        | import_status            | no   | `'queued'::import_status` |
-| `model`         | text                     | yes  |                           |
-| `result`        | jsonb                    | yes  |                           |
-| `error`         | text                     | yes  |                           |
-| `cost_cents`    | integer                  | yes  |                           |
-| `duration_ms`   | integer                  | yes  |                           |
-| `created_by`    | uuid                     | yes  |                           |
-| `created_at`    | timestamp with time zone | no   | `now()`                   |
-| `updated_at`    | timestamp with time zone | no   | `now()`                   |
+| Column             | Type                     | Null | Default                   |
+| ------------------ | ------------------------ | ---- | ------------------------- |
+| `id`               | uuid                     | no   | `gen_random_uuid()`       |
+| `restaurant_id`    | uuid                     | no   |                           |
+| `files`            | text[]                   | no   |                           |
+| `status`           | import_status            | no   | `'queued'::import_status` |
+| `model`            | text                     | yes  |                           |
+| `result`           | jsonb                    | yes  |                           |
+| `error`            | text                     | yes  |                           |
+| `cost_cents`       | integer                  | yes  |                           |
+| `duration_ms`      | integer                  | yes  |                           |
+| `created_by`       | uuid                     | yes  |                           |
+| `created_at`       | timestamp with time zone | no   | `now()`                   |
+| `updated_at`       | timestamp with time zone | no   | `now()`                   |
+| `file_names`       | text[]                   | no   | `'{}'::text[]`            |
+| `notes`            | text[]                   | no   | `'{}'::text[]`            |
+| `input_tokens`     | integer                  | yes  |                           |
+| `output_tokens`    | integer                  | yes  |                           |
+| `lease_until`      | timestamp with time zone | yes  |                           |
+| `runs`             | integer                  | no   | `0`                       |
+| `retries`          | integer                  | no   | `0`                       |
+| `finished_at`      | timestamp with time zone | yes  |                           |
+| `files_deleted_at` | timestamp with time zone | yes  |                           |
 
-Indexes: `menu_imports_pkey`, `menu_imports_restaurant_idx`
+Indexes: `menu_imports_created_idx`, `menu_imports_id_restaurant_key`, `menu_imports_pkey`, `menu_imports_restaurant_idx`
 
 Triggers: `menu_imports_set_updated_at`
 
 Policies:
 
-- members queue menu imports (INSERT, authenticated)
 - members read menu imports (SELECT, authenticated)
 
 ### `menu_items`
@@ -1090,6 +1142,7 @@ Policies:
 | `created_at`       | timestamp with time zone | no   | `now()`             |
 | `updated_at`       | timestamp with time zone | no   | `now()`             |
 | `origin_id`        | uuid                     | yes  |                     |
+| `review_reasons`   | text[]                   | no   | `'{}'::text[]`      |
 
 Indexes: `menu_items_id_restaurant_id_key`, `menu_items_origin_idx`, `menu_items_pkey`, `menu_items_restaurant_idx`, `menu_items_section_idx`
 

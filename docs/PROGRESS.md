@@ -2,6 +2,29 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W3 Menu import, first part: reading the files (branch `phase/W3c-menu-import`)
+
+What the import stands on. Nothing to see on the site yet, and it is off until `ABAR_MENU_IMPORT` is set.
+
+### Shipped
+
+- **The database part** (migration `20261227090000_menu_imports`; docs/DATA_MODEL.md, "Importing a menu"): where the files go, one server reading at a time, every answer kept, and the drafts written in one step. Every allergen and diet is an unconfirmed suggestion.
+- **The reader** (`apps/web/lib/menu-import`; docs/AI.md, "Menu import"): PDFs, photos from any phone, CSV and Excel. Claude Opus 5.5 gives the outline and then the dishes, and code turns the prices into cents and marks what the owner has to check, with the reason. A plain price list in a spreadsheet is read without Claude.
+- **Five made-up sample menus** with what each prints, a scorer, and a job on GitHub that has Claude read them and says whether the import may be used.
+- **The daily job** deletes the files of menus after 30 days.
+- **Shared** (0.2.35): the shapes of an import, its errors, and the reasons for a look.
+- **Tests:** 72 database checks, about 150 for the reader, and the whole reader on the sample files with a stand-in for Claude.
+
+### Changed from the plan
+
+- It runs on the web server, not in an Edge Function, and the page asks for news instead of using Realtime (docs/AI.md, "Different from the plan (9.2)").
+- The sample menus are in `apps/web/evals/menu-import`, beside the code that reads them, not in `supabase/fixtures/menus`.
+
+### Known issues
+
+- Not run against Claude yet: that needs the key for the evals and Shajeed's approval. Until it says "May be used", the import stays off.
+- The owner's screens come next: choosing the files, watching it read, checking the dishes.
+
 ## W3 Menu editor, third part: photos of dishes (branch `phase/W3-dish-photos`)
 
 ### Shipped

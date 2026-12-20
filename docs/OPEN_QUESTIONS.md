@@ -188,6 +188,8 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 108.  **Serving times count at once.** A change to "Lunch, 11:00 to 15:00" reaches guests without publishing, because the same times are shared by the live menu and its draft. The editor says so beside the times.
 109.  **An option that runs out.** A dish can be marked sold out for today on the live menu; one of its options ("no more pesto") is part of the draft and needs a publish. The Orders screen could offer both later.
 110.  **Photos nobody saved.** A photo is stored when its owner places it, before the dish is saved, so leaving the page without saving keeps a file that is on no dish. It is small (about 200 KB) and at an address nobody knows. The jobs worker (W8) can delete those older than a day: files under `<restaurant id>/items/` that are on no dish.
+111.  **Limits on importing menus.** Each import costs money to read, about 20 to 50 cents. Safe option chosen: 10 a day for a restaurant and 40 for all of them together, plus the spending limit on the Claude key. Look again once real restaurants use it: 40 is low for a busy launch week.
+112.  **How long the files of a menu are kept.** 30 days, so that an owner can have them read again and a mistake can be looked into, then they are deleted. The draft and what it cost stay.
 
 ### Accounts and settings
 
@@ -198,6 +200,7 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 
 ## Decided
 
+- **The menu import runs on the web server (W3c):** the plan's folder list has it as an Edge Function, but those stop after 150 seconds on the free plan and cannot turn and shrink photos. Vercel gives a request 300 seconds, and the next one goes on where it stopped. The page asks for news every few seconds instead of using Realtime. See `docs/AI.md`, "Menu import".
 - **Models for the AI features** (Shajeed, 2026-12-19): reading a restaurant's menu (W3) uses the most capable Opus and moves to a better one as they come out; the guests' menu chat uses the lighter Haiku. The build plan names both (section 9). Each feature keeps its model's id in one constant, so a change is one line, and then that feature's evals run before it goes out.
 - **Database security shape (W1):** default deny with explicit column grants; helpers in a `private` schema; staff, devices and every write that touches money, points, rewards, consent or orders go through server code with the service role. Composite foreign keys keep every row inside its restaurant. See `docs/DATA_MODEL.md`.
 - **Shared package entry points (W1):** zod lives only behind `@tekmadev/abar-shared/schemas`, so diner pages that import tokens, copy or rules from the root do not load it (JS budget).
