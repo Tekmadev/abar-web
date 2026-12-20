@@ -1,4 +1,4 @@
-import { expect, type Page, test, type TestInfo } from '@playwright/test';
+import { type Page, type TestInfo } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import { colors } from '@tekmadev/abar-shared/tokens';
@@ -6,6 +6,7 @@ import sharp from 'sharp';
 
 import { expectNoViolations } from './axe';
 import { MOCK } from './supabase-mock';
+import { expect, test } from './test';
 
 // Setting up a restaurant (W2, C1) at /dashboard/setup, against the Supabase stand-in
 // (setup-mock.ts): a new owner signs in with a texted code, gives the restaurant's details and its

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
+import { type APIRequestContext, type Page } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 import { accountQrPayload, rewardQrPayload } from '@tekmadev/abar-shared/rules';
@@ -10,6 +10,7 @@ import { encodeSession } from '../lib/auth/session';
 import { expectNoViolations } from './axe';
 import { MOCK_STAFF } from './redeem-mock';
 import { SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
+import { expect, test } from './test';
 
 // Staff redeem (W7, D1 to D3) at /orders/redeem, against the Supabase stand-in (redeem-mock.ts).
 // Each test has an Orders screen and a reward of its own, so they run at the same time.

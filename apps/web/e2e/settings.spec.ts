@@ -1,10 +1,11 @@
-import { type APIRequestContext, type Browser, expect, type Page, test } from '@playwright/test';
+import { type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 
 import { encodeSession } from '../lib/auth/session';
 import { button, checkPage, heading, openMenus, signInAsSeedOwner } from './menu-owner';
 import { SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
+import { expect, test } from './test';
 
 // The dashboard's settings (W9, C10) against the Supabase stand-in (settings-mock.ts): what an
 // owner changes there, and what their guests and tablets then see.

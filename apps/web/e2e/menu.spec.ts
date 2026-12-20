@@ -1,7 +1,8 @@
-import { expect, type Page, test } from '@playwright/test';
+import { type Page } from '@playwright/test';
 import { t, tPlural } from '@tekmadev/abar-shared/copy';
 
 import { MOCK } from './supabase-mock';
+import { expect, test } from './test';
 
 // A diner's menu on the web (W5a), against the Supabase stand-in (supabase-mock.ts), which
 // serves the seed's fictional restaurants.

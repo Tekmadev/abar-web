@@ -9,13 +9,15 @@ import { assertMenuChatReady } from './lib/env/menu-chat';
 import { assertMenuImportReady } from './lib/env/menu-import';
 import { parseEnv, publicEnvSchema, serverEnvSchema } from './lib/env/schema';
 import { assertTeamAccessReady } from './lib/env/team-access';
+import { contentSecurityPolicy } from './lib/security/content-security-policy';
 
 // Stop the build (or dev server) on a bad environment variable, before any page can use it,
 // on a lead form or legal pages switched on without everything they need, and on team access
 // half set up.
 const buildServerEnv = parseEnv(serverEnvSchema, process.env, 'server');
+const buildPublicEnv = parseEnv(publicEnvSchema, process.env, 'public');
 assertLeadFormReady({
-  public: parseEnv(publicEnvSchema, process.env, 'public'),
+  public: buildPublicEnv,
   server: buildServerEnv,
   missingDetails: missingBusinessDetails(),
 });
@@ -26,6 +28,17 @@ assertMenuChatReady(buildServerEnv);
 assertMenuImportReady(buildServerEnv);
 
 const securityHeaders = [
+  {
+    key: 'Content-Security-Policy',
+    value: contentSecurityPolicy({
+      supabaseUrl: buildPublicEnv.NEXT_PUBLIC_SUPABASE_URL,
+      posthogKey: buildPublicEnv.NEXT_PUBLIC_POSTHOG_KEY,
+      posthogHost: buildPublicEnv.NEXT_PUBLIC_POSTHOG_HOST,
+      sentryDsn: buildPublicEnv.NEXT_PUBLIC_SENTRY_DSN,
+      development: buildServerEnv.NODE_ENV === 'development',
+      preview: buildServerEnv.VERCEL_ENV === 'preview',
+    }),
+  },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },

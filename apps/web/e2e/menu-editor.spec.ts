@@ -1,15 +1,9 @@
-import {
-  type APIRequestContext,
-  expect,
-  type Locator,
-  type Page,
-  test,
-  type TestInfo,
-} from '@playwright/test';
+import { type APIRequestContext, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 import sharp from 'sharp';
 
 import { button, checkPage, heading, openMenus as openOwnMenus } from './menu-owner';
+import { expect, test } from './test';
 
 // The menu editor (W3) at /dashboard/menu, against the Supabase stand-in (menu-editor-mock.ts).
 // Every test works on a restaurant of its own, with Bella Casa's menu live in it or none yet.

@@ -1,18 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import {
-  type Browser,
-  type Cookie,
-  expect,
-  type Page,
-  test,
-  type TestInfo,
-} from '@playwright/test';
+import { type Browser, type Cookie, type Page, type TestInfo } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 
 import { expectNoViolations } from './axe';
 import { MOCK, SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
+import { expect, test } from './test';
 
 // The restaurant's Orders screen (W6b, D1) at /orders, against the Supabase stand-in
 // (supabase-mock.ts), which plays Realtime too. One screen is set up per project and kept for

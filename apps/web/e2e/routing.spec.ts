@@ -1,7 +1,8 @@
-import { expect, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 import { tLegal } from '@tekmadev/abar-shared/copy/legal';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
+
+import { expect, test } from './test';
 
 test.describe('areas', () => {
   test('home page', async ({ page }) => {

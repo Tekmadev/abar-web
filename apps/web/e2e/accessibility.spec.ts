@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 import { tLegal } from '@tekmadev/abar-shared/copy/legal';
 import { DEMO_THEME_IDS } from '@tekmadev/abar-shared/theme';
 
 import { expectNoViolations } from './axe';
+import { expect, test } from './test';
 
 // WCAG 2.2 AA (build plan section 14), checked by expectNoViolations (axe.ts). Team access and
 // the opening-soon page as abar.food shows it before launch: team-access.spec.ts.
