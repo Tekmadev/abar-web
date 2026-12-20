@@ -214,6 +214,23 @@ What the menu editor stands on. Nothing to see on the site yet.
 - The editor's pages come next (W3b), then the import from a PDF, photo or spreadsheet (W3c), which needs the Claude key.
 - Q108 to Q110: two people on one menu, serving times count at once, and options that run out.
 
+## The opening-soon page, told with pictures, between W2 and W3 (branch `feat/coming-soon-visual`)
+
+Shajeed asked on 2026-12-20 for a page that looks less AI-made, with more pictures (Higgsfield) and fewer words, short, easy to understand, and exciting for owners and guests. This is "D" of the first design pass.
+
+### Shipped
+
+- **The page** (docs/DESIGN.md, "The opening-soon page"): the logo as a real table coming up like the sun, the gift on yellow, then restaurants with the form. The pill labels, the icon tiles and the glows are gone. About 100 words where there were about 130, the form's card included.
+- **A button for owners on the first screen**, "Bring Abar to your restaurant", that goes to the form. The form, its consent wording and its rules are unchanged.
+- **Four pictures** in three sizes each, as AVIF with WebP for older browsers, under `public/launch`.
+- **Lighter pages everywhere:** the opening-soon page's words left `en` for `@tekmadev/abar-shared/copy/launch` (`tLaunch()`, shared 0.2.31), and pages no longer load the Latin Extended part of both fonts ahead (119 KB); a browser fetches it when a page has such a letter.
+- **Tests:** unit tests for the order, the words' length and every picture's size and weight; end to end for the pictures, the sides of the screen, the owner's button and Reduce Motion. Lighthouse on a slow phone: performance 99, accessibility 100, LCP 2.0 s.
+
+### Known issues
+
+- With the form on, the page's scripts are 173,616 bytes of their 174,080: the next words added to `en` need room made first.
+- The people in the pictures are not real. Real photos of the first restaurants should replace them (Q107).
+
 ## W2 Owner sign-up and brand setup, second part: the setup pages (branch `phase/W2b-restaurant-setup`)
 
 A new owner makes their restaurant at `/dashboard/setup` and sees it in its own colors.
@@ -562,7 +579,7 @@ Shajeed made Impeccable Abar's design language on 2026-12-16 and asked for all s
 
 ### Changed from the plan
 
-- D (the opening-soon page) is three directions for Shajeed to pick from, not built yet; its pills go when the picked direction lands.
+- D (the opening-soon page) was three directions for Shajeed to pick from; built on 2026-12-20 with pictures instead (top of this file).
 - The badge and spice icons were left out of the dish line to keep the menu inside its 200 KB script budget (199.9 KB).
 
 ### Known issues

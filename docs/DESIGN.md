@@ -19,7 +19,7 @@ Modes (Impeccable): the opening-soon and marketing pages persuade; the menu, gif
 
 ## Type
 
-Nunito for headings (800, 700), Inter for everything else (400, 500, 600), JetBrains Mono only for reward codes and order numbers. The ramp (`typography`): display 32, h1 26, h2 20, h3 17, body 16, small 14, caption 12. Body text never goes under 16 px and nothing goes under 12 px. Headings balance (`text-balance`), paragraphs wrap prettily (`text-pretty`), prices use tabular figures. Bengali text gets `lang="bn"` and the Noto Sans Bengali fallback.
+Nunito for headings (800, 700), Inter for everything else (400, 500, 600), JetBrains Mono only for reward codes and order numbers. The ramp (`typography`): hero 72 and 44 (the opening-soon page only: a page that persuades, never a screen where people do something), display 32, h1 26, h2 20, h3 17, body 16, small 14, caption 12. Body text never goes under 16 px and nothing goes under 12 px. Headings balance (`text-balance`), paragraphs wrap prettily (`text-pretty`), prices use tabular figures. Bengali text gets `lang="bn"` and the Noto Sans Bengali fallback.
 
 ## Space, shape and depth
 
@@ -30,7 +30,7 @@ Nunito for headings (800, 700), Inter for everything else (400, 500, 600), JetBr
 
 ## Motion
 
-Motion explains, confirms or celebrates, and never blocks (`motion`): 120 ms for feedback, 220 ms for a state change, 380 ms for a sheet. Entrances ease out, exits ease in. The one authored moment on the menu is the cart count popping when a dish is added (`animate-pop-in`). On the Orders screen it is a new order's slow wash (`animate-attention`, 2.4 s, until accepted), which is the one looping motion in the product: it marks work waiting, across a kitchen. Reduced motion swaps movement for nothing, globally.
+Motion explains, confirms or celebrates, and never blocks (`motion`): 120 ms for feedback, 220 ms for a state change, 380 ms for a sheet. Entrances ease out, exits ease in. The one authored moment on the menu is the cart count popping when a dish is added (`animate-pop-in`). On the Orders screen it is a new order's slow wash (`animate-attention`, 2.4 s, until accepted), which is the one looping motion in the product: it marks work waiting, across a kitchen. On the opening-soon page it is the table coming up and turning to its place (`animate-table-rise`), once. Reduced motion swaps movement for nothing, globally.
 
 ## The kit (`apps/web/components/ui`)
 
@@ -91,6 +91,8 @@ The brand mark shows only through `AbarLogo`, `BrandLoader` and `TableSunArt` (`
 - **Points in money.** An owner sets a price in points, so the page says what it means in spending as they type ("Reached after spending $100"), and beside every price in the list.
 - **A reward at the counter**: what to give is the biggest line, then where it comes from: the gift's name, or "Paid with 1,000 points".
 - **Problems where they are fixed.** When the restaurant refuses an order, a dish's problem shows under that dish, a table problem on the table field (which opens and takes focus), and only what concerns the whole order in a banner at the top of the sheet.
+- **The opening-soon page** (`components/launch`): the logo as a real table. The mark is a round red table with seven yellow seats and one red one; the first screen is that table full of food, seen from above and coming up from the foot of the screen like the sun. Then what guests get, on the reward yellow: two friends scanning, the real `GiftTicket`, the dessert arriving, overlapping like photos on a table. Then restaurants: an owner with regulars, and the form. Three sections, each a title of up to seven words and a line of up to eighteen; the pictures say the rest. No icon tiles, no pills, no glows.
+- **The opening-soon page's pictures** (`public/launch`, `LaunchPicture`) were generated with Higgsfield on 2026-12-20, so nobody in them is a real person and no restaurant in them is a customer. One look: warm evening light in a lived-in neighbourhood restaurant, Abar's red and yellow in the things (the table, the stools, a card, a napkin, a jumper), crumbs and half-eaten plates, people looking at each other or the food and never at the camera, and no words or logos. `scripts/export-launch-pictures.mjs` makes the files from the originals; on a slow phone the first one is under 60 KB.
 - **No eyebrows.** No small pill or tracked label above a heading. The heading speaks, with an icon in it when that helps.
 - **One word for one thing.** The welcome gift is a gift everywhere: "Claim my gift", "Your gift is ready".
 

@@ -4,6 +4,8 @@ import { expect, test } from './test';
 
 const LOADER = 'img[src="/brand/abar-loader-on-cream.svg"]';
 const STILL = 'img[src="/brand/abar-symbol-color.svg"]';
+/** A page with the Table sun as its welcome (`TableSunArt`). */
+const WELCOME = '/g/K7M3QP2AK7M3QP2A';
 
 test.describe('brand', () => {
   test('the icons, manifest and social image load', async ({ page, request }) => {
@@ -30,10 +32,10 @@ test.describe('brand', () => {
     }
   });
 
-  test('the opening-soon page shows the logo, and its Table sun settles within five seconds', async ({
+  test("a group link's page shows the logo, and its Table sun settles within five seconds", async ({
     page,
   }) => {
-    await page.goto('/opening-soon');
+    await page.goto(WELCOME);
     await expect(page.getByRole('img', { name: t('brand.name') })).toBeVisible();
     await expect(page.locator(LOADER)).toBeVisible();
     // The loader plays twice, then the still symbol takes its place (WCAG 2.2.2).
@@ -45,8 +47,8 @@ test.describe('brand', () => {
   test.describe('with Reduce Motion on', () => {
     test.use({ reducedMotion: 'reduce' });
 
-    test('the opening-soon page shows only the still symbol', async ({ page }) => {
-      await page.goto('/opening-soon');
+    test("a group link's page shows only the still symbol", async ({ page }) => {
+      await page.goto(WELCOME);
       await expect(page.locator(STILL)).toBeVisible();
       await expect(page.locator(STILL)).toHaveCSS('opacity', '1');
       await expect(page.locator(LOADER)).toBeHidden();
