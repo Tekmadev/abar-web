@@ -1,0 +1,52 @@
+name: Menu import evals
+
+# Has Claude read the sample menus (apps/web/evals/menu-import) and says whether the menu import may
+# be used. Run by hand, before the import is switched on and after a change to its prompt, shape or
+# model. Each run costs a dollar or two: it starts no further menu once the limit below is spent.
+# The Claude API key is a secret of the abar-dev environment that only Shajeed sets, and Shajeed
+# approves each run before the job can read it (docs/AI.md, "Checking the menu import"). Only
+# made-up menus are sent.
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_cost:
+        description: 'Start no further menu after this many US dollars'
+        type: string
+        default: '3'
+      only:
+        description: 'Only the menus whose id has this in it (all when empty)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: menu-import-evals
+  cancel-in-progress: false
+
+jobs:
+  evals:
+    name: Read the sample menus
+    if: github.repository == 'Tekmadev/abar-web' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: abar-dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Build the shared package
+        run: pnpm exec turbo run build --filter=@tekmadev/abar-shared
+      - name: Read them
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MAX_COST: ${{ inputs.max_cost }}
+          ONLY: ${{ inputs.only }}
+          REPORT: ${{ runner.temp }}/report.md
+        run: pnpm --filter @abar/web run evals:menu-import
+      - name: Show the result
+        if: always()
+        run: if [ -f "${RUNNER_TEMP}/report.md" ]; then cat "${RUNNER_TEMP}/report.md" >> "${GITHUB_STEP_SUMMARY}"; fi

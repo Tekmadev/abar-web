@@ -5,6 +5,7 @@ import { z } from 'zod';
  * What Claude is asked to answer with, for every request about a menu. One shape for both questions
  * (first the outline, then the dishes), because Claude's cache of the files is lost when the shape
  * changes. The API makes sure of the shape; the lengths and the sense of it are checked in merge.ts.
+ * An answer that was read is kept in the database and read again: `Answer` takes its own result.
  */
 
 /** An enum, whatever capitals it comes in. Anything else is dropped from the list it is in. */
@@ -39,12 +40,10 @@ const ReadDish = z.object({
   allergens: z
     .array(z.object({ code: z.string(), how: z.string(), printed: z.boolean() }))
     .transform((list) =>
-      list.flatMap(({ code, how, printed }) => {
-        const allergen = ALLERGEN_CODES.find((known) => known === code.toLowerCase());
-        const status = HOW.find((known) => known === how.toLowerCase());
-        return allergen === undefined || status === undefined
-          ? []
-          : [{ code: allergen, status, printed }];
+      list.flatMap(({ printed, ...said }) => {
+        const code = ALLERGEN_CODES.find((known) => known === said.code.toLowerCase());
+        const how = HOW.find((known) => known === said.how.toLowerCase());
+        return code === undefined || how === undefined ? [] : [{ code, how, printed }];
       }),
     ),
   marks: oneOf(MARKS),

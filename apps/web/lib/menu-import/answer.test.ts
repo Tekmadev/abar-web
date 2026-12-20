@@ -75,7 +75,9 @@ describe('an answer', () => {
       diets: ['vegan'],
       marks: ['hot'],
       unsure: ['price'],
-      allergens: [{ code: 'tree_nut', status: 'contains', printed: true }],
+      allergens: [{ code: 'tree_nut', how: 'contains', printed: true }],
     });
+    // It is kept in the database, and read again when the next server goes on.
+    expect(Answer.parse(JSON.parse(JSON.stringify(read)))).toEqual(read);
   });
 });

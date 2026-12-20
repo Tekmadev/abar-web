@@ -151,10 +151,10 @@ describe('allergens and diets', () => {
       tags({
         diets: ['halal'],
         allergens: [
-          { code: 'dairy', status: 'may_contain', printed: true },
-          { code: 'dairy', status: 'contains', printed: false },
-          { code: 'egg', status: 'contains', printed: true },
-          { code: 'egg', status: 'may_contain', printed: true },
+          { code: 'dairy', how: 'may_contain', printed: true },
+          { code: 'dairy', how: 'contains', printed: false },
+          { code: 'egg', how: 'contains', printed: true },
+          { code: 'egg', how: 'may_contain', printed: true },
         ],
       }),
     ).toEqual({ tags: ['dairy contains', 'egg contains', 'halal contains'], reasons: [] });
@@ -164,8 +164,8 @@ describe('allergens and diets', () => {
     expect(
       tags({
         allergens: [
-          { code: 'peanut', status: 'free_of', printed: false },
-          { code: 'gluten', status: 'free_of', printed: true },
+          { code: 'peanut', how: 'free_of', printed: false },
+          { code: 'gluten', how: 'free_of', printed: true },
         ],
       }).tags,
     ).toEqual(['gluten free_of']);
@@ -179,10 +179,10 @@ describe('allergens and diets', () => {
     ['dairy_free', 'dairy'],
   ] as const)('need a look when a %s dish names %s', (diet, code) => {
     expect(
-      tags({ diets: [diet], allergens: [{ code, status: 'contains', printed: false }] }).reasons,
+      tags({ diets: [diet], allergens: [{ code, how: 'contains', printed: false }] }).reasons,
     ).toEqual(['tags']);
     expect(
-      tags({ diets: [diet], allergens: [{ code, status: 'may_contain', printed: true }] }).reasons,
+      tags({ diets: [diet], allergens: [{ code, how: 'may_contain', printed: true }] }).reasons,
     ).toEqual([]);
   });
 });

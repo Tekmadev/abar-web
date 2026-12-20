@@ -76,11 +76,11 @@ const STRICTNESS = { contains: 2, may_contain: 1, free_of: 0 } as const;
 
 function tagsOf(dish: ReadDish): { tags: ImportedDish['tags']; doubtful: boolean } {
   const tags = new Map<TagCode, keyof typeof STRICTNESS>();
-  for (const { code, status, printed } of dish.allergens) {
+  for (const { code, how, printed } of dish.allergens) {
     // "Free of" keeps a guest with an allergy from asking, so only the menu itself may say it.
-    if (status === 'free_of' && !printed) continue;
+    if (how === 'free_of' && !printed) continue;
     const known = tags.get(code);
-    if (known === undefined || STRICTNESS[status] > STRICTNESS[known]) tags.set(code, status);
+    if (known === undefined || STRICTNESS[how] > STRICTNESS[known]) tags.set(code, how);
   }
   for (const diet of dish.diets) tags.set(diet, 'contains');
   const doubtful = dish.diets.some((diet) =>

@@ -11,6 +11,7 @@
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
+    "evals:menu-import": "vitest run --config evals/vitest.config.ts",
     "e2e": "playwright test"
   },
   "dependencies": {

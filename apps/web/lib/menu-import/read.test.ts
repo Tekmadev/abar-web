@@ -45,7 +45,9 @@ function reader(sections: OutlineSection[], over: Partial<Answer> = {}) {
             number: Number(number),
             choices_for_all: [],
             dishes: Array.from({ length: count }, (_, i) =>
-              dish(`${section?.name ?? ''} ${page ?? ''}${String(i + 1)}`, '12'),
+              dish(`${section?.name ?? ''} ${page ?? ''}${String(i + 1)}`, '12', {
+                allergens: [{ code: 'dairy', how: 'contains', printed: true }],
+              }),
             ),
           };
         }),
