@@ -24,7 +24,7 @@ Each answer is kept, so a server that runs out of time (270 seconds) is followed
 
 ### What the owner must check
 
-A dish is marked, with the reason, when Claude says it could not read something well, when a price is missing, is not one number ("market price") or is far from the others in its section, when a size or a choice is incomplete, when an allergen was guessed, or when the same dish is on the menu twice with another price. A marked dish cannot be published until the owner has looked at it.
+A dish is marked, with the reason, when Claude says it could not read something well, when a price is missing, is not one number ("market price") or is far from the others in its section, when a size or a choice is incomplete, when an allergen goes against a diet the menu prints (a vegan dish with cheese), or when the same dish is on the menu twice with another price. A marked dish cannot be published until the owner has looked at it.
 
 ### Safety
 
