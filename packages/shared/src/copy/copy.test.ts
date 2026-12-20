@@ -14,6 +14,7 @@ import {
   t,
   tPlural,
 } from './index';
+import { type LaunchCopyKey, launchEn, tLaunch } from './launch';
 import { type LegalCopyKey, legalEn, tLegal } from './legal';
 import { pushEn } from './push-en';
 import { type StaffCopyKey, staffEn, type StaffPluralKey, tStaff, tStaffPlural } from './staff';
@@ -26,8 +27,9 @@ function leaves(node: unknown, path: string[] = []): [string, string][] {
 }
 
 // Diner copy (`en`), staff copy (`staffEn`), app-only copy (`appEn`), the legal pages' text
-// (`legalEn`) and the notifications' words (`pushEn`) follow the same rules.
-const all = [en, staffEn, appEn, legalEn, pushEn].flatMap((catalog) => leaves(catalog));
+// (`legalEn`), the opening-soon page's words (`launchEn`) and the notifications' words (`pushEn`)
+// follow the same rules.
+const all = [en, staffEn, appEn, legalEn, launchEn, pushEn].flatMap((catalog) => leaves(catalog));
 
 describe('copy catalog', () => {
   it('has strings', () => {
@@ -441,6 +443,21 @@ describe('legal copy', () => {
     tLegal('terms.contactBody');
     const loose = tLegal as (key: string) => string;
     expect(() => loose('privacy.nope')).toThrow(/Missing legal copy key: privacy.nope/);
+  });
+});
+
+describe('opening-soon copy', () => {
+  it('stays out of the diner copy module, which every diner page downloads', () => {
+    expect(Object.keys(dinerCopy)).not.toContain('launchEn');
+    expect(Object.keys(en)).not.toContain('launch');
+  });
+
+  it('looks up keys with tLaunch(), and throws on a missing one', () => {
+    expect(tLaunch('gift.ticket.title')).toBe('Free tiramisu');
+    expectTypeOf<'gift.title'>().toExtend<LaunchCopyKey>();
+    expectTypeOf<'gift.title'>().not.toExtend<CopyKey>();
+    const loose = tLaunch as (key: string) => string;
+    expect(() => loose('nope')).toThrow(/Missing launch copy key: nope/);
   });
 });
 

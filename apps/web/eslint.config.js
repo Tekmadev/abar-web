@@ -11,7 +11,8 @@ export default defineConfig(
     // plain server-rendered image keeps next/image's client code off diner pages (JS budget).
     // Menu photos and logos are stored as WebP at the sizes the page shows (MEDIA_SIZES in the
     // shared rules), so they need no resizing either.
-    files: ['components/brand/**/*.tsx', 'components/diner/**/*.tsx'],
+    // The opening-soon page's pictures come in their sizes too (lib/launch/pictures.ts).
+    files: ['components/brand/**/*.tsx', 'components/diner/**/*.tsx', 'components/launch/**/*.tsx'],
     rules: { '@next/next/no-img-element': 'off' },
   },
   {
