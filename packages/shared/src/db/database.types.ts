@@ -2237,6 +2237,7 @@ export type Database = {
           address_line2: string | null;
           city: string | null;
           country: string;
+          create_request_id: string | null;
           created_at: string;
           created_by: string | null;
           cuisine: string | null;
@@ -2266,6 +2267,7 @@ export type Database = {
           address_line2?: string | null;
           city?: string | null;
           country?: string;
+          create_request_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           cuisine?: string | null;
@@ -2294,6 +2296,7 @@ export type Database = {
           address_line2?: string | null;
           city?: string | null;
           country?: string;
+          create_request_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           cuisine?: string | null;
@@ -2577,6 +2580,10 @@ export type Database = {
         Returns: string;
       };
       create_merge_ticket: { Args: Record<PropertyKey, never>; Returns: string };
+      create_restaurant: {
+        Args: { p_name: string; p_request_id: string; p_timezone: string };
+        Returns: Json;
+      };
       ensure_guest: { Args: { p_first_name: string }; Returns: string };
       find_guest: { Args: { p_code: string }; Returns: Json };
       find_table_groups: { Args: { p_table_id: string }; Returns: Json };

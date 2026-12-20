@@ -103,7 +103,8 @@ select is(
   array[
     'add_bill', 'add_staff', 'answer_join_request', 'ask_to_join_group', 'check_reward',
     'claim_points_reward', 'claim_welcome', 'close_group_from_screen', 'close_group_order', 'complete_device_pairing',
-    'complete_sign_up', 'create_merge_ticket', 'ensure_guest', 'find_guest', 'find_table_groups',
+    'complete_sign_up', 'create_merge_ticket', 'create_restaurant', 'ensure_guest', 'find_guest',
+    'find_table_groups',
     'get_group_order', 'get_latest_app_release', 'get_managed_restaurants', 'get_my_account',
     'get_my_account_code', 'get_my_group_order', 'get_my_order', 'get_my_orders', 'get_my_points',
     'get_my_recent_restaurants', 'get_my_restaurants', 'get_my_rewards', 'get_orders_board',
