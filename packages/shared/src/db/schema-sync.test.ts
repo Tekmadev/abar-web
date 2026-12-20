@@ -34,10 +34,16 @@ import {
   LEAD_LOCALES,
   MAX_BILL_CENTS,
   MAX_CART_LINES,
+  MAX_CHOICES_PER_DISH,
   MAX_DEVICE_LABEL_LENGTH,
   MAX_DONE_ORDERS_ON_BOARD,
   MAX_DRAFT_RESTAURANTS,
   MAX_GROUP_PEOPLE,
+  MAX_MENU_CHOICES,
+  MAX_MENU_DISHES,
+  MAX_MENU_SECTIONS,
+  MAX_MENUS,
+  MAX_OPTIONS_PER_CHOICE,
   MAX_POINTS_PER_SPEND,
   MAX_POINTS_PRICE,
   MAX_POINTS_REWARD_DETAILS_LENGTH,
@@ -46,6 +52,7 @@ import {
   MAX_POINTS_REWARDS,
   MAX_RESTAURANT_NAME_LENGTH,
   MAX_REWARD_EXPIRY_DAYS,
+  MAX_SIZES_PER_DISH,
   MAX_STAFF,
   MAX_STAFF_ACTIVITY,
   MAX_STAFF_NAME_LENGTH,
@@ -83,6 +90,7 @@ import {
   CLAIM_WELCOME_RESULTS,
   CREATE_RESTAURANT_ERRORS,
   DEVICE_PAIRING_ERRORS,
+  DISH_AVAILABILITIES,
   GROUP_ERRORS,
   GROUP_MEMBER_STATUSES,
   GROUP_SPLITS,
@@ -91,13 +99,16 @@ import {
   MAX_MY_ORDERS_PAGE,
   MAX_RECENT_RESTAURANTS,
   MEMBER_ROLES,
+  MENU_CHANGE_ERRORS,
   OFFER_KINDS,
+  OPEN_MENU_ERRORS,
   ORDER_CHANNELS,
   ORDER_STATUSES,
   ORDERING_MODES,
   PLACE_ORDER_ISSUE_CODES,
   POINTS_REWARD_ERRORS,
   POS_PROVIDERS,
+  PUBLISH_MENU_ERRORS,
   QR_CODE_KINDS,
   REDEMPTION_RESULTS,
   RESTAURANT_STATUSES,
@@ -675,6 +686,48 @@ it('creating a restaurant has the same limits and errors (W2)', () => {
   expect(create).toContain(`) >= ${MAX_DRAFT_RESTAURANTS} then`);
   const errors = [...create.matchAll(/'error', '([a-z_]+)'/g)].map((match) => match[1]);
   expect(errors).toEqual([...CREATE_RESTAURANT_ERRORS]);
+});
+
+describe('editing a menu (W3)', () => {
+  const errorsOf = (name: string) => [
+    ...new Set(
+      [...latest(name).matchAll(/menu_refusal\(\s*'([a-z_]+)'/g)].map((match) => match[1]),
+    ),
+  ];
+
+  it('has the same limits', () => {
+    expect(latest('private.menu_limits')).toContain(
+      `select ${MAX_MENU_SECTIONS}, ${MAX_MENU_DISHES}, ${MAX_MENU_CHOICES}, ${MAX_MENUS} `,
+    );
+    const dish = latest('public.save_menu_item');
+    expect(dish).toContain(`jsonb_array_length(v_variants) > ${MAX_SIZES_PER_DISH} `);
+    expect(dish).toContain(`cardinality(v_choices) > ${MAX_CHOICES_PER_DISH} `);
+    expect(latest('public.save_menu_choice')).toContain(
+      `jsonb_array_length(v_options) > ${MAX_OPTIONS_PER_CHOICE} `,
+    );
+  });
+
+  it('has the same errors', () => {
+    const changes = [
+      'public.save_menu_section',
+      'public.save_menu_item',
+      'public.save_menu_choice',
+      'public.delete_menu_choice',
+      'public.sort_menu',
+      'public.mark_dishes_reviewed',
+    ].flatMap(errorsOf);
+    expect(new Set(changes)).toEqual(new Set(MENU_CHANGE_ERRORS));
+    expect([...errorsOf('public.create_menu'), ...errorsOf('public.edit_menu')]).toEqual([
+      ...OPEN_MENU_ERRORS,
+    ]);
+    expect(errorsOf('public.publish_menu')).toEqual([...PUBLISH_MENU_ERRORS]);
+  });
+
+  it('knows the same states of a dish', () => {
+    expect(latest('public.set_dish_availability')).toContain(
+      `not in (${DISH_AVAILABILITIES.map((state) => `'${state}'`).join(', ')})`,
+    );
+  });
 });
 
 describe('group orders (W6c)', () => {

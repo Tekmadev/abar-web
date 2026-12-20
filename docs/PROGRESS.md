@@ -2,6 +2,30 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W3 Menu editor, first part: drafts and publishing (branch `phase/W3a-menu-drafts`)
+
+What the menu editor stands on. Nothing to see on the site yet.
+
+### Shipped
+
+- **Drafts** (migration `20261226090000_menu_drafts`; docs/DATA_MODEL.md, "Editing and publishing a menu"): an owner or manager edits a copy of a live menu, or a new one, and guests see nothing of it until it is published.
+- **Publishing** in one step, with the owner's tick that allergens and diets are right. It refuses an empty menu, a dish with no price and a dish nobody has checked, and says which.
+- **Ids stay:** publishing again keeps the id of every dish, size and option, so carts, groups and rewards that point at one still do (resolves Q26).
+- **"Sold out today"** on the live menu at once, until five the next morning.
+- **Shared** (0.2.32): the draft's shapes, what the editor sends and what it gets back.
+- **Taking a menu down** (the patio closes for the winter): guests stop seeing it, and it stays with the owner as a menu to publish again.
+- **Tests:** 91 database checks, the shapes, and the limits and errors compared with the migration.
+
+### Changed from the plan
+
+- Publishing writes into the live menu instead of swapping it for the draft, so that ids stay.
+- Choices ("Choose a sauce") are edited in the draft too. Before, a change to one reached guests at once.
+
+### Known issues
+
+- The editor's pages come next (W3b), then the import from a PDF, photo or spreadsheet (W3c), which needs the Claude key.
+- Q108 to Q110: two people on one menu, serving times count at once, and options that run out.
+
 ## The opening-soon page, told with pictures, between W2 and W3 (branch `feat/coming-soon-visual`)
 
 Shajeed asked on 2026-12-20 for a page that looks less AI-made, with more pictures (Higgsfield) and fewer words, short, easy to understand, and exciting for owners and guests. This is "D" of the first design pass.

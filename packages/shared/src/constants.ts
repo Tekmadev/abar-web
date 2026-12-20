@@ -67,6 +67,16 @@ export const ITEM_BADGES = [
 export type ItemBadge = (typeof ITEM_BADGES)[number];
 export const MAX_BADGES_PER_ITEM = 6;
 
+/** What a restaurant's menus hold at most (`private.menu_limits()`). */
+export const MAX_MENUS = 10;
+export const MAX_MENU_SECTIONS = 50;
+export const MAX_MENU_DISHES = 500;
+/** Groups of options ("Choose a sauce") on one menu, and the most of them on one dish. */
+export const MAX_MENU_CHOICES = 100;
+export const MAX_CHOICES_PER_DISH = 10;
+export const MAX_OPTIONS_PER_CHOICE = 50;
+export const MAX_SIZES_PER_DISH = 20;
+
 /**
  * Reward and QR codes: Crockford base32 without the characters people misread
  * (no 0, 1, I, L, O, U). 30 characters.

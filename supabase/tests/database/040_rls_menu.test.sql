@@ -113,7 +113,7 @@ select throws_ok(
 select throws_ok(
   $$insert into public.item_modifier_groups (item_id, group_id, restaurant_id)
     values (tests.uid('item_a_draft'), tests.uid('group_b'), tests.uid('rest_a'))$$,
-  '23503', null, 'an item cannot use another restaurant''s modifier group'
+  '42501', null, 'a client cannot put choices on a dish directly, another restaurant''s least of all'
 );
 
 -- ---------------------------------------------------------------------------------------------

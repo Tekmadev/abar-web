@@ -3,6 +3,16 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.32 (editing and publishing a menu)
+
+For the menu editor on the website; the app needs nothing from it. Additions only.
+
+- Database (reaches `abar-dev` when the migration deploy is approved): an owner edits a draft of a menu and publishes it. `get_published_menu()` answers the same shape as before. **Dishes, sizes and options now keep their ids when a menu is published again**, so a cart on a phone survives it.
+- Schemas (`/schemas`): `DraftMenu`, `DraftSection`, `DraftDish`, `DraftDishTag`, `DraftChoice`, `ManagedMenu`, `ManagedMenus`, `ServingWindow`; what the editor sends: `MenuName`, `MenuSectionInput`, `MenuDishInput`, `MenuChoiceInput`, `MenuOrderInput`, `ServingWindowInput`, `DishAvailability`; what it gets back: `MenuChangeResult`, `OpenMenuResult`, `PublishMenuResult`, `DishAvailabilityResult` and their error lists; `MENU_LIMITS`.
+- Constants: `MAX_MENUS`, `MAX_MENU_SECTIONS`, `MAX_MENU_DISHES`, `MAX_MENU_CHOICES`, `MAX_CHOICES_PER_DISH`, `MAX_OPTIONS_PER_CHOICE`, `MAX_SIZES_PER_DISH`.
+
+**App action:** none.
+
 ## 0.2.31 (the opening-soon page, told with pictures)
 
 For the page abar.food shows before launch; the app needs nothing from it.

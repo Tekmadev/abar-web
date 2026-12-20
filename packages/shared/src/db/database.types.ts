@@ -764,6 +764,7 @@ export type Database = {
           is_default: boolean;
           item_id: string;
           name: string;
+          origin_id: string | null;
           position: number;
           price_cents: number;
           restaurant_id: string;
@@ -776,6 +777,7 @@ export type Database = {
           is_default?: boolean;
           item_id: string;
           name: string;
+          origin_id?: string | null;
           position?: number;
           price_cents: number;
           restaurant_id: string;
@@ -787,6 +789,7 @@ export type Database = {
           is_default?: boolean;
           item_id?: string;
           name?: string;
+          origin_id?: string | null;
           position?: number;
           price_cents?: number;
           restaurant_id?: string;
@@ -799,6 +802,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'menu_items';
             referencedColumns: ['id', 'restaurant_id'];
+          },
+          {
+            foreignKeyName: 'item_variants_origin_id_fkey';
+            columns: ['origin_id'];
+            isOneToOne: false;
+            referencedRelation: 'item_variants';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -963,6 +973,7 @@ export type Database = {
           is_available: boolean;
           name: string;
           needs_review: boolean;
+          origin_id: string | null;
           photo_path: string | null;
           position: number;
           restaurant_id: string;
@@ -983,6 +994,7 @@ export type Database = {
           is_available?: boolean;
           name: string;
           needs_review?: boolean;
+          origin_id?: string | null;
           photo_path?: string | null;
           position?: number;
           restaurant_id: string;
@@ -1002,6 +1014,7 @@ export type Database = {
           is_available?: boolean;
           name?: string;
           needs_review?: boolean;
+          origin_id?: string | null;
           photo_path?: string | null;
           position?: number;
           restaurant_id?: string;
@@ -1010,6 +1023,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'menu_items_origin_id_fkey';
+            columns: ['origin_id'];
+            isOneToOne: false;
+            referencedRelation: 'menu_items';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'menu_items_section_id_restaurant_id_fkey';
             columns: ['section_id', 'restaurant_id'];
@@ -1027,6 +1047,7 @@ export type Database = {
           id: string;
           menu_id: string;
           name: string;
+          origin_id: string | null;
           position: number;
           restaurant_id: string;
           updated_at: string;
@@ -1039,6 +1060,7 @@ export type Database = {
           id?: string;
           menu_id: string;
           name: string;
+          origin_id?: string | null;
           position?: number;
           restaurant_id: string;
           updated_at?: string;
@@ -1050,6 +1072,7 @@ export type Database = {
           id?: string;
           menu_id?: string;
           name?: string;
+          origin_id?: string | null;
           position?: number;
           restaurant_id?: string;
           updated_at?: string;
@@ -1069,11 +1092,19 @@ export type Database = {
             referencedRelation: 'menus';
             referencedColumns: ['id', 'restaurant_id'];
           },
+          {
+            foreignKeyName: 'menu_sections_origin_id_fkey';
+            columns: ['origin_id'];
+            isOneToOne: false;
+            referencedRelation: 'menu_sections';
+            referencedColumns: ['id'];
+          },
         ];
       };
       menus: {
         Row: {
           created_at: string;
+          draft_of: string | null;
           id: string;
           name: string;
           position: number;
@@ -1088,6 +1119,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          draft_of?: string | null;
           id?: string;
           name: string;
           position?: number;
@@ -1101,6 +1133,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          draft_of?: string | null;
           id?: string;
           name?: string;
           position?: number;
@@ -1113,6 +1146,13 @@ export type Database = {
           version?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: 'menus_draft_of_fkey';
+            columns: ['draft_of'];
+            isOneToOne: false;
+            referencedRelation: 'menus';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'menus_restaurant_id_fkey';
             columns: ['restaurant_id'];
@@ -1243,11 +1283,13 @@ export type Database = {
       modifier_groups: {
         Row: {
           created_at: string;
+          draft_menu_id: string | null;
           free_quantity: number;
           id: string;
           max_select: number | null;
           min_select: number;
           name: string;
+          origin_id: string | null;
           position: number;
           restaurant_id: string;
           updated_at: string;
@@ -1255,27 +1297,45 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          draft_menu_id?: string | null;
           free_quantity?: number;
           id?: string;
           max_select?: number | null;
           min_select?: number;
           name: string;
+          origin_id?: string | null;
           position?: number;
           restaurant_id: string;
           updated_at?: string;
         };
         Update: {
           created_at?: string;
+          draft_menu_id?: string | null;
           free_quantity?: number;
           id?: string;
           max_select?: number | null;
           min_select?: number;
           name?: string;
+          origin_id?: string | null;
           position?: number;
           restaurant_id?: string;
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'modifier_groups_draft_menu_id_restaurant_id_fkey';
+            columns: ['draft_menu_id', 'restaurant_id'];
+            isOneToOne: false;
+            referencedRelation: 'menus';
+            referencedColumns: ['id', 'restaurant_id'];
+          },
+          {
+            foreignKeyName: 'modifier_groups_origin_id_fkey';
+            columns: ['origin_id'];
+            isOneToOne: false;
+            referencedRelation: 'modifier_groups';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'modifier_groups_restaurant_id_fkey';
             columns: ['restaurant_id'];
@@ -1294,6 +1354,7 @@ export type Database = {
           is_available: boolean;
           is_default: boolean;
           name: string;
+          origin_id: string | null;
           position: number;
           price_delta_cents: number;
           restaurant_id: string;
@@ -1308,6 +1369,7 @@ export type Database = {
           is_available?: boolean;
           is_default?: boolean;
           name: string;
+          origin_id?: string | null;
           position?: number;
           price_delta_cents?: number;
           restaurant_id: string;
@@ -1321,6 +1383,7 @@ export type Database = {
           is_available?: boolean;
           is_default?: boolean;
           name?: string;
+          origin_id?: string | null;
           position?: number;
           price_delta_cents?: number;
           restaurant_id?: string;
@@ -1333,6 +1396,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'modifier_groups';
             referencedColumns: ['id', 'restaurant_id'];
+          },
+          {
+            foreignKeyName: 'modifier_options_origin_id_fkey';
+            columns: ['origin_id'];
+            isOneToOne: false;
+            referencedRelation: 'modifier_options';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -2579,11 +2649,17 @@ export type Database = {
         };
         Returns: string;
       };
+      create_menu: {
+        Args: { p_menu_id: string; p_name: string; p_restaurant_id: string };
+        Returns: Json;
+      };
       create_merge_ticket: { Args: Record<PropertyKey, never>; Returns: string };
       create_restaurant: {
         Args: { p_name: string; p_request_id: string; p_timezone: string };
         Returns: Json;
       };
+      delete_menu_choice: { Args: { p_choice_id: string; p_menu_id: string }; Returns: Json };
+      edit_menu: { Args: { p_menu_id: string }; Returns: Json };
       ensure_guest: { Args: { p_first_name: string }; Returns: string };
       find_guest: { Args: { p_code: string }; Returns: Json };
       find_table_groups: { Args: { p_table_id: string }; Returns: Json };
@@ -2608,6 +2684,7 @@ export type Database = {
         Args: { p_checked: string[]; p_unregistered?: string[] };
         Returns: undefined;
       };
+      get_draft_menu: { Args: { p_menu_id: string }; Returns: Json };
       get_due_push_tickets: { Args: Record<PropertyKey, never>; Returns: string[] };
       get_group_order: { Args: { p_group_id: string }; Returns: Json };
       get_latest_app_release: {
@@ -2623,7 +2700,20 @@ export type Database = {
           version: string;
         }[];
       };
+      get_managed_menus: {
+        Args: { p_restaurant_id: string };
+        Returns: {
+          draft_menu_id: string;
+          items: number;
+          live_menu_id: string;
+          name: string;
+          needs_review: number;
+          published_at: string;
+          version: number;
+        }[];
+      };
       get_managed_restaurants: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_menu_preview: { Args: { p_menu_id: string }; Returns: Json };
       get_my_account: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_account_code: { Args: Record<PropertyKey, never>; Returns: string };
       get_my_group_order: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -2716,10 +2806,12 @@ export type Database = {
       leave_orders_screen: { Args: Record<PropertyKey, never>; Returns: boolean };
       lock_group_order: { Args: { p_group_id: string }; Returns: Json };
       lock_redeem: { Args: Record<PropertyKey, never>; Returns: boolean };
+      mark_dishes_reviewed: { Args: { p_item_ids: string[]; p_menu_id: string }; Returns: Json };
       mark_restaurant_lead_notified: { Args: { p_lead_id: string }; Returns: undefined };
       menu_chat_upkeep: { Args: Record<PropertyKey, never>; Returns: Json };
       nudge_group: { Args: { p_group_id: string }; Returns: Json };
       place_order: { Args: { p_order: Json }; Returns: Json };
+      publish_menu: { Args: { p_allergens_checked: boolean; p_menu_id: string }; Returns: Json };
       record_push_tickets: {
         Args: { p_tickets: Json; p_unregistered?: string[] };
         Returns: undefined;
@@ -2752,6 +2844,9 @@ export type Database = {
         Args: { p_for_everyone?: boolean; p_group_id: string; p_line: Json; p_line_id: string };
         Returns: Json;
       };
+      save_menu_choice: { Args: { p_choice: Json; p_menu_id: string }; Returns: Json };
+      save_menu_item: { Args: { p_item: Json; p_menu_id: string }; Returns: Json };
+      save_menu_section: { Args: { p_menu_id: string; p_section: Json }; Returns: Json };
       save_points_reward: {
         Args: {
           p_details: string;
@@ -2775,6 +2870,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      set_dish_availability: { Args: { p_item_id: string; p_state: string }; Returns: Json };
       set_group_member_paid: {
         Args: { p_cents: number; p_group_id: string; p_member_id: string };
         Returns: Json;
@@ -2795,6 +2891,7 @@ export type Database = {
       };
       set_points_reward_active: { Args: { p_active: boolean; p_reward_id: string }; Returns: Json };
       set_staff_pin: { Args: { p_pin: string; p_staff_id: string }; Returns: Json };
+      sort_menu: { Args: { p_menu_id: string; p_order: Json }; Returns: Json };
       start_device_pairing: { Args: { p_label: string; p_restaurant_id: string }; Returns: string };
       start_group_order: {
         Args: { p_request_id: string; p_restaurant_slug: string; p_table_id: string };
@@ -2831,6 +2928,7 @@ export type Database = {
           outcome: string;
         }[];
       };
+      take_down_menu: { Args: { p_menu_id: string }; Returns: Json };
       undo_bill: { Args: { p_bill_id: string }; Returns: Json };
       unlock_group_order: { Args: { p_group_id: string }; Returns: Json };
       unlock_redeem: { Args: { p_pin: string }; Returns: Json };

@@ -10,6 +10,7 @@ export * from './groups';
 export * from './inputs';
 export * from './leads';
 export * from './menu';
+export * from './menu-editor';
 export * from './messaging';
 export * from './orders';
 export * from './orders-screen';
