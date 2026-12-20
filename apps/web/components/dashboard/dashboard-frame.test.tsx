@@ -29,13 +29,18 @@ const CAFE = fakeManagedRestaurant({
   name: 'Café Example',
   role: 'manager',
 });
-const frame = (restaurants = [BELLA]) => (
+const frame = (restaurants = [BELLA], setup: string | null = null) => (
   <DashboardFrame
     restaurant={BELLA}
     restaurants={restaurants}
     signedInAs="+1 (416) 555-0150"
     current="staff"
-    hrefs={{ rewards: '/dashboard/rewards', staff: '/dashboard/staff', orders: '/orders' }}
+    hrefs={{
+      setup,
+      rewards: '/dashboard/rewards',
+      staff: '/dashboard/staff',
+      orders: '/orders',
+    }}
   >
     <h1>Staff</h1>
   </DashboardFrame>
@@ -54,6 +59,15 @@ describe('the dashboard', () => {
     const orders = screen.getByRole('link', { name: 'Orders' });
     expect(orders).toHaveAttribute('href', '/orders');
     expect(orders).not.toHaveAttribute('aria-current');
+    expect(screen.queryByRole('link', { name: 'Set up' })).not.toBeInTheDocument();
+  });
+
+  it('leads back to the setup while the restaurant is not live', () => {
+    render(frame([BELLA], '/dashboard/setup?restaurant=bella-casa'));
+    expect(screen.getByRole('link', { name: 'Set up' })).toHaveAttribute(
+      'href',
+      '/dashboard/setup?restaurant=bella-casa',
+    );
   });
 
   it('switches between restaurants for someone who runs several', async () => {
@@ -88,10 +102,14 @@ describe('the dashboard', () => {
       signedInAs: '+1 (416) 555-0150',
       restaurants: [BELLA],
     });
-    render(<DashboardSignIn />);
+    render(<DashboardSignIn setupHref="/dashboard/setup" />);
     expect(
       screen.getByRole('heading', { level: 1, name: tStaff('dashboard.signIn.title') }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: tStaff('dashboard.signIn.setUp') })).toHaveAttribute(
+      'href',
+      '/dashboard/setup',
+    );
     await user.type(screen.getByLabelText(t('fields.mobileNumber')), '4165550150');
     await user.click(screen.getByRole('button', { name: t('signIn.sendCode') }));
     await screen.findByRole('heading', { level: 2, name: t('signIn.codeTitle') });
@@ -105,10 +123,14 @@ describe('the dashboard', () => {
     });
   });
 
-  it('tells a diner that their account runs no restaurant, and lets them switch', async () => {
+  it('lets a diner whose account runs no restaurant set one up, or switch', async () => {
     const user = userEvent.setup();
-    render(<NoRestaurant signedInAs="+1 (416) 555-0123" />);
+    render(<NoRestaurant signedInAs="+1 (416) 555-0123" setupHref="/dashboard/setup" />);
     expect(screen.getByText(/555-0123/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: tStaff('dashboard.signIn.setUp') })).toHaveAttribute(
+      'href',
+      '/dashboard/setup',
+    );
     await user.click(screen.getByRole('button', { name: tStaff('ordersScreen.setup.useAnother') }));
     expect(actions.signOutOwnerAction).toHaveBeenCalledOnce();
     await waitFor(() => {

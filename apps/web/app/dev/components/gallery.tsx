@@ -6,6 +6,7 @@
 
 import { leadConsentWording } from '@tekmadev/abar-shared/consent';
 import { t } from '@tekmadev/abar-shared/copy';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import { DEMO_THEME_IDS, type DemoThemeId, demoThemes } from '@tekmadev/abar-shared/theme';
 import { colors } from '@tekmadev/abar-shared/tokens';
 import {
@@ -43,6 +44,7 @@ import { PhoneInput } from '@/components/ui/phone-input';
 import { Progress } from '@/components/ui/progress';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { SearchInput } from '@/components/ui/search-input';
+import { SelectInput } from '@/components/ui/select-input';
 import { Sheet, SheetClose } from '@/components/ui/sheet';
 import { Skeleton, SkeletonGroup, SkeletonText } from '@/components/ui/skeleton';
 import { Stepper } from '@/components/ui/stepper';
@@ -275,6 +277,21 @@ function InputsSection() {
             <option value="" />
           </NativeSelect>
         </label>
+        <SelectInput label={tStaff('setup.basics.region')} defaultValue="">
+          <option value="" disabled>
+            {tStaff('setup.basics.pickRegion')}
+          </option>
+          <option value="ON">{tStaff('canada.regions.ON')}</option>
+        </SelectInput>
+        <SelectInput
+          label={tStaff('setup.basics.region')}
+          error={tStaff('setup.errors.region')}
+          defaultValue=""
+        >
+          <option value="" disabled>
+            {tStaff('setup.basics.pickRegion')}
+          </option>
+        </SelectInput>
         <SearchInput label={t('fields.searchMenu')} />
         <SearchInput label={t('fields.searchMenu')} defaultValue="gluten free" />
       </div>

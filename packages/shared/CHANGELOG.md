@@ -3,6 +3,16 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.30 (the restaurant's setup pages)
+
+For the restaurant's setup on the website; the app needs nothing from it. Additions only.
+
+- Schemas (`/schemas`): `RestaurantBasics`, `RestaurantSetup`, `CanadianPostalCode`.
+- Constants: `CANADIAN_REGIONS`, `CANADIAN_TIME_ZONES`, `REGION_TIME_ZONES`, `MAX_PERIODS_A_DAY`, and the longest city, address, cuisine and link.
+- Copy (`/copy/staff`): `setup.*`, `canada.*`, `dashboard.nav.setup`, `dashboard.signIn.newHere` and `.setUp`.
+
+**App action:** none.
+
 ## 0.2.29 (the theme engine, and creating a restaurant)
 
 For the restaurant's setup on the website; the app needs nothing from it. Additions only.

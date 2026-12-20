@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { MAX_REWARD_EXPIRY_DAYS } from '../constants';
+import { MAX_PERIODS_A_DAY, MAX_REWARD_EXPIRY_DAYS } from '../constants';
 import { CONTRAST_AA_TEXT, contrastRatio } from '../theme/contrast';
 import { type PageColorIssue, pageColorIssues } from '../theme/page';
 import { colors } from '../tokens/colors';
@@ -151,7 +151,7 @@ export const OpeningHours = z
     (periods) => {
       const perDay = new Map<number, number>();
       for (const { day } of periods) perDay.set(day, (perDay.get(day) ?? 0) + 1);
-      return [...perDay.values()].every((count) => count <= 3);
+      return [...perDay.values()].every((count) => count <= MAX_PERIODS_A_DAY);
     },
     { error: 'At most three opening periods a day.' },
   );

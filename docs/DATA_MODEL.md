@@ -289,7 +289,9 @@ The Scan tab lists the last few restaurants the account opened, so going back to
 
 ### Logos and menu photos
 
-The `restaurant-media` storage bucket is public and takes WebP files of at most 2 MiB. `restaurants.logo_path` and `menu_items.photo_path` name a folder in it (for example `<restaurant id>/items/<photo id>`) holding one file per size, `card.webp` (480 by 360), `sheet.webp` (1200 by 900) and `logo.webp` (256 square), at `https://<project ref>.supabase.co/storage/v1/object/public/restaurant-media/<path>/<size>.webp`. Supabase's free plan cannot resize images on request, so the sizes are made at upload, and a new photo gets a new folder so URLs can be cached for good. There are no policies on `storage.objects` yet, so only the service role writes; owner uploads come with the menu editor (W3).
+The `restaurant-media` storage bucket is public and takes WebP files of at most 2 MiB. `restaurants.logo_path` and `menu_items.photo_path` name a folder in it (for example `<restaurant id>/items/<photo id>`) holding one file per size, `card.webp` (480 by 360), `sheet.webp` (1200 by 900) and `logo.webp` (256 square), at `https://<project ref>.supabase.co/storage/v1/object/public/restaurant-media/<path>/<size>.webp`. Supabase's free plan cannot resize images on request, so the sizes are made at upload, and a new photo gets a new folder so URLs can be cached for good. There are no policies on `storage.objects`, so only the service role writes.
+
+An owner's logo (W2, `apps/web/lib/dashboard/logo.ts`) goes through the server: it checks that the caller runs the restaurant, makes the picture into a fresh `logo.webp` (which drops everything else the file held, such as where a photo was taken), stores it with the secret key in `<restaurant id>/logo/<new id>`, and then saves `logo_path` with the owner's own token. Whichever of the old and new logo is not used is deleted. Photos of dishes come with the menu editor (W3).
 
 ## App releases (app updates)
 
@@ -325,7 +327,7 @@ Migration `20261215100000_welcome_claim` lets a diner sign up and claim a restau
 - **The address** (`slug`) is made from the name by `private.slug_from_name`: accents and apostrophes go, `&` becomes `and`, and every other gap is one hyphen. One that is taken gets a number (`-2` to `-9`), then six random characters. A name with no Latin letters or digits becomes `restaurant`.
 - **Retries:** the form makes `p_request_id` once. The same id from the same account answers with the same restaurant (`restaurants.create_request_id`), so a lost answer never makes a second one. Calls of one account wait for each other.
 - **Limit:** three restaurants that are not live yet for each owner (shared `MAX_DRAFT_RESTAURANTS`).
-- **The rest** (address, hours, logo, theme, menu, first offer) is filled in after, with the column grants members have. Nothing here makes a restaurant live: `status` has no client grant.
+- **The rest** (address, hours, logo, theme, menu, first offer) is filled in after, with the column grants members have. The setup pages (`/dashboard/setup`) do that with the owner's token, so RLS decides whose restaurant it is. The theme is worked out on the server from the one color the owner chose, never taken from the browser, so its text always passes the contrast checks; `page_theme` stays as it is (Q51). Nothing here makes a restaurant live: `status` has no client grant.
 
 ## Placing an order (W6)
 

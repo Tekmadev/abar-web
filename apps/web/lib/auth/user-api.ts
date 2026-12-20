@@ -43,7 +43,12 @@ export const USER_API_TIMEOUT_MS = 8000;
 export async function request(
   path: string,
   accessToken: string,
-  init: { method: 'GET' | 'POST'; body?: unknown },
+  init: {
+    method: 'GET' | 'POST' | 'PATCH';
+    body?: unknown;
+    /** PostgREST's `Prefer` header, such as `return=representation`. */
+    prefer?: string;
+  },
 ): Promise<unknown> {
   const url = publicEnv.NEXT_PUBLIC_SUPABASE_URL;
   const key = publicEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -59,6 +64,7 @@ export async function request(
         authorization: `Bearer ${accessToken}`,
         accept: 'application/json',
         ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...(init.prefer === undefined ? {} : { prefer: init.prefer }),
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       cache: 'no-store',
