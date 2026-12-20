@@ -53,6 +53,7 @@ const actions = vi.hoisted(() => ({
   saveServingWindowAction: vi.fn(),
   setDishAvailabilityAction: vi.fn(),
   sortMenuAction: vi.fn(),
+  uploadDishPhotoAction: vi.fn(),
 }));
 vi.mock('@/lib/dashboard/menu-actions', () => actions);
 
@@ -340,7 +341,10 @@ describe('a dish', () => {
     expect(guests).toHaveTextContent('$21.50');
     await user.click(saveDish());
     await waitFor(() => {
-      expect(actions.saveDishAction).toHaveBeenCalledWith(DRAFT_ID, {
+      const [draft, saved, photo] = actions.saveDishAction.mock.lastCall as unknown[];
+      // Nobody touched the photo, so nothing is said about it.
+      expect([draft, photo]).toEqual([DRAFT_ID, undefined]);
+      expect(saved).toEqual({
         id: MARGHERITA.id,
         section_id: PIZZE_ID,
         name: 'Margherita DOP',
@@ -371,6 +375,7 @@ describe('a dish', () => {
     expect(track).toHaveBeenCalledWith('menu_dish_saved', {
       restaurant: 'bella-casa',
       added: false,
+      photo: false,
     });
   });
 

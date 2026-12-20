@@ -187,6 +187,7 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 107.  **Two people editing one menu.** The last one to save a dish wins, and nobody is told. Enough for one owner and a manager; a warning ("Sam changed this a minute ago") can come later.
 108.  **Serving times count at once.** A change to "Lunch, 11:00 to 15:00" reaches guests without publishing, because the same times are shared by the live menu and its draft. The editor says so beside the times.
 109.  **An option that runs out.** A dish can be marked sold out for today on the live menu; one of its options ("no more pesto") is part of the draft and needs a publish. The Orders screen could offer both later.
+110.  **Photos nobody saved.** A photo is stored when its owner places it, before the dish is saved, so leaving the page without saving keeps a file that is on no dish. It is small (about 200 KB) and at an address nobody knows. The jobs worker (W8) can delete those older than a day: files under `<restaurant id>/items/` that are on no dish.
 
 ### Accounts and settings
 

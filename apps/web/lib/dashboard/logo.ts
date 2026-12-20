@@ -2,19 +2,16 @@ import 'server-only';
 
 import { randomUUID } from 'node:crypto';
 
-import { MEDIA_SIZES, RESTAURANT_MEDIA_BUCKET } from '@tekmadev/abar-shared/rules';
+import { MEDIA_SIZES } from '@tekmadev/abar-shared/rules';
 import { colors } from '@tekmadev/abar-shared/tokens';
 import sharp, { type Color, type Sharp } from 'sharp';
 
-import { publicEnv } from '@/lib/env/public';
-import { serverEnv } from '@/lib/env/server';
-
 import { LOGO_MIN_SIDE } from './logo-limits';
+import { deleteMedia, storeMedia } from './media-store';
 
 /**
  * A restaurant's logo: made into the one size that is kept (docs/DATA_MODEL.md, "Logos and menu
- * photos"), and stored. The bucket has no policies, so storing takes the secret key: the caller
- * checks first that the person runs the restaurant.
+ * photos"), and stored. The caller checks first that the person runs the restaurant.
  */
 
 /** No logo needs more pixels than this; it stops a small file that unpacks into a huge picture. */
@@ -23,7 +20,6 @@ const MAX_PIXELS = 2048 * 2048;
 const MARGIN = 24;
 /** Lighter than this on average, a cut-out logo would vanish on white. */
 const LIGHT = 190;
-const TIMEOUT_MS = 15_000;
 
 export type MadeLogo =
   { ok: true; webp: Buffer } | { ok: false; error: 'not_an_image' | 'too_small' };
@@ -84,51 +80,16 @@ export async function makeLogo(bytes: Uint8Array): Promise<MadeLogo> {
   }
 }
 
-export class LogoStoreError extends Error {
-  override name = 'LogoStoreError';
-}
-
-async function storage(method: 'POST' | 'DELETE', path: string, body?: Buffer): Promise<void> {
-  const url = publicEnv.NEXT_PUBLIC_SUPABASE_URL;
-  const secretKey = serverEnv.SUPABASE_SECRET_KEY;
-  if (url === undefined || secretKey === undefined) {
-    throw new LogoStoreError('Storing a logo needs the Supabase URL and secret key');
-  }
-  let response: Response;
-  try {
-    response = await fetch(
-      `${url.replace(/\/+$/, '')}/storage/v1/object/${RESTAURANT_MEDIA_BUCKET}/${path}/logo.webp`,
-      {
-        method,
-        headers: {
-          apikey: secretKey,
-          ...(body === undefined
-            ? {}
-            : { 'content-type': 'image/webp', 'cache-control': 'max-age=31536000' }),
-        },
-        body: body === undefined ? undefined : new Uint8Array(body),
-        cache: 'no-store',
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      },
-    );
-  } catch {
-    throw new LogoStoreError(`Storage did not answer (${method})`);
-  }
-  if (!response.ok) {
-    throw new LogoStoreError(`Storage answered ${String(response.status)} (${method})`);
-  }
-}
-
 const folder = (restaurantId: string) => `${restaurantId}/logo/`;
 
 /** Stores the logo in a folder of its own, so its address can be cached for good. */
 export async function storeLogo(restaurantId: string, webp: Buffer): Promise<string> {
   const path = `${folder(restaurantId)}${randomUUID()}`;
-  await storage('POST', path, webp);
+  await storeMedia(`${path}/logo.webp`, webp);
   return path;
 }
 
 /** Deletes a logo these pages stored; one that came another way stays. */
 export async function deleteLogo(restaurantId: string, path: string | null): Promise<void> {
-  if (path?.startsWith(folder(restaurantId))) await storage('DELETE', path);
+  if (path?.startsWith(folder(restaurantId))) await deleteMedia(`${path}/logo.webp`);
 }

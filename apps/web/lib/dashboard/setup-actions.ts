@@ -16,8 +16,9 @@ import { currentSession } from '@/lib/auth/server';
 import { getManagedRestaurants } from '@/lib/orders-screen/api';
 import { reportServerError } from '@/lib/report-server-error';
 
-import { deleteLogo, LogoStoreError, makeLogo, storeLogo } from './logo';
+import { deleteLogo, makeLogo, storeLogo } from './logo';
 import { LOGO_MAX_BYTES } from './logo-limits';
+import { MediaStoreError } from './media-store';
 import { createRestaurant, saveRestaurantSetup } from './setup-api';
 import {
   type SaveBasicsResult,
@@ -108,7 +109,7 @@ export async function uploadLogoAction(
     try {
       logoPath = await storeLogo(restaurant.id, logo.webp);
     } catch (error) {
-      if (!(error instanceof LogoStoreError)) throw error;
+      if (!(error instanceof MediaStoreError)) throw error;
       after(() => reportServerError(error, 'setup'));
       return { ok: false, error: 'unavailable' };
     }

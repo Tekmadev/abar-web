@@ -179,6 +179,46 @@ describe('changing menus', () => {
     });
   });
 
+  it("puts a photo on a dish of the photo's own restaurant, or takes it off", async () => {
+    respond([{ id: DISH.id }]);
+    const path = `${RESTAURANT}/items/${DRAFT_ID}`;
+    await expect(
+      api.setDishPhoto('token', DISH.id, { path, restaurantId: RESTAURANT }),
+    ).resolves.toEqual({ ok: true });
+    expect(callAt(-1)).toMatchObject({
+      method: 'PATCH',
+      path: 'menu_items',
+      filters: { id: `eq.${DISH.id}`, restaurant_id: `eq.${RESTAURANT}` },
+      prefer: 'return=representation',
+      body: { photo_path: path },
+    });
+    await api.setDishPhoto('token', DISH.id, null);
+    expect(callAt(-1).filters).not.toHaveProperty('restaurant_id');
+    expect(callAt(-1).body).toEqual({ photo_path: null });
+    // Not this restaurant's dish, or one that is gone.
+    respond([]);
+    await expect(api.setDishPhoto('token', DISH.id, null)).resolves.toEqual({
+      ok: false,
+      error: 'not_found',
+    });
+  });
+
+  it('finds the photos of a dish or a section, and which are still on a menu', async () => {
+    const photo = { restaurant_id: RESTAURANT, photo_path: `${RESTAURANT}/items/${DRAFT_ID}` };
+    respond([photo]);
+    await expect(api.photosIn('token', { dish: DISH.id })).resolves.toEqual([photo]);
+    expect(callAt(-1).filters).toMatchObject({
+      id: `eq.${DISH.id}`,
+      photo_path: 'not.is.null',
+    });
+    await api.photosIn('token', { section: PIZZE_ID });
+    expect(callAt(-1).filters).toMatchObject({ section_id: `eq.${PIZZE_ID}` });
+    await expect(api.photosInUse('token', [photo.photo_path, 'x/items/y'])).resolves.toEqual(
+      new Set([photo.photo_path]),
+    );
+    expect(callAt(-1).filters.photo_path).toBe(`in.("${photo.photo_path}","x/items/y")`);
+  });
+
   it('publishes with what the owner said about the allergens', async () => {
     respond({ ok: false, error: 'needs_review', item_ids: [DISH.id] });
     await expect(api.publishMenu('token', DRAFT_ID, false)).resolves.toEqual({

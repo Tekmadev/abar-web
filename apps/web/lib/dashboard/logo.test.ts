@@ -11,7 +11,8 @@ vi.mock('@/lib/env/public', () => ({
   publicEnv: { NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:3199' },
 }));
 
-const { deleteLogo, LogoStoreError, makeLogo, storeLogo } = await import('./logo');
+const { deleteLogo, makeLogo, storeLogo } = await import('./logo');
+const { MediaStoreError } = await import('./media-store');
 
 const RESTAURANT = '7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d';
 const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
@@ -120,10 +121,10 @@ describe('storing a logo', () => {
     fetchMock.mockResolvedValueOnce(new Response('{"secret":"detail"}', { status: 403 }));
     await expect(storeLogo(RESTAURANT, PICTURE)).rejects.toThrow('Storage answered 403 (POST)');
     fetchMock.mockRejectedValueOnce(new Error('offline'));
-    await expect(storeLogo(RESTAURANT, PICTURE)).rejects.toBeInstanceOf(LogoStoreError);
+    await expect(storeLogo(RESTAURANT, PICTURE)).rejects.toBeInstanceOf(MediaStoreError);
     env.SUPABASE_SECRET_KEY = undefined;
     fetchMock.mockClear();
-    await expect(storeLogo(RESTAURANT, PICTURE)).rejects.toBeInstanceOf(LogoStoreError);
+    await expect(storeLogo(RESTAURANT, PICTURE)).rejects.toBeInstanceOf(MediaStoreError);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

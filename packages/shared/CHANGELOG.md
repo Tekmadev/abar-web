@@ -3,6 +3,14 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.34 (photos of dishes)
+
+For the menu editor on the website. Additions only. Dishes can now have a photo: `photo_path` in `get_published_menu()` was always there, and is no longer always null.
+
+- Copy (`/copy/staff`): `menuPage.dish.photo.*`.
+
+**App action:** none, as long as it draws `photo_path` with `restaurantMediaUrl` and a dish without one as before.
+
 ## 0.2.33 (the menu editor's words)
 
 For the menu editor on the website; the app needs nothing from it. Additions only.

@@ -113,8 +113,11 @@ export interface AnalyticsEvents {
   setup_logo_uploaded: { has_color: boolean };
   /** A menu was opened to edit (C2). `kind`: a new one, or a first change to a live one. */
   menu_draft_opened: { restaurant: string; kind: 'new' | 'live' };
-  /** A dish was saved in the editor. `added`: it is a new one. Never its name or price. */
-  menu_dish_saved: { restaurant: string; added: boolean };
+  /**
+   * A dish was saved in the editor. `added`: it is a new one; `photo`: it has a photo. Never its
+   * name or price.
+   */
+  menu_dish_saved: { restaurant: string; added: boolean; photo: boolean };
   /** A menu was published. `first`: it was never live before; `dishes`: how many are on it. */
   menu_published: { restaurant: string; first: boolean; dishes: number };
   /** A live menu was taken down. */

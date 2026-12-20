@@ -60,7 +60,7 @@ export function Modal({
             <div className="flex min-w-0 flex-1 flex-col gap-1 pt-2.5">
               <Dialog.Title className="font-heading text-h2 text-ink">{title}</Dialog.Title>
               {description ? (
-                <Dialog.Description className="text-body text-muted">
+                <Dialog.Description className="text-body text-pretty text-muted">
                   {description}
                 </Dialog.Description>
               ) : null}

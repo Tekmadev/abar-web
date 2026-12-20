@@ -231,13 +231,18 @@ export function MenuEditor({
     setNotice(null);
     const { dish } = checkDish(id, typed);
     const added = openDish === null;
-    const result = await menuAnswer(saveDishAction(draft.id, dish));
+    const photo = typed.photoPath === (openDish?.photo_path ?? null) ? undefined : typed.photoPath;
+    const result = await menuAnswer(saveDishAction(draft.id, dish, photo));
     setSaving(null);
     if (!result.ok) {
       setProblem(menuProblemText(result.error));
       return;
     }
-    track('menu_dish_saved', { restaurant: restaurant.slug, added });
+    track('menu_dish_saved', {
+      restaurant: restaurant.slug,
+      added,
+      photo: typed.photoPath !== null,
+    });
     // What was typed while it was being saved is still not saved.
     setUnsaved((last) =>
       last[id] === typed

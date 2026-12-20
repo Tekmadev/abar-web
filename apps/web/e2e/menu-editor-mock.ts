@@ -383,6 +383,28 @@ function answerRows(
     if (method === 'PATCH') for (const window of found) Object.assign(window, body);
     return [200, found];
   }
+  if (table === 'menu_items' && method === 'GET') {
+    // The photos of a dish or a section, or which of some photos are on a dish of any menu.
+    const photo = url.searchParams.get('photo_path') ?? '';
+    const rows = state.menus
+      .filter((menu) => runs(menu.restaurantId))
+      .flatMap((menu) =>
+        menu.sections.flatMap((section) =>
+          section.items.map((dish) => ({ dish, section, restaurant_id: menu.restaurantId })),
+        ),
+      )
+      .filter(
+        ({ dish, section }) =>
+          dish.photo_path !== null &&
+          (id === undefined || dish.id === id) &&
+          (filter('section_id') ?? section.id) === section.id &&
+          (!photo.startsWith('in.') || photo.includes(`"${dish.photo_path}"`)),
+      );
+    return [
+      200,
+      rows.map(({ dish, restaurant_id }) => ({ restaurant_id, photo_path: dish.photo_path })),
+    ];
+  }
   // The rest is a draft's, and only a draft's.
   for (const menu of state.menus) {
     if (menu.live || !runs(menu.restaurantId)) continue;
@@ -397,6 +419,13 @@ function answerRows(
         if (taken) return [409, { code: '23505', message: 'duplicate key value' }];
         menu.name = tidy(body.name);
       }
+      return [200, [{ id }]];
+    }
+    if (table === 'menu_items' && method === 'PATCH') {
+      const dish = dishesOf(menu).find((each) => each.id === id);
+      if (dish === undefined) continue;
+      if ((filter('restaurant_id') ?? menu.restaurantId) !== menu.restaurantId) return [200, []];
+      dish.photo_path = typeof body.photo_path === 'string' ? body.photo_path : null;
       return [200, [{ id }]];
     }
     if (method !== 'DELETE') continue;

@@ -193,6 +193,57 @@ export const saveSection = (accessToken: string, menuId: string, section: MenuSe
 export const saveDish = (accessToken: string, menuId: string, dish: MenuDishInput) =>
   changeDraft('save_menu_item', accessToken, { p_menu_id: menuId, p_item: dish });
 
+/**
+ * Puts a stored photo on a dish of a draft, or takes it off (null). `restaurantId` is the one whose
+ * folder the photo is in: a dish never shows another restaurant's. The database refuses a live dish.
+ */
+export async function setDishPhoto(
+  accessToken: string,
+  dishId: string,
+  photo: { path: string; restaurantId: string } | null,
+): Promise<MenuChangeResult> {
+  const whose = photo === null ? '' : `&${only('restaurant_id', photo.restaurantId)}`;
+  const rows = await request(`menu_items?${only('id', dishId)}${whose}&select=id`, accessToken, {
+    method: 'PATCH',
+    body: { photo_path: photo?.path ?? null },
+    prefer: 'return=representation',
+  });
+  return parse(Rows, rows, 'menu_items').length > 0
+    ? { ok: true }
+    : { ok: false, error: 'not_found' };
+}
+
+const PhotoRows = z.array(z.object({ restaurant_id: Uuid, photo_path: z.string() }));
+export type StoredPhoto = z.infer<typeof PhotoRows>[number];
+
+/** The photos of a dish, or of every dish in a section. */
+export async function photosIn(
+  accessToken: string,
+  place: { dish: string } | { section: string },
+): Promise<StoredPhoto[]> {
+  const where = 'dish' in place ? only('id', place.dish) : only('section_id', place.section);
+  const rows = await request(
+    `menu_items?${where}&photo_path=not.is.null&select=restaurant_id,photo_path`,
+    accessToken,
+    { method: 'GET' },
+  );
+  return parse(PhotoRows, rows, 'menu_items');
+}
+
+/** Which of these photos a dish still has, on any menu: live, draft or put away. */
+export async function photosInUse(
+  accessToken: string,
+  paths: readonly string[],
+): Promise<Set<string>> {
+  const list = encodeURIComponent(`(${paths.map((path) => `"${path}"`).join(',')})`);
+  const rows = await request(
+    `menu_items?photo_path=in.${list}&select=restaurant_id,photo_path`,
+    accessToken,
+    { method: 'GET' },
+  );
+  return new Set(parse(PhotoRows, rows, 'menu_items').map(({ photo_path }) => photo_path));
+}
+
 export const saveChoice = (accessToken: string, menuId: string, choice: MenuChoiceInput) =>
   changeDraft('save_menu_choice', accessToken, { p_menu_id: menuId, p_choice: choice });
 

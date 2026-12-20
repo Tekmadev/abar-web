@@ -6,7 +6,6 @@ import { UserApiError } from '@/lib/auth/user-api';
 import { fakeSession } from '@/test/auth-fixture';
 import { fakeManagedRestaurant } from '@/test/orders-board-fixture';
 
-import type * as Logo from './logo';
 import { LOGO_MAX_BYTES } from './logo-limits';
 import { checkBasics, swatchTheme, typedBasics } from './setup-flow';
 
@@ -34,8 +33,7 @@ vi.mock('./setup-api', () => ({
   createRestaurant: mocks.createRestaurant,
   saveRestaurantSetup: mocks.saveRestaurantSetup,
 }));
-vi.mock('./logo', async (original) => ({
-  LogoStoreError: (await original<typeof Logo>()).LogoStoreError,
+vi.mock('./logo', () => ({
   makeLogo: mocks.makeLogo,
   storeLogo: mocks.storeLogo,
   deleteLogo: mocks.deleteLogo,
@@ -46,7 +44,7 @@ vi.mock('@/lib/auth/user-api', async (original) => ({
 vi.mock('@/lib/report-server-error', () => ({ reportServerError: mocks.reportServerError }));
 
 const { saveBasicsAction, saveColorAction, uploadLogoAction } = await import('./setup-actions');
-const { LogoStoreError } = await import('./logo');
+const { MediaStoreError } = await import('./media-store');
 
 const OWNER = fakeSession();
 const BELLA = fakeManagedRestaurant({ logo_path: null });
@@ -241,7 +239,7 @@ describe('uploadLogoAction', () => {
   });
 
   it('reports storage that does not answer, and a logo that stayed behind', async () => {
-    const down = new LogoStoreError('Storage did not answer (POST)');
+    const down = new MediaStoreError('Storage did not answer (POST)');
     mocks.storeLogo.mockRejectedValueOnce(down);
     await expect(uploadLogoAction(BELLA.id, form())).resolves.toEqual({
       ok: false,
@@ -249,7 +247,7 @@ describe('uploadLogoAction', () => {
     });
     await finishLater();
     expect(mocks.reportServerError).toHaveBeenCalledWith(down, 'setup');
-    const stuck = new LogoStoreError('Storage answered 500 (DELETE)');
+    const stuck = new MediaStoreError('Storage answered 500 (DELETE)');
     mocks.deleteLogo.mockRejectedValueOnce(stuck);
     await expect(uploadLogoAction(BELLA.id, form())).resolves.toMatchObject({ ok: true });
     await finishLater();
