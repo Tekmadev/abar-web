@@ -27,8 +27,8 @@ import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Chip } from '@/components/ui/chip';
-import { ChoiceRow } from '@/components/ui/choice-row';
 import { FieldError } from '@/components/ui/field-base';
+import { keepFocusInView } from '@/components/ui/keep-focus-in-view';
 import { MoneyInput } from '@/components/ui/money-input';
 import { SelectInput } from '@/components/ui/select-input';
 import { TextArea } from '@/components/ui/text-area';
@@ -162,9 +162,20 @@ export function DishEditor({
         </h1>
       </div>
       {problem === null ? null : <Banner tone="danger" title={problem} />}
+      {dish?.needs_review === true ? (
+        <Banner tone="warning" title={tStaff('menuPage.dish.check')} />
+      ) : null}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-8">
-        <div className="flex min-w-0 flex-col gap-5">
+      {/* On a phone "On the menu today" comes first: during service it is what the dish is opened for. */}
+      {/* The margins keep the field in focus clear of the bar below (WCAG 2.4.11). */}
+      <div
+        ref={keepFocusInView}
+        className="grid items-start gap-5 **:scroll-mb-36 lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[auto_1fr] lg:gap-x-8"
+      >
+        {availability === null ? null : (
+          <AvailabilityCard state={availability} onChange={onAvailability} />
+        )}
+        <div className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <SetupSection title={tStaff('menuPage.dish.about')}>
             <TextInput
               data-field="name"
@@ -335,12 +346,7 @@ export function DishEditor({
           )}
         </div>
 
-        <div className="flex flex-col gap-5 lg:sticky lg:top-8">
-          {availability === null ? null : (
-            <AvailabilityCard state={availability} onChange={onAvailability} />
-          )}
-          <GuestView dishId={dishId} typed={typed} dish={dish} currency={currency} />
-        </div>
+        <GuestView dishId={dishId} typed={typed} dish={dish} currency={currency} />
       </div>
 
       <div className="sticky bottom-0 z-10 -mx-screen flex flex-wrap items-center gap-2 border-t border-line bg-surface px-screen py-3 lg:-mx-9 lg:px-9">
@@ -796,30 +802,23 @@ function AvailabilityCard({
   state: DishAvailability;
   onChange: (state: DishAvailability) => void;
 }) {
-  const id = useId();
   return (
-    <Card asChild padding="none" className="p-4 sm:p-5">
-      <fieldset aria-describedby={`${id}-body`} className="flex flex-col">
-        {/* A legend sits on the edge of its box, so this one floats inside it. */}
-        <legend className="float-left w-full font-heading text-h3 text-ink">
-          {tStaff('menuPage.dish.now.title')}
-        </legend>
-        <p id={`${id}-body`} className="clear-both text-small text-pretty text-muted">
-          {tStaff('menuPage.dish.now.body')}
-        </p>
+    <Card padding="none" className="p-4 sm:p-5 lg:col-start-2">
+      <SelectInput
+        label={tStaff('menuPage.dish.now.title')}
+        hint={tStaff('menuPage.dish.now.body')}
+        value={state}
+        onChange={(event) => {
+          const picked = DISH_AVAILABILITIES.find((each) => each === event.target.value);
+          if (picked !== undefined) onChange(picked);
+        }}
+      >
         {DISH_AVAILABILITIES.map((each) => (
-          <ChoiceRow
-            key={each}
-            type="radio"
-            name={`${id}-now`}
-            label={tStaff(`menuPage.dish.now.${each}`)}
-            checked={state === each}
-            onCheckedChange={() => {
-              onChange(each);
-            }}
-          />
+          <option key={each} value={each}>
+            {tStaff(`menuPage.dish.now.${each}`)}
+          </option>
         ))}
-      </fieldset>
+      </SelectInput>
     </Card>
   );
 }
@@ -839,7 +838,11 @@ function GuestView({
   const item = typedAsGuestsSee(dishId, typed, dish);
   const photo = mediaUrl(item.photo_path, 'card');
   return (
-    <Card asChild padding="none" className="flex flex-col gap-3 p-4 sm:p-5">
+    <Card
+      asChild
+      padding="none"
+      className="flex flex-col gap-3 p-4 sm:p-5 lg:sticky lg:top-8 lg:col-start-2"
+    >
       <section aria-labelledby={`${dishId}-guests`}>
         <h2 id={`${dishId}-guests`} className="text-small font-semibold text-muted">
           {tStaff('menuPage.dish.guests.title')}

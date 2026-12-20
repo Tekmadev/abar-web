@@ -95,6 +95,31 @@ async function checkPage(page: Page) {
   expect(sideways, 'the page scrolls sideways').toBeLessThanOrEqual(0);
 }
 
+/** Goes on with the keyboard, and expects the bar at the bottom never to cover what has the focus. */
+async function tabInView(page: Page, browserName: string, times: number) {
+  for (let step = 0; step < times; step += 1) {
+    // Safari moves to buttons with Option+Tab.
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+    // Safari scrolls a moment after the focus moves.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const focused = document.activeElement;
+            if (focused === null || focused === document.body) return null;
+            const box = focused.getBoundingClientRect();
+            const top = document.elementFromPoint(box.left + box.width / 2, box.top + 4);
+            const label = focused.closest('label');
+            return top === null || !(focused.contains(top) || label?.contains(top) === true)
+              ? focused.outerHTML.slice(0, 200)
+              : null;
+          }),
+        { message: 'what has the focus is covered' },
+      )
+      .toBeNull();
+  }
+}
+
 test('a first menu goes from nothing to published', async ({ page, request }, testInfo) => {
   await openMenus(page, request, testInfo, 0, { live: false });
   await expect(heading(page, tStaff('menuPage.empty.title'), 2)).toBeVisible();
@@ -190,11 +215,13 @@ test('changes to a live menu wait until they are published', async ({
 test('a dish gets sizes and a choice, and leaving asks first', async ({
   page,
   request,
+  browserName,
 }, testInfo) => {
   await openMenus(page, request, testInfo, 2);
   await editMenu(page);
   await dish(page, 'Margherita').click();
   await expect(heading(page, 'Margherita')).toBeFocused();
+  await tabInView(page, browserName, 30);
   await page.getByRole('checkbox', { name: tStaff('menuPage.dish.hasSizes') }).click();
   await saveDish(page).click();
   await expect(page.getByText(tStaff('menuPage.errors.sizesCount'))).toBeVisible();
@@ -278,11 +305,9 @@ test('what a dish says about today reaches guests at once; drafts and menus can 
   const menus = await openMenus(page, request, testInfo, 4);
   await editMenu(page);
   await dish(page, 'Margherita').click();
-  const now = page.getByRole('group', { name: tStaff('menuPage.dish.now.title') });
-  await now.getByText(tStaff('menuPage.dish.now.sold_out_today'), { exact: true }).click();
-  await expect(
-    now.getByRole('radio', { name: tStaff('menuPage.dish.now.sold_out_today') }),
-  ).toBeChecked();
+  const now = page.getByRole('combobox', { name: tStaff('menuPage.dish.now.title') });
+  await now.selectOption({ label: tStaff('menuPage.dish.now.sold_out_today') });
+  await expect(now).toHaveValue('sold_out_today');
   await button(page, tStaff('menuPage.dish.back', { menu: LIVE })).click();
   await expect(dish(page, 'Margherita')).toContainText(tStaff('menuPage.editor.status.soldOut'));
 

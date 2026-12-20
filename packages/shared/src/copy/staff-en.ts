@@ -613,7 +613,7 @@ export const staffEn = {
       body: 'Start with one section, like Starters, and a few dishes. Nothing shows to guests until you publish.',
       action: 'Start your menu',
       /** The name a first menu gets. The owner can change it. */
-      name: 'Menu',
+      name: 'Main menu',
     },
     list: {
       label: 'Your menus',
@@ -761,6 +761,8 @@ export const staffEn = {
     },
     dish: {
       newTitle: 'New dish',
+      /** On a dish the AI read from a file, until the owner saves it once. */
+      check: 'Read from your menu file. Look it over, then save it.',
       back: 'Back to {menu}',
       about: 'The dish',
       name: 'Name',

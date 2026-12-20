@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Banner } from '@/components/ui/banner';
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { keepFocusInView } from '@/components/ui/keep-focus-in-view';
 import { sortMenuAction } from '@/lib/dashboard/menu-actions';
 import {
   canMoveDish,
@@ -108,7 +109,7 @@ export function MenuOrderView({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div ref={keepFocusInView} className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
         <h1 className="font-heading text-h1 text-ink">{tStaff('menuPage.editor.order.title')}</h1>
         <p className="text-body text-pretty text-muted">{tStaff('menuPage.editor.order.body')}</p>
@@ -117,7 +118,8 @@ export function MenuOrderView({
       <p role="status" className="sr-only">
         {said}
       </p>
-      <div ref={listRef} className="flex max-w-3xl flex-col gap-4">
+      {/* The margin keeps the arrow in focus clear of the bar below (WCAG 2.4.11). */}
+      <div ref={listRef} className="flex max-w-3xl flex-col gap-4 **:scroll-mb-24">
         {order.map((section, index) => {
           const name = nameOf(sections, section.id);
           return (

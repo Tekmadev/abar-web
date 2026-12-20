@@ -22,10 +22,12 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
+import { keepFocusInView } from '@/components/ui/keep-focus-in-view';
 import { SearchInput } from '@/components/ui/search-input';
 import { Tag } from '@/components/ui/tag';
 import { TextButton, textButtonVariants } from '@/components/ui/text-button';
 import { track } from '@/lib/analytics/client';
+import { cn } from '@/lib/cn';
 import {
   deleteChoiceAction,
   deleteDishAction,
@@ -504,10 +506,10 @@ export function MenuEditor({
       <div className="flex flex-col items-start gap-1">
         <a
           href={`${links.list}${links.query}`}
-          className={textButtonVariants({
-            size: 'touch',
-            className: 'gap-1.5 no-underline hover:underline',
-          })}
+          className={cn(
+            textButtonVariants({ size: 'touch' }),
+            'gap-1.5 no-underline hover:underline',
+          )}
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           {tStaff('menuPage.editor.back')}
@@ -531,7 +533,8 @@ export function MenuEditor({
       </div>
 
       {draft.sections.length === 0 ? null : (
-        <div className="sticky top-0 z-10 -mx-screen flex flex-wrap items-center gap-2 border-b border-line bg-bg px-screen py-3 lg:-mx-9 lg:px-9">
+        // On a phone only the buttons stay in view: with the search, it was a quarter of the screen.
+        <div className="sticky top-0 z-10 -mx-screen flex flex-wrap items-center gap-2 border-b border-line bg-bg px-screen py-3 max-sm:-top-16 lg:-mx-9 lg:px-9">
           <SearchInput
             label={tStaff('menuPage.editor.search')}
             value={query}
@@ -556,109 +559,112 @@ export function MenuEditor({
         </div>
       )}
 
-      {banner}
+      {/* The margins keep what the keyboard reaches clear of the bar above (WCAG 2.4.11). */}
+      <div ref={keepFocusInView} className="flex flex-col gap-5 **:scroll-mt-24">
+        {banner}
 
-      {toCheck.length === 0 && !onlyToCheck ? null : (
-        <div
-          role="group"
-          aria-label={tStaff('menuPage.editor.filter.label')}
-          className="flex flex-wrap gap-2"
-        >
-          <Chip
-            selected={!onlyToCheck}
-            onClick={() => {
-              setOnlyToCheck(false);
-            }}
+        {toCheck.length === 0 && !onlyToCheck ? null : (
+          <div
+            role="group"
+            aria-label={tStaff('menuPage.editor.filter.label')}
+            className="flex flex-wrap gap-2"
           >
-            {tStaff('menuPage.editor.filter.all')}
-          </Chip>
-          <Chip
-            selected={onlyToCheck}
-            onClick={() => {
-              setOnlyToCheck(true);
-            }}
-          >
-            {tStaff('menuPage.editor.filter.toCheck', { count: toCheck.length })}
-          </Chip>
-        </div>
-      )}
+            <Chip
+              selected={!onlyToCheck}
+              onClick={() => {
+                setOnlyToCheck(false);
+              }}
+            >
+              {tStaff('menuPage.editor.filter.all')}
+            </Chip>
+            <Chip
+              selected={onlyToCheck}
+              onClick={() => {
+                setOnlyToCheck(true);
+              }}
+            >
+              {tStaff('menuPage.editor.filter.toCheck', { count: toCheck.length })}
+            </Chip>
+          </div>
+        )}
 
-      {draft.sections.length === 0 ? (
-        <EmptyState
-          icon={<ListPlus />}
-          title={tStaff('menuPage.editor.empty.title')}
-          body={tStaff('menuPage.editor.empty.body')}
-          action={
+        {draft.sections.length === 0 ? (
+          <EmptyState
+            icon={<ListPlus />}
+            title={tStaff('menuPage.editor.empty.title')}
+            body={tStaff('menuPage.editor.empty.body')}
+            action={
+              <Button
+                onClick={() => {
+                  editSection(null);
+                }}
+              >
+                {tStaff('menuPage.editor.addSection')}
+              </Button>
+            }
+            className="rounded-card bg-surface ring-line"
+          />
+        ) : sections.length === 0 ? (
+          <p role="status" className="py-6 text-body text-muted">
+            {query.trim() === ''
+              ? tStaff('menuPage.editor.nothingToCheck')
+              : tStaff('menuPage.editor.noResults', { query: query.trim() })}
+          </p>
+        ) : (
+          sections.map(({ section, items }) => (
+            <SectionCard
+              key={section.id}
+              section={section}
+              items={items}
+              started={searching ? [] : startedIn(section.id)}
+              served={windows.find((window) => window.id === section.availability_id)}
+              unsaved={unsaved}
+              currency={currency}
+              now={now}
+              onEdit={() => {
+                editSection(section);
+              }}
+              onOpen={(id) => {
+                openDishPage(id, section.id);
+              }}
+              onAdd={
+                searching
+                  ? undefined
+                  : () => {
+                      openDishPage(crypto.randomUUID(), section.id);
+                    }
+              }
+            />
+          ))
+        )}
+
+        {draft.sections.length === 0 || searching ? null : (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Button
+              variant="secondary"
+              leadingIcon={<Plus className="size-5" />}
               onClick={() => {
                 editSection(null);
               }}
             >
               {tStaff('menuPage.editor.addSection')}
             </Button>
-          }
-          className="rounded-card bg-surface ring-line"
-        />
-      ) : sections.length === 0 ? (
-        <p role="status" className="py-6 text-body text-muted">
-          {query.trim() === ''
-            ? tStaff('menuPage.editor.nothingToCheck')
-            : tStaff('menuPage.editor.noResults', { query: query.trim() })}
-        </p>
-      ) : (
-        sections.map(({ section, items }) => (
-          <SectionCard
-            key={section.id}
-            section={section}
-            items={items}
-            started={searching ? [] : startedIn(section.id)}
-            served={windows.find((window) => window.id === section.availability_id)}
-            unsaved={unsaved}
-            currency={currency}
-            now={now}
-            onEdit={() => {
-              editSection(section);
-            }}
-            onOpen={(id) => {
-              openDishPage(id, section.id);
-            }}
-            onAdd={
-              searching
-                ? undefined
-                : () => {
-                    openDishPage(crypto.randomUUID(), section.id);
-                  }
-            }
-          />
-        ))
-      )}
-
-      {draft.sections.length === 0 || searching ? null : (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Button
-            variant="secondary"
-            leadingIcon={<Plus className="size-5" />}
-            onClick={() => {
-              editSection(null);
-            }}
-          >
-            {tStaff('menuPage.editor.addSection')}
-          </Button>
-          {dishes.length + draft.sections.length < 2 ? null : (
-            <TextButton
-              size="touch"
-              className="gap-1.5"
-              onClick={() => {
-                setNotice(null);
-                setOrdering(true);
-              }}
-            >
-              <ArrowUpDown aria-hidden="true" className="size-4" />
-              {tStaff('menuPage.editor.order.change')}
-            </TextButton>
-          )}
-        </div>
-      )}
+            {dishes.length + draft.sections.length < 2 ? null : (
+              <TextButton
+                size="touch"
+                className="gap-1.5"
+                onClick={() => {
+                  setNotice(null);
+                  setOrdering(true);
+                }}
+              >
+                <ArrowUpDown aria-hidden="true" className="size-4" />
+                {tStaff('menuPage.editor.order.change')}
+              </TextButton>
+            )}
+          </div>
+        )}
+      </div>
 
       <SectionFormModal
         key={`section-${String(sectionForm.turn)}`}
@@ -760,7 +766,7 @@ function SectionCard({
           </div>
           <TextButton
             size="touch"
-            className="-mt-1.5 shrink-0"
+            className="-my-2 shrink-0"
             aria-label={tStaff('menuPage.editor.editSectionNamed', { section: section.name })}
             onClick={onEdit}
           >

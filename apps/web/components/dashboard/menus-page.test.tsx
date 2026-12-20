@@ -81,7 +81,7 @@ describe('the list of menus', () => {
     });
     const [first, second] = actions.createMenuAction.mock.calls;
     expect(first).toEqual(second);
-    expect(first?.[2]).toBe('Menu');
+    expect(first?.[2]).toBe('Main menu');
     expect(track).toHaveBeenCalledWith('menu_draft_opened', {
       restaurant: 'bella-casa',
       kind: 'new',

@@ -561,13 +561,13 @@ describe('a dish', () => {
   it('is sold out today at once, without publishing', async () => {
     const user = userEvent.setup();
     await open(user, /^Margherita/);
-    const now = within(screen.getByRole('group', { name: tStaff('menuPage.dish.now.title') }));
-    expect(now.getByRole('radio', { name: 'Available' })).toBeChecked();
+    const now = screen.getByRole('combobox', { name: tStaff('menuPage.dish.now.title') });
+    expect(now).toHaveValue('available');
     actions.setDishAvailabilityAction.mockResolvedValueOnce({ ok: false, error: 'unavailable' });
-    await user.click(now.getByRole('radio', { name: 'Sold out today' }));
+    await user.selectOptions(now, 'Sold out today');
     expect(actions.setDishAvailabilityAction).toHaveBeenCalledWith(MARGHERITA.id, 'sold_out_today');
     expect(await screen.findByText(tStaff('menuPage.errors.failed'))).toBeInTheDocument();
-    expect(now.getByRole('radio', { name: 'Available' })).toBeChecked();
+    expect(now).toHaveValue('available');
   });
 
   it('is deleted after a question that says what guests will notice', async () => {
@@ -682,6 +682,7 @@ describe('publishing', () => {
     expect(stop.getByText(tStaffPlural('menuPage.publish.noPrice', 1))).toBeInTheDocument();
     await user.click(stop.getByRole('button', { name: 'Diavola' }));
     expect(await title('Diavola')).toBeInTheDocument();
+    expect(screen.getByText(tStaff('menuPage.dish.check'))).toBeInTheDocument();
     expect(actions.publishMenuAction).not.toHaveBeenCalled();
   });
 
