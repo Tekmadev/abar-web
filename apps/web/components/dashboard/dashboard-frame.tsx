@@ -1,6 +1,6 @@
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { ManagedRestaurant } from '@tekmadev/abar-shared/schemas';
-import { ClipboardList, Gift, IdCard } from 'lucide-react';
+import { ClipboardList, Gift, IdCard, ListChecks } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { AbarLogo } from '@/components/brand/abar-logo';
@@ -19,7 +19,10 @@ export interface DashboardFrameProps {
   restaurants: ManagedRestaurant[];
   signedInAs: string | null;
   /** Where the dashboard's pages and the Orders screen are on this host. */
-  hrefs: Record<DashboardPageKey | 'orders', string>;
+  hrefs: Record<DashboardPageKey | 'orders', string> & {
+    /** The setup pages, while the restaurant is not live yet. */
+    setup: string | null;
+  };
   children: ReactNode;
 }
 
@@ -69,7 +72,14 @@ export function DashboardFrame({
           </div>
         </div>
         <nav aria-label={tStaff('dashboard.nav.label')}>
-          <ul className="flex gap-1 lg:flex-col">
+          <ul className="flex gap-1 *:flex-1 sm:*:flex-none lg:flex-col">
+            {hrefs.setup === null ? null : (
+              <li>
+                <NavLink href={hrefs.setup} icon={<ListChecks />}>
+                  {tStaff('dashboard.nav.setup')}
+                </NavLink>
+              </li>
+            )}
             <li>
               <NavLink href={hrefs.rewards} icon={<Gift />} current={current === 'rewards'}>
                 {tStaff('dashboard.nav.rewards')}
@@ -115,12 +125,13 @@ function NavLink({
   children: ReactNode;
 }) {
   return (
-    // A plain link: the Orders screen may be on another host.
+    // A plain link: the Orders screen may be on another host. On a phone the icon goes over the
+    // word, so four pages fit.
     <a
       href={href}
       aria-current={current ? 'page' : undefined}
       className={cn(
-        'flex min-h-touch items-center gap-3 rounded-input px-3 text-body whitespace-nowrap transition-colors duration-(--abar-duration-fast) ease-move focus-visible:focus-ring [&_svg]:size-5',
+        'flex min-h-touch items-center rounded-input px-3 whitespace-nowrap transition-colors duration-(--abar-duration-fast) ease-move focus-visible:focus-ring max-sm:flex-col max-sm:gap-1 max-sm:py-2 max-sm:text-small sm:gap-3 sm:text-body [&_svg]:size-5',
         current
           ? 'bg-primary-soft font-semibold text-ink'
           : 'text-muted hover:bg-sunken hover:text-ink',

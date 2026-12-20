@@ -33,13 +33,16 @@ export async function DashboardArea<T>({
   const wanted = (await searchParams).restaurant;
   const start = await startDashboard(typeof wanted === 'string' ? wanted : undefined, load);
   if (start.kind === 'failed') return <MenuLoadError title={tStaff('dashboard.loadFailed')} />;
-  if (start.kind === 'signed_out') return <DashboardSignIn />;
-  if (start.kind === 'no_restaurant') return <NoRestaurant signedInAs={start.signedInAs} />;
-
-  const { restaurant, restaurants, signedInAs, page } = start;
   const host = (await headers()).get('host') ?? '';
   const root = publicEnv.NEXT_PUBLIC_ROOT_DOMAIN;
   const dashboard = areaBasePath('dashboard', host, root);
+  const setup = `${dashboard}/setup`;
+  if (start.kind === 'signed_out') return <DashboardSignIn setupHref={setup} />;
+  if (start.kind === 'no_restaurant') {
+    return <NoRestaurant signedInAs={start.signedInAs} setupHref={setup} />;
+  }
+
+  const { restaurant, restaurants, signedInAs, page } = start;
   const orders = areaBasePath('orders', host, root);
   const here = restaurants.length > 1 ? `?restaurant=${restaurant.slug}` : '';
   return (
@@ -49,6 +52,8 @@ export async function DashboardArea<T>({
       restaurants={restaurants}
       signedInAs={signedInAs}
       hrefs={{
+        // A restaurant that is open has no setup left to finish.
+        setup: restaurant.status === 'draft' ? `${setup}?restaurant=${restaurant.slug}` : null,
         rewards: `${dashboard}/rewards${here}`,
         staff: `${dashboard}/staff${here}`,
         orders: orders || '/',

@@ -46,6 +46,9 @@
  * And the restaurants a signed-in diner opened (`record_restaurant_open`), which a test reads with
  * `GET /mock/recent-restaurants?phone=<E.164>` (with the key), newest first.
  *
+ * And setting up a restaurant (W2, setup-mock.ts): `create_restaurant`, the owner's own row of
+ * `restaurants`, and logos in storage.
+ *
  * Run it with `node e2e/supabase-mock.ts` (from apps/web), then build and start the site with
  * NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3199 and
  * NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e_mock. Nothing here is a real key.
@@ -79,10 +82,20 @@ import {
   type RedeemState,
 } from './redeem-mock.ts';
 import { answerPointsRewards, type MockPointsReward, newPointsRewards } from './rewards-mock.ts';
+import {
+  answerCreateRestaurant,
+  answerRestaurantRow,
+  answerStorage,
+  madeRestaurants,
+  newSetupState,
+  type SetupState,
+} from './setup-mock.ts';
 
 export const SUPABASE_MOCK_PORT = Number(process.env.SUPABASE_MOCK_PORT ?? '3199');
 export const SUPABASE_MOCK_URL = `http://127.0.0.1:${String(SUPABASE_MOCK_PORT)}`;
 export const SUPABASE_MOCK_KEY = 'sb_publishable_e2e_mock';
+/** What the site's server stores logos with, and calls the menu chat and order alerts with. */
+export const SUPABASE_MOCK_SECRET_KEY = 'sb_secret_e2e_mock';
 
 /** Made-up cases: a restaurant whose lookups fail, and QR codes. */
 export const MOCK = {
@@ -279,6 +292,8 @@ interface DinerState {
   madeRewards: MockReward[];
   /** The rewards for points on the owner's Rewards page. */
   pointsRewards: MockPointsReward[];
+  /** Restaurants made in the setup pages, and their logos. */
+  setup: SetupState;
   /** Set once the server listens: broadcasts go through it. */
   realtime: RealtimeMock | null;
 }
@@ -303,6 +318,7 @@ function newState(): DinerState {
     redeem: newRedeemState(),
     madeRewards: [],
     pointsRewards: newPointsRewards(),
+    setup: newSetupState(),
     realtime: null,
   };
 }
@@ -540,7 +556,7 @@ async function answerDiner(
   url: URL,
 ): Promise<boolean> {
   const name =
-    /^\/rest\/v1\/(guests|legal_acceptances|rpc\/(?:complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open))$/.exec(
+    /^\/rest\/v1\/(guests|legal_acceptances|restaurants|rpc\/(?:create_restaurant|complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open))$/.exec(
       url.pathname,
     )?.[1];
   if (name === undefined) return false;
@@ -549,8 +565,19 @@ async function answerDiner(
     send(response, 401, { code: 'PGRST301', message: 'JWT expired' });
     return true;
   }
-  const args = request.method === 'POST' ? await readJson(request) : {};
+  const args = request.method === 'GET' ? {} : await readJson(request);
   switch (name) {
+    case 'restaurants': {
+      send(response, ...answerRestaurantRow(state.setup, diner.id, request.method, url, args));
+      return true;
+    }
+    case 'rpc/create_restaurant': {
+      const answer = diner.anonymous
+        ? refused
+        : answerCreateRestaurant(state.setup, diner.id, Object.keys(seed.profiles), args);
+      send(response, ...answer);
+      return true;
+    }
     case 'guests': {
       send(
         response,
@@ -713,6 +740,9 @@ async function answerDiner(
           },
         ]),
       );
+      for (const { id, slug } of madeRestaurants(state.setup, diner.id)) {
+        managed.set(id, { slug, timezone: 'America/Toronto', currency: 'CAD' });
+      }
       const [status, body] = name.includes('points_reward')
         ? answerPointsRewards(state.pointsRewards, name, args, managed)
         : answerStaff(state.redeem, name, args, managed);
@@ -886,16 +916,17 @@ function answerScreen(
     case 'rpc/get_managed_restaurants': {
       return [
         200,
-        managed
-          .map(({ profile, role }) => ({
+        [
+          ...managed.map(({ profile, role }) => ({
             id: profile.id,
             slug: profile.slug,
             name: profile.name,
             status: profile.status,
             logo_path: profile.logo_path,
             role,
-          }))
-          .sort((a, b) => String(a.name).localeCompare(String(b.name))),
+          })),
+          ...madeRestaurants(state.setup, diner.id),
+        ].sort((a, b) => String(a.name).localeCompare(String(b.name))),
       ];
     }
     case 'rpc/start_device_pairing': {
@@ -1177,9 +1208,13 @@ export function createSupabaseMock(): Server {
         send(response, 200, { ok: true });
         return;
       }
+      if (await answerStorage(state.setup, SUPABASE_MOCK_SECRET_KEY, request, response, url)) {
+        return;
+      }
       // The browser itself opens the authorize page, without the key, as with Supabase.
       const authorizing = request.method === 'GET' && url.pathname === '/auth/v1/authorize';
-      if (!authorizing && request.headers.apikey !== SUPABASE_MOCK_KEY) {
+      const key = request.headers.apikey;
+      if (!authorizing && key !== SUPABASE_MOCK_KEY && key !== SUPABASE_MOCK_SECRET_KEY) {
         send(response, 401, { message: 'Invalid API key' });
         return;
       }
@@ -1189,7 +1224,7 @@ export function createSupabaseMock(): Server {
       }
       if (url.pathname === '/functions/v1/menu-chat') {
         await answerMenuChat(request, response, {
-          key: SUPABASE_MOCK_KEY,
+          keys: { publishable: [SUPABASE_MOCK_KEY], secret: [SUPABASE_MOCK_SECRET_KEY] },
           menuOf: (slug) => (seed.menus[slug] as PublishedMenu | undefined) ?? null,
           dinerOf: (accessToken) => {
             const id = state.accessTokens.get(accessToken);

@@ -18,7 +18,7 @@ import { handleMenuChat } from '../../../supabase/functions/menu-chat/handler.ts
 import { buildMenuView, type MenuView } from '../../../supabase/functions/menu-chat/menu.ts';
 
 export interface ChatMockDeps {
-  key: string;
+  keys: { publishable: readonly string[]; secret: readonly string[] };
   menuOf: (slug: string) => PublishedMenu | null;
   /** The diner an access token belongs to, and the needs saved on their account. */
   dinerOf: (accessToken: string) => { id: string; preferences: string[] } | null;
@@ -64,7 +64,7 @@ const conversations = new Map<string, string[]>();
 export async function answerMenuChat(
   request: IncomingMessage,
   response: ServerResponse,
-  { key, menuOf, dinerOf }: ChatMockDeps,
+  { keys, menuOf, dinerOf }: ChatMockDeps,
 ): Promise<void> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk as Buffer);
@@ -82,7 +82,7 @@ export async function answerMenuChat(
       body: Buffer.concat(chunks).toString('utf8'),
     }),
     {
-      keys: { publishable: [key], secret: [] },
+      keys,
       now: () => new Date(),
       logError: (what, error) => {
         console.error(what, error);
