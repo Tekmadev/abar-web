@@ -144,6 +144,7 @@ describe('staff redeem actions', () => {
       ...bill,
       code: 'K7M4XP2H',
       again: false,
+      forTable: false,
     });
     for (const wrong of [
       { ...bill, amountCents: 0 },

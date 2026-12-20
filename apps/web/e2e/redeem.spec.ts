@@ -296,6 +296,32 @@ test('a second bill on one visit is asked about, and can be undone', async ({
   await expectNoViolations(page);
 });
 
+test('a bill for a whole table takes off what everyone in the group ordered', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  const { code } = await make<{ code: string }>(request, 'guests', {
+    first_name: 'Maya',
+    order_cents: 2000,
+    table_order_cents: 6000,
+  });
+  await openRedeem(page, request, baseURL);
+  await unlock(page);
+  await page.getByRole('tab', { name: tStaff('redeem.modes.points') }).click();
+  await accountField(page).fill(code);
+  const who = page.getByRole('group', { name: tStaff('redeem.points.covers.label') });
+  await expect(who).toBeVisible();
+  await billField(page).fill('80');
+  await expect(button(page, tStaff('redeem.points.giveNone'))).toBeDisabled();
+  await expectNoViolations(page);
+  await who.getByText(tStaff('redeem.points.covers.own', { name: 'Maya' })).click();
+  await expect(button(page, tStaffPlural('redeem.points.give', 600))).toBeEnabled();
+  await who.getByText(tStaff('redeem.points.covers.table')).click();
+  await button(page, tStaffPlural('redeem.points.give', 200)).click();
+  await expect(given(page, 200)).toBeVisible();
+});
+
 test('an unknown account code stays on the screen to fix a letter', async ({
   page,
   request,

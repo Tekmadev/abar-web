@@ -1,4 +1,4 @@
-import type { PlacedOrder } from '@tekmadev/abar-shared/schemas';
+import type { BoardGroup, PlacedOrder } from '@tekmadev/abar-shared/schemas';
 
 // Fictional orders at Bella Casa for the component gallery (dev only).
 
@@ -93,3 +93,86 @@ export const EXAMPLE_ORDERS = {
     created_at: minutesAgo(32),
   }),
 } satisfies Record<string, PlacedOrder>;
+
+const guest = (last: string) => `5d6e7f8a-9b0c-4d1e-8f2a-3b4c5d6e7f${last}`;
+const PEOPLE = [
+  { id: guest('01'), first_name: 'Maya', seat: 0 },
+  { id: guest('02'), first_name: 'Sam', seat: 1 },
+  { id: guest('03'), first_name: 'Sam', seat: 2 },
+  { id: guest('04'), first_name: 'Leo', seat: 3 },
+];
+const GROUP_ID = '6e7f8a9b-0c1d-4e2f-9a3b-4c5d6e7f8a9b';
+
+/** The second round of friends at table 9: a pizza for one Sam, a dessert for the table. */
+export const EXAMPLE_ROUND: PlacedOrder = order({
+  id: '5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e8f',
+  daily_number: 42,
+  status: 'accepted',
+  channel: 'app',
+  table_label: '9',
+  created_at: minutesAgo(4),
+  group: { id: GROUP_ID, round: 2, me: null, host: guest('01'), my_cents: null, members: PEOPLE },
+  items: BASE.items.map((item, index) => ({
+    ...item,
+    member_id: guest(index === 0 ? '03' : '01'),
+    for_everyone: index !== 0,
+  })),
+});
+
+const GROUP: BoardGroup = {
+  id: GROUP_ID,
+  status: 'open',
+  started_at: minutesAgo(52),
+  table_label: '9',
+  host: guest('01'),
+  members: PEOPLE.map((person) => ({ ...person, status: 'in', ready: false })),
+  rounds: [1, 2].map((round) => ({
+    order_id: `5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e8${String(round)}`,
+    round,
+    daily_number: 40 + round,
+    status: 'served',
+    subtotal_cents: 5900,
+    created_at: minutesAgo(52 - round * 20),
+  })),
+  bill: {
+    split: 'own',
+    subtotal_cents: 11800,
+    total_cents: null,
+    parts: [
+      { member_id: guest('01'), cents: 4600, paid_cents: 0 },
+      { member_id: guest('02'), cents: 2400, paid_cents: 2400 },
+      { member_id: guest('03'), cents: 4800, paid_cents: 2600 },
+      { member_id: guest('04'), cents: 0, paid_cents: 0 },
+    ],
+  },
+};
+
+/** Bills of tables that order together: some paid, one person paying, and all paid. */
+export const EXAMPLE_GROUPS = {
+  partlyPaid: GROUP,
+  hostPays: {
+    ...GROUP,
+    table_label: '3',
+    bill: {
+      split: 'host',
+      subtotal_cents: 11800,
+      total_cents: 15340,
+      parts: GROUP.bill.parts.map((part, index) => ({
+        ...part,
+        cents: index === 0 ? 15340 : 0,
+        paid_cents: 0,
+      })),
+    },
+  },
+  allPaid: {
+    ...GROUP,
+    table_label: '15',
+    status: 'closed',
+    bill: {
+      split: 'even',
+      subtotal_cents: 11800,
+      total_cents: 15340,
+      parts: GROUP.bill.parts.map((part) => ({ ...part, cents: 3835, paid_cents: 3835 })),
+    },
+  },
+} satisfies Record<string, BoardGroup>;

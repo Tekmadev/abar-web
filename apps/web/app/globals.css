@@ -224,6 +224,11 @@
   box-shadow: inset 0 0 0 calc(var(--abar-hairline) * 1.5) var(--abar-line);
 }
 
+/* An empty tick box or radio: it has to be seen before it is used (WCAG 1.4.11 asks for 3:1). */
+@utility ring-control {
+  box-shadow: inset 0 0 0 calc(var(--abar-hairline) * 1.5) var(--abar-muted);
+}
+
 @utility ring-ink {
   box-shadow: inset 0 0 0 calc(var(--abar-hairline) * 2) var(--abar-ink);
 }

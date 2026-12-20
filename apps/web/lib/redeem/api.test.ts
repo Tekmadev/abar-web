@@ -81,12 +81,31 @@ describe('staff redeem database calls', () => {
     const requestId = 'a2f1c1de-5b52-4d0e-9f53-0c7a1f8b6d11';
     respond({ ok: true, bill: fakeBill() });
     await expect(
-      addBill('screen-token', { code: 'K7M4XP2H', amountCents: 6495, requestId, again: false }),
+      addBill('screen-token', {
+        code: 'K7M4XP2H',
+        amountCents: 6495,
+        requestId,
+        again: false,
+        forTable: false,
+      }),
     ).resolves.toEqual({ ok: true, bill: fakeBill() });
-    expect(lastCall()).toMatchObject({
-      path: '/rest/v1/rpc/add_bill',
-      body: { p_code: 'K7M4XP2H', p_amount_cents: 6495, p_request_id: requestId, p_again: false },
+    // A database from before group orders does not know p_for_table, so it goes only when it counts.
+    const body = {
+      p_code: 'K7M4XP2H',
+      p_amount_cents: 6495,
+      p_request_id: requestId,
+      p_again: false,
+    };
+    expect(lastCall()).toMatchObject({ path: '/rest/v1/rpc/add_bill' });
+    expect(lastCall().body).toEqual(body);
+    await addBill('screen-token', {
+      code: 'K7M4XP2H',
+      amountCents: 6495,
+      requestId,
+      again: false,
+      forTable: true,
     });
+    expect(lastCall().body).toEqual({ ...body, p_for_table: true });
     respond({ ok: false, error: 'spent' });
     await expect(undoBill('screen-token', fakeBill().id)).resolves.toEqual({
       ok: false,

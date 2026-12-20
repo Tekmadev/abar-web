@@ -130,7 +130,7 @@ function CheckboxCard({
             aria-invalid={error !== undefined}
             aria-describedby={error ? errorId : undefined}
             className={[
-              'peer size-6 shrink-0 cursor-pointer appearance-none rounded-checkbox bg-surface ring-line-strong',
+              'peer size-6 shrink-0 cursor-pointer appearance-none rounded-checkbox bg-surface ring-control',
               'transition-colors duration-(--abar-duration-fast) ease-move',
               'checked:bg-ink checked:ring-0 focus-visible:focus-ring aria-invalid:ring-danger',
               'forced-colors:appearance-auto',
