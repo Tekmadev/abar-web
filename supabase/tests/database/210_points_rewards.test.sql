@@ -7,7 +7,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(87);
+select plan(88);
 
 insert into auth.users (id, aud, role, is_anonymous, raw_app_meta_data, raw_user_meta_data,
   created_at, updated_at)
@@ -279,8 +279,13 @@ select is(
   public.get_points_rewards(tests.uid('rest_a')) #>> '{rewards,2,title}', 'Free muffin', 'it moves below the ones on offer'
 );
 select throws_ok(
+  $$ delete from public.offers where id = tests.answer('coffee', '{reward,id}')::uuid $$, '42501', null,
+  'an owner stops a reward, and cannot delete it'
+);
+select tests.as_postgres();
+select throws_ok(
   $$ delete from public.offers where id = tests.answer('coffee', '{reward,id}')::uuid $$, '23503', null,
-  'a reward that guests hold cannot be deleted'
+  'a reward that guests hold cannot be deleted, not even by server code'
 );
 select tests.authenticate_as('guest_g');
 select is(tests.claim('coffee', 400, 'buy_3') ->> 'error', 'unavailable', 'a stopped reward cannot be had');

@@ -6,7 +6,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(76);
+select plan(77);
 
 -- Anonymous sessions for the tablets in this file (the world's anon_x and anon_y stay diners).
 insert into auth.users (id, aud, role, is_anonymous, raw_app_meta_data, raw_user_meta_data,
@@ -392,7 +392,10 @@ select is(
   'a new screen is set up'
 );
 select tests.authenticate_as('owner_a');
-update public.devices set revoked_at = now() where label = 'Pass';
+select is(
+  public.sign_out_screen((select id from public.devices where label = 'Pass')) ->> 'ok', 'true',
+  'the owner signs it out from the settings'
+);
 select tests.authenticate_as_anonymous('tablet_3');
 select is(public.get_orders_board(), null, 'a revoked screen reads no board');
 

@@ -7,7 +7,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(30);
+select plan(33);
 
 -- ---------------------------------------------------------------------------------------------
 -- Every table has row level security on, and only the tables meant to have none lack policies
@@ -72,6 +72,61 @@ select is(
      and has_column_privilege('anon', c.oid, a.attnum, 'select,insert,update')),
   null,
   'anon has no column privileges outside the tag list'
+);
+
+-- ---------------------------------------------------------------------------------------------
+-- authenticated: every direct write there is. Anything new goes through a function, or is added
+-- here with the code that needs it.
+-- ---------------------------------------------------------------------------------------------
+
+select is(
+  (select array_agg(w order by w) from (
+    select c.relname || ' ' || p || ' ' || string_agg(a.attname, ', ' order by a.attname) as w
+    from pg_attribute a
+    join pg_class c on c.oid = a.attrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    cross join unnest(array['insert', 'update']) p
+    where n.nspname = 'public' and c.relkind in ('r', 'v') and a.attnum > 0 and not a.attisdropped
+      and has_column_privilege('authenticated', c.oid, a.attnum, p)
+    group by c.relname, p
+  ) writes),
+  array[
+    'availability_windows insert days, end_time, id, name, restaurant_id, start_time',
+    'availability_windows update days, end_time, name, start_time',
+    'guests update birthday_day, birthday_month, birthday_year, dietary_prefs, first_name, locale',
+    'menu_items update photo_path',
+    'menus update name',
+    'restaurants update address_line1, city, cuisine, google_review_url, hours, logo_path, name, phone, postal_code, region, theme, timezone'
+  ],
+  'people signed in write to these columns and no others'
+);
+
+select is(
+  (select array_agg(c.relname || ' ' || p order by c.relname, p)
+   from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   cross join unnest(array['delete', 'truncate', 'references', 'trigger']) p
+   where n.nspname = 'public' and c.relkind in ('r', 'v')
+     and has_table_privilege('authenticated', c.oid, p)),
+  array[
+    'menu_items delete', 'menu_sections delete', 'menus delete', 'push_tokens delete',
+    'recent_restaurants delete'
+  ],
+  'people signed in delete from these tables and no others'
+);
+
+select is(
+  (select array_agg(p.tablename || ': ' || p.policyname order by p.tablename, p.policyname)
+   from pg_policies p
+   where p.schemaname = 'public' and p.cmd <> 'SELECT'
+     and not exists (
+       select 1 from pg_attribute a
+       where a.attrelid = ('public.' || p.tablename)::regclass and a.attnum > 0
+         and p.cmd in ('INSERT', 'UPDATE')
+         and has_column_privilege('authenticated', a.attrelid, a.attnum, p.cmd)
+     )
+     and not (p.cmd = 'DELETE' and has_table_privilege('authenticated', 'public.' || p.tablename, 'delete'))),
+  null,
+  'no write policy is left for a write nobody may make'
 );
 
 select ok(not has_schema_privilege('anon', 'public', 'create'), 'anon cannot create objects in public');
