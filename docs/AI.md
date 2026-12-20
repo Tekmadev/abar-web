@@ -1,6 +1,6 @@
 # AI features
 
-For each AI feature (logo to theme, menu import, diner menu chat): the model, the prompt, the limits, the cost, how refusals are handled and the evals. Built so far: the menu chat (W5b) and the menu import (W3c; its screens come next).
+For each AI feature (logo to theme, menu import, diner menu chat): the model, the prompt, the limits, the cost, how refusals are handled and the evals. Built so far: the menu chat (W5b) and the menu import (W3c, and its screens W3d).
 
 Rules for all of them:
 
@@ -25,6 +25,8 @@ Each answer is kept, so a server that runs out of time (270 seconds) is followed
 ### What the owner must check
 
 A dish is marked, with the reason, when Claude says it could not read something well, when a price is missing, is not one number ("market price") or is far from the others in its section, when a size or a choice is incomplete, when an allergen goes against a diet the menu prints (a vegan dish with cheese), or when the same dish is on the menu twice with another price. A marked dish cannot be published until the owner has looked at it.
+
+The owner checks them in the editor, under "To check" (`menu-review.tsx`), with the reason as a question. Agreeing with a dish (`mark_dishes_reviewed`) says that it was read right. It does not confirm its allergens or diets: that is the tick when publishing, or the dish's own page.
 
 ### Safety
 
