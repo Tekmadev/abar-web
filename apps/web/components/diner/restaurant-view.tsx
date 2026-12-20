@@ -90,6 +90,8 @@ export interface RestaurantViewProps {
   welcome?: WelcomeOfferView | null;
   /** Guests can ask about the menu here (lib/chat): its service is on. */
   canAsk?: boolean;
+  /** Its owner looks at it from the menu editor: nothing to share, and no visit to count. */
+  preview?: boolean;
 }
 
 /** A4: a restaurant's page for diners on the web, in the restaurant's own colors. */
@@ -100,6 +102,7 @@ export function RestaurantView({
   table,
   welcome = null,
   canAsk = false,
+  preview = false,
 }: RestaurantViewProps) {
   const now = useNow(renderedAt);
   const online = useOnline();
@@ -145,10 +148,10 @@ export function RestaurantView({
 
   const viewed = useRef(false);
   useEffect(() => {
-    if (viewed.current) return;
+    if (viewed.current || preview) return;
     viewed.current = true;
     track('restaurant_viewed', { restaurant: profile.slug, has_table: table !== null });
-  }, [profile.slug, table]);
+  }, [profile.slug, table, preview]);
 
   // From the chat a dish can be open that the menu's search leaves out.
   const openView = useMemo(
@@ -244,6 +247,7 @@ export function RestaurantView({
         profile={profile}
         subtitle={restaurantSubtitle(profile, now)}
         table={table}
+        canShare={!preview}
         search={
           hasMenu ? (
             <SearchInput label={t('fields.searchMenu')} value={query} onValueChange={setQuery} />
@@ -461,11 +465,13 @@ function RestaurantHeader({
   profile,
   subtitle,
   table,
+  canShare,
   search,
 }: {
   profile: RestaurantProfile;
   subtitle: string;
   table: string | null;
+  canShare: boolean;
   search: ReactNode;
 }) {
   const { toast } = useToast();
@@ -509,14 +515,16 @@ function RestaurantHeader({
               </Tag>
             )}
           </div>
-          <IconButton
-            variant="surface"
-            label={t('app.restaurant.share')}
-            icon={<Share2 />}
-            onClick={() => {
-              void share();
-            }}
-          />
+          {canShare ? (
+            <IconButton
+              variant="surface"
+              label={t('app.restaurant.share')}
+              icon={<Share2 />}
+              onClick={() => {
+                void share();
+              }}
+            />
+          ) : null}
         </div>
         {search}
       </div>

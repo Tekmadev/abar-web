@@ -137,9 +137,11 @@ test('a new owner sets up their restaurant, in the colors of its logo', async ({
   expect(await headerColor(page, name)).toBe(deeper);
   await checkPage(page);
 
-  // The dashboard knows the restaurant now, and leads back here while it is not open.
-  await page.getByRole('link', { name: tStaff('setup.next.dashboard') }).click();
+  // On to its menu, where there is nothing yet. The dashboard leads back here while it is not open.
+  await page.getByRole('link', { name: tStaff('setup.next.menu') }).click();
   await expect(page.getByText(name)).toBeVisible();
+  await expect(heading(page, tStaff('menuPage.title'))).toBeVisible();
+  await expect(page.getByText(tStaff('menuPage.empty.title'))).toBeVisible();
   await checkPage(page);
   await page.getByRole('link', { name: tStaff('dashboard.nav.setup') }).click();
   await expect(heading(page, tStaff('setup.next.title', { restaurant: name }))).toBeVisible();

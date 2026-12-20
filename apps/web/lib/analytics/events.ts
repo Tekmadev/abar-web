@@ -111,6 +111,14 @@ export interface AnalyticsEvents {
   setup_step_saved: { step: 'basics' | 'brand' };
   /** A logo was stored. `has_color`: a brand color was found in it. */
   setup_logo_uploaded: { has_color: boolean };
+  /** A menu was opened to edit (C2). `kind`: a new one, or a first change to a live one. */
+  menu_draft_opened: { restaurant: string; kind: 'new' | 'live' };
+  /** A dish was saved in the editor. `added`: it is a new one. Never its name or price. */
+  menu_dish_saved: { restaurant: string; added: boolean };
+  /** A menu was published. `first`: it was never live before; `dishes`: how many are on it. */
+  menu_published: { restaurant: string; first: boolean; dishes: number };
+  /** A live menu was taken down. */
+  menu_taken_down: { restaurant: string };
   /** "Claim my gift" on a restaurant's welcome offer (A1). `restaurant` is its slug. */
   welcome_claim_started: { restaurant: string };
   /**

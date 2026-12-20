@@ -149,6 +149,7 @@ test.describe('with team access', () => {
       `/q/${MOCK.tableCode}`,
       '/r/bella-casa/welcome',
       '/dashboard/setup',
+      '/dashboard/menu',
       '/orders',
       '/dashboard/staff',
       '/dashboard/rewards',

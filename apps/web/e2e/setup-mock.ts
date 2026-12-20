@@ -80,6 +80,8 @@ export function answerCreateRestaurant(
         status: 'draft',
         timezone: text(args.p_timezone),
         currency: 'CAD',
+        ordering_mode: 'abar_screen',
+        external_order_url: null,
         cuisine: null,
         phone: null,
         address_line1: null,

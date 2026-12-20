@@ -230,20 +230,28 @@ describe('setting up a restaurant, step 2', () => {
 });
 
 describe('after step 2', () => {
-  it('shows what is done and leads to the dashboard', () => {
+  it('shows what is done and leads to the menu', () => {
     render(
       <SetupNext
         setup={fakeSetupWithDetails({
           theme: { colors: swatchTheme(RED, 'logo').colors, source: 'owner_pick' },
         })}
-        hrefs={{ dashboard: '/dashboard', change: '/dashboard/setup?step=basics' }}
+        hrefs={{
+          dashboard: '/dashboard',
+          menu: '/dashboard/menu',
+          change: '/dashboard/setup?step=basics',
+        }}
       />,
     );
     expect(
       screen.getByRole('heading', { level: 1, name: 'Bella Casa is ready for its menu' }),
     ).toBeInTheDocument();
     expect(previewTheme()).toBe(swatchTheme(RED, 'logo').colors.headerBg);
-    expect(screen.getByRole('link', { name: tStaff('setup.next.dashboard') })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: tStaff('setup.next.menu') })).toHaveAttribute(
+      'href',
+      '/dashboard/menu',
+    );
+    expect(screen.getByRole('link', { name: tStaff('setup.exit') })).toHaveAttribute(
       'href',
       '/dashboard',
     );

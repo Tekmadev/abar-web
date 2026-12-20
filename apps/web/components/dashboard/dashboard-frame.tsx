@@ -1,6 +1,6 @@
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { ManagedRestaurant } from '@tekmadev/abar-shared/schemas';
-import { ClipboardList, Gift, IdCard, ListChecks } from 'lucide-react';
+import { ClipboardList, Gift, IdCard, ListChecks, UtensilsCrossed } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { AbarLogo } from '@/components/brand/abar-logo';
@@ -11,7 +11,7 @@ import { mediaUrl } from '@/lib/restaurants/labels';
 import { RestaurantPicker, SignOutButton } from './dashboard-controls';
 
 /** The dashboard's own pages, as its menu names them. */
-export type DashboardPageKey = 'rewards' | 'staff';
+export type DashboardPageKey = 'menu' | 'rewards' | 'staff';
 
 export interface DashboardFrameProps {
   current: DashboardPageKey;
@@ -81,6 +81,11 @@ export function DashboardFrame({
               </li>
             )}
             <li>
+              <NavLink href={hrefs.menu} icon={<UtensilsCrossed />} current={current === 'menu'}>
+                {tStaff('dashboard.nav.menu')}
+              </NavLink>
+            </li>
+            <li>
               <NavLink href={hrefs.rewards} icon={<Gift />} current={current === 'rewards'}>
                 {tStaff('dashboard.nav.rewards')}
               </NavLink>
@@ -126,12 +131,12 @@ function NavLink({
 }) {
   return (
     // A plain link: the Orders screen may be on another host. On a phone the icon goes over the
-    // word, so four pages fit.
+    // word, so five pages fit.
     <a
       href={href}
       aria-current={current ? 'page' : undefined}
       className={cn(
-        'flex min-h-touch items-center rounded-input px-3 whitespace-nowrap transition-colors duration-(--abar-duration-fast) ease-move focus-visible:focus-ring max-sm:flex-col max-sm:gap-1 max-sm:py-2 max-sm:text-small sm:gap-3 sm:text-body [&_svg]:size-5',
+        'flex min-h-touch items-center rounded-input px-3 whitespace-nowrap transition-colors duration-(--abar-duration-fast) ease-move focus-visible:focus-ring max-sm:flex-col max-sm:gap-1 max-sm:px-2 max-sm:py-2 max-sm:text-small sm:gap-3 sm:text-body [&_svg]:size-5',
         current
           ? 'bg-primary-soft font-semibold text-ink'
           : 'text-muted hover:bg-sunken hover:text-ink',

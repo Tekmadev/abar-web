@@ -37,6 +37,7 @@ const frame = (restaurants = [BELLA], setup: string | null = null) => (
     current="staff"
     hrefs={{
       setup,
+      menu: '/dashboard/menu',
       rewards: '/dashboard/rewards',
       staff: '/dashboard/staff',
       orders: '/orders',

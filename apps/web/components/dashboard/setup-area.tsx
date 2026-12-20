@@ -36,7 +36,11 @@ export async function SetupArea({ searchParams }: { searchParams: DashboardSearc
   return (
     <SetupNext
       setup={setup}
-      hrefs={{ dashboard: hrefs.exit, change: `${hrefs.setup}${here}&step=basics` }}
+      hrefs={{
+        dashboard: hrefs.exit,
+        menu: `${dashboard}/menu${here}`,
+        change: `${hrefs.setup}${here}&step=basics`,
+      }}
     />
   );
 }

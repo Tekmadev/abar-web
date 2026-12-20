@@ -14,6 +14,7 @@ import {
   placeOrder,
   recordRestaurantOpen,
   redeemMergeTicket,
+  request,
   UserApiError,
 } from './user-api';
 
@@ -255,5 +256,18 @@ describe('orders', () => {
     expect(call().body).toEqual({ p_order_id: fakeOrder().id });
     respond(null);
     await expect(getMyOrder('access-token', fakeOrder().id)).resolves.toBeNull();
+  });
+});
+
+describe('what Postgres refuses', () => {
+  it('tells a value that is taken from one that is wrong', async () => {
+    respond({ code: '23505', message: 'duplicate key value' }, 409);
+    await expect(request('menus?id=eq.1', 'token', { method: 'DELETE' })).rejects.toMatchObject({
+      failure: 'taken',
+    });
+    respond({ code: '22023', message: 'Invalid' }, 400);
+    await expect(request('menus?id=eq.1', 'token', { method: 'DELETE' })).rejects.toMatchObject({
+      failure: 'refused',
+    });
   });
 });

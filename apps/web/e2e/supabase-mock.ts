@@ -49,6 +49,10 @@
  * And setting up a restaurant (W2, setup-mock.ts): `create_restaurant`, the owner's own row of
  * `restaurants`, and logos in storage.
  *
+ * And editing a menu and publishing it (W3, menu-editor-mock.ts), for the restaurants a test made:
+ * `POST /mock/menus` (`{ "phone", "restaurant" }`) makes one with a live menu, or with none when
+ * `"live": false`; the dishes named in `"review"` are still to be checked.
+ *
  * Run it with `node e2e/supabase-mock.ts` (from apps/web), then build and start the site with
  * NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3199 and
  * NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e_mock. Nothing here is a real key.
@@ -72,6 +76,13 @@ import {
 // With their extensions: Node runs this file as it is (type stripping), without a bundler.
 import { answerMenuChat } from './chat-mock.ts';
 import { answerGroup, groupsOnBoard, makeGroup, type MockGroup } from './group-mock.ts';
+import {
+  addLiveMenu,
+  answerMenuEditor,
+  MENU_EDITOR_ROUTES,
+  type MenuEditorState,
+  newMenuEditorState,
+} from './menu-editor-mock.ts';
 import { attachRealtime, type RealtimeMock } from './realtime-mock.ts';
 import {
   answerRedeem,
@@ -294,6 +305,8 @@ interface DinerState {
   pointsRewards: MockPointsReward[];
   /** Restaurants made in the setup pages, and their logos. */
   setup: SetupState;
+  /** Their menus. */
+  menuEditor: MenuEditorState;
   /** Set once the server listens: broadcasts go through it. */
   realtime: RealtimeMock | null;
 }
@@ -319,6 +332,7 @@ function newState(): DinerState {
     madeRewards: [],
     pointsRewards: newPointsRewards(),
     setup: newSetupState(),
+    menuEditor: newMenuEditorState(),
     realtime: null,
   };
 }
@@ -369,6 +383,7 @@ function randomCode(length: number): string {
 }
 
 const E164 = /^\+[1-9]\d{7,14}$/;
+const MENU_EDITOR_ROUTE = new RegExp(`^/rest/v1/(${MENU_EDITOR_ROUTES})$`);
 
 function newDiner(state: DinerState, fields: Partial<Diner>): Diner {
   const diner: Diner = {
@@ -555,7 +570,9 @@ async function answerDiner(
   response: ServerResponse,
   url: URL,
 ): Promise<boolean> {
+  const editing = MENU_EDITOR_ROUTE.exec(url.pathname)?.[1];
   const name =
+    editing ??
     /^\/rest\/v1\/(guests|legal_acceptances|restaurants|rpc\/(?:create_restaurant|complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open))$/.exec(
       url.pathname,
     )?.[1];
@@ -565,7 +582,19 @@ async function answerDiner(
     send(response, 401, { code: 'PGRST301', message: 'JWT expired' });
     return true;
   }
-  const args = request.method === 'GET' ? {} : await readJson(request);
+  const args =
+    request.method === 'GET' || request.method === 'DELETE' ? {} : await readJson(request);
+  if (editing !== undefined) {
+    const own = state.setup.restaurants
+      .filter(({ ownerId }) => ownerId === diner.id)
+      .map(({ id, columns }) => ({
+        id,
+        currency: String(columns.currency),
+        timezone: String(columns.timezone),
+      }));
+    send(response, ...answerMenuEditor(state.menuEditor, own, editing, request.method, url, args));
+    return true;
+  }
   switch (name) {
     case 'restaurants': {
       send(response, ...answerRestaurantRow(state.setup, diner.id, request.method, url, args));
@@ -1195,6 +1224,34 @@ function makeSession(state: DinerState, input: Record<string, unknown>) {
   return newSession(state, known ?? newDiner(state, { phone }));
 }
 
+/**
+ * `POST /mock/menus`: a restaurant of this person's own, with Bella Casa's menu live in it, or with
+ * no menu yet.
+ */
+function makeMenuRestaurant(
+  state: DinerState,
+  seed: SeedAnswers,
+  input: Record<string, unknown>,
+): unknown {
+  const session = makeSession(state, input);
+  const [, body] = answerCreateRestaurant(
+    state.setup,
+    session.user.id,
+    Object.keys(seed.profiles),
+    { p_name: input.restaurant, p_request_id: randomUUID(), p_timezone: 'America/Toronto' },
+  );
+  const { restaurant } = body as { restaurant: { id: string; slug: string } };
+  if (input.live !== false) {
+    addLiveMenu(
+      state.menuEditor,
+      restaurant.id,
+      seed.menus['bella-casa'] as PublishedMenu,
+      Array.isArray(input.review) ? input.review.map(String) : [],
+    );
+  }
+  return { session, slug: restaurant.slug };
+}
+
 /** Counts per function, so a test can check that a scan was counted once. */
 export const calls: Record<string, number> = {};
 
@@ -1255,6 +1312,10 @@ export function createSupabaseMock(): Server {
       }
       if (request.method === 'POST' && url.pathname === '/mock/groups') {
         send(response, 200, makeTable(state, seed, await readJson(request)));
+        return;
+      }
+      if (request.method === 'POST' && url.pathname === '/mock/menus') {
+        send(response, 200, makeMenuRestaurant(state, seed, await readJson(request)));
         return;
       }
       if (request.method === 'POST' && url.pathname === '/mock/screens') {

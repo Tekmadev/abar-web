@@ -11,6 +11,11 @@ afterEach(() => {
   cleanup();
 });
 
+// jsdom draws nothing and has no scrollIntoView. A test that cares puts its own in place.
+if (typeof Element !== 'undefined' && typeof Element.prototype.scrollIntoView !== 'function') {
+  Element.prototype.scrollIntoView = () => undefined;
+}
+
 // Radix measures some controls with ResizeObserver (a checkbox inside a form), which jsdom
 // does not have. Nothing is drawn, so there is never a size to report.
 if (typeof globalThis.ResizeObserver === 'undefined') {
