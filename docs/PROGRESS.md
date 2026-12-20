@@ -2,6 +2,24 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W10 Hardening, second part: accessibility (branch `phase/W10b-accessibility`)
+
+Every page measured for people who set their text large, use a narrow phone or have only a keyboard, and what did not hold put right. At the normal size nothing changed.
+
+### Shipped
+
+- **Text follows the size set in the browser.** It was fixed in pixels, so only zooming made it larger. Now text, buttons, fields and the column of a guest page grow with it.
+- **Pages hold at 125%, 150% and 200%**: rows wrap, long names break, buttons grow around their words, and the menu editor's bar scrolls away. The order sheet, the "View order" bar, the app banner, the dashboard's row of pages and the Orders screen's top bar needed it most.
+- **The keyboard is always in view** on the menu: the bars at the top and the bottom no longer cover the dish it reached, and the row of sections moves along.
+- **Narrow screens:** two dashboard pages could scroll sideways at 320 px.
+- **Titles:** a page that says something went wrong has a title of its own.
+- **Tests:** `large-text.spec.ts` (text at 200%, guest and owner pages, a dish and the order) and `narrow-and-keyboard.spec.ts` (320 px, the keyboard on the menu, titles).
+- **Shared** (0.2.40): the stylesheet's sizes. The app's tokens did not change.
+
+### Known issues
+
+- Nobody has gone through the site with VoiceOver or TalkBack on a real phone yet (OPEN_QUESTIONS 127).
+
 ## W10 Hardening, first part: the security review (branch `phase/W10a-security`)
 
 What protects Abar, gone through risk by risk and written down in `docs/SECURITY.md`. Three gaps closed on the way.

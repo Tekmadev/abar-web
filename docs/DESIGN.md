@@ -21,9 +21,11 @@ Modes (Impeccable): the opening-soon and marketing pages persuade; the menu, gif
 
 Nunito for headings (800, 700), Inter for everything else (400, 500, 600), JetBrains Mono only for reward codes and order numbers. The ramp (`typography`): display 32, h1 26, h2 20, h3 17, body 16, small 14, caption 12. Body text never goes under 16 px and nothing goes under 12 px. Headings balance (`text-balance`), paragraphs wrap prettily (`text-pretty`), prices use tabular figures. Bengali text gets `lang="bn"` and the Noto Sans Bengali fallback.
 
+Text follows the size a person sets in their browser: `tokens.css` writes it in `rem`, where 1rem is 16 px unless they change it, and what holds text (touch targets, buttons, fields, chips, the phone column) grows with it and never shrinks below the design. So a row that holds text wraps (`flex-wrap`, with a `min-w-*` on the words) instead of squeezing, a name from a restaurant breaks (`wrap-anywhere`), and nothing that holds text gets a fixed height of its own. From about 125% on a phone, the `large-text:` variant applies, and one-line words and buttons wrap by themselves (`globals.css`).
+
 ## Space, shape and depth
 
-- Spacing steps 4, 8, 12, 16, 24, 32 (`space`). Page edges are 16 px (`px-screen`); phone content stops at 430 px (`max-w-phone`).
+- Spacing steps 4, 8, 12, 16, 24, 32 (`space`). Page edges are 16 px (`px-screen`); phone content stops at 430 px (`max-w-phone`), wider when the text is larger.
 - Touch targets are at least 48 px (`min-h-touch`, `size-touch`); buttons are 52 or 56 px tall and fully round.
 - Radii by role: checkbox 6, logo 10, thumbnail 12, input 14, card 16, sheet and reward card 24, buttons, chips and pills round.
 - Depth is rare: `shadow-float` for things that float over the page (the cart bar, the add button), `shadow-sheet` for sheets, `shadow-reward-card` for the gift ticket. Everything else is flat, separated by space or a hairline.

@@ -3,6 +3,15 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.40 (text that follows the browser's size)
+
+For the website's stylesheet; the app needs nothing from it.
+
+- `tokens.css`: text sizes, line heights and letter spacing are in `rem`, and what holds text (touch targets, buttons, fields, chips, and the column of a guest page) grows with it and never gets smaller than the design. At the normal size every value is the same as before.
+- `tokens.json` and the exported tokens did not change.
+
+**App action:** none.
+
 ## 0.2.39 (a restaurant's settings)
 
 For the settings page on the website; the app needs nothing from it.
