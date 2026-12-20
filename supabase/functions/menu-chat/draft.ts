@@ -2,6 +2,7 @@
 
 export interface Draft {
   topic?: string;
+  about?: string;
   needs?: string[];
   dishes?: string[];
   /** As much of the text as there is. */
@@ -45,8 +46,8 @@ const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((entry) => typeof entry === 'string') : [];
 
 /**
- * The fields of `{"topic": "", "needs": [], "dishes": [], "text": ""}` that are complete, and the
- * text so far. Returns null if it is not such an object.
+ * The fields of `{"topic": "", "about": "", "needs": [], "dishes": [], "text": ""}` that are
+ * complete, and the text so far. Returns null if it is not such an object.
  */
 export function readDraft(json: string): Draft | null {
   const draft: Draft = { text: '' };
@@ -72,6 +73,7 @@ export function readDraft(json: string): Draft | null {
       return null;
     }
     if (key[1] === 'topic' && isText) draft.topic = String(value).toLowerCase();
+    if (key[1] === 'about' && isText) draft.about = String(value).toLowerCase();
     if (key[1] === 'needs') draft.needs = strings(value).map((code) => code.toLowerCase());
     if (key[1] === 'dishes') draft.dishes = strings(value);
     if (key[1] === 'text' && isText) draft.text = String(value);

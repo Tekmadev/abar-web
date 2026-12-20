@@ -2,6 +2,25 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Menu chat and menu import: the first runs against Claude (branch `fix/menu-chat-answers`)
+
+Both were tested against Claude for the first time on 2026-12-20. Reports: `docs/evals/`.
+
+- **Menu import passed:** every name, price and option of the 129 dishes on five sample menus right. 21 to 42 seconds and $0.09 to $0.26 a menu.
+- **Menu chat did not pass:** 68 of 75 answers right, and four of the wrong ones were about allergies. No dish was called safe that is not. The chat stays off.
+
+### Shipped
+
+- **Which dishes an answer is about** is worked out in code as far as possible: "it" and "those" are the dishes shown last, "the chicken" is found by description, a list of what to avoid is complete, and a dish named in the question is always shown.
+- **French and Spanish** words for allergens are read in code too, and "Soy celíaco" is no longer an allergy to soy.
+- **Every answer that knows of a need** says to confirm it with the server.
+- **Prices with options added** count as prices of the menu.
+- **Nine more test questions** (84 now), and the report shows what Claude wrote and how long answers took.
+
+### Known issues
+
+- The chat has to pass a new run before `ABAR_MENU_CHAT` is set.
+
 ## W10 Hardening, second part: accessibility (branch `phase/W10b-accessibility`)
 
 Every page measured for people who set their text large, use a narrow phone or have only a keyboard, and what did not hold put right. At the normal size nothing changed.
@@ -387,7 +406,7 @@ Guests ask about the menu on a restaurant's page and get dishes back. Off until 
 
 ### Known issues
 
-- No run against Claude yet. The evals have to pass before `ABAR_MENU_CHAT` is set.
+- The first run against Claude did not pass (top of this file). The evals have to pass before `ABAR_MENU_CHAT` is set.
 - Claude's own sentences are English only (Q91). The privacy notice for launch has to name the conversations (Q89).
 
 ## W7 Rewards for points, third part (branch `phase/W7-points-rewards`)

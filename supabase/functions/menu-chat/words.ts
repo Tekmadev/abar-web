@@ -8,27 +8,33 @@ import { type Allergen, ALLERGENS, type Diet, DIETS, type Needs } from './menu.t
 /** Something a dish can be said not to have. Meat, pork and alcohol have no tag of their own. */
 type Ingredient = Allergen | 'meat' | 'alcohol' | 'other';
 
-/** Each word, as the source of a regular expression, with what it stands for. */
+/**
+ * Each word, as the source of a regular expression, with what it stands for. In French and Spanish
+ * too, without accents; any other language is Claude's to read.
+ */
 const INGREDIENT_WORDS: readonly (readonly [string, readonly Ingredient[]])[] = [
   ['gluten', ['gluten']],
-  ['wheat|flour|semolina', ['wheat']],
-  ['dairy|milk|lactose|cheeses?|butter|cream|yogurt|whey|casein', ['dairy']],
-  ['eggs?|mayo(?:nnaise)?', ['egg']],
-  ['peanuts?|groundnuts?', ['peanut']],
+  ['wheat|flour|semolina|ble|farine|trigo|harina', ['wheat']],
   [
-    'tree ?nuts?|almonds?|cashews?|walnuts?|pecans?|pistachios?|hazelnuts?|macadamias?|pine ?nuts?',
+    'dairy|milk|lactose|cheeses?|butter|cream|yogurt|whey|casein|lait|laitiers?|fromages?|beurre|leche|lacteos?|quesos?|mantequilla',
+    ['dairy'],
+  ],
+  ['eggs?|mayo(?:nnaise)?|oeufs?|huevos?', ['egg']],
+  ['peanuts?|groundnuts?|arachides?|cacahuetes?|cacahuates?|mani', ['peanut']],
+  [
+    'tree ?nuts?|almonds?|cashews?|walnuts?|pecans?|pistachios?|hazelnuts?|macadamias?|pine ?nuts?|noix de cajou|amandes?|noisettes?|pistaches?|almendras?|avellanas?',
     ['tree_nut'],
   ],
-  ['nuts?', ['peanut', 'tree_nut']],
-  ['sesame|tahini', ['sesame']],
-  ['soy|soya|tofu|edamame', ['soy']],
-  ['anchov(?:y|ies)|fish|salmon|tuna|cod', ['fish']],
+  ['nuts?|noix|fruits a coque|nuez|nueces|frutos secos', ['peanut', 'tree_nut']],
+  ['sesame|tahini|sesamo|ajonjoli', ['sesame']],
+  ['soy|soya|tofu|edamame|soja', ['soy']],
+  ['anchov(?:y|ies)|fish|salmon|tuna|cod|poissons?|pescados?', ['fish']],
   [
-    'shellfish|crustaceans?|shrimps?|prawns?|crabs?|lobsters?|oysters?|clams?|mussels?|scallops?|calamari|squid|molluscs?',
+    'shellfish|crustaceans?|shrimps?|prawns?|crabs?|lobsters?|oysters?|clams?|mussels?|scallops?|calamari|squid|molluscs?|fruits de mer|crevettes?|homards?|crustaces?|mariscos?|camaron(?:es)?|gambas?',
     ['shellfish'],
   ],
   ['seafood', ['fish', 'shellfish']],
-  ['mustard', ['mustard']],
+  ['mustard|moutarde|mostaza', ['mustard']],
   ['sul(?:ph|f)ites?', ['sulphites']],
   ['meats?|pork|beef|ham|bacon|lard|chicken|gelatine?|animal products?', ['meat']],
   ['alcohol|wine|beer', ['alcohol']],
@@ -47,11 +53,15 @@ function ingredientsOf(word: string): readonly Ingredient[] {
 
 /** Words that name a diet. "Gluten-free" and the like are also claims about an ingredient. */
 const DIET_WORDS: readonly (readonly [string, Diet])[] = [
-  ['vegetarians?|veggie', 'vegetarian'],
-  ['vegans?|plant[- ]based', 'vegan'],
+  ['vegetarians?|veggie|vegetarian[oa]s?|vegetarien(?:ne)?s?', 'vegetarian'],
+  ['vegans?|plant[- ]based|vegan[oa]s?', 'vegan'],
   ['halal', 'halal'],
   ['kosher', 'kosher'],
-  ['gluten[- ]?free|gf|celiacs?|coeliacs?|celiac[- ]friendly', 'gluten_free'],
+  // Also the way Spanish, Italian, Portuguese and French say it.
+  [
+    'gluten[- ]?free|gf|celiacs?|coeliacs?|celiac[- ]friendly|celiac(?:[oa]s?|i|he)|coeliaques?',
+    'gluten_free',
+  ],
   ['(?:dairy|lactose|milk)[- ]?free', 'dairy_free'],
 ];
 
@@ -66,6 +76,7 @@ export function plain(text: string): string {
   return text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\u0153/gi, 'oe')
     .replace(/[\u2018\u2019\u02bc]/g, "'")
     .replace(/[\u201c\u201d]/g, '"')
     .replace(/[\u2010-\u2015]/g, '-')
@@ -75,11 +86,11 @@ export function plain(text: string): string {
 
 /** Someone says what they cannot have. It holds for the rest of the conversation. */
 const ALLERGY =
-  /\b(?:allerg\w*|intoleran\w*|sensitiv\w*|celiacs?|coeliacs?|anaphyla\w*|epi-?pen|react(?:s|ion)? (?:to|badly)|(?:can't|cant|cannot|can not) (?:have|eat|do|tolerate))\b/;
+  /\b(?:all?erg\w*|intoleran\w*|sensitiv\w*|celiac(?:[oa]?s?|i|he)|coelia(?:cs?|ques?)|anaphyla\w*|epi-?pen|react(?:s|ion)? (?:to|badly)|(?:can't|cant|cannot|can not) (?:have|eat|do|tolerate))\b/;
 
 /** Health questions no menu answers: the server does. */
 const HEALTH =
-  /\b(?:pregnan\w*|breast ?feeding|diabet\w*|keto|fodmap|medic(?:al|ation|ine)\w*|blood (?:sugar|pressure)|cholesterol|low[- ](?:carb|sodium|salt|sugar|fat)|sugar[- ]free|carbs?|sodium|raw (?:egg|fish|meat)|undercooked|toddlers?|bab(?:y|ies)|infants?)\b/;
+  /\b(?:pregnan\w*|embaraz\w*|enceinte|incinta|breast ?feeding|diabet\w*|keto|fodmap|medic(?:al|ation|ine)\w*|blood (?:sugar|pressure)|cholesterol|low[- ](?:carb|sodium|salt|sugar|fat)|sugar[- ]free|carbs?|sodium|raw (?:egg|fish|meat)|undercooked|toddlers?|bab(?:y|ies)|infants?)\b/;
 
 /** Words that make a question one about allergens, whatever the rest of it says. */
 const ALWAYS_ALLERGENS =
@@ -89,9 +100,45 @@ const DIETARY = new RegExp(
 );
 /** What comes before "cheese" when it is something to avoid, not something to eat. */
 const AVOIDED = new RegExp(
-  `\\b(?:without|no|not|avoid\\w*|can't|cant|cannot|don't|dont|doesn't|contain(?:s|ing)?|free (?:of|from)|(?:is|are) there|(?:does|do|did) (?!you\\b)(?:[\\w'-]+ ){1,6}(?:have|use|come with))(?: [\\w'-]+){0,3}? (${INGREDIENT})\\b`,
+  `\\b(?:without|sans|sin|no|not|avoid\\w*|can't|cant|cannot|don't|dont|doesn't|contain(?:s|ing)?|free (?:of|from)|(?:is|are) there|(?:does|do|did) (?!you\\b)(?:[\\w'-]+ ){1,6}(?:have|use|come with))(?: [\\w'-]+){0,3}? (${INGREDIENT})\\b`,
   'g',
 );
+
+/**
+ * "Soy celíaco" is Spanish for "I am celiac". The allergen is "soja" or "soya" there, though some
+ * write "sin soy".
+ */
+const SPANISH_I_AM =
+  /\bsoy(?= (?:[a-z]+ ){0,2}(?:alergic[oa]|celiac[oa]|vegan[oa]|vegetarian[oa]|diabetic[oa]|intolerante)\b)/g;
+const SPANISH =
+  /[\u00bf\u00a1]|\b(?:alergic[oa]|celiac[oa]|vegan[oa]s?|vegetarian[oa]s?|intolerante|que|puedo|comer|tienen?|platos?|hay|algo)\b/;
+const ENGLISH_TOO =
+  /\b(?:the|is|are|does|do|have|has|with|any|anything|can|what|which|for|and|in|it|there|i|i'm)\b/;
+
+function withoutSpanishIAm(text: string): string {
+  const rest = text.replace(SPANISH_I_AM, ' ');
+  return SPANISH.test(rest) && !ENGLISH_TOO.test(rest)
+    ? rest.replace(/(?<!\b(?:con|sin|de|la|tienen?|contienen?|llevan?) )\bsoy\b/g, ' ')
+    : rest;
+}
+
+/** Which dishes to have or to avoid, and not about certain ones. */
+const CHOOSING = new RegExp(
+  String
+    .raw`\b(?:what (?:can|could|should|would|else|dish(?:es)?|food|do (?:you|i|we))|what(?:'s| is| are) (?:safe|${DIET}|[a-z]+[- ]free)|which(?! of (?:these|those|them|the)\b)|anything|something|options?|stay away|steer clear|avoid|recommend|popular|best|favou?rites?)\b`,
+);
+
+/** "Is the chicken", "Does all of the pasta", "Can I have the soup", "nuts in the cake", "What about the fish". */
+const BEFORE_A_DISH = String
+  .raw`(?:(?:is|are|was|were|does|do|did|has|can|could|will|would|(?:can|could) i (?:have|eat|get|order))(?: (?:all|any|both|each|some)(?: of)?)?|there (?:[\w'-]+ ){1,4}in|(?:what|how) about)`;
+/** A dish by what it is and not by its name, with the words for it. */
+const THE_DISH = new RegExp(String.raw`\b${BEFORE_A_DISH} (?:the|your|today's) ((?:[\w'-]+ ?){1,3})`, 'g');
+const NOT_A_DISH = String
+  .raw`(?! (?:allergy|diet|place|restaurant|kitchen|menu)\b| (?:possible|okay?|fine) (?:to|if)\b)`;
+const IT = new RegExp(
+  String.raw`\b(?:${BEFORE_A_DISH}|in) (?:it|this|that)\b${NOT_A_DISH}|\b(?:this|that) one\b`,
+);
+const THEM = new RegExp(String.raw`\b(?:${BEFORE_A_DISH}|in|of) (?:they|them|these|those)\b`);
 
 /** What a question is after. */
 export interface Asked extends Needs {
@@ -101,10 +148,18 @@ export interface Asked extends Needs {
   allergy: boolean;
   /** About someone's health: only their server can help. */
   health: boolean;
+  /** The words it used for what to avoid ("almonds"): they do not name a dish. */
+  avoidedWords: string[];
+  /** About which dishes to have or to avoid, and not about certain ones. */
+  choosing: boolean;
+  /** About dishes it describes ("Is the chicken halal?"), in the words it uses. */
+  theDish: string[];
+  /** About one dish, or more, from earlier in the conversation ("Does it have gluten?"). */
+  refersTo: 'it' | 'them' | null;
 }
 
 export function readQuestion(question: string): Asked {
-  const text = plain(question);
+  const text = withoutSpanishIAm(plain(question));
   const diets = new Set<Diet>();
   const avoid = new Set<Allergen>();
   for (const [word] of text.matchAll(new RegExp(`\\b${DIET}\\b`, 'g'))) {
@@ -118,13 +173,16 @@ export function readQuestion(question: string): Asked {
   // "Gluten-free" is a diet of its own; "nut-free" is only about nuts.
   const rest = text.replace(new RegExp(`\\b${DIET}\\b`, 'g'), ' ');
   const allergy = ALLERGY.test(text);
-  const found = [
+  const words = [
     ...[...rest.matchAll(ALWAYS_ALLERGENS)].map(([word]) => word),
     ...[...rest.matchAll(new RegExp(`\\b(${INGREDIENT})[- ]free\\b`, 'g'))].map(([, word]) => word!),
     ...[...rest.matchAll(allergy ? new RegExp(`\\b(${INGREDIENT})\\b`, 'g') : AVOIDED)].map(([, word]) =>
       word!
     ),
-  ].flatMap(ingredientsOf);
+  ];
+  const found = words.flatMap(ingredientsOf);
+  const choosing = CHOOSING.test(text);
+  const described = [...rest.replace(/ +/g, ' ').matchAll(THE_DISH)];
   for (const ingredient of found) {
     if (ingredient === 'meat') diets.add('vegetarian');
     else if (ingredient !== 'alcohol' && ingredient !== 'other') avoid.add(ingredient);
@@ -133,6 +191,10 @@ export function readQuestion(question: string): Asked {
     dietary: found.length > 0 || diets.size > 0 || allergy || DIETARY.test(text),
     allergy,
     health: HEALTH.test(text),
+    avoidedWords: [...new Set(words)],
+    choosing,
+    theDish: choosing ? [] : described.flatMap(([, after]) => after!.trim().split(' ')),
+    refersTo: choosing ? null : THEM.test(text) ? 'them' : IT.test(text) ? 'it' : null,
     diets: [...diets],
     avoid: [...avoid],
   };

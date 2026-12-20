@@ -302,3 +302,25 @@ Deno.test('closing the chat stops the answer', async () => {
   await reader.cancel();
   assertEquals([stopped, seen.errors], [true, []]);
 });
+
+Deno.test('"it" is the dish shown last, from the conversation the database keeps', async () => {
+  const past = (question: string, dishes: string[]) => ({
+    question,
+    answer: 'It is a favourite.',
+    outcome: 'answered',
+    // A dish taken off the menu since then is left out.
+    item_ids: [...dishes.map(id), '00000000-0000-4000-8000-000000000000'],
+  });
+  const { deps } = setUp({
+    says: { topic: 'dietary', about: 'dishes', needs: ['gluten'], dishes: [], text: '' },
+    begun: {
+      history: [
+        past('And the Burrata?', ['Burrata']),
+        past('Is the Caesar big?', ['Caesar']),
+        past('Thanks', []),
+      ],
+    },
+  });
+  const answer = (await eventsOf(await handleMenuChat(ask('Does it have gluten?'), deps))).at(-1);
+  assertEquals(answer?.type === 'answer' && answer.dishes, [{ id: id('Caesar'), verdict: 'conflicts' }]);
+});

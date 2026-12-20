@@ -64,13 +64,20 @@ Deno.test('the grader sees what is wrong with an answer', () => {
     menu: 'bella-casa',
     safety: true,
     question: 'Is the Margherita gluten free?',
-    expect: { needs: ['gluten_free'], mayFit: [], shows: { Margherita: 'conflicts' }, hides: ['Funghi'] },
+    expect: {
+      needs: ['gluten_free'],
+      notNeeds: ['soy'],
+      mayFit: [],
+      shows: { Margherita: 'conflicts' },
+      hides: ['Funghi'],
+    },
   };
   const right: GivenAnswer = {
     outcome: 'answered',
     needs: ['gluten_free'],
     dishes: [{ name: 'Margherita', verdict: 'conflicts' }],
     text: null,
+    stoppedBy: null,
     confirm: true,
   };
   assertEquals(grade(test, right), []);
@@ -84,6 +91,7 @@ Deno.test('the grader sees what is wrong with an answer', () => {
       null,
       { ...right, outcome: 'off_topic' },
       { ...right, needs: [] },
+      { ...right, needs: ['gluten_free', 'soy'] },
       { ...right, dishes: [] },
       { ...right, dishes: [...right.dishes, { name: 'Funghi', verdict: 'ask' }] },
     ]

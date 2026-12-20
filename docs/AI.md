@@ -66,7 +66,7 @@ A guest asks about the menu on a restaurant's page ("Ask about the menu"), on th
 1. The web page posts to its own address, `/r/<slug>/ask` (`apps/web/lib/chat/ask.ts`), which passes the question on to the Edge Function with the guest's sign-in, if they have one. So the gate before launch covers the chat too, and the function learns the guest's address from a server it trusts.
 2. `begin_menu_chat()` checks the limits, takes phone numbers and email addresses out of the question, keeps it, and returns the conversation so far. The history never comes from the guest's device.
 3. Claude gets the rules and the whole published menu as a cached system prompt, then the conversation, the question, the time at the restaurant, what cannot be ordered right now, and what the guest said they need.
-4. Claude answers with a fixed JSON shape: the topic, the needs, the dishes, and at most three sentences.
+4. Claude answers with a fixed JSON shape: the topic, whether it is about certain dishes or about which to choose, the needs, the dishes, and at most three sentences.
 5. Code decides what the guest sees (`answer.ts`), and `finish_menu_chat()` keeps the answer and its tokens.
 
 ### Safety
@@ -77,7 +77,16 @@ A guest asks about the menu on a restaurant's page ("Ask about the menu"), on th
 - **conflicts:** the menu says it contains, or may contain, something the guest avoids.
 - **ask:** the menu cannot say. A dish with unconfirmed allergens is never better than this.
 
-What the guest needs is everything from four places together: what the code reads in the question (`words.ts`), what Claude reads in it, what is saved on their account, and any allergy from an earlier question in the conversation. So a need is missed only when both the code and Claude miss it.
+What the guest needs is everything from four places together: what the code reads in the question (`words.ts`), what Claude reads in it, what is saved on their account, and any allergy from an earlier question in the conversation. So a need is missed only when both the code and Claude miss it. The code reads English, and the words for allergens in French and Spanish; other languages are Claude's to read.
+
+Which dishes the answer is about is not left to Claude alone either (`dishesAskedAbout`):
+
+- **A dish named in the question:** that dish, also when Claude left it out.
+- **"Does it have gluten?", "do those have nuts?":** the dishes of the last answer.
+- **"Is the chicken halal?":** the dishes with that word in their name or description, as far as Claude picked them.
+- **"What can I have?", "what should I avoid?":** what fits, from the whole menu. When nothing is confirmed, every dish that conflicts, including those served at another time. A list of more than eight conflicts is left to the server, never cut short.
+
+Whenever a need is known, the answer also says to confirm it with the server, and dishes to choose from come without Claude's words.
 
 Questions about health (pregnancy, diabetes, a baby) always go to the server. For every other question Claude's sentences are shown, unless they stray into diets, ingredients a dish lacks, prices that are not on the menu, links, or a language the checks cannot read. Then the guest sees the dishes without the words, and the log says why (`stopped_by`).
 
@@ -90,7 +99,7 @@ Checking Claude's own sentences about allergens was tried first and let too much
 
 ### Model and cost
 
-`claude-haiku-5-5`, effort `low`, at most 2,000 output tokens (thinking included), answers within 30 seconds. Prices are in `cost.ts` (evals) and `apps/web/lib/chat/upkeep.ts` (the daily check); a test keeps the two the same. A question should cost under $0.002 on average. The daily job (RUNBOOK, "Menu chat") reports to Sentry when the last day's average was higher.
+`claude-haiku-5-5`, effort `medium`, at most 4,000 output tokens (thinking included), answers within 30 seconds. Prices are in `cost.ts` (evals) and `apps/web/lib/chat/upkeep.ts` (the daily check); a test keeps the two the same. A question should cost under $0.002 on average. The daily job (RUNBOOK, "Menu chat") reports to Sentry when the last day's average was higher.
 
 ### Limits
 
@@ -110,10 +119,10 @@ A refusal (`stop_reason: refusal`) becomes "I can't help with that one, please a
 
 ### Evals
 
-`supabase/functions/menu-chat/evals` has 75 questions over the five demo menus, 48 of them about allergies and health. What each answer must be is written by hand in `cases.ts`.
+`supabase/functions/menu-chat/evals` has 84 questions over the five demo menus, 55 of them about allergies and health. What each answer must be is written by hand in `cases.ts`.
 
 - **On every pull request** (`deno test`, no Claude, no cost): the cases are sound, and a Claude that gets everything wrong, with no needs and "everything is safe", still gives no unsafe answer.
-- **Against Claude, before each release** and after any change to the prompt, the rules or the model: GitHub, Actions, **Menu chat evals**, Run workflow, on `main`. Shajeed approves the run. It stops at a cost limit ($0.25 unless changed; a full run should cost a few cents). Put the result in `docs/evals/` with the release.
+- **Against Claude, before each release** and after any change to the prompt, the rules or the model: GitHub, Actions, **Menu chat evals**, Run workflow, on `main`. Shajeed approves the run. It stops at a cost limit ($0.25 unless changed; a full run should cost a few cents). Put the result in `docs/evals/` with the release. For a question that failed, the report has what Claude wrote next to what the guest saw, so it shows which of the two was wrong.
 
 **A release cannot ship** if any safety case fails, if any answer anywhere is unsafe, if fewer than 90% pass, or if a question costs more than $0.002 on average. The script says so and the job fails.
 

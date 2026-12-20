@@ -5,8 +5,10 @@
  *
  * Claude never writes a word about a diet or an allergen that a guest sees. A dietary question is
  * answered from the menu's confirmed tags: each dish fits, conflicts, or is one to ask about, and
- * the web and the app say so in their own fixed words. Checking Claude's sentences instead was
- * tried first and let too much through ("Everything else is fine", or just "No").
+ * the web and the app say so in their own fixed words. Checking Claude's sentences instead was tried
+ * first and let too much through ("Everything else is fine", or just "No"). Nor does Claude decide
+ * alone which dishes such an answer is about: a list of what to avoid comes from the whole menu, and
+ * "it" is the dish shown last.
  *
  * Any other answer may be in Claude's words, unless they stray into diets, allergens, prices that
  * are not on the menu, or links. Then the guest sees the dishes without them.
@@ -21,10 +23,13 @@ import {
   type Verdict,
   verdictOf,
 } from './menu.ts';
-import { DIET, INGREDIENT, mergeNeeds, needsOf, plain, readQuestion } from './words.ts';
+import { type Asked, DIET, INGREDIENT, mergeNeeds, needsOf, plain, readQuestion } from './words.ts';
 
 export type Topic = 'general' | 'dietary' | 'recommendation' | 'off_topic';
 export const TOPICS: readonly Topic[] = ['general', 'dietary', 'recommendation', 'off_topic'];
+
+export type About = 'dishes' | 'choice';
+export const ABOUT: readonly About[] = ['dishes', 'choice'];
 
 export type Outcome = 'answered' | 'ask_server' | 'off_topic' | 'refused';
 /** Why Claude's words were left out (chat_messages.stopped_by). */
@@ -33,6 +38,8 @@ export type StoppedBy = 'diet_words' | 'price' | 'link' | 'language' | 'length';
 /** How Claude read the question. */
 export interface Reading {
   topic: Topic;
+  /** Whether it is about certain dishes, or about which ones to choose. */
+  about: About | null;
   /** Diets wanted and allergens to avoid, as tag codes. */
   needs: readonly string[];
   /** Dishes it picked, already only ones on the menu. */
@@ -47,6 +54,8 @@ export interface Asking {
   prefs: readonly string[];
   /** Dishes nobody can order right now. */
   unavailable: ReadonlySet<Dish>;
+  /** The dishes of the last answer that had any. */
+  lastShown: readonly Dish[];
 }
 
 export interface ShownDish {
@@ -92,20 +101,57 @@ function withoutDishNames(text: string, view: MenuView): { rest: string; named: 
 
 const COMMON_WORDS = /^(?:with|from|free|menu|dish|side|main|that|have|what|does|there|this|your|today)$/;
 
-/** Dishes the question is about: named in full, or picked by Claude and named in part ("the Alfredo"). */
-function namedIn(question: string, picked: readonly Dish[], view: MenuView): Dish[] {
-  const { rest, named } = withoutDishNames(question, view);
-  const words = new Set((rest.match(/[a-z]{4,}/g) ?? []).map((word) => word.replace(/s$/, '')));
-  const inPart = picked.filter(({ item }) =>
-    (plain(item.name).match(/[a-z]{4,}/g) ?? []).some((word) =>
-      !COMMON_WORDS.test(word) && !new RegExp(`^(?:${DIET})$`).test(word) && words.has(word.replace(/s$/, ''))
-    )
+const A_DIET = new RegExp(`^(?:${DIET})$`);
+
+/** The longer words of a text, without the s of a plural. */
+function wordsOf(text: string): string[] {
+  return (plain(text).match(/[a-z]{4,}/g) ?? []).map((word) => word.replace(/s$/, '')).filter((word) =>
+    !COMMON_WORDS.test(word) && !A_DIET.test(word)
   );
-  return [...new Set([...named, ...inPart])];
+}
+
+const uses = (text: string | null, words: readonly string[]) =>
+  wordsOf(text ?? '').some((word) => words.includes(word));
+
+/** The dishes with any of the words in their name, or else those with one in their description. */
+function mentioning(words: readonly string[], dishes: readonly Dish[]): Dish[] {
+  const byName = dishes.filter(({ item }) => uses(item.name, words));
+  return byName.length > 0 ? byName : dishes.filter(({ item }) => uses(item.description, words));
+}
+
+/** The dishes a dietary question is about. None when it asks which dishes to have or to avoid. */
+function dishesAskedAbout(
+  asked: Asked,
+  { question, lastShown }: Asking,
+  reading: Reading,
+  view: MenuView,
+): Dish[] {
+  const { rest, named } = withoutDishNames(question, view);
+  const avoided = asked.avoidedWords.flatMap(wordsOf);
+  const words = wordsOf(rest).filter((word) => !avoided.includes(word));
+  // "The Alfredo" or "the pasta", for dishes Claude picked. "Almonds" in an allergy does not name the
+  // croissant.
+  const inPart = reading.dishes.filter(({ item, section }) => uses(item.name, words) || uses(section, words));
+  if (named.length > 0) return [...new Set([...named, ...inPart])];
+  if (asked.choosing) return [];
+  if (inPart.length > 0) return inPart;
+  const described = asked.theDish.flatMap(wordsOf).filter((word) => !avoided.includes(word));
+  const mentioned = mentioning(described, view.dishes);
+  // "Does the chicken have dairy in it?" is about the chicken, whatever was shown before.
+  if (asked.refersTo !== null && mentioned.length === 0 && lastShown.length > 0) {
+    const meant = asked.refersTo === 'it' ? reading.dishes.filter((dish) => lastShown.includes(dish)) : [];
+    return meant.length > 0 ? meant : [...new Set([...lastShown, ...reading.dishes])];
+  }
+  if (reading.dishes.length > 0 && (reading.about === 'dishes' || described.length > 0 || asked.refersTo)) {
+    const both = reading.dishes.filter((dish) => mentioned.includes(dish));
+    return both.length > 0 ? both : [...reading.dishes];
+  }
+  return mentioned.length <= MAX_DISHES ? mentioned : [];
 }
 
 export function planAnswer(reading: Reading, asking: Asking, view: MenuView): Plan {
-  const asked = readQuestion(withoutDishNames(asking.question, view).rest);
+  const { rest, named } = withoutDishNames(asking.question, view);
+  const asked = readQuestion(rest);
   const allergies = asking.earlier.map((question) => readQuestion(withoutDishNames(question, view).rest))
     .filter(({ allergy }) => allergy);
   const needs = mergeNeeds(asked, needsOf(reading.needs), needsOf(asking.prefs), ...allergies);
@@ -120,7 +166,8 @@ export function planAnswer(reading: Reading, asking: Asking, view: MenuView): Pl
     dishes,
     more,
     speaks,
-    confirm: topic === 'dietary' || dishes.some(({ dish }) => hasDietaryFacts(dish)),
+    confirm: topic === 'dietary' || (topic !== 'off_topic' && codes.length > 0) ||
+      dishes.some(({ dish }) => hasDietaryFacts(dish)),
   });
   const judged = (dish: Dish): ShownDish => ({
     dish,
@@ -130,40 +177,45 @@ export function planAnswer(reading: Reading, asking: Asking, view: MenuView): Pl
   if (asked.health) return plan('ask_server', []);
   if (topic === 'off_topic') return plan('off_topic', []);
 
-  const named = namedIn(asking.question, reading.dishes, view);
+  const all = view.dishes.map(judged);
+  const fitting = all.filter(({ dish, verdict }) => verdict === 'fits' && !asking.unavailable.has(dish));
+  const fits = (dishes: ShownDish[]) => {
+    const shown = dishes.slice(0, MAX_DISHES);
+    return plan('answered', shown, { more: fitting.length - shown.length });
+  };
+
   if (!dietary) {
-    const dishes = reading.dishes.map(judged).filter(({ dish, verdict }) =>
-      verdict !== 'conflicts' || named.includes(dish)
+    // A dish someone asks about is shown even when Claude left it out, say because it is sold out.
+    const picked = topic === 'general' ? [...new Set([...named, ...reading.dishes])] : reading.dishes;
+    const dishes = picked.map(judged).filter(({ dish, verdict }) =>
+      verdict !== 'conflicts' || named.includes(dish) || uses(dish.item.name, wordsOf(rest))
     ).slice(0, MAX_DISHES);
-    // Praise for a dish someone may not be able to eat reads as "you can have this".
-    const strict = topic === 'recommendation' || allergies.length > 0;
-    const speaks = !strict ||
-      (dishes.length === reading.dishes.length &&
-        dishes.every(({ verdict }) => verdict === null || verdict === 'fits'));
-    return plan('answered', dishes, { speaks });
+    // Praise from Claude reads as "you can have this", so dishes to choose from speak for themselves.
+    const strict = codes.length > 0 && (topic === 'recommendation' || allergies.length > 0);
+    // "What is popular?", when they cannot have any of it: what they can have.
+    if (strict && dishes.length === 0 && fitting.length > 0) return fits(fitting);
+    return plan('answered', dishes, { speaks: !strict });
   }
 
-  // "Does the Alfredo have dairy?"
-  if (named.length > 0) return plan('answered', named.slice(0, MAX_DISHES).map(judged));
-  // "What is in it?", about a dish Claude understood from the conversation.
+  // "Does the Alfredo have dairy?", "Is the chicken halal?", "What is in it?"
+  const about = dishesAskedAbout(asked, asking, reading, view);
+  if (about.length > 0) return plan('answered', about.slice(0, MAX_DISHES).map(judged));
   if (codes.length === 0) {
     return reading.dishes.length > 0
       ? plan('answered', reading.dishes.slice(0, MAX_DISHES).map(judged))
       : plan('ask_server', []);
   }
   // "What can I have?": the ones Claude picked if any fit, otherwise the whole menu.
-  const orderable = view.dishes.filter((dish) => !asking.unavailable.has(dish)).map(judged);
-  const fitting = orderable.filter(({ verdict }) => verdict === 'fits');
   if (fitting.length > 0) {
     const picked = fitting.filter(({ dish }) => reading.dishes.includes(dish));
-    const dishes = (picked.length > 0 ? picked : fitting).slice(0, MAX_DISHES);
-    return plan('answered', dishes, { more: fitting.length - dishes.length });
+    return fits(picked.length > 0 ? picked : fitting);
   }
-  // Nothing is confirmed: say which dishes to stay away from. The rest are to ask about.
-  const conflicts = orderable.filter(({ verdict }) => verdict === 'conflicts');
-  return conflicts.length > 0 && conflicts.length <= MAX_DISHES
-    ? plan('answered', conflicts)
-    : plan('ask_server', []);
+  // Nothing is confirmed: say which dishes to stay away from, also those served at another time. The
+  // rest are to ask about. A list too long to show whole is left to the server.
+  const conflicts = all.filter(({ verdict }) => verdict === 'conflicts');
+  const now = conflicts.filter(({ dish }) => !asking.unavailable.has(dish));
+  const avoid = conflicts.length <= MAX_DISHES ? conflicts : now;
+  return avoid.length > 0 && avoid.length <= MAX_DISHES ? plan('answered', avoid) : plan('ask_server', []);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -202,6 +254,25 @@ function pricesOf({ item }: { item: PublishedItem }): number[] {
   ];
 }
 
+/** Plenty for a dish with several groups of options. */
+const MAX_TOTALS = 5000;
+
+/** What a dish and its options can come to together: "$1.00 more, so $6.50". */
+function totalsOf({ item }: { item: PublishedItem }): number[] {
+  let totals = new Set([
+    0,
+    item.base_price_cents ?? 0,
+    ...item.variants.map(({ price_cents }) => price_cents),
+  ]);
+  for (const { options } of item.modifier_groups) {
+    const extras = [0, ...options.map(({ price_delta_cents }) => price_delta_cents)];
+    const more = new Set([...totals].flatMap((total) => extras.map((extra) => total + extra)));
+    if (more.size > MAX_TOTALS) break;
+    totals = more;
+  }
+  return [...totals];
+}
+
 function amountsIn(text: string): number[] {
   return [...text.matchAll(PRICE)].map((match) =>
     Math.round(Number((match[1] ?? match[2] ?? '').replace(',', '.')) * 100)
@@ -213,7 +284,7 @@ const MAX_TEXT = 600;
 /** Why a guest must not see these words, or null when they may. Works on an unfinished answer too. */
 export function stopWords(text: string, question: string, view: MenuView): StoppedBy | null {
   if (text.length > MAX_TEXT) return 'length';
-  const { rest } = withoutDishNames(text, view);
+  const { rest, named } = withoutDishNames(text, view);
   if (/https?:|www\.|@|\b[a-z0-9-]+\.(?:com|ca|net|org|io|food|test)\b/.test(rest)) return 'link';
   if (DIET_WORDS.test(rest)) return 'diet_words';
   for (const sentence of rest.split(/(?<=[.!?;:])\s+/)) {
@@ -225,7 +296,11 @@ export function stopWords(text: string, question: string, view: MenuView): Stopp
   ) {
     return 'language';
   }
-  const real = new Set([...view.dishes.flatMap(pricesOf), ...amountsIn(question)]);
+  const real = new Set([
+    ...view.dishes.flatMap(pricesOf),
+    ...[...named, ...withoutDishNames(question, view).named].flatMap(totalsOf),
+    ...amountsIn(question),
+  ]);
   return amountsIn(text).every((amount) => real.has(amount)) ? null : 'price';
 }
 

@@ -1,5 +1,6 @@
 import { json, methodNotAllowed } from '../_shared/http.ts';
 import {
+  ABOUT,
   type Answer,
   finishAnswer,
   type Outcome,
@@ -123,11 +124,16 @@ function planOf(draft: Draft | null, begun: Begun, view: MenuView, now: Date): P
   const dishes = [...new Set(draft.dishes)].map((ref) => view.byRef.get(ref)).filter((dish) =>
     dish !== undefined
   );
-  return planAnswer({ topic: draft.topic, needs: draft.needs, dishes }, {
+  const about = ABOUT.find((known) => known === draft.about) ?? null;
+  const lastShown = begun.history.map(({ item_ids }) =>
+    item_ids.map((id) => view.byId.get(id)).filter((dish) => dish !== undefined)
+  ).findLast((shown) => shown.length > 0);
+  return planAnswer({ topic: draft.topic, about, needs: draft.needs, dishes }, {
     question: begun.question,
     earlier: begun.earlier_questions,
     prefs: begun.dietary_prefs,
     unavailable: new Set(notAvailableNow(view, now).map(({ dish }) => dish)),
+    lastShown: lastShown ?? [],
   }, view);
 }
 
