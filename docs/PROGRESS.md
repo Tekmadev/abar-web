@@ -2,6 +2,33 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W9 Settings (branch `phase/W9c-settings`)
+
+What an owner needs after opening day: change the details, stop orders for a while, sign a lost tablet out, and leave. This ends W9.
+
+### Shipped
+
+- **Settings** (`/dashboard/settings`): the restaurant's details and opening hours, its logo and colors, how guests order, the Orders screens that are signed in, closing for a while, the words guests agree to, and deleting the restaurant. In the menu on a computer; on a phone a gear next to "Sign out".
+- **Ordering**: guests order on their phone, or get the menu and the rewards with a link to where the restaurant takes orders.
+- **Orders screens**: each with when it was last used, and "Sign out" for a tablet that was lost, sold or given away. It stops showing orders within half a minute.
+- **Closing for a while**: guests keep the menu, and cannot order or get a gift. The home page and the top of the settings say so until it opens again. Managers can do it too.
+- **Deleting a restaurant**: for its owner, who sees what their guests lose and types its name. Not while a guest waits for an order. It is hidden, not erased: orders and consents stay on record, and RUNBOOK has the way back.
+- **Details and colors** use setup's own two forms, which go back to the settings once a restaurant is open.
+- **Database** (migration `20261230090000_restaurant_settings`): five functions and `restaurants.deleted_at`. 59 pgTAP tests.
+- **Team page** (`/access`): a link to the settings.
+- **Shared** (0.2.39): the shape of the settings and the page's words.
+- **Design review** at 360, 390 and 1280 px: critique 35/40, audit 19/20, no P0 or P1 left.
+- **Tests:** unit tests for the rules, the server's part and the page, and five walks in Safari and Chrome at four sizes, from changing the colors to deleting a restaurant.
+
+### Changed from the plan
+
+- The words guests agree to can be read and not edited (OPEN_QUESTIONS 119).
+- No billing page and no printers yet (OPEN_QUESTIONS 120).
+
+### Known issues
+
+- The Orders screen does not say that the restaurant is closed for a while (OPEN_QUESTIONS 122).
+
 ## W9 Dashboard home (branch `phase/W9b-dashboard-home`)
 
 What an owner sees first: how the restaurant is doing, and the one thing worth doing next. Until now the dashboard opened on the Staff page.
