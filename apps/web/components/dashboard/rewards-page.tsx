@@ -153,9 +153,9 @@ export function RewardsPageView({ restaurant, page, welcome }: RewardsPageViewPr
       {welcome === undefined ? null : (
         <section
           aria-labelledby="rewards-welcome"
-          className="flex items-center justify-between gap-4 rounded-card bg-surface px-4 py-3 ring-line"
+          className="flex flex-wrap items-center justify-between gap-x-4 rounded-card bg-surface px-4 py-3 ring-line"
         >
-          <div className="flex min-w-0 flex-col">
+          <div className="flex min-w-28 flex-1 flex-col">
             <h2 id="rewards-welcome" className="text-small text-muted">
               {tStaff('rewardsPage.welcome.title')}
             </h2>

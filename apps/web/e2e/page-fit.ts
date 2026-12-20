@@ -1,0 +1,32 @@
+import type { Page } from '@playwright/test';
+
+import { expect } from './test';
+
+/** Guest pages that have to hold on a narrow screen and with large text. */
+export const GUEST_PAGES = [
+  '/r/bella-casa?t=12',
+  '/r/bella-casa/welcome',
+  '/opening-soon',
+  '/terms',
+];
+
+/** What sticks out of the page at the side, and the controls and lines whose words do not fit. */
+export async function sticksOut(page: Page): Promise<string[]> {
+  // By its tag: an open sheet takes the rest of the page away from assistive technology.
+  await expect(page.locator('h1').filter({ visible: true }).first()).toBeVisible();
+  return page.evaluate(() => {
+    const found: string[] = [];
+    const root = document.documentElement;
+    if (root.scrollWidth > root.clientWidth + 1) {
+      found.push(`the page: ${String(root.scrollWidth)} of ${String(root.clientWidth)}`);
+    }
+    for (const control of document.querySelectorAll<HTMLElement>('button, a, h1, h2, h3, p')) {
+      // Words only a screen reader gets have no place of their own. Without words, what is wider
+      // is the area a finger may touch, such as a switch's.
+      if (control.closest('.sr-only') !== null) continue;
+      const words = control.innerText.trim();
+      if (words !== '' && control.scrollWidth > control.clientWidth + 1) found.push(words);
+    }
+    return found;
+  });
+}

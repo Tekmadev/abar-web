@@ -53,7 +53,7 @@ export function DashboardFrame({
   return (
     <div className="flex min-h-dvh flex-col bg-bg lg:flex-row">
       <header className="flex flex-col gap-3 border-b border-line bg-surface px-screen pt-4 pb-3 lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:gap-5 lg:border-r lg:border-b-0 lg:p-4 lg:pt-6">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <AbarLogo size="sm" priority />
           <div className="flex items-center gap-2 lg:hidden">
             {/* The row of pages has no room for a seventh on a phone. */}
@@ -97,7 +97,7 @@ export function DashboardFrame({
           </div>
         </div>
         <nav aria-label={tStaff('dashboard.nav.label')}>
-          <ul className="flex *:flex-1 md:gap-1 md:*:flex-none lg:flex-col">
+          <ul className="flex *:flex-1 max-lg:flex-wrap md:gap-1 md:*:flex-none lg:flex-col">
             <li>
               {/* One of the two: before it opens, a restaurant has no numbers to look at. */}
               {hrefs.setup === null ? (
@@ -176,7 +176,7 @@ function NavLink({
       href={href}
       aria-current={current ? 'page' : undefined}
       className={cn(
-        'flex min-h-touch items-center rounded-input px-3 whitespace-nowrap transition-colors duration-(--abar-duration-fast) ease-move focus-visible:focus-ring max-md:flex-col max-md:gap-1 max-md:px-1 max-md:py-2 max-md:text-caption md:gap-3 md:text-body [&_svg]:size-5',
+        'flex min-h-touch items-center rounded-input px-3 whitespace-nowrap transition-colors duration-(--abar-duration-fast) ease-move focus-visible:focus-ring max-md:flex-col max-md:gap-1 max-md:px-1 max-md:py-2 max-md:text-center max-md:text-caption md:gap-3 md:text-body [&_svg]:size-5',
         current
           ? 'bg-primary-soft font-semibold text-ink'
           : 'text-muted hover:bg-sunken hover:text-ink',

@@ -44,8 +44,9 @@ export function OpeningSoonView({
 }) {
   return (
     <div className="relative flex min-h-dvh flex-col">
-      {/* Over the opening, which keeps its space at the top. */}
-      <header className="absolute inset-x-0 top-0 z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-screen pt-6">
+      {/* Over the opening, which keeps its space at the top. With large text it takes two lines,
+          so there it stands above the opening. */}
+      <header className="absolute inset-x-0 top-0 z-10 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-screen pt-6 large-text:static">
         <AbarLogo size="lg" priority />
         <p className="font-heading text-h3 text-ink">{tLaunch('badge')}</p>
       </header>
@@ -56,7 +57,7 @@ export function OpeningSoonView({
           // On a phone not the whole screen: the yellow at its foot says that there is more.
           className="relative flex min-h-[92svh] flex-col overflow-hidden md:min-h-svh"
         >
-          <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-4 px-screen pt-28 text-center">
+          <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-4 px-screen pt-28 text-center large-text:pt-8">
             <h1 id="opening-heading" className="text-hero text-balance text-ink md:text-hero-large">
               {tLaunch('title')}
             </h1>
@@ -88,7 +89,7 @@ export function OpeningSoonView({
         <section
           aria-labelledby="restaurants-heading"
           // The picture runs to the left edge of the screen; the words end where the page does.
-          className="grid md:grid-cols-[1fr_minmax(0,36rem)_minmax(0,36rem)_1fr] md:grid-rows-[auto_1fr]"
+          className="grid grid-cols-1 md:grid-cols-[1fr_minmax(0,36rem)_minmax(0,36rem)_1fr] md:grid-rows-[auto_1fr]"
         >
           <div className="flex max-w-xl flex-col gap-3 px-screen pt-12 pb-6 md:col-start-3 md:pt-16 md:pl-12">
             <h2
@@ -111,7 +112,7 @@ export function OpeningSoonView({
             <section
               id={LEAD_FORM_ANCHOR}
               aria-labelledby="lead-form-heading"
-              className="relative mx-screen -mt-10 mb-6 flex max-w-xl scroll-mt-6 flex-col gap-4 rounded-card bg-surface p-6 shadow-float md:col-start-3 md:mt-0 md:mb-16 md:ml-12 md:self-start"
+              className="relative mx-screen -mt-10 mb-6 flex max-w-xl scroll-mt-6 flex-col gap-4 rounded-card bg-surface p-6 shadow-float md:col-start-3 md:mt-0 md:mb-16 md:ml-12 md:self-start large-text:p-4"
             >
               <h3 id="lead-form-heading" className="font-heading text-h2 text-ink">
                 {t('leads.heading')}
@@ -137,7 +138,7 @@ export function OpeningSoonView({
             href={ABAR_INSTAGRAM_URL}
             aria-label={t('social.instagram')}
             title={t('social.instagram')}
-            className="-mr-3 inline-flex size-touch items-center justify-center rounded-pill text-muted hover:text-ink focus-visible:focus-ring"
+            className="-mr-2 inline-flex size-touch items-center justify-center rounded-pill text-muted hover:text-ink focus-visible:focus-ring"
           >
             <InstagramGlyph className="size-6" />
           </a>
@@ -200,7 +201,7 @@ function GiftSection() {
             tLaunch('gift.ticket.when'),
             tLaunch('gift.ticket.place'),
           ].join(', ')}
-          className="relative z-10 mx-auto -mt-3 -mb-24 w-4/5 max-w-xs rotate-2 md:col-span-4 md:col-start-5 md:row-start-2 md:my-0 md:w-full md:translate-y-8 md:-rotate-3 md:self-end"
+          className="relative z-10 mx-auto -mt-3 -mb-24 w-4/5 max-w-xs rotate-2 md:col-span-4 md:col-start-5 md:row-start-2 md:my-0 md:w-full md:translate-y-8 md:-rotate-3 md:self-end large-text:w-11/12"
         >
           <div aria-hidden="true">
             <GiftTicket

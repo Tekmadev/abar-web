@@ -2,6 +2,24 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W10 Hardening, second part: accessibility (branch `phase/W10b-accessibility`)
+
+Every page measured for people who set their text large, use a narrow phone or have only a keyboard, and what did not hold put right. At the normal size nothing changed.
+
+### Shipped
+
+- **Text follows the size set in the browser.** It was fixed in pixels, so only zooming made it larger. Now text, buttons, fields and the column of a guest page grow with it.
+- **Pages hold at 125%, 150% and 200%**: rows wrap, long names break, buttons grow around their words, and the menu editor's bar scrolls away. The order sheet, the "View order" bar, the app banner, the opening-soon page, the gift ticket, the dashboard's row of pages and the Orders screen's top bar needed it most.
+- **The keyboard is always in view** on the menu: the bars at the top and the bottom no longer cover the dish it reached, and the row of sections moves along.
+- **Narrow screens:** two dashboard pages could scroll sideways at 320 px.
+- **Titles:** a page that says something went wrong has a title of its own.
+- **Tests:** `large-text.spec.ts` (text at 200%, guest and owner pages, a dish and the order) and `narrow-and-keyboard.spec.ts` (320 px, the keyboard on the menu, titles).
+- **Shared** (0.2.40): the stylesheet's sizes. The app's tokens did not change.
+
+### Known issues
+
+- Nobody has gone through the site with VoiceOver or TalkBack on a real phone yet (OPEN_QUESTIONS 128).
+
 ## W10 Hardening, first part: the security review (branch `phase/W10a-security`)
 
 What protects Abar, gone through risk by risk and written down in `docs/SECURITY.md`. Three gaps closed on the way.
@@ -19,7 +37,7 @@ What protects Abar, gone through risk by risk and written down in `docs/SECURITY
 
 ### Known issues
 
-- No limit per address over the whole site yet (OPEN_QUESTIONS 125).
+- No limit per address over the whole site yet (OPEN_QUESTIONS 126).
 
 ## W9 Settings (branch `phase/W9c-settings`)
 
@@ -41,12 +59,12 @@ What an owner needs after opening day: change the details, stop orders for a whi
 
 ### Changed from the plan
 
-- The words guests agree to can be read and not edited (OPEN_QUESTIONS 119).
-- No billing page and no printers yet (OPEN_QUESTIONS 120).
+- The words guests agree to can be read and not edited (OPEN_QUESTIONS 120).
+- No billing page and no printers yet (OPEN_QUESTIONS 121).
 
 ### Known issues
 
-- The Orders screen does not say that the restaurant is closed for a while (OPEN_QUESTIONS 122).
+- The Orders screen does not say that the restaurant is closed for a while (OPEN_QUESTIONS 123).
 
 ## W9 Dashboard home (branch `phase/W9b-dashboard-home`)
 
@@ -65,7 +83,7 @@ What an owner sees first: how the restaurant is doing, and the one thing worth d
 
 ### Changed from the plan
 
-- No referrals and no rating trend yet, and orders instead (OPEN_QUESTIONS 117).
+- No referrals and no rating trend yet, and orders instead (OPEN_QUESTIONS 118).
 - The design's separate cards are one surface with three groups, which is shorter on a phone and lines up on a computer.
 
 ### Known issues
@@ -93,12 +111,12 @@ The end of setup: an owner picks a gift for new guests, prints a card with a QR 
 
 ### Changed from the plan
 
-- The gift can be skipped (OPEN_QUESTIONS 113). The design's fourth step was "First offer"; it is called "Gift", the word guests read.
+- The gift can be skipped (OPEN_QUESTIONS 114). The design's fourth step was "First offer"; it is called "Gift", the word guests read.
 - The design's preview is a table tent in perspective. Here it is the card itself, flat and exact, drawn by the same code as the PDF.
 
 ### Known issues
 
-- Words in letters the card's font lacks, such as Bengali, are left off the card (OPEN_QUESTIONS 115).
+- Words in letters the card's font lacks, such as Bengali, are left off the card (OPEN_QUESTIONS 116).
 - The settings (pausing, deleting a restaurant) are still to come.
 - Until the database deploy with the migration is approved, these pages say they could not be opened and to try again.
 

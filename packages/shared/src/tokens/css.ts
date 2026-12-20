@@ -76,6 +76,24 @@ export function pageToCssVariables(page: PageColors): Record<`--abar-${string}`,
   return vars;
 }
 
+/** Text follows the size a person sets in their browser (16 px unless they change it). */
+function rem(px: number): string {
+  return `${String(px / 16)}rem`;
+}
+
+/**
+ * Controls that hold text, and the column a guest page is on a wide screen: they grow with the
+ * text, and never shrink below the design.
+ */
+const GROWS_WITH_TEXT: ReadonlySet<string> = new Set<keyof typeof layout>([
+  'minTouchTarget',
+  'buttonHeight',
+  'buttonHeightLarge',
+  'inputHeight',
+  'chipHeight',
+  'maxPhoneWidth',
+]);
+
 /** All fixed tokens as CSS variables (colors, radii, shadows, motion, type sizes). */
 export function tokensToCssVariables(): Record<`--abar-${string}`, string> {
   const vars: Record<`--abar-${string}`, string> = {};
@@ -96,13 +114,14 @@ export function tokensToCssVariables(): Record<`--abar-${string}`, string> {
     vars[cssVarName(`ease-${name}`)] = `cubic-bezier(${points.join(', ')})`;
   }
   for (const [name, style] of Object.entries(typography)) {
-    vars[cssVarName(`text-${name}-size`)] = `${String(style.fontSize)}px`;
-    vars[cssVarName(`text-${name}-line-height`)] = `${String(style.lineHeight)}px`;
+    vars[cssVarName(`text-${name}-size`)] = rem(style.fontSize);
+    vars[cssVarName(`text-${name}-line-height`)] = rem(style.lineHeight);
     vars[cssVarName(`text-${name}-weight`)] = String(style.fontWeight);
-    vars[cssVarName(`text-${name}-tracking`)] = `${String(style.letterSpacing)}px`;
+    vars[cssVarName(`text-${name}-tracking`)] = rem(style.letterSpacing);
   }
   for (const [name, value] of Object.entries(layout)) {
-    vars[cssVarName(name)] = `${String(value)}px`;
+    const px = `${String(value)}px`;
+    vars[cssVarName(name)] = GROWS_WITH_TEXT.has(name) ? `max(${px}, ${rem(value)})` : px;
   }
   return vars;
 }

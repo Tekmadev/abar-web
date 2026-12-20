@@ -263,11 +263,21 @@ describe('CSS output', () => {
     expect(vars['--abar-radius-card']).toBe('16px');
     expect(vars['--abar-duration-base']).toBe('220ms');
     expect(vars['--abar-ease-enter']).toBe('cubic-bezier(0, 0, 0.2, 1)');
-    expect(vars['--abar-text-body-size']).toBe('16px');
-    expect(vars['--abar-min-touch-target']).toBe('48px');
+    expect(vars['--abar-screen-margin']).toBe('16px');
     for (const value of Object.values(vars)) {
       expect(value).not.toMatch(/undefined|NaN/);
     }
+  });
+
+  it('lets text, and the controls around it, grow with the text size set in the browser', () => {
+    const vars = tokensToCssVariables();
+    expect(vars['--abar-text-body-size']).toBe('1rem');
+    expect(vars['--abar-text-body-line-height']).toBe(
+      `${String(typography.body.lineHeight / 16)}rem`,
+    );
+    expect(vars['--abar-min-touch-target']).toBe('max(48px, 3rem)');
+    expect(vars['--abar-button-height']).toBe('max(52px, 3.25rem)');
+    expect(vars['--abar-max-phone-width']).toBe('max(430px, 26.875rem)');
   });
 
   it('builds tokens.css with :root and one block per demo theme', () => {

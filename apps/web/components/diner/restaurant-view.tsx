@@ -29,6 +29,7 @@ import { Banner } from '@/components/ui/banner';
 import { Button, IconButton } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
+import { keepFocusInView } from '@/components/ui/keep-focus-in-view';
 import { SearchInput } from '@/components/ui/search-input';
 import { Tag } from '@/components/ui/tag';
 import { useToast } from '@/components/ui/toast';
@@ -285,7 +286,7 @@ export function RestaurantView({
                 body={t('app.restaurant.noResultsHint')}
               />
             ) : (
-              <div className="flex flex-col px-screen">
+              <div ref={keepFocusInView} className="flex flex-col px-screen">
                 {sections.map(({ section, items }) => (
                   <MenuSection key={section.id} section={section}>
                     {items.map((row, index) =>
@@ -495,7 +496,7 @@ function RestaurantHeader({
   return (
     <header className="bg-header-bg text-on-header">
       <div className="mx-auto flex w-full max-w-phone flex-col gap-4 px-screen pt-4 pb-5">
-        <div className="flex items-start gap-4">
+        <div className="flex flex-wrap items-start gap-4">
           {logo === null ? (
             <span
               aria-hidden="true"
@@ -506,7 +507,7 @@ function RestaurantHeader({
           ) : (
             <PhotoTile src={logo} className="size-16 rounded-logo bg-surface" />
           )}
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex min-w-32 flex-1 flex-col gap-1">
             <h1 className="font-heading text-h1">{profile.name}</h1>
             {subtitle === '' ? null : <p className="text-small">{subtitle}</p>}
             {table === null ? null : (
@@ -605,10 +606,10 @@ function CategoryChips({ sections }: { sections: readonly SectionView[] }) {
 
   if (sections.length < 2) return null;
   return (
-    <nav aria-label={t('menu.sections')}>
+    <nav ref={keepFocusInView} aria-label={t('menu.sections')}>
       <div
         ref={listRef}
-        className="-mx-screen flex [scrollbar-width:none] gap-2 overflow-x-auto px-screen pb-1"
+        className="-mx-screen flex [scrollbar-width:none] gap-2 overflow-x-auto px-screen pb-1 *:scroll-mx-screen"
       >
         {sections.map((section) => (
           <Chip
@@ -653,7 +654,8 @@ function MenuSection({ section, children }: { section: SectionView; children: Re
           </p>
         )}
       </div>
-      <ul className="flex flex-col">{children}</ul>
+      {/* Clear of the chips that stay in view, when the keyboard goes back up. */}
+      <ul className="flex flex-col **:scroll-mt-20">{children}</ul>
     </section>
   );
 }
@@ -726,17 +728,20 @@ function OrderButton({
       // The words on the button come first and in order (WCAG 2.5.3), then the count, which
       // the badge only shows as a number.
       aria-label={`${t('cart.viewOrder')}, ${total}, ${items}`}
-      className="flex h-button-lg min-w-0 flex-1 items-center gap-3 rounded-pill bg-primary pr-6 pl-2 text-on-primary shadow-float focus-visible:focus-ring"
+      className="flex h-button-lg min-w-0 flex-1 items-center gap-3 rounded-pill bg-primary pr-6 pl-2 text-on-primary shadow-float focus-visible:focus-ring large-text:h-auto large-text:min-h-touch large-text:flex-wrap large-text:justify-center large-text:gap-y-0 large-text:px-4 large-text:py-2"
     >
-      {/* Drawn anew for each count, so the number pops in as a dish goes in. */}
+      {/* Drawn anew for each count, so the number pops in as a dish goes in. With large text
+          there is room for the words and the price only. */}
       <span
         key={count}
         aria-hidden="true"
-        className="flex size-10 animate-pop-in items-center justify-center rounded-pill bg-on-primary/15 font-semibold tabular-nums"
+        className="flex size-10 animate-pop-in items-center justify-center rounded-pill bg-on-primary/15 font-semibold tabular-nums large-text:hidden"
       >
         {count}
       </span>
-      <span className="flex-1 text-left font-semibold">{t('cart.viewOrder')}</span>{' '}
+      <span className="flex-1 text-left font-semibold large-text:flex-none">
+        {t('cart.viewOrder')}
+      </span>{' '}
       <span className="font-semibold tabular-nums">{total}</span>
     </button>
   );

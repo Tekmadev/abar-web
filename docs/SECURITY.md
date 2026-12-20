@@ -40,7 +40,7 @@ A new outside service needs its address added there. The browser tests fail unti
 | Guest's account       | 30^8                                 | 10 unknown codes in 10 minutes close the screen; only a paired, unlocked screen can ask |
 | Reward                | 30^6, and only at its own restaurant | The same limit                                                                          |
 | Staff PIN             | 10^4 to 10^6, easy ones refused      | 5 wrong ones in 15 minutes close the screen                                             |
-| Table or counter (QR) | 30^8, public anyway                  | None (OPEN_QUESTIONS 125)                                                               |
+| Table or counter (QR) | 30^8, public anyway                  | None (OPEN_QUESTIONS 126)                                                               |
 
 Other limits: 5 orders per account in 10 minutes, 10 group orders started per guest in an hour, 10 phones per account for notifications, the menu chat's and the menu import's limits (`docs/AI.md`), the lead form's (`docs/DATA_MODEL.md`), and Supabase Auth's on codes and anonymous sign-ins (`docs/RUNBOOK.md`).
 
@@ -56,5 +56,5 @@ Run on the hosted project on 2026-12-20: no errors. Its warnings are expected:
 ## Still to do before launch
 
 - The load test, `abar-prod` with its backups, and monitoring (W10).
-- A firewall rule per address in Vercel for the whole site (OPEN_QUESTIONS 125).
-- A look from outside by someone who did not build it (OPEN_QUESTIONS 126).
+- A firewall rule per address in Vercel for the whole site (OPEN_QUESTIONS 126).
+- A look from outside by someone who did not build it (OPEN_QUESTIONS 127).

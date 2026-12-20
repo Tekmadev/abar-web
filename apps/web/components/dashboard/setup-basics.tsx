@@ -245,7 +245,7 @@ export function SetupBasics({ setup, hrefs, back }: SetupBasicsProps) {
               change({ name }, 'name');
             }}
           />
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <SetupTextField
               optional
               label={tStaff('setup.basics.cuisine')}
@@ -281,7 +281,7 @@ export function SetupBasics({ setup, hrefs, back }: SetupBasicsProps) {
               change({ address });
             }}
           />
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <SetupTextField
               ref={cityRef}
               label={tStaff('setup.basics.city')}

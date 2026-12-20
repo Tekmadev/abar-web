@@ -7,6 +7,12 @@
 @import 'tailwindcss';
 @import '@tekmadev/abar-shared/tokens.css';
 
+/*
+ * Text set so large in the browser that a phone is less than 20rem wide: from about 125%, a rem
+ * being the size they chose. No phone is this narrow at the normal size.
+ */
+@custom-variant large-text (@media (width < 20rem));
+
 @theme inline {
   --color-*: initial;
   --color-transparent: transparent;
@@ -284,6 +290,8 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    /* What the keyboard reaches stays clear of a bar at the bottom, which sets the offset. */
+    scroll-padding-bottom: calc(var(--abar-toast-offset) + var(--spacing) * 2);
   }
 
   body {
@@ -322,5 +330,32 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/*
+ * With large text (the `large-text` variant above), words kept on one line may wrap, and a button
+ * grows around them. Outside the layers, so it wins over the utilities.
+ */
+@media (width < 20rem) {
+  .whitespace-nowrap {
+    white-space: normal;
+  }
+
+  .truncate {
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .whitespace-nowrap:is(.h-touch, .h-button, .h-button-lg) {
+    height: auto;
+    min-height: var(--abar-min-touch-target);
+    padding-block: calc(var(--spacing) * 2);
+  }
+
+  /* A tag. */
+  .h-6.whitespace-nowrap {
+    height: auto;
+    min-height: calc(var(--spacing) * 6);
   }
 }

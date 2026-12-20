@@ -1,3 +1,4 @@
+import { t } from '@tekmadev/abar-shared/copy';
 import { hasFeature } from '@tekmadev/abar-shared/features';
 import { defaultTheme } from '@tekmadev/abar-shared/theme';
 import type { Metadata } from 'next';
@@ -28,13 +29,12 @@ const MAX_TABLE_LABEL_LENGTH = 30;
 
 export async function generateMetadata({ params }: PageProps<'/r/[slug]'>): Promise<Metadata> {
   const { slug } = await params;
-  if (!isValidSlug(slug)) return {};
+  if (!isValidSlug(slug)) return { title: t('app.restaurant.notFoundTitle') };
   try {
     const profile = await getRestaurantProfile(slug);
-    return profile === null ? {} : { title: profile.name };
+    return { title: profile?.name ?? t('app.restaurant.notFoundTitle') };
   } catch {
-    // The page shows the problem; the title just stays Abar's.
-    return {};
+    return { title: t('app.restaurant.loadError') };
   }
 }
 

@@ -359,7 +359,7 @@ export function OrdersBoardView({
               <Link
                 href={redeemHref}
                 prefetch={false}
-                className="inline-flex min-h-touch shrink-0 items-center gap-2 rounded-pill px-4 text-small font-semibold ring-on-header-soft transition-colors duration-(--abar-duration-fast) ease-move hover:bg-on-header/10 focus-visible:focus-ring"
+                className="inline-flex min-h-touch max-w-full shrink-0 items-center gap-2 rounded-pill px-4 text-small font-semibold ring-on-header-soft transition-colors duration-(--abar-duration-fast) ease-move hover:bg-on-header/10 focus-visible:focus-ring"
               >
                 <Gift aria-hidden="true" className="size-5" />
                 {tStaff('redeem.open')}
