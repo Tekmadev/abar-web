@@ -7,7 +7,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(81);
+select plan(91);
 
 -- Restaurant A starts with its live menu only. It is the menu "Dinner", with a section "Pasta".
 delete from public.menus where id = tests.uid('menu_a_draft');
@@ -541,6 +541,63 @@ select ok(
     ) u
   ),
   'sold out today ends at five the next morning, where the restaurant is'
+);
+
+-- ---------------------------------------------------------------------------------------------
+-- Taking a menu down, and bringing it back
+-- ---------------------------------------------------------------------------------------------
+
+select tests.authenticate_as('owner_b');
+select is(
+  public.take_down_menu(tests.uid('menu_new')), '{"ok": false, "error": "not_found"}',
+  'nobody takes down the menu of a restaurant that is not theirs'
+);
+select tests.authenticate_as('owner_a');
+select is(
+  public.save_menu_section(
+    tests.draft_id(),
+    jsonb_build_object('id', tests.uid('brunch_drinks'), 'name', 'Brunch drinks')
+  ),
+  '{"ok": true}', 'owner A is changing the brunch menu'
+);
+select is(
+  public.take_down_menu(tests.uid('menu_new')),
+  tests.kept('draft'),
+  'and takes it down: what is left is the draft they were working on'
+);
+select is(
+  jsonb_array_length(public.get_published_menu('test-a') -> 'menus'), 1,
+  'guests see the other menu only'
+);
+select is(
+  (select jsonb_build_array(g.live_menu_id, g.draft_menu_id, g.items)
+   from public.get_managed_menus(tests.uid('rest_a')) g
+   where g.draft_menu_id = tests.draft_id()),
+  jsonb_build_array(null, tests.kept('draft') ->> 'menu_id', 2), 'the owner has it as a menu that is not live'
+);
+select is(
+  (select jsonb_agg(s ->> 'name')
+   from jsonb_array_elements(public.get_draft_menu(tests.draft_id()) -> 'sections') s),
+  '["Eggs", "Brunch drinks"]', 'with every change they made'
+);
+select is(
+  public.take_down_menu(tests.uid('menu_new')), '{"ok": false, "error": "not_found"}',
+  'a menu that is not live cannot be taken down'
+);
+select is(
+  public.publish_menu(tests.draft_id(), true) ->> 'menu_id', tests.kept('draft') ->> 'menu_id',
+  'publishing it again makes it live'
+);
+select is(
+  jsonb_array_length(public.get_published_menu('test-a') -> 'menus'), 2, 'and guests see it again'
+);
+select lives_ok(
+  format(
+    'insert into public.availability_windows (id, restaurant_id, name, days, start_time, end_time)
+     values (%L, %L, ''Late'', ''{5,6}'', ''22:00'', ''02:00'')',
+    tests.uid('window_late'), tests.uid('rest_a')
+  ),
+  'a serving time takes the id the page made for it'
 );
 
 select tests.as_postgres();

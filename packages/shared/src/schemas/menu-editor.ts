@@ -262,11 +262,11 @@ export const MenuChangeResult = z.discriminatedUnion('ok', [
 ]);
 export type MenuChangeResult = z.infer<typeof MenuChangeResult>;
 
-/** Why `create_menu()` or `edit_menu()` opened no draft. */
+/** Why `create_menu()`, `edit_menu()` or `take_down_menu()` did nothing. */
 export const OPEN_MENU_ERRORS = ['name_taken', 'too_many', 'not_found'] as const;
 export type OpenMenuError = (typeof OPEN_MENU_ERRORS)[number];
 
-/** `create_menu()` and `edit_menu()`: the draft to open. */
+/** `create_menu()` and `edit_menu()`: the draft to open; `take_down_menu()`: the one it leaves. */
 export const OpenMenuResult = z.discriminatedUnion('ok', [
   z.object({ ok: z.literal(true), menu_id: Uuid }),
   z.object({ ok: z.literal(false), error: z.enum(OPEN_MENU_ERRORS) }),

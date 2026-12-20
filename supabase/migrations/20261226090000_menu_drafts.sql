@@ -58,6 +58,9 @@ create index modifier_groups_draft_idx
 create index modifier_options_origin_idx
   on public.modifier_options (origin_id) where origin_id is not null;
 
+-- The editor makes the id of a new serving time too, so that trying again never adds it twice.
+grant insert (id) on public.availability_windows to authenticated;
+
 -- Choices are written by save_menu_choice and put on a dish by save_menu_item, into a draft.
 revoke insert, update, delete on public.modifier_groups from authenticated;
 revoke insert, update, delete on public.modifier_options from authenticated;
@@ -1242,6 +1245,37 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------------------------
+-- Taking a menu down
+-- ---------------------------------------------------------------------------------------------
+
+-- Guests stop seeing a live menu (the patio closes for the winter), and nothing is lost: its draft,
+-- with whatever the owner changed in it, becomes a menu that is not live, to publish again later.
+-- { ok: true, menu_id } is that draft; or { ok: false, error: 'not_found' }. The old live rows stay
+-- archived, because orders and rewards point at them.
+create function public.take_down_menu(p_menu_id uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  -- Checks who is asking and that the menu is live, and locks it.
+  v_opened jsonb := public.edit_menu(p_menu_id);
+  v_restaurant_id uuid;
+begin
+  if not (v_opened ->> 'ok')::boolean then
+    return v_opened;
+  end if;
+  update public.menus m set draft_of = null where m.id = (v_opened ->> 'menu_id')::uuid;
+  update public.menus m set status = 'archived' where m.id = p_menu_id
+  returning m.restaurant_id into v_restaurant_id;
+  perform private.audit(v_restaurant_id, 'menu.taken_down', 'menus', p_menu_id, '{}');
+  return v_opened;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------------------------
 -- Sold out
 -- ---------------------------------------------------------------------------------------------
 
@@ -1314,6 +1348,7 @@ revoke all on function public.delete_menu_choice(uuid, uuid) from public, anon, 
 revoke all on function public.sort_menu(uuid, jsonb) from public, anon, service_role;
 revoke all on function public.mark_dishes_reviewed(uuid, uuid[]) from public, anon, service_role;
 revoke all on function public.publish_menu(uuid, boolean) from public, anon, service_role;
+revoke all on function public.take_down_menu(uuid) from public, anon, service_role;
 revoke all on function public.set_dish_availability(uuid, text) from public, anon, service_role;
 
 grant execute on function public.get_draft_menu(uuid) to authenticated;
@@ -1328,4 +1363,5 @@ grant execute on function public.delete_menu_choice(uuid, uuid) to authenticated
 grant execute on function public.sort_menu(uuid, jsonb) to authenticated;
 grant execute on function public.mark_dishes_reviewed(uuid, uuid[]) to authenticated;
 grant execute on function public.publish_menu(uuid, boolean) to authenticated;
+grant execute on function public.take_down_menu(uuid) to authenticated;
 grant execute on function public.set_dish_availability(uuid, text) to authenticated;

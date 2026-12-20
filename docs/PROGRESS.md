@@ -13,7 +13,8 @@ What the menu editor stands on. Nothing to see on the site yet.
 - **Ids stay:** publishing again keeps the id of every dish, size and option, so carts, groups and rewards that point at one still do (resolves Q26).
 - **"Sold out today"** on the live menu at once, until five the next morning.
 - **Shared** (0.2.32): the draft's shapes, what the editor sends and what it gets back.
-- **Tests:** 81 database checks, the shapes, and the limits and errors compared with the migration.
+- **Taking a menu down** (the patio closes for the winter): guests stop seeing it, and it stays with the owner as a menu to publish again.
+- **Tests:** 91 database checks, the shapes, and the limits and errors compared with the migration.
 
 ### Changed from the plan
 

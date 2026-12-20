@@ -117,8 +117,8 @@ select is(
     'resolve_qr_code', 'save_group_line', 'save_menu_choice', 'save_menu_item', 'save_menu_section',
     'save_points_reward', 'send_group_order', 'set_dish_availability', 'set_group_member_paid',
     'set_group_ready', 'set_group_split', 'set_order_status', 'set_points_reward_active',
-    'set_staff_pin', 'sort_menu', 'start_device_pairing', 'start_group_order', 'undo_bill',
-    'unlock_group_order', 'unlock_redeem', 'unregister_push_token', 'update_consent'
+    'set_staff_pin', 'sort_menu', 'start_device_pairing', 'start_group_order', 'take_down_menu',
+    'undo_bill', 'unlock_group_order', 'unlock_redeem', 'unregister_push_token', 'update_consent'
   ],
   'signed-in users (anonymous sessions included) can call exactly these public functions'
 );

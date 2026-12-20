@@ -2928,6 +2928,7 @@ export type Database = {
           outcome: string;
         }[];
       };
+      take_down_menu: { Args: { p_menu_id: string }; Returns: Json };
       undo_bill: { Args: { p_bill_id: string }; Returns: Json };
       unlock_group_order: { Args: { p_group_id: string }; Returns: Json };
       unlock_redeem: { Args: { p_pin: string }; Returns: Json };
