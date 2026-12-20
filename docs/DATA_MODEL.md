@@ -39,7 +39,7 @@ The database behind Abar: every table, column, enum, index, trigger and row leve
 ### Menu rules the database enforces
 
 - Diners only ever see the published version of a menu. One published and one draft menu per name per restaurant.
-- Published menus are read-only for owners (`guard_live_menu` trigger on sections, items, variants, modifier links and tags), except an item's `is_available` and `sold_out_until`, so "sold out today" works on a live menu. Editing happens on the draft, and publishing swaps the draft in (W3).
+- Published menus are read-only for owners (`guard_live_menu` trigger on sections, items, variants, modifier links and tags), except an item's `is_available` and `sold_out_until`, so "sold out today" works on a live menu. Editing happens on a draft, and publishing writes it into the live menu (see Editing and publishing a menu).
 - An item with variants has exactly one default variant (checked at commit).
 - `item_tags`: anything an owner writes is stamped `source = owner` with who confirmed it and when. Only confirmed tags reach diners or the AI; an item with unconfirmed allergen tags is flagged `allergens_unconfirmed`, and diners see "Ask staff".
 
@@ -150,15 +150,21 @@ The app asks for its newest build (see App releases). Server code reads the tabl
 
 The app's sign-in functions (next section) act for the signed-in caller. The service role cannot call them, because there is no caller to act for.
 
-| Function                                                                   | Who                                                                                            | Returns                                                                                                                                                                                                                 |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `register_push_token(token, platform, app_version)`                        | signed in, anonymous sessions too                                                              | Nothing. Saves or moves the phone's Expo push token to the caller and enables it again. `app_version` is optional.                                                                                                      |
-| `unregister_push_token(token)`                                             | anyone who knows the token                                                                     | Nothing. Disables the token.                                                                                                                                                                                            |
-| `ensure_guest(first_name)`                                                 | signed in with a confirmed phone                                                               | The caller's guest id, creating the guest if there is none.                                                                                                                                                             |
-| `update_consent(restaurant_id, channel, granted, wording_version, source)` | a guest                                                                                        | The new `consents` row id.                                                                                                                                                                                              |
-| `create_merge_ticket()`                                                    | an anonymous session, or an account that signed in only with Google (`private.is_google_only`) | A single-use token (64 lowercase hex characters) that expires in 10 minutes.                                                                                                                                            |
-| `create_restaurant(p_request_id, p_name, p_timezone)`                      | signed in with a real account                                                                  | `{ ok: true, restaurant }`, a draft with the caller as its owner, or `{ ok: false, error: 'too_many_drafts' }`. See "Creating a restaurant".                                                                            |
-| `redeem_merge_ticket(token)`                                               | signed in with a phone (not anonymous)                                                         | `{ orders_moved, orders_skipped, push_tokens_moved, chat_sessions_moved, google_linked }`: four integers, and whether the ticket's Google sign-in moved to the caller. Recently opened restaurants move too, uncounted. |
+| Function                                                                                                             | Who                                                                                            | Returns                                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `register_push_token(token, platform, app_version)`                                                                  | signed in, anonymous sessions too                                                              | Nothing. Saves or moves the phone's Expo push token to the caller and enables it again. `app_version` is optional.                                                                                                      |
+| `unregister_push_token(token)`                                                                                       | anyone who knows the token                                                                     | Nothing. Disables the token.                                                                                                                                                                                            |
+| `ensure_guest(first_name)`                                                                                           | signed in with a confirmed phone                                                               | The caller's guest id, creating the guest if there is none.                                                                                                                                                             |
+| `update_consent(restaurant_id, channel, granted, wording_version, source)`                                           | a guest                                                                                        | The new `consents` row id.                                                                                                                                                                                              |
+| `create_merge_ticket()`                                                                                              | an anonymous session, or an account that signed in only with Google (`private.is_google_only`) | A single-use token (64 lowercase hex characters) that expires in 10 minutes.                                                                                                                                            |
+| `create_restaurant(p_request_id, p_name, p_timezone)`                                                                | signed in with a real account                                                                  | `{ ok: true, restaurant }`, a draft with the caller as its owner, or `{ ok: false, error: 'too_many_drafts' }`. See "Creating a restaurant".                                                                            |
+| `get_managed_menus(p_restaurant_id)`                                                                                 | a member                                                                                       | The restaurant's menus: each live one with its draft, and drafts never published, with how many dishes they have and how many need a look.                                                                              |
+| `get_draft_menu(p_menu_id)`, `get_menu_preview(p_menu_id)`                                                           | a member                                                                                       | A draft as its owner edits it (`DraftMenu`), and any menu as guests would see it (`PublishedMenu`). Null when it is not the caller's.                                                                                   |
+| `create_menu(...)`, `edit_menu(p_menu_id)`                                                                           | a member                                                                                       | `{ ok: true, menu_id }`, a new draft or the draft of a live menu, or why not. See "Editing and publishing a menu".                                                                                                      |
+| `save_menu_section`, `save_menu_item`, `save_menu_choice`, `delete_menu_choice`, `sort_menu`, `mark_dishes_reviewed` | a member                                                                                       | `{ ok: true }`, or `{ ok: false, error }` with `no_draft`, `not_found` or `too_many`. They change a draft only.                                                                                                         |
+| `publish_menu(p_menu_id, p_allergens_checked)`                                                                       | a member                                                                                       | `{ ok: true, menu_id, version }`, or `{ ok: false, error }`, with the dishes to put right in `item_ids`.                                                                                                                |
+| `set_dish_availability(p_item_id, p_state)`                                                                          | a member                                                                                       | `{ ok: true, is_available, sold_out_until }`. Changes the live menu at once.                                                                                                                                            |
+| `redeem_merge_ticket(token)`                                                                                         | signed in with a phone (not anonymous)                                                         | `{ orders_moved, orders_skipped, push_tokens_moved, chat_sessions_moved, google_linked }`: four integers, and whether the ticket's Google sign-in moved to the caller. Recently opened restaurants move too, uncounted. |
 
 The Orders screen's functions (see The Orders screen) act for the caller too: an owner or manager setting up a screen, or the screen's own session.
 
@@ -328,6 +334,18 @@ Migration `20261215100000_welcome_claim` lets a diner sign up and claim a restau
 - **Retries:** the form makes `p_request_id` once. The same id from the same account answers with the same restaurant (`restaurants.create_request_id`), so a lost answer never makes a second one. Calls of one account wait for each other.
 - **Limit:** three restaurants that are not live yet for each owner (shared `MAX_DRAFT_RESTAURANTS`).
 - **The rest** (address, hours, logo, theme, menu, first offer) is filled in after, with the column grants members have. The setup pages (`/dashboard/setup`) do that with the owner's token, so RLS decides whose restaurant it is. The theme is worked out on the server from the one color the owner chose, never taken from the browser, so its text always passes the contrast checks; `page_theme` stays as it is (Q51). Nothing here makes a restaurant live: `status` has no client grant.
+
+## Editing and publishing a menu (W3)
+
+Guests read the live menu; an owner or manager edits a **draft** of it, and publishing writes the draft into the live menu in one transaction (migration `20261226090000_menu_drafts`). Everything goes through functions that check the caller runs the restaurant; a menu that is not theirs answers as one that does not exist.
+
+- **Opening a draft.** `create_menu` starts an empty one. `edit_menu` copies a live menu into a draft, or answers with the one there is: a live menu has at most one (`menus.draft_of`). Each copied row remembers the live row it came from (`origin_id`). A draft can be thrown away by deleting it, which changes nothing for guests.
+- **Choices** ("Choose a sauce", `modifier_groups`) can be on many dishes, so a draft has its own copies of them too (`modifier_groups.draft_menu_id`). Clients no longer write choices, their options or their links directly, because that changed the live menu at once.
+- **Saving.** One dish, section or choice at a time, with everything it has: what is missing from a list goes. The page makes the ids and keeps them for retries, so a lost answer never adds something twice. Two people on the same draft take turns, and the last one to save a dish wins (Q108).
+- **Tags.** A tag the owner adds or changes is theirs and confirmed. One the AI suggested stays unconfirmed until the owner agrees, dish by dish or with the tick when publishing.
+- **Publishing** takes `p_allergens_checked`, the owner's tick that the allergen and diet tags are right: it confirms every tag still waiting, in their name, now. It refuses, in this order: `no_draft`, `empty`, `no_price` and `needs_review` (with the dishes), `allergens_not_checked`, `name_taken`. The first publish turns the draft itself into the live menu. Later ones update the live rows in place, so **a dish, a size or an option keeps its id**: a cart, a group's round, a favourite or a reward that points at one still does. Each publish raises `version` and is in the audit log.
+- **Availability belongs to the live menu.** `set_dish_availability` works on a live dish or its copy in a draft, changes the live menu at once, and publishing never touches it. "Sold out today" ends at 05:00 where the restaurant is, so a late night stays one day. `availability_windows` ("Lunch, 11:00 to 15:00") also count at once, for every section that uses them (Q109).
+- **Limits** (`private.menu_limits()`, shared `MENU_LIMITS`): 10 menus, and in each 50 sections, 500 dishes and 100 choices; on one dish 20 sizes and 10 choices; 50 options in a choice.
 
 ## Placing an order (W6)
 
@@ -512,7 +530,7 @@ The app changes the number with `updateUser({ phone })`, which keeps it in `auth
 These are designed but not built in W1, because they belong to the feature that uses them. Until then the tables allow no client writes for them.
 
 - Making a restaurant live (W9). Creating one arrived with W2 (above).
-- Publishing a draft menu, menu import and the AI tag suggestions (W3).
+- Menu import and the AI tag suggestions (the rest of W3). Editing and publishing a menu arrived with W3's first part (above).
 - Rewards bought with points: the next part of W7. Placing an order and the Orders screen arrived with W6, staff PINs, redemption and points for a bill with W7 (above). `devices.device_token_hash` is unused: Orders screens sign in as anonymous sessions instead.
 - Consent changes from settings and the push primer, and push token registration, arrived early with app sign-in support (above). Claiming a welcome reward arrived with W4 (above).
 - A cleanup job that deletes anonymous accounts once their things have moved (or after a long time unused), and old merge tickets.
@@ -529,6 +547,7 @@ These are designed but not built in W1, because they belong to the feature that 
 - `220_menu_chat` covers who may call the chat's functions, each limit, what is taken out of a question, when a conversation goes on, whose saved needs come back, answers kept once, and the upkeep.
 - `230_order_alerts` covers who may ask for a guest's phones, which steps are told and to whom, that each is told once, and phones being turned off by tickets and receipts.
 - `240_group_orders` covers who gets into a group and how, what someone outside it can learn, the shared order, the lock, sending, who reads a round and its notes, the parts to the cent, points for each guest, a bill for the whole table, who is told that a round is ready, and how a group ends.
+- `270_menu_drafts` covers who may open, change and publish a menu, retries, that nothing reaches guests before it is published, that published dishes, sizes and options keep their ids, each refusal, and "sold out today".
 - `pnpm db:types` regenerates `packages/shared/src/db/database.types.ts`; CI fails when it is out of date. Without Docker, point `ABAR_TYPES_DB_URL` at a local Postgres that has every migration.
 - `packages/shared/src/db/schema-sync.test.ts` fails when the shared constants (tag codes, badges, code alphabet, features, order transitions, enum lists, the order issue codes and rate limit) drift from the migrations.
 
@@ -913,10 +932,7 @@ Triggers: `item_modifier_groups_guard_live_menu`
 
 Policies:
 
-- members add item modifier groups (INSERT, authenticated)
-- members delete item modifier groups (DELETE, authenticated)
 - members read item modifier groups (SELECT, authenticated)
-- members update item modifier groups (UPDATE, authenticated)
 
 ### `item_tags`
 
@@ -956,8 +972,9 @@ Policies:
 | `is_default`    | boolean                  | no   | `false`             |
 | `created_at`    | timestamp with time zone | no   | `now()`             |
 | `updated_at`    | timestamp with time zone | no   | `now()`             |
+| `origin_id`     | uuid                     | yes  |                     |
 
-Indexes: `item_variants_item_idx`, `item_variants_one_default`, `item_variants_pkey`, `item_variants_restaurant_idx`
+Indexes: `item_variants_item_idx`, `item_variants_one_default`, `item_variants_origin_idx`, `item_variants_pkey`, `item_variants_restaurant_idx`
 
 Triggers: `item_variants_guard_live_menu`, `item_variants_one_default_check`, `item_variants_set_updated_at`
 
@@ -1068,8 +1085,9 @@ Policies:
 | `external_ref`     | text                     | yes  |                     |
 | `created_at`       | timestamp with time zone | no   | `now()`             |
 | `updated_at`       | timestamp with time zone | no   | `now()`             |
+| `origin_id`        | uuid                     | yes  |                     |
 
-Indexes: `menu_items_id_restaurant_id_key`, `menu_items_pkey`, `menu_items_restaurant_idx`, `menu_items_section_idx`
+Indexes: `menu_items_id_restaurant_id_key`, `menu_items_origin_idx`, `menu_items_pkey`, `menu_items_restaurant_idx`, `menu_items_section_idx`
 
 Triggers: `menu_items_guard_live_menu`, `menu_items_set_updated_at`
 
@@ -1093,8 +1111,9 @@ Policies:
 | `availability_id` | uuid                     | yes  |                     |
 | `created_at`      | timestamp with time zone | no   | `now()`             |
 | `updated_at`      | timestamp with time zone | no   | `now()`             |
+| `origin_id`       | uuid                     | yes  |                     |
 
-Indexes: `menu_sections_availability_idx`, `menu_sections_id_restaurant_id_key`, `menu_sections_menu_idx`, `menu_sections_pkey`, `menu_sections_restaurant_idx`
+Indexes: `menu_sections_availability_idx`, `menu_sections_id_restaurant_id_key`, `menu_sections_menu_idx`, `menu_sections_origin_idx`, `menu_sections_pkey`, `menu_sections_restaurant_idx`
 
 Triggers: `menu_sections_guard_live_menu`, `menu_sections_set_updated_at`
 
@@ -1120,8 +1139,9 @@ Policies:
 | `position`         | integer                  | no   | `0`                    |
 | `created_at`       | timestamp with time zone | no   | `now()`                |
 | `updated_at`       | timestamp with time zone | no   | `now()`                |
+| `draft_of`         | uuid                     | yes  |                        |
 
-Indexes: `menus_id_restaurant_id_key`, `menus_one_draft_per_name`, `menus_one_published_per_name`, `menus_pkey`
+Indexes: `menus_id_restaurant_id_key`, `menus_one_draft_per_live_menu`, `menus_one_draft_per_name`, `menus_one_published_per_name`, `menus_pkey`
 
 Triggers: `menus_set_updated_at`
 
@@ -1192,17 +1212,16 @@ Policies:
 | `position`      | integer                  | no   | `0`                 |
 | `created_at`    | timestamp with time zone | no   | `now()`             |
 | `updated_at`    | timestamp with time zone | no   | `now()`             |
+| `origin_id`     | uuid                     | yes  |                     |
+| `draft_menu_id` | uuid                     | yes  |                     |
 
-Indexes: `modifier_groups_id_restaurant_id_key`, `modifier_groups_pkey`, `modifier_groups_restaurant_idx`
+Indexes: `modifier_groups_draft_idx`, `modifier_groups_id_restaurant_id_key`, `modifier_groups_origin_idx`, `modifier_groups_pkey`, `modifier_groups_restaurant_idx`
 
 Triggers: `modifier_groups_set_updated_at`
 
 Policies:
 
-- members add modifier groups (INSERT, authenticated)
-- members delete modifier groups (DELETE, authenticated)
 - members read modifier groups (SELECT, authenticated)
-- members update modifier groups (UPDATE, authenticated)
 
 ### `modifier_options`
 
@@ -1219,17 +1238,15 @@ Policies:
 | `external_ref`      | text                     | yes  |                     |
 | `created_at`        | timestamp with time zone | no   | `now()`             |
 | `updated_at`        | timestamp with time zone | no   | `now()`             |
+| `origin_id`         | uuid                     | yes  |                     |
 
-Indexes: `modifier_options_group_idx`, `modifier_options_pkey`, `modifier_options_restaurant_idx`
+Indexes: `modifier_options_group_idx`, `modifier_options_origin_idx`, `modifier_options_pkey`, `modifier_options_restaurant_idx`
 
 Triggers: `modifier_options_set_updated_at`
 
 Policies:
 
-- members add modifier options (INSERT, authenticated)
-- members delete modifier options (DELETE, authenticated)
 - members read modifier options (SELECT, authenticated)
-- members update modifier options (UPDATE, authenticated)
 
 ### `offers`
 
