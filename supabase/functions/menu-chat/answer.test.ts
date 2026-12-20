@@ -339,7 +339,8 @@ Deno.test('a question that only happens to be about choosing: still nothing they
     about: 'choice',
     picked: ['Calamari fritti', 'Lasagna al forno', 'Margherita', 'Tiramisu'],
     prefs: ['gluten_free'],
-    text: "The menu marks Calamari fritti, Lasagna al forno, Margherita and Tiramisu as popular, but it doesn't rank them.",
+    text:
+      "The menu marks Calamari fritti, Lasagna al forno, Margherita and Tiramisu as popular, but it doesn't rank them.",
   };
   for (const about of ['choice', 'dishes'] as const) {
     const popular = answer({ ...given, about });
