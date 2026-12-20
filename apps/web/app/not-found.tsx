@@ -1,7 +1,10 @@
 import { t } from '@tekmadev/abar-shared/copy';
 import { SearchX } from 'lucide-react';
+import type { Metadata } from 'next';
 
 import { EmptyState } from '@/components/ui/empty-state';
+
+export const metadata: Metadata = { title: t('errors.notFound') };
 
 export default function NotFound() {
   return (

@@ -7,7 +7,10 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { retryPath } from '@/lib/restaurants/qr';
 
-export const metadata: Metadata = { robots: { index: false } };
+export const metadata: Metadata = {
+  title: t('app.restaurant.loadError'),
+  robots: { index: false },
+};
 
 /**
  * A QR code could not be looked up (the server did not answer). Not a valid code itself:

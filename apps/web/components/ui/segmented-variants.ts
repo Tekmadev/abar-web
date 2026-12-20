@@ -2,7 +2,7 @@ import { cva } from 'class-variance-authority';
 
 /** The look of `SegmentedTabs` and `SegmentedLinks`: choices side by side in a pill. */
 export const segmentedListVariants = cva(
-  'inline-flex shrink-0 items-center gap-1 rounded-pill p-1',
+  'inline-flex max-w-full shrink-0 flex-wrap items-center gap-1 rounded-pill p-1',
   {
     variants: {
       tone: {

@@ -287,7 +287,7 @@ function FirstTables({
   };
 
   return (
-    <div className="grid items-start gap-8 md:grid-cols-[minmax(0,26rem)_auto] md:justify-start md:gap-16">
+    <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[minmax(0,26rem)_auto] md:justify-start md:gap-16">
       <div className="flex flex-col items-start gap-6">
         <div className="flex flex-col gap-1">
           <h2 className="font-heading text-h2 text-balance text-ink">
@@ -331,7 +331,7 @@ function FirstTables({
       <TableCard
         content={cardContent(card, null)}
         logo={logo}
-        className="w-52 justify-self-center md:w-72"
+        className="w-52 max-w-full justify-self-center md:w-72"
       />
     </div>
   );

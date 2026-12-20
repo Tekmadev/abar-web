@@ -285,7 +285,7 @@ function AddBar({
   const check = checkSelection(item, selection);
   const total = check.ok ? check.totalCents : estimateCents(item, selection);
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <QuantityStepper
         itemName={item.name}
         quantity={selection.quantity}
@@ -299,7 +299,7 @@ function AddBar({
       />
       <Button
         size="lg"
-        className="min-w-0 flex-1"
+        className="flex-1 basis-32"
         onClick={() => {
           if (check.ok) onAdd(toCartLine(item, selection));
           else onShowIssues();

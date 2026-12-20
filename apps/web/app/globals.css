@@ -264,6 +264,8 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    /* What the keyboard reaches stays clear of a bar at the bottom, which sets the offset. */
+    scroll-padding-bottom: calc(var(--abar-toast-offset) + var(--spacing) * 2);
   }
 
   body {
@@ -302,5 +304,35 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/*
+ * Text set so large in the browser that a phone is less than 20rem wide (from about 125%, a rem
+ * being the size they chose). Words kept on one line may then wrap, and a button grows around
+ * them. No phone is this narrow at the normal size. Outside the layers, so it wins over them.
+ */
+@media (width < 20rem) {
+  .whitespace-nowrap {
+    white-space: normal;
+  }
+
+  .truncate {
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .h-touch,
+  .h-button,
+  .h-button-lg {
+    height: auto;
+    min-height: var(--abar-min-touch-target);
+    padding-block: calc(var(--spacing) * 2);
+  }
+
+  /* A tag. */
+  .h-6.whitespace-nowrap {
+    height: auto;
+    min-height: calc(var(--spacing) * 6);
   }
 }

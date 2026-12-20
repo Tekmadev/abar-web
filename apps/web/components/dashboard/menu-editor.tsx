@@ -634,7 +634,7 @@ export function MenuEditor({
             onValueChange={setQuery}
             className="max-sm:w-full sm:max-w-80 sm:flex-1"
           />
-          <div className="flex flex-1 gap-2 max-sm:*:flex-1 sm:justify-end">
+          <div className="flex flex-1 flex-wrap gap-2 max-sm:*:flex-1 sm:justify-end">
             <Button asChild variant="secondary">
               <a href={`${links.list}/${draft.id}/preview${links.query}`}>
                 {tStaff('menuPage.editor.preview')}
