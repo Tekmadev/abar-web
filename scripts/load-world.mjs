@@ -137,11 +137,11 @@ select pg_temp.id('guest' || n), pg_temp.id('r' || ((n + k * 11) % ${w.restauran
 from generate_series(1, ${w.guests}) n, generate_series(1, 2) k;
 
 insert into public.rewards (offer_id, guest_id, restaurant_id, code, status, issued_at, expires_at, redeemed_at,
-  rules_snapshot, title)
+  rules_snapshot, title, description)
 select pg_temp.id('w' || x.r), pg_temp.id('guest' || x.n), pg_temp.id('r' || x.r),
   pg_temp.code(x.n * 10 + x.k, 6), case when x.k = 1 then 'active' else 'redeemed' end::public.reward_status,
   x.issued, now() + interval '10 days', case when x.k > 1 then x.issued + interval '1 day' end, '{}',
-  'Welcome gift'
+  'Welcome gift', 'A free dessert'
 from (
   select n, k, (n + k * 11) % ${w.restaurants} + 1 as r, now() - make_interval(days => 2 + n % 60) as issued
   from generate_series(1, ${w.guests}) n, generate_series(1, ${w.rewardsPerGuest}) k
