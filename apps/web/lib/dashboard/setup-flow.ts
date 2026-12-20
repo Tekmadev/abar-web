@@ -8,6 +8,7 @@ import type {
   CreateRestaurantError,
   OpeningHours,
   RestaurantBasics,
+  RestaurantOpening,
   RestaurantSetup,
 } from '@tekmadev/abar-shared/schemas';
 import {
@@ -24,19 +25,40 @@ import {
  * missing or wrong, and the colors to choose from. The server checks everything again.
  */
 
-/** The steps there are, in order. Adding a menu (W3) and the first offer (W9) come later. */
-export const SETUP_STEPS = ['basics', 'brand', 'menu', 'offer'] as const;
+/** The steps there are, in order. */
+export const SETUP_STEPS = ['basics', 'brand', 'menu', 'offer', 'open'] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 
-/** Which step `?step=` asks for. Without one, the first that is not done. */
-export function setupStep(wanted: string | undefined, setup: RestaurantSetup | null): SetupStep {
+/**
+ * Which step `?step=` asks for. Without one, the first that is not done; a restaurant that is open
+ * has none left (`live`). Without `opening` (it could not be read) the steps end at the menu.
+ */
+export function setupStep(
+  wanted: string | undefined,
+  setup: RestaurantSetup | null,
+  opening: RestaurantOpening | null,
+): SetupStep | 'live' {
   // Nothing comes before the restaurant itself.
   if (setup === null) return 'basics';
-  const open = SETUP_STEPS.slice(0, 3).find((step) => step === wanted);
-  if (open !== undefined) return open;
+  const isOpen = opening?.status === 'live';
+  const step = SETUP_STEPS.slice(0, opening === null ? 3 : undefined).find(
+    (each) => each === wanted,
+  );
+  if (step !== undefined) return step === 'open' && isOpen ? 'live' : step;
+  if (isOpen) return 'live';
   if (!basicsDone(setup)) return 'basics';
-  return setup.theme === null ? 'brand' : 'menu';
+  if (setup.theme === null) return 'brand';
+  if (opening === null || opening.needs.includes('menu')) return 'menu';
+  return opening.gift === null ? 'offer' : 'open';
 }
+
+/** The steps that still wait for something: one can be left for later. */
+export const stepsLeft = (setup: RestaurantSetup, opening: RestaurantOpening): SetupStep[] => [
+  ...(opening.needs.includes('details') ? ['basics' as const] : []),
+  ...(setup.theme === null ? ['brand' as const] : []),
+  ...(opening.needs.includes('menu') ? ['menu' as const] : []),
+  ...(opening.gift === null ? ['offer' as const] : []),
+];
 
 /** Enough to open: where it is and when. */
 const basicsDone = ({ city, region, hours }: RestaurantSetup) =>

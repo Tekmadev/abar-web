@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as UserApi from '@/lib/auth/user-api';
 import { UserApiError } from '@/lib/auth/user-api';
 import { fakeSession } from '@/test/auth-fixture';
+import { fakeOpening } from '@/test/opening-fixture';
 import { fakeManagedRestaurant } from '@/test/orders-board-fixture';
 import { fakeSetup } from '@/test/setup-fixture';
 
@@ -11,10 +12,12 @@ const mocks = vi.hoisted(() => ({
   readSession: vi.fn(),
   getManagedRestaurants: vi.fn(),
   getRestaurantSetup: vi.fn(),
+  getOpening: vi.fn(),
   reportServerError: vi.fn(() => Promise.resolve()),
 }));
 vi.mock('@/lib/auth/server', () => ({ readSession: mocks.readSession }));
 vi.mock('@/lib/orders-screen/api', () => ({ getManagedRestaurants: mocks.getManagedRestaurants }));
+vi.mock('./opening-api', () => ({ getOpening: mocks.getOpening }));
 vi.mock('./setup-api', () => ({ getRestaurantSetup: mocks.getRestaurantSetup }));
 vi.mock('@/lib/report-server-error', () => ({ reportServerError: mocks.reportServerError }));
 vi.mock('@/lib/auth/user-api', async (original) => ({
@@ -39,6 +42,7 @@ beforeEach(() => {
   mocks.getRestaurantSetup.mockImplementation((_token: string, id: string) =>
     Promise.resolve(fakeSetup({ id })),
   );
+  mocks.getOpening.mockResolvedValue(fakeOpening());
 });
 
 describe('startSetup', () => {
@@ -56,6 +60,7 @@ describe('startSetup', () => {
       kind: 'ready',
       restaurant: null,
       setup: null,
+      opening: null,
     });
     mocks.getManagedRestaurants.mockResolvedValueOnce([OPEN, { ...DRAFT, role: 'manager' }]);
     await expect(startSetup(undefined)).resolves.toMatchObject({ restaurant: null });
@@ -67,10 +72,18 @@ describe('startSetup', () => {
       kind: 'ready',
       restaurant: DRAFT,
       setup: fakeSetup({ id: DRAFT.id }),
+      opening: fakeOpening(),
     });
     expect(mocks.getRestaurantSetup).toHaveBeenCalledWith(OWNER.accessToken, DRAFT.id);
     await expect(startSetup('bella-casa')).resolves.toMatchObject({ restaurant: OPEN });
     await expect(startSetup('not-theirs')).resolves.toMatchObject({ restaurant: DRAFT });
+  });
+
+  it('does without what opening needs while the database cannot say', async () => {
+    mocks.getOpening.mockRejectedValueOnce(new UserApiError('unavailable', 'not there yet'));
+    await expect(startSetup(undefined)).resolves.toMatchObject({ kind: 'ready', opening: null });
+    mocks.getOpening.mockRejectedValueOnce(new UserApiError('signed_out', 'no'));
+    await expect(startSetup(undefined)).resolves.toEqual({ kind: 'signed_out' });
   });
 
   it('asks for a sign-in again when the database refuses the session', async () => {

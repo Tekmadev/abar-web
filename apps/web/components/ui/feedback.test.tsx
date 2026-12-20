@@ -103,6 +103,14 @@ describe('Stepper', () => {
     expect(items[2]).toHaveTextContent('Menu, Step 3 of 3, not started');
   });
 
+  it('does not call a step done that was left for later', () => {
+    render(<Stepper steps={['Restaurant', 'Brand', 'Menu']} current={2} later={[1]} />);
+    const items = screen.getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('Restaurant, Step 1 of 3, done');
+    expect(items[1]).toHaveTextContent('Brand, Step 2 of 3, not started');
+    expect(items[2]).toHaveTextContent('Menu, Step 3 of 3, current step');
+  });
+
   it('computes step states', () => {
     expect(stepState(0, 1)).toBe('done');
     expect(stepState(1, 1)).toBe('current');

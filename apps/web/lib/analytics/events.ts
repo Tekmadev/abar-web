@@ -108,7 +108,7 @@ export interface AnalyticsEvents {
   /** A new restaurant was made in the setup pages (C1). Its name stays out of here. */
   restaurant_created: Record<string, never>;
   /** "Continue" saved a step of the setup pages. */
-  setup_step_saved: { step: 'basics' | 'brand' };
+  setup_step_saved: { step: 'basics' | 'brand' | 'offer' };
   /** A logo was stored. `has_color`: a brand color was found in it. */
   setup_logo_uploaded: { has_color: boolean };
   /** A menu was opened to edit (C2). `kind`: a new one, or a first change to a live one. */
@@ -133,6 +133,16 @@ export interface AnalyticsEvents {
   menu_import_finished: { restaurant: string; menus: number; dishes: number; to_check: number };
   /** The owner's page saw that it could not be read. `reason`: one of `MENU_IMPORT_ERRORS`. */
   menu_import_failed: { restaurant: string; reason: string };
+  /** "Skip for now" on the welcome gift: the restaurant opens without one. */
+  setup_gift_skipped: { restaurant: string };
+  /** "Open now" let guests in. Which parts that can wait were there. */
+  restaurant_opened: { restaurant: string; gift: boolean; tables: number; counter: boolean };
+  /** Tables were added on the QR codes page (C4). `added`: how many. Never their names. */
+  tables_added: { restaurant: string; added: number };
+  /** The one code for the whole restaurant was made. */
+  counter_code_added: { restaurant: string };
+  /** The cards to print were opened. `codes`: how many different ones. */
+  codes_printed: { restaurant: string; codes: number };
   /**
    * An owner agreed with dishes from a file, in the list of dishes to check. `dishes`: how many at
    * once; `price`: they set the price of the one.

@@ -8,7 +8,6 @@ import { swatchTheme } from '@/lib/dashboard/setup-flow';
 import { fakeSetupWithDetails } from '@/test/setup-fixture';
 
 import { SetupBrand } from './setup-brand';
-import { SetupNext } from './setup-next';
 
 const track = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/analytics/client', () => ({ track }));
@@ -226,38 +225,5 @@ describe('setting up a restaurant, step 2', () => {
     });
     expect(actions.saveColorAction).toHaveBeenCalledTimes(2);
     expect(track).not.toHaveBeenCalled();
-  });
-});
-
-describe('after step 2', () => {
-  it('shows what is done and leads to the menu', () => {
-    render(
-      <SetupNext
-        setup={fakeSetupWithDetails({
-          theme: { colors: swatchTheme(RED, 'logo').colors, source: 'owner_pick' },
-        })}
-        hrefs={{
-          dashboard: '/dashboard',
-          menu: '/dashboard/menu',
-          change: '/dashboard/setup?step=basics',
-        }}
-      />,
-    );
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Bella Casa is ready for its menu' }),
-    ).toBeInTheDocument();
-    expect(previewTheme()).toBe(swatchTheme(RED, 'logo').colors.headerBg);
-    expect(screen.getByRole('link', { name: tStaff('setup.next.menu') })).toHaveAttribute(
-      'href',
-      '/dashboard/menu',
-    );
-    expect(screen.getByRole('link', { name: tStaff('setup.exit') })).toHaveAttribute(
-      'href',
-      '/dashboard',
-    );
-    expect(screen.getByRole('link', { name: tStaff('setup.next.change') })).toHaveAttribute(
-      'href',
-      '/dashboard/setup?step=basics',
-    );
   });
 });

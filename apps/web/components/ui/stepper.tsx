@@ -7,6 +7,8 @@ export interface StepperProps {
   steps: readonly string[];
   /** Zero-based index of the current step. Earlier steps count as done. */
   current: number;
+  /** Earlier steps that were left for later, by index: these are not done. */
+  later?: readonly number[];
   /** A name for the list, for screen readers ("Order progress"). */
   label?: string;
   className?: string;
@@ -30,11 +32,12 @@ const stateLabel = {
  * Numbered steps for multi-step flows such as owner setup (C1) and an order's progress (A7).
  * A `current` past the last step shows every step done.
  */
-export function Stepper({ steps, current, label, className }: StepperProps) {
+export function Stepper({ steps, current, later = [], label, className }: StepperProps) {
   return (
     <ol aria-label={label} className={cn('flex w-full items-start gap-2', className)}>
       {steps.map((step, index) => {
-        const state = stepState(index, current);
+        const state =
+          index < current && later.includes(index) ? 'upcoming' : stepState(index, current);
         return (
           <li
             key={step}
@@ -46,7 +49,7 @@ export function Stepper({ steps, current, label, className }: StepperProps) {
                 aria-hidden="true"
                 className={cn(
                   'h-0.5 flex-1 rounded-pill',
-                  index === 0 ? 'invisible' : state === 'upcoming' ? 'bg-line' : 'bg-primary',
+                  index === 0 ? 'invisible' : index > current ? 'bg-line' : 'bg-primary',
                 )}
               />
               <span

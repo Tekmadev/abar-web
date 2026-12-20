@@ -1,6 +1,6 @@
 import { cva } from 'class-variance-authority';
 
-// Kept apart from button.tsx so a screen that only needs the classes (global-error.tsx)
+// Kept apart from button.tsx so a screen that only needs the classes, such as a link,
 // does not load Slot or tailwind-merge.
 export const buttonVariants = cva(
   [

@@ -12,10 +12,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { TextButton } from '@/components/ui/text-button';
+import { TextButton, textButtonVariants } from '@/components/ui/text-button';
 import { track } from '@/lib/analytics/client';
+import { cn } from '@/lib/cn';
 import { setPointsRewardActiveAction } from '@/lib/dashboard/actions';
+import type { CardRestaurant } from '@/lib/dashboard/opening-flow';
 import { pointsRewardRules, rateLine, spendFor } from '@/lib/dashboard/reward-labels';
+import { formatMoney } from '@/lib/restaurants/labels';
 
 import {
   rewardAnswer,
@@ -32,6 +35,11 @@ type Notice =
 export interface RewardsPageViewProps {
   restaurant: ManagedRestaurant;
   page: PointsRewardsPage;
+  /**
+   * The gift new guests get (null: none), and where it is changed. Left out when it could not be
+   * read.
+   */
+  welcome?: { gift: CardRestaurant['gift']; href: string };
 }
 
 /**
@@ -39,7 +47,7 @@ export interface RewardsPageViewProps {
  * change reads it again (`lib/dashboard/actions.ts`). Stopping a reward asks nothing first, since
  * "Offer again" undoes it and guests keep what they have.
  */
-export function RewardsPageView({ restaurant, page }: RewardsPageViewProps) {
+export function RewardsPageView({ restaurant, page, welcome }: RewardsPageViewProps) {
   // `turn` makes each opening a fresh form; a closing one keeps its words while it fades.
   const [form, setForm] = useState<{
     reward: ManagedPointsReward | null;
@@ -140,6 +148,40 @@ export function RewardsPageView({ restaurant, page }: RewardsPageViewProps) {
           onEdit={open}
           onStop={(reward) => void move(reward, false)}
         />
+      )}
+
+      {welcome === undefined ? null : (
+        <section
+          aria-labelledby="rewards-welcome"
+          className="flex items-center justify-between gap-4 rounded-card bg-surface px-4 py-3 ring-line"
+        >
+          <div className="flex min-w-0 flex-col">
+            <h2 id="rewards-welcome" className="text-small text-muted">
+              {tStaff('rewardsPage.welcome.title')}
+            </h2>
+            {welcome.gift === null ? (
+              <p className="text-body text-ink">{tStaff('rewardsPage.welcome.none')}</p>
+            ) : (
+              <>
+                <p className="text-body font-semibold wrap-anywhere text-ink">
+                  {welcome.gift.what}
+                </p>
+                <p className="text-small text-pretty text-muted">
+                  {welcome.gift.minSpendCents === null
+                    ? tStaff('rewardsPage.welcome.body')
+                    : tStaff('rewardsPage.welcome.bodyFrom', {
+                        amount: formatMoney(welcome.gift.minSpendCents, currency, true),
+                      })}
+                </p>
+              </>
+            )}
+          </div>
+          <a href={welcome.href} className={cn(textButtonVariants({ size: 'touch' }), 'shrink-0')}>
+            {tStaff(
+              welcome.gift === null ? 'rewardsPage.welcome.add' : 'rewardsPage.welcome.change',
+            )}
+          </a>
+        </section>
       )}
 
       {former.length === 0 ? null : (

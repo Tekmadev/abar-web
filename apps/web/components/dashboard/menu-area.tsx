@@ -39,7 +39,7 @@ export async function MenusArea({ searchParams }: { searchParams: DashboardSearc
         ]);
         return { menus, locale, lastImport };
       }}
-      render={({ restaurant, page, menus: links }) => (
+      render={({ restaurant, page, menus: links, setup }) => (
         <MenusPage
           key={restaurant.id}
           restaurant={restaurant}
@@ -49,6 +49,7 @@ export async function MenusArea({ searchParams }: { searchParams: DashboardSearc
           published={typeof published === 'string' ? published : null}
           canImport={canImport}
           lastImport={page.lastImport}
+          setup={setup}
         />
       )}
     />

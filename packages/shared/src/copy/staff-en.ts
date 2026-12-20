@@ -47,11 +47,15 @@ export const staffEn = {
       },
       setup: {
         title: 'Set up a restaurant',
-        body: 'What a new owner does first: details and hours, then logo and colors. It makes a real draft, which guests do not see.',
+        body: 'What a new owner does first: details, colors, menu and gift, then opening. Guests see it only once it is open.',
       },
       menu: {
         title: 'Menu page',
         body: 'An owner or manager adds dishes, sizes, choices and allergens here, then publishes the menu.',
+      },
+      codes: {
+        title: 'QR codes page',
+        body: 'An owner or manager adds tables here and prints a card with a code for each.',
       },
       orders: {
         title: 'Orders screen',
@@ -427,7 +431,8 @@ export const staffEn = {
       basics: 'Details',
       brand: 'Logo and colors',
       menu: 'Menu',
-      offer: 'First offer',
+      offer: 'Gift',
+      open: 'Open',
     },
     signIn: {
       body: 'Start with your mobile number. There is no password to remember.',
@@ -518,12 +523,93 @@ export const staffEn = {
         viewOrder: 'View order',
       },
     },
+    /** Step 4: the gift a first-time guest gets. */
+    gift: {
+      title: 'Pick a gift for first-time guests',
+      body: 'They see it when they scan the code on your table, and get it for signing up.',
+      /** Buttons that fill in the field under them. */
+      ideas: {
+        label: 'Ideas',
+        dessert: 'A free dessert',
+        drink: 'A free coffee or tea',
+        starter: 'A free appetizer',
+        percent: '10% off your bill',
+      },
+      what: 'What guests get',
+      own: 'In your words',
+      whatHint: 'A few words. They go on the cards with your QR codes.',
+      minSpend: 'Minimum bill',
+      minSpendHint: 'Leave it empty for any bill.',
+      expiry: 'Days to use it',
+      expiryHint: 'From the day they get it.',
+      dineIn: 'Only when they eat here',
+      /** The gift's name in the guest's rewards, made once. */
+      name: 'Welcome to {restaurant}',
+      save: 'Save and continue',
+      /** Once the restaurant is open, and the gift is only being changed. */
+      saveChange: 'Save',
+      skip: 'Skip for now',
+      preview: 'On the table',
+    },
+    /** The last look before guests can come in. */
+    open: {
+      title: 'Open {restaurant}',
+      body: 'Guests can then scan your codes, see your menu and order.',
+      ready: 'Everything guests need is here.',
+      parts: {
+        details: 'Details and hours',
+        menu: 'Menu',
+        gift: 'Welcome gift',
+        codes: 'QR codes',
+      },
+      done: 'Done',
+      missing: 'Needed',
+      optional: 'Can wait',
+      change: 'Change',
+      add: 'Add',
+      publish: 'Publish',
+      changeNamed: 'Change: {part}',
+      addNamed: 'Add: {part}',
+      publishNamed: 'Publish: {part}',
+      tables: { one: '{count} table', other: '{count} tables' },
+      wholeRestaurant: 'One code for the whole restaurant',
+      noGift: 'Guests get nothing for signing up.',
+      noCodes: 'Guests need a code or your link to find you.',
+      noDetails: 'Add your city and opening hours.',
+      noMenu: 'Add at least one dish.',
+      draftMenu: 'Your menu is a draft. Publish it first.',
+      menuReady: 'Published',
+      open: 'Open now',
+      /** Beside the button while it cannot be pressed. */
+      first: 'Finish what is needed first.',
+      /** A manager sees this in place of the button. */
+      ownerOnly: 'Only the owner can open the restaurant.',
+    },
+    live: {
+      title: '{restaurant} is open',
+      body: 'Put the codes on your tables, and guests can start.',
+      print: 'Print your QR codes',
+      see: 'See it as a guest',
+      dashboard: 'Go to your dashboard',
+      link: 'Your link',
+      copy: 'Copy',
+      copied: 'Copied',
+    },
     /** After step 2: on to the menu editor. */
     next: {
       title: '{restaurant} is ready for its menu',
       body: 'Your details and colors are saved. Now add what you serve, section by section. Guests see nothing until you publish it.',
       menu: 'Add your menu',
       change: 'Change details or colors',
+      later: 'Do this later',
+      /** The menu is begun, but not published. */
+      draftTitle: 'Your menu is a draft',
+      draftBody: 'Publish it when it looks right. Guests see it once you open.',
+      draftMenu: 'Finish your menu',
+      /** It is published. */
+      doneTitle: 'Your menu is ready',
+      doneBody: 'Guests see it once you open. Next, a gift for the first ones.',
+      changeMenu: 'Change the menu',
     },
     errors: {
       check: 'Check the marked fields.',
@@ -542,6 +628,11 @@ export const staffEn = {
       logoSmall: 'That picture is too small. Use one at least {min} pixels wide.',
       logoFailed: 'We could not save your logo. Try again.',
       tooManyDrafts: 'You have {max} restaurants that are not finished. Finish one of them first.',
+      gift: 'Say what guests get, in up to {max} letters.',
+      minSpend: 'Enter up to {amount}, or leave it empty.',
+      expiry: 'Enter a number of days from 1 to {max}.',
+      ownerOnly: 'Only the owner can open the restaurant.',
+      notReady: 'Something is still missing. Look at the list again.',
       notFound: 'This restaurant is not yours to change.',
       signedOut: 'You were signed out. Sign in again to go on.',
       failed: 'We could not save this. Check the connection and try again.',
@@ -585,10 +676,13 @@ export const staffEn = {
       setup: 'Set up',
       menu: 'Menu',
       rewards: 'Rewards',
+      codes: 'QR codes',
       staff: 'Staff',
       orders: 'Orders',
     },
     role: { owner: 'Owner', manager: 'Manager' },
+    /** Leads back to the setup pages, on others of a restaurant that is not open yet. */
+    finishSetup: 'Finish setting up',
     switchRestaurant: 'Restaurant',
     signOut: 'Sign out',
     signIn: {
@@ -991,6 +1085,94 @@ export const staffEn = {
     },
   },
   /** C5, its first part: the rewards guests can get with their points, set by the restaurant. */
+  /** The codes guests scan, one for each table, and the sheets to print (C4). */
+  codesPage: {
+    title: 'QR codes',
+    body: 'A guest scans the code on their table to see your menu and order to that table.',
+    /** While the restaurant is a draft. */
+    notOpen: 'They start working when you open.',
+    start: {
+      title: 'How many tables do you have?',
+      body: 'Each one gets its own code. You can rename them after.',
+      count: 'Number of tables',
+      make: 'Make the codes',
+      /** A place without table service. */
+      counter: 'No tables? Use one code for the whole restaurant',
+    },
+    list: {
+      label: 'Tables',
+      table: 'Table',
+      code: 'Code',
+      scans: 'Scans',
+      scanned: { one: 'Scanned {count} time', other: 'Scanned {count} times' },
+      /** A label that is already a name, like "Patio 3", is shown as it is. */
+      numbered: 'Table {label}',
+      whole: 'Whole restaurant',
+      wholeHint: 'For the counter, the door or a flyer.',
+      addWhole: 'Add a code for the whole restaurant',
+      actions: 'Actions',
+      print: 'Print',
+      printNamed: 'Print: {table}',
+      /** The code alone, for a sign or a menu made elsewhere. */
+      picture: 'Save the code as a picture',
+      pictureNamed: 'Save the code as a picture: {table}',
+      edit: 'Edit',
+      editNamed: 'Edit: {table}',
+    },
+    print: {
+      title: 'Ready to print',
+      body: 'Use letter paper. Cut each page in half, then fold the halves so they stand.',
+      all: { one: 'Print {count} code', other: 'Print all {count} codes' },
+      preview: 'What you print',
+      previewAlt: 'A table card for {restaurant} with its QR code, in its colors.',
+    },
+    /** The words on the paper. Guests read these. */
+    card: {
+      scan: 'Scan to see the menu and order',
+      scanGift: 'Scan to get your gift',
+      /** Under a gift that takes a minimum bill. */
+      onBills: 'On bills of {amount} or more',
+      /** Under the code, for a phone that cannot scan. */
+      link: 'or go to {link}',
+    },
+    add: {
+      button: 'Add tables',
+      title: 'Add tables',
+      names: 'Names',
+      namesHint: 'Separate them with commas, like 13, 14, Patio 3. A range works too: 13-20.',
+      save: 'Add',
+      cancel: 'Cancel',
+    },
+    editForm: {
+      title: 'Edit {table}',
+      name: 'Name',
+      hint: 'The code stays the same, so a printed one still works.',
+      save: 'Save',
+      cancel: 'Cancel',
+      remove: 'Remove this table',
+    },
+    removeForm: {
+      title: 'Remove {table}?',
+      body: 'Its printed code stops working. If you add a table with the same name later, the code works again.',
+      confirm: 'Remove',
+      cancel: 'Keep it',
+    },
+    added: { one: '{count} table added.', other: '{count} tables added.' },
+    nothingNew: 'Those tables are already here.',
+    renamed: 'Saved as {table}.',
+    removed: '{table} is removed.',
+    errors: {
+      count: 'Enter a number from 1 to {max}.',
+      names: 'Enter at least one name.',
+      name: 'Enter a name.',
+      nameLong: 'A name has up to {max} letters.',
+      not_found: "That table isn't on the list any more.",
+      name_taken: 'You already have a table with that name.',
+      too_many: 'A restaurant can have up to {max} tables.',
+      failed: "That didn't go through. Check the connection and try again.",
+      download: "We couldn't make that file. Try again.",
+    },
+  },
   rewardsPage: {
     title: 'Rewards',
     /** Then how points are earned, or that they are not. */
@@ -1024,6 +1206,15 @@ export const staffEn = {
       editNamed: 'Edit {reward}',
       stop: 'Stop',
       stopNamed: 'Stop offering {reward}',
+    },
+    /** The gift new guests get, over the rewards for points. */
+    welcome: {
+      title: 'Welcome gift',
+      body: 'New guests get it for signing up.',
+      bodyFrom: 'New guests get it for signing up, on a bill of {amount} or more.',
+      none: 'New guests get nothing for signing up.',
+      change: 'Change the gift',
+      add: 'Add a gift',
     },
     former: {
       title: 'Not on offer',

@@ -150,6 +150,7 @@ test.describe('with team access', () => {
       '/r/bella-casa/welcome',
       '/dashboard/setup',
       '/dashboard/menu',
+      '/dashboard/codes',
       '/orders',
       '/dashboard/staff',
       '/dashboard/rewards',

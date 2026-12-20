@@ -46,6 +46,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactStrictMode: true,
   poweredByHeader: false,
+  // The typeface of the printed table cards is read from disk (lib/print/table-pdf.ts).
+  outputFileTracingIncludes: { '/dashboard/codes/print': ['./assets/fonts/*.ttf'] },
   experimental: {
     // Keep diner pages small: import only the Radix primitives a page uses.
     optimizePackageImports: ['radix-ui'],
