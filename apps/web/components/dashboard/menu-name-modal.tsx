@@ -14,12 +14,15 @@ const MAX_MENU_NAME_LENGTH = 60;
 export function MenuNameModal({
   open,
   name: current,
+  leaving = false,
   onSave,
   onClose,
 }: {
   open: boolean;
   /** Null for a new menu. */
   name: string | null;
+  /** The page of the new menu is on its way. */
+  leaving?: boolean;
   /** Saves it, and says what went wrong, or null when nothing did. */
   onSave: (name: string) => Promise<string | null>;
   onClose: () => void;
@@ -27,7 +30,8 @@ export function MenuNameModal({
   const [name, setName] = useState(current ?? '');
   const [missing, setMissing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const busy = saving || leaving;
   const nameRef = useRef<HTMLInputElement>(null);
 
   const submit = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -39,9 +43,9 @@ export function MenuNameModal({
       nameRef.current?.focus();
       return;
     }
-    setBusy(true);
+    setSaving(true);
     const wrong = await onSave(name);
-    setBusy(false);
+    setSaving(false);
     setProblem(wrong);
   };
 

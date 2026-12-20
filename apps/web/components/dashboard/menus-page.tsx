@@ -48,8 +48,18 @@ export interface MenusPageProps {
 export function MenusPage({ restaurant, menus, timeZone, links, published }: MenusPageProps) {
   const router = useRouter();
   const news = menus.find((menu) => menu.live_menu_id !== null && menu.live_menu_id === published);
-  const [notice, setNotice] = useState<Notice | null>(
-    news === undefined
+  // Next.js keeps this page while the owner edits a menu, so the news is worked out each time: a
+  // first state would be from before anything was published.
+  const newsId = news === undefined ? null : `${String(news.live_menu_id)}:${String(news.version)}`;
+  const [readNews, setReadNews] = useState<string | null>(null);
+  const [said, setSaid] = useState<Notice | null>(null);
+  const setNotice = (next: Notice | null) => {
+    setSaid(next);
+    setReadNews(newsId);
+  };
+  const notice: Notice | null =
+    said ??
+    (news === undefined || newsId === readNews
       ? null
       : {
           tone: 'success',
@@ -59,8 +69,7 @@ export function MenusPage({ restaurant, menus, timeZone, links, published }: Men
               : 'menuPage.done.published',
             { menu: news.name },
           ),
-        },
-  );
+        });
   /** The menu being opened, so only its own button waits. */
   const [opening, setOpening] = useState<string | null>(null);
   const [leaving, startLeaving] = useTransition();
@@ -74,6 +83,9 @@ export function MenusPage({ restaurant, menus, timeZone, links, published }: Men
   const goTo = (menuId: string) => {
     startLeaving(() => {
       router.push(`${links.list}/${menuId}${links.query}`);
+      // With the page, not before it: until then a second tap is for the same new menu.
+      setNaming((last) => ({ ...last, open: false }));
+      setNewMenuId(crypto.randomUUID());
     });
   };
 
@@ -83,7 +95,6 @@ export function MenusPage({ restaurant, menus, timeZone, links, published }: Men
     const result = await menuAnswer(createMenuAction(restaurant.id, newMenuId, name));
     if (!result.ok) return openMenuProblemText(result.error);
     track('menu_draft_opened', { restaurant: restaurant.slug, kind: 'new' });
-    setNewMenuId(crypto.randomUUID());
     goTo(result.menu_id);
     return null;
   };
@@ -96,12 +107,12 @@ export function MenusPage({ restaurant, menus, timeZone, links, published }: Men
   };
 
   const edit = async (menu: ManagedMenu) => {
+    setNotice(null);
     if (menu.draft_menu_id !== null) {
       goTo(menu.draft_menu_id);
       return;
     }
     setOpening(menu.live_menu_id);
-    setNotice(null);
     const result = await menuAnswer(editMenuAction(menu.live_menu_id));
     setOpening(null);
     if (!result.ok) {
@@ -229,6 +240,7 @@ export function MenusPage({ restaurant, menus, timeZone, links, published }: Men
         key={naming.turn}
         open={naming.open}
         name={null}
+        leaving={leaving}
         onSave={create}
         onClose={() => {
           setNaming((last) => ({ ...last, open: false }));

@@ -126,7 +126,10 @@ export function MenuEditor({
 
   // ---- The dish that is open, by the page's address
 
-  const dishId = params.get('dish');
+  /** After "Save and add another": the next dish stands in until the address says so too. */
+  const [following, setFollowing] = useState<{ saved: string; next: string } | null>(null);
+  const address = params.get('dish');
+  const dishId = following !== null && following.saved === address ? following.next : address;
   const openDish = dishes.find((dish) => dish.id === dishId) ?? null;
   const sectionOf = (id: string) =>
     draft.sections.find((section) => section.items.some((dish) => dish.id === id))?.id;
@@ -158,6 +161,7 @@ export function MenuEditor({
     steps.current += 1;
     setProblem(null);
     setNotice(null);
+    setFollowing(null);
     window.history.pushState(null, '', addressOf({ id, sectionId }));
   };
   const closeDishPage = (id: string) => {
@@ -232,15 +236,18 @@ export function MenuEditor({
       return;
     }
     track('menu_dish_saved', { restaurant: restaurant.slug, added });
-    forget(id);
+    // What was typed while it was being saved is still not saved.
+    setUnsaved((last) =>
+      last[id] === typed
+        ? Object.fromEntries(Object.entries(last).filter(([each]) => each !== id))
+        : last,
+    );
     say(tStaff('menuPage.editor.saved', { name: dish.name }));
     if (then === 'save') closeDishPage(id);
     else {
-      window.history.replaceState(
-        null,
-        '',
-        addressOf({ id: crypto.randomUUID(), sectionId: typed.sectionId }),
-      );
+      const next = crypto.randomUUID();
+      setFollowing({ saved: id, next });
+      window.history.replaceState(null, '', addressOf({ id: next, sectionId: typed.sectionId }));
     }
   };
 
@@ -377,6 +384,8 @@ export function MenuEditor({
       query.set('published', result.menu_id);
       startLeaving(() => {
         router.push(`${links.list}?${query.toString()}`);
+        // With the page: Next.js keeps this one for Back.
+        setPublishing((last) => ({ ...last, open: false }));
       });
       return;
     }

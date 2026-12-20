@@ -400,6 +400,49 @@ describe('a dish', () => {
     expect(saved[0]?.id).not.toBe(saved[1]?.id);
   });
 
+  it('loses nothing typed while it is being saved, or before the next page is there', async () => {
+    const user = userEvent.setup();
+    render(editor());
+    await user.click(button('Add a dish to Drinks'));
+    await user.type(box('Name'), 'Macchiato');
+    let answer: (result: { ok: true }) => void = () => undefined;
+    actions.saveDishAction.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    // The address is followed a moment later, as Next.js does it.
+    const tell = vi.fn();
+    const real = History.prototype.replaceState.bind(window.history);
+    vi.spyOn(window.history, 'replaceState').mockImplementationOnce((...args) => {
+      real(...args);
+      tell();
+    });
+    await user.click(button(tStaff('menuPage.dish.saveAndNew')));
+    await user.type(box('Name'), ' freddo');
+    answer({ ok: true });
+    await waitFor(() => {
+      expect(tell).toHaveBeenCalledOnce();
+    });
+    expect(box('Name')).toHaveValue('');
+    await user.type(box('Name'), 'Ristretto');
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(box('Name')).toHaveValue('Ristretto');
+    await user.click(saveDish());
+    await waitFor(() => {
+      expect(actions.saveDishAction).toHaveBeenCalledTimes(2);
+    });
+    const saved = actions.saveDishAction.mock.calls.map(([, dish]) => dish as { id: string });
+    expect(saved).toMatchObject([{ name: 'Macchiato' }, { name: 'Ristretto' }]);
+    expect(saved[0]?.id).not.toBe(saved[1]?.id);
+    // The end of the first name came too late, and is still there to save.
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
+  });
+
   it('keeps what was typed when saving fails', async () => {
     const user = userEvent.setup();
     await open(user, /^Margherita/);

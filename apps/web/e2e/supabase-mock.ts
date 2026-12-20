@@ -50,7 +50,8 @@
  * `restaurants`, and logos in storage.
  *
  * And editing a menu and publishing it (W3, menu-editor-mock.ts), for the restaurants a test made:
- * `POST /mock/menus` makes one with a live menu.
+ * `POST /mock/menus` (`{ "phone", "restaurant" }`) makes one with a live menu, or with none when
+ * `"live": false`; the dishes named in `"review"` are still to be checked.
  *
  * Run it with `node e2e/supabase-mock.ts` (from apps/web), then build and start the site with
  * NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3199 and
@@ -1223,7 +1224,10 @@ function makeSession(state: DinerState, input: Record<string, unknown>) {
   return newSession(state, known ?? newDiner(state, { phone }));
 }
 
-/** `POST /mock/menus`: a restaurant of this person's own, with Bella Casa's menu live in it. */
+/**
+ * `POST /mock/menus`: a restaurant of this person's own, with Bella Casa's menu live in it, or with
+ * no menu yet.
+ */
 function makeMenuRestaurant(
   state: DinerState,
   seed: SeedAnswers,
@@ -1237,12 +1241,14 @@ function makeMenuRestaurant(
     { p_name: input.restaurant, p_request_id: randomUUID(), p_timezone: 'America/Toronto' },
   );
   const { restaurant } = body as { restaurant: { id: string; slug: string } };
-  addLiveMenu(
-    state.menuEditor,
-    restaurant.id,
-    seed.menus['bella-casa'] as PublishedMenu,
-    Array.isArray(input.review) ? input.review.map(String) : [],
-  );
+  if (input.live !== false) {
+    addLiveMenu(
+      state.menuEditor,
+      restaurant.id,
+      seed.menus['bella-casa'] as PublishedMenu,
+      Array.isArray(input.review) ? input.review.map(String) : [],
+    );
+  }
   return { session, slug: restaurant.slug };
 }
 

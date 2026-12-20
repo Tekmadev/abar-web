@@ -62,7 +62,7 @@ describe('the list of menus', () => {
     expect(dinner).toHaveTextContent('Changes not published yet · 2 dishes to check');
     expect(brunch).toHaveTextContent('Not live');
     expect(brunch).toHaveTextContent('1 dish · Guests do not see it yet');
-    expect(screen.getByRole('link', { name: 'See Dinner as guests do' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'See it as guests do: Dinner' })).toHaveAttribute(
       'href',
       `/dashboard/menu/${LIVE_ID}/preview?restaurant=bella-casa`,
     );
@@ -103,15 +103,19 @@ describe('the list of menus', () => {
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith(editorUrl);
     });
+    // Closed, so it is not in the way on coming back to this page.
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 
   it('opens the draft of a live menu, or the one there already is', async () => {
     const user = userEvent.setup();
     const view = render(page());
     actions.editMenuAction.mockResolvedValueOnce({ ok: false, error: 'not_found' });
-    await user.click(button('Edit Dinner'));
+    await user.click(button('Edit menu: Dinner'));
     expect(await screen.findByText(tStaff('menuPage.errors.not_found'))).toBeInTheDocument();
-    await user.click(button('Edit Dinner'));
+    await user.click(button('Edit menu: Dinner'));
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith(editorUrl);
     });
@@ -119,7 +123,7 @@ describe('the list of menus', () => {
     view.unmount();
     vi.clearAllMocks();
     render(page({ menus: [fakeManagedMenu({ draft_menu_id: DRAFT_ID })] }));
-    await user.click(button('Edit Dinner'));
+    await user.click(button('Edit menu: Dinner'));
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith(editorUrl);
     });
@@ -129,7 +133,7 @@ describe('the list of menus', () => {
   it.each([
     ['Take down Dinner', 'takeDown', 'takeDownMenuAction', LIVE_ID, 'takenDown', 'Dinner'],
     [
-      'Throw away the changes to Dinner',
+      'Throw away changes to Dinner',
       'discard',
       'deleteDraftAction',
       DRAFT_ID,
@@ -164,6 +168,9 @@ describe('the list of menus', () => {
     expect(screen.getByText(news)).toBeInTheDocument();
     await user.click(button('Dismiss'));
     expect(screen.queryByText(news)).not.toBeInTheDocument();
+    // Published again, on a page that was kept meanwhile.
+    view.rerender(page({ published: LIVE_ID, menus: [fakeManagedMenu({ version: 4 })] }));
+    expect(screen.getByText(news)).toBeInTheDocument();
     view.unmount();
     render(
       page({ published: LIVE_ID, restaurant: { ...fakeManagedRestaurant(), status: 'draft' } }),
