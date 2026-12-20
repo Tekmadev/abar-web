@@ -207,6 +207,7 @@ When something in the plan is wrong, unclear or blocked: add it here, choose the
 127.  **A security check from outside.** This review was made by the same hands that built Abar. Before launch, or before the first paying restaurants, somebody independent should look at sign-in, points and orders. Shajeed decides when and who.
 128.  **A listen with a real screen reader.** The automatic check runs on every page, and names, headings, order and focus were checked in the browser. Somebody should still do the main walk by ear on a real phone before launch: scan, read a dish, order, claim the gift, with VoiceOver on an iPhone and TalkBack on an Android. Best by a person who uses one every day. Shajeed decides who.
 129.  **One Claude key for now.** Shajeed decided on 2026-12-20: the menu chat (Supabase), menu import (Vercel) and the evals (GitHub) share one key. Before launch each gets its own, as RUNBOOK describes, so one can be changed or limited without stopping the others.
+130.  **Where the load test runs.** The build plan says on `abar-dev`. That project holds the real restaurant leads and takes no tests (question 45), so it runs on GitHub, on a Supabase stack of its own held to the size of Supabase's smallest paid computer (docs/LOAD_TEST.md). It shows how Abar's own database work holds up, not the hosted network or the number of live connections. **Revisit** when `abar-prod` exists: one short run against it before launch, while it is still empty.
 
 ### Accounts and settings
 

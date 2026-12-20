@@ -28,6 +28,7 @@ Start with [`CLAUDE.md`](CLAUDE.md), [`docs/PROGRESS.md`](docs/PROGRESS.md) and 
 | `pnpm lint`      | ESLint, Prettier check and the design-token guard                                                 |
 | `pnpm test`      | Unit tests (Vitest)                                                                               |
 | `pnpm test:db`   | Database tests (pgTAP, needs Docker for the local Supabase stack)                                 |
+| `pnpm test:load` | A busy evening on the local Supabase stack (docs/LOAD_TEST.md)                                    |
 | `pnpm test:edge` | Edge Function format, lint, typecheck and tests (needs Deno 2)                                    |
 | `pnpm lhci`      | Lighthouse CI on diner pages (after a production build)                                           |
 | `pnpm e2e`       | End-to-end and accessibility tests (Playwright + axe; build with `ABAR_ENABLE_DEV_PAGES=1` first) |

@@ -20,6 +20,7 @@ How to set up, run, release and recover. Keep it short and correct.
 | ------------------------------------------------ | -------------------------------------------------------------------------------------- |
 | Everything CI runs, except database and browsers | `pnpm typecheck && pnpm lint && pnpm test`                                             |
 | Database (needs Docker)                          | `pnpm exec supabase db start && pnpm test:db`                                          |
+| A busy evening (needs Docker), docs/LOAD_TEST.md | `pnpm exec supabase start && pnpm test:load`                                           |
 | Edge Functions (needs Deno 2)                    | `pnpm test:edge`                                                                       |
 | End-to-end and accessibility                     | `ABAR_ENABLE_DEV_PAGES=1 pnpm --filter @abar/web build && pnpm --filter @abar/web e2e` |
 | Lighthouse                                       | `pnpm --filter @abar/web build && pnpm lhci` (reports in `.lighthouseci/reports`)      |
