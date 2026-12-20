@@ -73,6 +73,10 @@ export const staffEn = {
         title: 'Rewards page',
         body: 'An owner or manager sets what guests can get for their points.',
       },
+      settings: {
+        title: 'Settings page',
+        body: 'An owner or manager changes the details, signs a tablet out or closes for a while here.',
+      },
       redeem: {
         title: 'Redeem screen',
         body: "Staff type or scan a guest's code to redeem a reward or give points. Open it on a device set up as the Orders screen.",
@@ -685,6 +689,7 @@ export const staffEn = {
       codes: 'QR codes',
       staff: 'Staff',
       orders: 'Orders',
+      settings: 'Settings',
     },
     role: { owner: 'Owner', manager: 'Manager' },
     /** Leads back to the setup pages, on others of a restaurant that is not open yet. */
@@ -741,6 +746,11 @@ export const staffEn = {
     change: { up: 'Up from {before}', down: 'Down from {before}', same: 'Same as before' },
     /** The one thing worth doing next, the first of these that fits. */
     next: {
+      paused: {
+        title: 'You are closed for now',
+        body: 'Guests see your menu and cannot order through Abar.',
+        action: 'Go to settings',
+      },
       codes: {
         title: 'Put a code on every table',
         body: 'Guests scan it to see your menu, order and join.',
@@ -785,6 +795,91 @@ export const staffEn = {
       body: 'Finish setting up and guests can find you. Your numbers start then.',
     },
     unavailable: 'We cannot show your numbers right now. Try again in a few minutes.',
+  },
+  settingsPage: {
+    title: 'Settings',
+    about: {
+      title: 'Your restaurant',
+      details: 'Details and opening hours',
+      look: 'Logo and colors',
+      change: 'Change',
+      /** For a screen reader, which hears the links without the row around them. */
+      changeNamed: 'Change: {what}',
+      /** In the form, once something is changed. */
+      save: 'Save',
+      /** Where the colors are not chosen yet. */
+      noColors: 'No colors yet',
+    },
+    ordering: {
+      title: 'Ordering',
+      abar: 'Guests order on their phone',
+      abarBody: 'Orders come in on your Orders screen.',
+      elsewhere: 'Menu and rewards only',
+      elsewhereBody: 'A link takes guests to where you take orders.',
+      link: 'Your ordering page',
+      linkHint: 'On your website, or the app you take orders with.',
+      save: 'Save',
+      saved: 'Saved. Guests see it now.',
+    },
+    screens: {
+      title: 'Orders screens',
+      none: 'No screen is signed in.',
+      setUp: 'Set one up',
+      lastUsed: 'Last used: {when}',
+      signOut: 'Sign out',
+      signOutNamed: 'Sign out: {screen}',
+      question: {
+        title: 'Sign out {screen}?',
+        body: 'It stops showing orders. To use it again, an owner or manager signs in on it.',
+      },
+      signedOut: '{screen} is signed out.',
+    },
+    closing: {
+      title: 'Close for a while',
+      body: 'For a holiday, or a kitchen that is down. Guests still see your menu, and cannot order through Abar.',
+      action: 'Close for now',
+      question: {
+        title: 'Close {restaurant} for now?',
+        body: 'Guests cannot order through Abar or get a gift until you open again. Orders you already have stay on your screen.',
+        stay: 'Stay open',
+      },
+      /** While it is closed, in place of the title and body above. */
+      closedTitle: 'You are closed for now',
+      closedBody: 'Guests see your menu and cannot order through Abar.',
+      openAgain: 'Open again',
+      opened: 'You are open again.',
+    },
+    agree: {
+      title: 'What guests agree to',
+      body: 'Guests who want your offers tick a box with these words. Every yes is kept on record.',
+    },
+    remove: {
+      title: 'Delete this restaurant',
+      body: 'Guests no longer find it, and its QR codes and Orders screens stop working. Past orders stay on record.',
+      action: 'Delete',
+      question: {
+        title: 'Delete {restaurant}?',
+        /** Before what its guests lose, where it has any. */
+        body: 'You cannot undo this yourself.',
+        guests: {
+          one: '{count} guest loses their points',
+          other: '{count} guests lose their points',
+        },
+        rewards: { one: '{count} unused reward', other: '{count} unused rewards' },
+        guestsAndRewards: '{guests} and {rewards}.',
+        field: "Type the restaurant's name",
+        confirm: 'Delete the restaurant',
+      },
+    },
+    errors: {
+      link: 'Check the address. It starts with https://',
+      wrongName: 'Type the name as it is: {restaurant}',
+      ordersOpen: 'Guests are waiting for their orders. Finish those first.',
+      ownerOnly: 'Only the owner can delete the restaurant.',
+      notFound: 'This is not there any more. The page shows what is.',
+      signedOut: 'You are signed out. Sign in again.',
+      failed: 'That did not work. Check the connection and try again.',
+    },
   },
   /** C2: the restaurant's menus, editing a draft of one, and publishing it. */
   menuPage: {

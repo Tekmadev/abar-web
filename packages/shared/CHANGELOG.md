@@ -3,6 +3,16 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.39 (a restaurant's settings)
+
+For the settings page on the website; the app needs nothing from it.
+
+- Schemas: `SettingsPage`, `SettingsResult`, `DeleteRestaurantResult`, `OrderingInput`, `PairedScreen` and `SETTINGS_ERRORS`.
+- Database types: `get_restaurant_settings`, `save_ordering`, `set_restaurant_paused`, `sign_out_screen`, `delete_restaurant` and `restaurants.deleted_at`.
+- Copy (`/copy/staff`): `settingsPage.*`, `dashboard.nav.settings`, `homePage.next.paused` and `access.start.settings`.
+
+**App action:** none. A restaurant can now really be `paused`, which the app already shows, and one that was deleted is gone from every answer.
+
 ## 0.2.38 (the dashboard's numbers)
 
 For the dashboard's home page on the website; the app needs nothing from it.

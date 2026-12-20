@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+
+import { DeleteRestaurantResult, OrderingInput, SettingsPage, SettingsResult } from './settings';
+
+const settings = {
+  status: 'live',
+  timezone: 'America/Toronto',
+  server_time: '2026-12-20T15:00:00+00:00',
+  takes_orders: true,
+  order_url: null,
+  screens: [
+    {
+      id: '11111111-1111-4111-8111-111111111111',
+      label: 'Kitchen',
+      paired_at: '2026-12-01T15:00:00+00:00',
+      last_seen_at: null,
+    },
+  ],
+  guests: 12,
+  waiting_rewards: 3,
+};
+
+describe('a restaurant’s settings', () => {
+  it('are read as the database gives them', () => {
+    expect(SettingsPage.parse(settings).screens).toHaveLength(1);
+    expect(SettingsResult.parse({ ok: true, settings }).ok).toBe(true);
+    expect(SettingsResult.parse({ ok: false, error: 'needs_link' })).toEqual({
+      ok: false,
+      error: 'needs_link',
+    });
+    expect(DeleteRestaurantResult.parse({ ok: true })).toEqual({ ok: true });
+    expect(DeleteRestaurantResult.safeParse({ ok: false, error: 'what' }).success).toBe(false);
+  });
+
+  it('ask for a link where guests do not order through Abar', () => {
+    const link = 'https://order.example.test/a';
+    expect(OrderingInput.safeParse({ takes_orders: true, order_url: null }).success).toBe(true);
+    expect(OrderingInput.safeParse({ takes_orders: false, order_url: link }).success).toBe(true);
+    expect(OrderingInput.safeParse({ takes_orders: false, order_url: null }).success).toBe(false);
+    expect(
+      OrderingInput.safeParse({ takes_orders: false, order_url: 'http://order.example.test' })
+        .success,
+    ).toBe(false);
+  });
+});

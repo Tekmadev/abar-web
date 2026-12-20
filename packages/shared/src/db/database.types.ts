@@ -2414,6 +2414,7 @@ export type Database = {
           created_by: string | null;
           cuisine: string | null;
           currency: string;
+          deleted_at: string | null;
           external_order_url: string | null;
           google_review_url: string | null;
           hours: NonNullable<Json>;
@@ -2445,6 +2446,7 @@ export type Database = {
           created_by?: string | null;
           cuisine?: string | null;
           currency?: string;
+          deleted_at?: string | null;
           external_order_url?: string | null;
           google_review_url?: string | null;
           hours?: NonNullable<Json>;
@@ -2475,6 +2477,7 @@ export type Database = {
           created_by?: string | null;
           cuisine?: string | null;
           currency?: string;
+          deleted_at?: string | null;
           external_order_url?: string | null;
           google_review_url?: string | null;
           hours?: NonNullable<Json>;
@@ -2766,6 +2769,7 @@ export type Database = {
         Returns: Json;
       };
       delete_menu_choice: { Args: { p_choice_id: string; p_menu_id: string }; Returns: Json };
+      delete_restaurant: { Args: { p_name: string; p_restaurant_id: string }; Returns: Json };
       edit_menu: { Args: { p_menu_id: string }; Returns: Json };
       ensure_guest: { Args: { p_first_name: string }; Returns: string };
       fail_menu_import: {
@@ -2929,6 +2933,7 @@ export type Database = {
           welcome_offer: Json;
         }[];
       };
+      get_restaurant_settings: { Args: { p_restaurant_id: string }; Returns: Json };
       get_staff: { Args: { p_restaurant_id: string }; Returns: Json };
       hand_over_group: { Args: { p_group_id: string; p_member_id: string }; Returns: Json };
       hold_menu_import: { Args: { p_import_id: string }; Returns: boolean };
@@ -2993,6 +2998,10 @@ export type Database = {
       save_menu_import_parts: { Args: { p_import_id: string; p_parts: Json }; Returns: undefined };
       save_menu_item: { Args: { p_item: Json; p_menu_id: string }; Returns: Json };
       save_menu_section: { Args: { p_menu_id: string; p_section: Json }; Returns: Json };
+      save_ordering: {
+        Args: { p_order_url: string; p_restaurant_id: string; p_takes_orders: boolean };
+        Returns: Json;
+      };
       save_points_reward: {
         Args: {
           p_details: string;
@@ -3037,7 +3046,12 @@ export type Database = {
         Returns: Json;
       };
       set_points_reward_active: { Args: { p_active: boolean; p_reward_id: string }; Returns: Json };
+      set_restaurant_paused: {
+        Args: { p_paused: boolean; p_restaurant_id: string };
+        Returns: Json;
+      };
       set_staff_pin: { Args: { p_pin: string; p_staff_id: string }; Returns: Json };
+      sign_out_screen: { Args: { p_device_id: string }; Returns: Json };
       sort_menu: { Args: { p_menu_id: string; p_order: Json }; Returns: Json };
       start_device_pairing: { Args: { p_label: string; p_restaurant_id: string }; Returns: string };
       start_group_order: {
