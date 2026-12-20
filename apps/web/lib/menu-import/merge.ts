@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import { type TagCode } from '@tekmadev/abar-shared';
+import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import {
   MAX_CHOICES_PER_DISH,
   MAX_IMPORTED_MENUS,
@@ -9,9 +11,7 @@ import {
   MAX_OPTIONS_PER_CHOICE,
   MAX_SIZES_PER_DISH,
   type ReviewReason,
-  type TagCode,
-} from '@tekmadev/abar-shared';
-import { tStaff } from '@tekmadev/abar-shared/copy/staff';
+} from '@tekmadev/abar-shared/menu-limits';
 import {
   type ImportedChoice,
   type ImportedDish,
@@ -70,6 +70,7 @@ const RULED_OUT: Partial<Record<TagCode, readonly TagCode[]>> = {
   vegan: ['dairy', 'egg', 'fish', 'shellfish'],
   gluten_free: ['gluten', 'wheat'],
   dairy_free: ['dairy'],
+  kosher: ['shellfish'],
 };
 
 const STRICTNESS = { contains: 2, may_contain: 1, free_of: 0 } as const;

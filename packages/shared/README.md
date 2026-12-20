@@ -33,6 +33,7 @@ pnpm add @tekmadev/abar-shared@0.2.0 --save-exact
 | `@tekmadev/abar-shared/legal`            | Versions of the terms of use and the privacy notice (`LEGAL_VERSIONS`) and their text hashes               |
 | `@tekmadev/abar-shared/phone`            | Phone formatting while typing and E.164 (`formatNanp`, `toE164`)                                           |
 | `@tekmadev/abar-shared/constants`        | Tag codes, badges, the code alphabet, limits, `SMS_RESEND_WAIT_SECONDS` and `LOCALE_NAMES`                 |
+| `@tekmadev/abar-shared/menu-limits`      | The limits of editing and importing a menu, for staff screens and the server; not in the root entry        |
 | `@tekmadev/abar-shared/db`               | Generated database types (`Database`, `Tables<'orders'>`, enum types) and `Constants`                      |
 | `@tekmadev/abar-shared/schemas`          | Zod schemas for every JSON column and API payload (needs `zod`, a dependency)                              |
 | `@tekmadev/abar-shared/rules`            | Cart pricing, modifier validation, reward validity, reward codes, order status, opening hours              |

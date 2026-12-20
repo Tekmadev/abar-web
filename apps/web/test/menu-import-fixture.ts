@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { crc32 } from 'node:zlib';
 
+import type { MenuImportProgress } from '@tekmadev/abar-shared/schemas';
 import { PDFDocument } from 'pdf-lib';
 
 import type { Answer, ReadDish } from '@/lib/menu-import/answer';
@@ -136,3 +137,20 @@ export function xlsxOf(
   }
   return zip(files, claims);
 }
+
+export const IMPORT_ID = '6d2e3f4a-5b6c-4d7e-8f90-000000000001';
+
+/** How an import is doing, as the owner's page gets it. */
+export const fakeProgress = (fields: Partial<MenuImportProgress> = {}): MenuImportProgress => ({
+  id: IMPORT_ID,
+  restaurant_id: '7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d',
+  status: 'processing',
+  error: null,
+  file_names: ['Dinner.pdf'],
+  notes: [],
+  waiting: false,
+  can_retry: false,
+  sections: [],
+  menus: [],
+  ...fields,
+});

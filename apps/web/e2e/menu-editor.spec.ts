@@ -9,9 +9,7 @@ import {
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 import sharp from 'sharp';
 
-import { encodeSession } from '../lib/auth/session';
-import { expectNoViolations } from './axe';
-import { SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
+import { button, checkPage, heading, openMenus as openOwnMenus } from './menu-owner';
 
 // The menu editor (W3) at /dashboard/menu, against the Supabase stand-in (menu-editor-mock.ts).
 // Every test works on a restaurant of its own, with Bella Casa's menu live in it or none yet.
@@ -19,55 +17,15 @@ import { SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
 /** What Bella Casa's menu is called. */
 const LIVE = 'Menu';
 
-/** A fictional number of the test's own, one for each project and retry, in an area code no other test uses. */
-function ownerNumber(testInfo: TestInfo, test: number): string {
-  const projects = testInfo.config.projects.map((project) => project.name);
-  const slot = projects.indexOf(testInfo.project.name) * 24 + testInfo.retry * 8 + test;
-  return `+1506555${String(100 + slot).padStart(4, '0')}`;
-}
-
-interface MadeRestaurant {
-  session: { access_token: string; refresh_token: string; expires_at: number };
-  slug: string;
-}
-
-/** Signs in as the owner of a restaurant made for this test, and opens its menus: their address. */
-async function openMenus(
+/** The owner of test number `test`, in an area code no other file uses. */
+const openMenus = (
   page: Page,
   request: APIRequestContext,
   testInfo: TestInfo,
   test: number,
-  data: { live?: boolean; review?: string[] } = {},
-) {
-  const response = await request.post(`${SUPABASE_MOCK_URL}/mock/menus`, {
-    headers: { apikey: SUPABASE_MOCK_KEY },
-    data: { phone: ownerNumber(testInfo, test), restaurant: 'Trattoria Prova', ...data },
-  });
-  expect(response.ok()).toBe(true);
-  const { session, slug } = (await response.json()) as MadeRestaurant;
-  await page.context().addCookies([
-    {
-      name: 'abar_session',
-      value: encodeSession({
-        accessToken: session.access_token,
-        refreshToken: session.refresh_token,
-        expiresAt: session.expires_at,
-      }),
-      url: testInfo.project.use.baseURL ?? 'http://localhost:3100',
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ]);
-  const menus = `/dashboard/menu?restaurant=${slug}`;
-  await page.goto(menus);
-  await expect(heading(page, tStaff('menuPage.title'))).toBeVisible();
-  return menus;
-}
+  data?: { live?: boolean; review?: string[] },
+) => openOwnMenus(page, request, testInfo, { areaCode: '506', test }, data);
 
-const heading = (page: Page, name: string, level = 1) =>
-  page.getByRole('heading', { level, name, exact: true });
-const button = (page: Page, name: string | RegExp) =>
-  page.getByRole('button', { name, exact: true });
 const dialog = (page: Page) => page.getByRole('dialog');
 const inDialog = (page: Page, name: string) =>
   dialog(page).getByRole('button', { name, exact: true });
@@ -90,17 +48,6 @@ async function confirmPublish(page: Page) {
     .getByRole('checkbox', { name: tStaff('menuPage.publish.check') })
     .click();
   await inDialog(page, tStaff('menuPage.publish.confirm')).click();
-}
-
-/** axe, and nothing wider than the screen. */
-async function checkPage(page: Page) {
-  // A filled button under the pointer is paler than WCAG asks (OPEN_QUESTIONS 73).
-  await page.mouse.move(0, 0);
-  await expectNoViolations(page);
-  const sideways = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(sideways, 'the page scrolls sideways').toBeLessThanOrEqual(0);
 }
 
 /** Goes on with the keyboard, and expects the bar at the bottom never to cover what has the focus. */
@@ -132,7 +79,8 @@ test('a first menu goes from nothing to published', async ({ page, request }, te
   await openMenus(page, request, testInfo, 0, { live: false });
   await expect(heading(page, tStaff('menuPage.empty.title'), 2)).toBeVisible();
   await checkPage(page);
-  await button(page, tStaff('menuPage.empty.action')).click();
+  // Where menus can be read from files, typing one in is the other way.
+  await button(page, tStaff('menuPage.empty.byHand')).click();
   await expect(heading(page, tStaff('menuPage.editor.empty.title'), 2)).toBeVisible();
   await checkPage(page);
 

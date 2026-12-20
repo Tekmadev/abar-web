@@ -9,7 +9,8 @@
  */
 import { randomUUID } from 'node:crypto';
 
-import { MAX_MENUS, tagKind } from '@tekmadev/abar-shared/constants';
+import { tagKind } from '@tekmadev/abar-shared/constants';
+import { MAX_MENUS } from '@tekmadev/abar-shared/menu-limits';
 import type {
   DraftChoice,
   DraftDish,
@@ -17,6 +18,8 @@ import type {
   ManagedMenu,
   MenuChoiceInput,
   MenuDishInput,
+  MenuImportProgress,
+  MenuImportResult,
   MenuOrderInput,
   MenuSectionInput,
   PublishedMenu,
@@ -32,6 +35,8 @@ interface MockMenu {
   draftOf: string | null;
   version: number | null;
   publishedAt: string | null;
+  /** The import a menu was read by (menu-import-mock.ts). */
+  importId: string | null;
   sections: DraftSection[];
   choices: DraftChoice[];
 }
@@ -60,7 +65,7 @@ const dishesOf = (menu: MockMenu) => menu.sections.flatMap((section) => section.
 
 /** The functions of the editor, and the rows it changes itself. */
 export const MENU_EDITOR_ROUTES =
-  'menus|menu_sections|menu_items|availability_windows|rpc/(?:get_managed_menus|get_draft_menu|get_menu_preview|create_menu|edit_menu|take_down_menu|save_menu_section|save_menu_item|save_menu_choice|delete_menu_choice|sort_menu|publish_menu|set_dish_availability)';
+  'menus|menu_sections|menu_items|availability_windows|rpc/(?:get_managed_menus|get_draft_menu|get_menu_preview|create_menu|edit_menu|take_down_menu|save_menu_section|save_menu_item|mark_dishes_reviewed|save_menu_choice|delete_menu_choice|sort_menu|publish_menu|set_dish_availability)';
 
 export function answerMenuEditor(
   state: MenuEditorState,
@@ -93,7 +98,7 @@ export function answerMenuEditor(
               restaurant_id: draft.restaurantId,
               name: draft.name,
               live_menu_id: draft.draftOf,
-              import_id: null,
+              import_id: draft.importId,
               updated_at: new Date().toISOString(),
               sections: draft.sections,
               choices: draft.choices,
@@ -125,6 +130,7 @@ export function answerMenuEditor(
         draftOf: null,
         version: null,
         publishedAt: null,
+        importId: null,
         sections: [],
         choices: [],
       });
@@ -205,6 +211,13 @@ function changeDraft(state: MenuEditorState, draft: MockMenu, name: string, args
       } else {
         if (from !== undefined) from.items = from.items.filter((each) => each !== before);
         section.items.push(dish);
+      }
+      return ok;
+    }
+    case 'rpc/mark_dishes_reviewed': {
+      const ids = args.p_item_ids as string[];
+      for (const dish of dishesOf(draft)) {
+        if (ids.includes(dish.id)) Object.assign(dish, { needs_review: false, review_reasons: [] });
       }
       return ok;
     }
@@ -462,6 +475,7 @@ export function addLiveMenu(
     draftOf: null,
     version: entry.version,
     publishedAt: entry.published_at,
+    importId: null,
     sections: entry.sections.map(({ availability, items, ...section }) => {
       let availability_id: string | null = null;
       if (availability !== null) {
@@ -499,3 +513,71 @@ export function addLiveMenu(
   live.choices = [...choices.values()];
   state.menus.push(live);
 }
+
+/** The drafts an import became, as `finish_menu_import` writes them: every tag unconfirmed. */
+export function addImportedMenus(
+  state: MenuEditorState,
+  restaurantId: string,
+  importId: string,
+  result: MenuImportResult,
+): string[] {
+  for (const menu of result.menus) {
+    const taken = managedMenus(state, restaurantId).map(({ name }) => name.toLowerCase());
+    let { name } = menu;
+    for (let n = 2; taken.includes(name.toLowerCase()); n += 1) name = `${menu.name} ${String(n)}`;
+    state.menus.push({
+      id: menu.id,
+      restaurantId,
+      name,
+      live: false,
+      draftOf: null,
+      version: null,
+      publishedAt: null,
+      importId,
+      sections: menu.sections.map((section) => ({
+        ...section,
+        availability_id: null,
+        items: section.items.map((dish) => ({
+          ...dish,
+          live_item_id: null,
+          photo_path: null,
+          is_available: true,
+          sold_out_until: null,
+          needs_review: dish.review_reasons.length > 0,
+          variants: dish.variants.map((size, index) => ({ ...size, is_default: index === 0 })),
+          tags: dish.tags.map(({ code, status }) => ({
+            code,
+            kind: tagKind(code),
+            status,
+            source: 'ai',
+            confirmed: false,
+          })),
+        })),
+      })),
+      choices: menu.choices.map((choice) => ({
+        ...choice,
+        free_quantity: 0,
+        options: choice.options.map((option) => ({
+          ...option,
+          is_default: false,
+          is_available: true,
+        })),
+      })),
+    });
+  }
+  return result.menus.map(({ id }) => id);
+}
+
+/** The drafts of an import that are still there, as `get_menu_import` counts them. */
+export const importedMenus = (
+  state: MenuEditorState,
+  importId: string,
+): MenuImportProgress['menus'] =>
+  state.menus
+    .filter((menu) => menu.importId === importId && !menu.live)
+    .map((menu) => ({
+      id: menu.id,
+      name: menu.name,
+      items: dishesOf(menu).length,
+      needs_review: dishesOf(menu).filter((dish) => dish.needs_review).length,
+    }));

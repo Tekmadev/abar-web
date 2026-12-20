@@ -1,5 +1,6 @@
 'use server';
 
+import { MAX_MENU_DISHES } from '@tekmadev/abar-shared/menu-limits';
 import {
   DishAvailability,
   MenuChoiceInput,
@@ -27,6 +28,7 @@ import {
   deleteDraft,
   deleteSection,
   editMenu,
+  markDishesReviewed,
   photosIn,
   publishMenu,
   renameMenu,
@@ -185,6 +187,14 @@ export async function saveDishAction(
       setDishPhoto(accessToken, input.id, photo),
     );
   });
+}
+
+/** "Looks right": dishes read from a file that the owner looked at. */
+export async function markDishesReviewedAction(
+  menuId: unknown,
+  dishIds: unknown,
+): Promise<MenuActionResult> {
+  return checked(menuId, z.array(Uuid).min(1).max(MAX_MENU_DISHES), dishIds, markDishesReviewed);
 }
 
 /** Stores a photo, as the part of it the browser cut out (`photo`), to put on a dish. */

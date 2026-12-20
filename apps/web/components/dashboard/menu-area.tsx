@@ -7,6 +7,7 @@ import { RestaurantView } from '@/components/diner/restaurant-view';
 import { ThemeScope } from '@/components/theme/theme-scope';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { getMenuImport, getRecentImport } from '@/lib/dashboard/import-api';
 import {
   getDraftMenu,
   getManagedMenus,
@@ -15,24 +16,28 @@ import {
   getRestaurantLocale,
   getServingWindows,
 } from '@/lib/dashboard/menu-api';
+import { menuImportConfig } from '@/lib/menu-import/config';
 
 import { DashboardArea, type DashboardSearchParams, type MenuLinks } from './dashboard-area';
 import { MenuEditor } from './menu-editor';
+import { MenuImportPage } from './menu-import-page';
 import { MenusPage } from './menus-page';
 
 /** C2: the restaurant's menus, or signing in to the page. */
 export async function MenusArea({ searchParams }: { searchParams: DashboardSearchParams }) {
   const { published } = await searchParams;
+  const canImport = menuImportConfig() !== undefined;
   return (
     <DashboardArea
       current="menu"
       searchParams={searchParams}
       load={async (accessToken, restaurantId) => {
-        const [menus, locale] = await Promise.all([
+        const [menus, locale, lastImport] = await Promise.all([
           getManagedMenus(accessToken, restaurantId),
           getRestaurantLocale(accessToken, restaurantId),
+          canImport ? getRecentImport(accessToken, restaurantId) : null,
         ]);
-        return { menus, locale };
+        return { menus, locale, lastImport };
       }}
       render={({ restaurant, page, menus: links }) => (
         <MenusPage
@@ -42,6 +47,8 @@ export async function MenusArea({ searchParams }: { searchParams: DashboardSearc
           timeZone={page.locale.timezone}
           links={links}
           published={typeof published === 'string' ? published : null}
+          canImport={canImport}
+          lastImport={page.lastImport}
         />
       )}
     />
@@ -49,6 +56,48 @@ export async function MenusArea({ searchParams }: { searchParams: DashboardSearc
 }
 
 const isUuid = (text: string) => Uuid.safeParse(text).success;
+
+/** C2: bringing in a menu from files. The import being read is in the address (`?import=`). */
+export async function MenuImportArea({ searchParams }: { searchParams: DashboardSearchParams }) {
+  const { import: importId } = await searchParams;
+  return (
+    <DashboardArea
+      current="menu"
+      searchParams={searchParams}
+      load={async (accessToken, restaurantId) => {
+        const found =
+          typeof importId === 'string' && isUuid(importId)
+            ? await getMenuImport(accessToken, importId)
+            : null;
+        // Someone who runs two restaurants follows each one's imports under its own name.
+        return found?.restaurant_id === restaurantId ? found : null;
+      }}
+      render={({ restaurant, page: found, menus: links }) =>
+        // Off, or not set up here: an old address still shows what became of an import.
+        menuImportConfig() === undefined && found === null ? (
+          <EmptyState
+            headingLevel="h1"
+            icon={<FileQuestionMark />}
+            title={tStaff('menuImport.off.title')}
+            body={tStaff('menuImport.off.body')}
+            action={
+              <Button asChild>
+                <a href={`${links.list}${links.query}`}>{tStaff('menuImport.done.menusLink')}</a>
+              </Button>
+            }
+          />
+        ) : (
+          <MenuImportPage
+            key={`${restaurant.id}-${found?.id ?? 'new'}`}
+            restaurant={restaurant}
+            links={links}
+            initial={found}
+          />
+        )
+      }
+    />
+  );
+}
 
 export interface MenuAreaProps {
   params: Promise<{ menu: string }>;
@@ -69,9 +118,16 @@ export async function MenuEditorArea({ params, searchParams }: MenuAreaProps) {
           getServingWindows(accessToken, restaurantId),
           getRestaurantLocale(accessToken, restaurantId),
         ]);
+        const importId = draft?.import_id ?? null;
+        const toCheck = draft?.sections.some(({ items }) =>
+          items.some((dish) => dish.needs_review),
+        );
+        const source =
+          importId !== null && toCheck === true ? await getMenuImport(accessToken, importId) : null;
         return {
           // Someone who runs two restaurants edits each one's menus under its own name.
           draft: draft?.restaurant_id === restaurantId ? draft : null,
+          importNotes: source?.notes ?? [],
           publishedAt: menus.find((each) => each.draft_menu_id === menu)?.published_at ?? null,
           windows,
           locale,
@@ -89,6 +145,7 @@ export async function MenuEditorArea({ params, searchParams }: MenuAreaProps) {
             currency={page.locale.currency}
             timeZone={page.locale.timezone}
             publishedAt={page.publishedAt}
+            importNotes={page.importNotes}
             renderedAt={new Date().toISOString()}
             links={links}
           />

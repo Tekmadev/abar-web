@@ -1,6 +1,7 @@
 import 'server-only';
 
-import type { MenuImportError, MenuImportFileType } from '@tekmadev/abar-shared/schemas';
+import { MAX_IMPORT_PAGES, type MenuImportFileType } from '@tekmadev/abar-shared/menu-limits';
+import type { MenuImportError } from '@tekmadev/abar-shared/schemas';
 import decodeHeic from 'heic-decode';
 import Papa from 'papaparse';
 import { PDFDocument } from 'pdf-lib';
@@ -20,8 +21,6 @@ import { readSheets, type Sheet, sheetText } from './sheet';
 const PHOTO_SIDE = 2576;
 /** Stops a small file that unpacks into a huge picture. Phones take up to 50 megapixels. */
 const MAX_PIXELS = 100_000_000;
-/** Pages and photos one import reads. */
-export const MAX_PAGES = 40;
 const MAX_TEXT = 200_000;
 /** A spreadsheet is a zip file: this is how big it may be unpacked. */
 const MAX_UNZIPPED = 60 * 1024 * 1024;
@@ -150,7 +149,7 @@ export async function openFiles(files: readonly UploadedFile[]): Promise<FileGro
       photos.pages += 1;
     }
   }
-  if (groups.reduce((sum, group) => sum + group.pages, 0) > MAX_PAGES) {
+  if (groups.reduce((sum, group) => sum + group.pages, 0) > MAX_IMPORT_PAGES) {
     throw new ImportFileError('too_long');
   }
   return groups;

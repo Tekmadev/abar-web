@@ -2,6 +2,29 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W3 Menu import, second part: the owner's screens (branch `phase/W3d-menu-import-screens`)
+
+An owner sends the menu they have and checks what was read. Offered only while `ABAR_MENU_IMPORT` is on.
+
+### Shipped
+
+- **Bring in your menu** (`/dashboard/menu/import`): choose a PDF, photos or a spreadsheet, or drop them on the page. A file that cannot be read says why and what to do instead. The files go straight from the browser to storage, three at a time, and one that did not arrive is sent again without the others.
+- **Watching it read.** The sections of the menu appear as Claude finds them and are ticked off as they are read. The owner can leave: the Menu page says a menu is being read, or why one could not be, and leads back.
+- **Checking it.** "Check 6 dishes" opens the draft at the dishes the reader was not sure of, with the question for each ("Is the price right?"). A price is put right in the list, "Looks right" takes a dish off it and moves on to the next, and one button agrees with all the others. A dish that cannot be right, such as vegan with dairy, opens to be fixed.
+- **What was read about allergens** is shown to the owner in that list. Guests still see "Ask staff" until the owner confirms it, with the tick when publishing.
+- **Shared** (0.2.36): the words, and an entry of its own for the limits of menus (`/menu-limits`). In `/constants` they reached every guest page and took the menu over its 200 KB of scripts.
+- **Tests:** about 110 for the rules, the sending and the pages, and five walks in Safari and Chrome at four sizes, with the real reader and a stand-in for Claude: files to a published menu, files that cannot be read, a photo that is no menu, a busy Claude, and a file that did not arrive.
+- **Guest pages stay under their limit:** Sentry's list of pages, which is on every page, now has only the addresses with an id in them.
+- **Design review** at 360, 390 and 1280 px: critique 35/40, audit 19/20, no P0 or P1 left.
+
+### Changed from the plan
+
+- The design's review table lists every dish with a status. Here the editor already lists every dish, so checking is a filter of it, "To check", with only the dishes to look at, a question for each, and one button for the rest.
+
+### Known issues
+
+- Not switched on: it waits for the evals against Claude and the key (RUNBOOK, "Menu import").
+
 ## W3 Menu import, first part: reading the files (branch `phase/W3c-menu-import`)
 
 What the import stands on. Nothing to see on the site yet, and it is off until `ABAR_MENU_IMPORT` is set.

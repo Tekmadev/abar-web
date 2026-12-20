@@ -13,6 +13,7 @@ import {
   fakeDraftDish,
   fakeDraftMenu,
   fakeReadyMenu,
+  fakeTag,
   LIVE_ID,
   LUNCH,
   PIZZE_ID,
@@ -45,6 +46,7 @@ const actions = vi.hoisted(() => ({
   deleteChoiceAction: vi.fn(),
   deleteDishAction: vi.fn(),
   deleteSectionAction: vi.fn(),
+  markDishesReviewedAction: vi.fn(),
   publishMenuAction: vi.fn(),
   renameMenuAction: vi.fn(),
   saveChoiceAction: vi.fn(),
@@ -91,6 +93,7 @@ const editor = (props: Partial<MenuEditorProps> = {}) => (
     currency="CAD"
     timeZone="America/Toronto"
     publishedAt="2026-12-11T17:00:00Z"
+    importNotes={[]}
     renderedAt="2026-12-19T20:00:00Z"
     links={{ list: '/dashboard/menu', query: '' }}
     {...props}
@@ -149,8 +152,8 @@ describe('the menu', () => {
     const user = userEvent.setup();
     render(editor());
     await user.click(button(tStaff('menuPage.editor.filter.toCheck', { count: 1 })));
-    expect(row(/^Diavola/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Margherita/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Diavola' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Margherita' })).not.toBeInTheDocument();
     await user.click(button(tStaff('menuPage.editor.filter.all')));
     const search = screen.getByRole('searchbox');
     await user.type(search, 'espr');
@@ -725,5 +728,180 @@ describe('publishing', () => {
     await user.click(await confirm());
     expect(await screen.findByText(tStaff('menuPage.errors.changed'))).toBeInTheDocument();
     expect(router.refresh).toHaveBeenCalledOnce();
+  });
+});
+
+describe('checking dishes that were read from a file', () => {
+  const ai = { source: 'ai', confirmed: false } as const;
+  /** The price could not be read for certain. */
+  const ARANCINI = { ...DIAVOLA, id: 'arancini', name: 'Arancini', base_price_cents: 900 };
+  /** No price was found. */
+  const CATCH = { ...DIAVOLA, id: 'catch', name: 'Catch of the day' };
+  /** Marked vegan, and it names cheese. */
+  const GARDEN = {
+    ...DIAVOLA,
+    id: 'garden',
+    name: 'Garden pizza',
+    base_price_cents: 2000,
+    review_reasons: ['tags' as const],
+    tags: [fakeTag('vegan', 'diet', ai), fakeTag('dairy', 'allergen', ai)],
+  };
+  const COFFEE = {
+    ...ESPRESSO_DISH,
+    id: 'coffee',
+    name: 'Coffee',
+    needs_review: true,
+    review_reasons: ['sizes' as const],
+  };
+  const CRUSTY = {
+    ...MARGHERITA,
+    id: 'crusty',
+    name: 'Crusty',
+    needs_review: true,
+    review_reasons: ['choices' as const, 'description' as const],
+  };
+  const draftOf = (...dishes: ReturnType<typeof fakeDraftDish>[]) => {
+    const draft = fakeDraftMenu();
+    const [pizze, drinks] = draft.sections;
+    if (pizze === undefined || drinks === undefined) throw new Error('No sections');
+    return { ...draft, sections: [{ ...pizze, items: [MARGHERITA, ...dishes] }, drinks] };
+  };
+  const right = (name: string) =>
+    button(tStaff('menuPage.editor.review.rightNamed', { dish: name }));
+  const price = (name: string) => box(tStaff('menuPage.editor.review.price', { dish: name }));
+  const open = (
+    dishes: ReturnType<typeof fakeDraftDish>[],
+    props: Partial<MenuEditorProps> = {},
+  ) => {
+    window.history.replaceState(null, '', '/?show=check');
+    return render(editor({ draft: draftOf(...dishes), ...props }));
+  };
+  /** The page as the server draws it again, without the dishes that were agreed with. */
+  const saved = (view: ReturnType<typeof render>, ...left: ReturnType<typeof fakeDraftDish>[]) => {
+    view.rerender(editor({ draft: draftOf(...left) }));
+  };
+
+  it('opens with them, and says what to look at', () => {
+    open([ARANCINI, CATCH, GARDEN, COFFEE, CRUSTY], { importNotes: ['Page 2 is cut off.'] });
+    const asked = screen.getAllByRole('listitem').map((item) => item.textContent);
+    expect(screen.queryByRole('heading', { name: 'Margherita' })).not.toBeInTheDocument();
+    expect(screen.getByText('Page 2 is cut off.')).toBeInTheDocument();
+    for (const words of [
+      'Is the price right?',
+      'We found no price.',
+      "Vegan doesn't go with dairy. Check both.",
+      'Are the sizes and their prices right?',
+      'Are the choices right?',
+      'Is the description right?',
+      // What it is asked about, spelled out, and what it contains, for the owner to see.
+      'Single $3.50 · Double $4',
+      'Choose a crust: Classic, Gluten-free +$3',
+      'Contains gluten',
+    ]) {
+      expect(asked.some((text) => text.includes(words))).toBe(true);
+    }
+  });
+
+  it('agrees with one, and goes on to the next before the answer is there', async () => {
+    const user = userEvent.setup();
+    let answer: (result: { ok: true }) => void = () => undefined;
+    actions.markDishesReviewedAction.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const view = open([ARANCINI, COFFEE]);
+    await user.click(right('Arancini'));
+    expect(actions.markDishesReviewedAction).toHaveBeenCalledWith(DRAFT_ID, ['arancini']);
+    expect(screen.queryByRole('heading', { name: 'Arancini' })).not.toBeInTheDocument();
+    expect(right('Coffee')).toHaveFocus();
+    // The page comes back from the server with the answer.
+    await act(async () => {
+      saved(view, COFFEE);
+      answer({ ok: true });
+      await Promise.resolve();
+    });
+    expect(right('Coffee')).toHaveFocus();
+    expect(screen.getByText('1 dish is checked.')).toBeInTheDocument();
+    expect(track).toHaveBeenCalledWith('menu_dishes_checked', {
+      restaurant: 'bella-casa',
+      dishes: 1,
+      price: false,
+    });
+
+    await user.click(right('Coffee'));
+    await act(async () => {
+      saved(view);
+      answer({ ok: true });
+      await Promise.resolve();
+    });
+    expect(screen.getByText(tStaff('menuPage.editor.nothingToCheck'))).toHaveFocus();
+  });
+
+  it('saves a price right in the list', async () => {
+    const user = userEvent.setup();
+    open([ARANCINI, CATCH]);
+    const save = (name: string) =>
+      button(tStaff('menuPage.editor.review.savePriceNamed', { dish: name }));
+    await user.click(save('Catch of the day'));
+    expect(price('Catch of the day')).toHaveFocus();
+    expect(price('Catch of the day')).toBeInvalid();
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a price up to $100,000.');
+    expect(actions.saveDishAction).not.toHaveBeenCalled();
+    await user.type(price('Catch of the day'), '34{Enter}');
+    expect(actions.saveDishAction).toHaveBeenCalledWith(
+      DRAFT_ID,
+      expect.objectContaining({ id: 'catch', section_id: PIZZE_ID, base_price_cents: 3400 }),
+    );
+
+    // Another price than the one that was read is saved, not agreed with.
+    await user.clear(price('Arancini'));
+    await user.type(price('Arancini'), '9.50');
+    await user.click(save('Arancini'));
+    expect(actions.saveDishAction).toHaveBeenLastCalledWith(
+      DRAFT_ID,
+      expect.objectContaining({ id: 'arancini', base_price_cents: 950 }),
+    );
+    expect(actions.markDishesReviewedAction).not.toHaveBeenCalled();
+  });
+
+  it('agrees with all that can be, and leaves the others', async () => {
+    const user = userEvent.setup();
+    const view = open([ARANCINI, CATCH, GARDEN, COFFEE]);
+    await user.click(button('The other 2 look right'));
+    expect(actions.markDishesReviewedAction).toHaveBeenCalledWith(DRAFT_ID, ['arancini', 'coffee']);
+    saved(view, CATCH, GARDEN);
+    expect(screen.getByText('2 dishes are checked.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /look right$/ })).not.toBeInTheDocument();
+    // A price that is typed and not saved is nobody's to agree with.
+    saved(view, ARANCINI, COFFEE, CRUSTY);
+    expect(button('All 3 look right')).toBeInTheDocument();
+    await user.type(price('Arancini'), '9');
+    expect(button('The other 2 look right')).toBeInTheDocument();
+  });
+
+  it('brings a dish back when saving fails, and says so there', async () => {
+    const user = userEvent.setup();
+    open([ARANCINI, COFFEE]);
+    actions.markDishesReviewedAction.mockRejectedValue(new Error('offline'));
+    await user.click(right('Coffee'));
+    const alert = await screen.findByRole('alert');
+    expect(alert.closest('li')).toHaveTextContent('Coffee');
+    expect(alert).toHaveTextContent(tStaff('menuPage.errors.failed'));
+    await user.click(button('All 2 look right'));
+    await waitFor(() => {
+      expect(screen.getByRole('alert').closest('li')).toBeNull();
+    });
+  });
+
+  it('opens a dish that cannot be right as it is', async () => {
+    const user = userEvent.setup();
+    open([GARDEN]);
+    await user.click(button(tStaff('menuPage.editor.review.fixNamed', { dish: 'Garden pizza' })));
+    expect(await title('Garden pizza')).toBeInTheDocument();
+    expect(screen.getAllByText("Vegan doesn't go with dairy. Check both.").length).toBeGreaterThan(
+      0,
+    );
   });
 });

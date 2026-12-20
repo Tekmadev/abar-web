@@ -89,4 +89,9 @@ export default withSentryConfig(nextConfig, {
     excludeReplayShadowDom: true,
     excludeReplayWorker: true,
   },
+  // Sentry puts a list of the site's pages on every page, to name `/r/bella-casa` as `/r/:slug`.
+  // One without an id in its address has the same name without the list, unless it looks like one.
+  routeManifestInjection: {
+    exclude: (route) => !route.includes(':') && route !== '/dashboard/menu/import',
+  },
 });

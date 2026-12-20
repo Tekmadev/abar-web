@@ -13,7 +13,7 @@ import type {
 } from '@tekmadev/abar-shared/schemas';
 import { ArrowLeft, ArrowUpDown, ListPlus, Plus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
 
 import { DishFactsLine, PhotoTile } from '@/components/diner/parts';
 import { useNow } from '@/components/diner/use-clock';
@@ -32,6 +32,7 @@ import {
   deleteChoiceAction,
   deleteDishAction,
   deleteSectionAction,
+  markDishesReviewedAction,
   publishMenuAction,
   renameMenuAction,
   saveDishAction,
@@ -50,15 +51,19 @@ import {
   saysNothingOfAllergens,
   type TypedDish,
   typedDish,
+  withAgreed,
 } from '@/lib/dashboard/menu-flow';
+import { moneyCents } from '@/lib/money';
 import { dishFacts, mediaUrl, priceText } from '@/lib/restaurants/labels';
 
 import { ConfirmModal, type Question } from './confirm-modal';
 import type { MenuLinks } from './dashboard-area';
 import { DishEditor } from './menu-dish-editor';
+import { ImportNotes } from './menu-import-progress';
 import { MenuNameModal } from './menu-name-modal';
 import { MenuOrderView } from './menu-order';
 import { PublishModal } from './menu-publish-modal';
+import { type Agreed, ReviewList } from './menu-review';
 import { SectionFormModal } from './menu-section-form';
 import { menuProblemText, servedText, shortDate } from './menu-words';
 
@@ -75,6 +80,8 @@ export interface MenuEditorProps {
   timeZone: string;
   /** When guests last got a new version of this menu; null for one they never saw. */
   publishedAt: string | null;
+  /** What the reader said about the files this menu came from, while there are dishes to check. */
+  importNotes: readonly string[];
   /** When the server drew the page (ISO). */
   renderedAt: string;
   links: MenuLinks;
@@ -89,11 +96,12 @@ export interface MenuEditorProps {
  */
 export function MenuEditor({
   restaurant,
-  draft,
+  draft: saved,
   windows,
   currency,
   timeZone,
   publishedAt,
+  importNotes,
   renderedAt,
   links,
 }: MenuEditorProps) {
@@ -104,7 +112,16 @@ export function MenuEditor({
 
   const [notice, setNotice] = useState<Notice | null>(null);
   const [query, setQuery] = useState('');
-  const [onlyToCheck, setOnlyToCheck] = useState(false);
+  // A menu that was just read from files opens with the dishes to check (`?show=check`).
+  const [onlyToCheck, setOnlyToCheck] = useState(params.get('show') === 'check');
+  // Dishes the owner agreed with leave the list at once, and come back if saving that fails.
+  const [draft, showAgreed] = useOptimistic(saved, withAgreed);
+  const [, startAgreeing] = useTransition();
+  const [agreeing, setAgreeing] = useState<{
+    problem: { dishId: string | null; text: string } | null;
+    /** What happened, for screen readers: the list itself shows it. */
+    said: string;
+  }>({ problem: null, said: '' });
   const [ordering, setOrdering] = useState(false);
   const [unsaved, setUnsaved] = useState<Readonly<Record<string, TypedDish>>>({});
   const [saving, setSaving] = useState<'save' | 'another' | null>(null);
@@ -200,6 +217,19 @@ export function MenuEditor({
     row.focus();
   }, [open, openDish, draft]);
 
+  /** The next dish to check, once the one the owner agreed with is off the list. */
+  const reviewNext = useRef<string | null>(null);
+  useEffect(() => {
+    const next = reviewNext.current;
+    if (next === null) return;
+    reviewNext.current = null;
+    rootRef.current
+      ?.querySelector<HTMLElement>(
+        next === 'none' ? '[data-all-checked]' : `[data-review="${next}"]`,
+      )
+      ?.focus();
+  }, [draft]);
+
   const typing = Object.keys(unsaved).length > 0;
   useEffect(() => {
     if (!typing) return;
@@ -256,6 +286,64 @@ export function MenuEditor({
       setFollowing({ saved: id, next });
       window.history.replaceState(null, '', addressOf({ id: next, sectionId: typed.sectionId }));
     }
+  };
+
+  const agree = (agreed: readonly Agreed[]) => {
+    const [first] = agreed;
+    if (first === undefined) return;
+    // The focus goes on to the next dish, since this one leaves the list.
+    const rows = [...(rootRef.current?.querySelectorAll<HTMLElement>('[data-review]') ?? [])];
+    const gone = new Set(agreed.map(({ dish }) => dish.id));
+    const at = rows.findIndex((row) => row.dataset.review === first.dish.id);
+    const left = rows.filter((row) => !gone.has(row.dataset.review ?? ''));
+    const next = rows.slice(at + 1).find((row) => left.includes(row)) ?? left.at(-1);
+    reviewNext.current = next?.dataset.review ?? 'none';
+    setNotice(null);
+    setAgreeing({ problem: null, said: '' });
+    startAgreeing(async () => {
+      showAgreed(
+        Object.fromEntries(
+          agreed.map(({ dish, price }) => [dish.id, price === null ? null : moneyCents(price)]),
+        ),
+      );
+      const result =
+        // A dish without a mark only lacked a price.
+        first.price === null
+          ? await menuAnswer(
+              markDishesReviewedAction(
+                draft.id,
+                agreed.map(({ dish }) => dish.id),
+              ),
+            )
+          : await menuAnswer(
+              saveDishAction(
+                draft.id,
+                checkDish(first.dish.id, {
+                  ...typedDish(first.dish, first.sectionId),
+                  price: first.price,
+                }).dish,
+              ),
+            );
+      if (!result.ok) {
+        setAgreeing({
+          problem: {
+            dishId: agreed.length > 1 ? null : first.dish.id,
+            text: menuProblemText(result.error),
+          },
+          said: '',
+        });
+        return;
+      }
+      track('menu_dishes_checked', {
+        restaurant: restaurant.slug,
+        dishes: agreed.length,
+        price: first.price !== null,
+      });
+      setAgreeing({
+        problem: null,
+        said: tStaffPlural('menuPage.editor.review.done', agreed.length),
+      });
+    });
   };
 
   const setAvailability = async (dish: DraftDish, state: DishAvailability) => {
@@ -593,6 +681,13 @@ export function MenuEditor({
           </div>
         )}
 
+        {toCheck.length === 0 ? null : (
+          <ImportNotes title={tStaff('menuPage.editor.review.notes')} notes={importNotes} />
+        )}
+        <p role="status" className="sr-only">
+          {agreeing.said}
+        </p>
+
         {draft.sections.length === 0 ? (
           <EmptyState
             icon={<ListPlus />}
@@ -610,11 +705,25 @@ export function MenuEditor({
             className="rounded-card bg-surface ring-line"
           />
         ) : sections.length === 0 ? (
-          <p role="status" className="py-6 text-body text-muted">
+          <p
+            role="status"
+            tabIndex={-1}
+            data-all-checked
+            className="py-6 text-body text-muted focus-visible:outline-none"
+          >
             {query.trim() === ''
               ? tStaff('menuPage.editor.nothingToCheck')
               : tStaff('menuPage.editor.noResults', { query: query.trim() })}
           </p>
+        ) : onlyToCheck ? (
+          <ReviewList
+            draft={draft}
+            sections={sections}
+            currency={currency}
+            problem={agreeing.problem}
+            onAgree={agree}
+            onOpen={openDishPage}
+          />
         ) : (
           sections.map(({ section, items }) => (
             <SectionCard

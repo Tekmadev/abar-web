@@ -614,6 +614,19 @@ export const staffEn = {
       action: 'Start your menu',
       /** The name a first menu gets. The owner can change it. */
       name: 'Main menu',
+      /** When menus can be read from files, that comes first and typing it in second. */
+      importBody:
+        'Send us the menu you have, and we write it up for you to check. Nothing shows to guests until you publish.',
+      byHand: 'Type it in myself',
+    },
+    /** A menu read from files, on the page with all menus. */
+    imports: {
+      action: 'Bring in your menu',
+      add: 'Bring in a menu',
+      reading: 'We are reading your menu.',
+      see: 'See how far it is',
+      failed: 'We could not read the last menu you sent.',
+      why: 'See why',
     },
     list: {
       label: 'Your menus',
@@ -698,6 +711,36 @@ export const staffEn = {
         toCheck: 'To check ({count})',
       },
       nothingToCheck: 'Every dish is checked.',
+      /** Dishes read from a file that their owner still has to look at. */
+      review: {
+        /** Why. A dish can have several. */
+        reasons: {
+          name: 'Is the name right?',
+          description: 'Is the description right?',
+          price: 'Is the price right?',
+          noPrice: 'We found no price.',
+          sizes: 'Are the sizes and their prices right?',
+          choices: 'Are the choices right?',
+          tags: 'Its allergens do not go with its diet.',
+          twice: 'It is on your menu twice, with two prices.',
+          anything: 'Is everything right?',
+        },
+        price: 'Price of {dish}',
+        right: 'Looks right',
+        savePrice: 'Save price',
+        savePriceNamed: 'Save price: {dish}',
+        rightNamed: 'Looks right: {dish}',
+        edit: 'Edit',
+        editNamed: 'Edit {dish}',
+        fix: 'Fix it',
+        fixNamed: 'Fix it: {dish}',
+        all: { one: '{count} dish looks right', other: 'All {count} look right' },
+        /** The same, while the list also holds dishes to put right first. */
+        others: { one: 'The other {count} looks right', other: 'The other {count} look right' },
+        done: { one: '{count} dish is checked.', other: '{count} dishes are checked.' },
+        /** Over what the reader says about the files. */
+        notes: 'About the menu you sent',
+      },
       addSection: 'Add a section',
       editSection: 'Edit',
       editSectionNamed: 'Edit the section {section}',
@@ -1112,6 +1155,93 @@ export const staffEn = {
   },
   /** Reading a menu from an owner's files. */
   menuImport: {
+    /** C2: the page where an owner sends the menu they have. */
+    title: 'Bring in your menu',
+    body: 'Send the menu you have. We read it and write it up, and you check it before guests see anything.',
+    /** While menus cannot be read from files. */
+    off: {
+      title: 'We cannot read menus right now',
+      body: 'You can type yours in instead.',
+    },
+    choose: {
+      action: 'Choose files',
+      more: 'Add more files',
+      drop: 'or drop them here',
+      kinds: 'A PDF, photos of every page, or a spreadsheet. Up to {max} files.',
+      tip: 'For photos: one page each, laid flat, in good light.',
+      files: 'Your files',
+      remove: 'Remove {name}',
+      pdf: 'PDF',
+      photo: 'Photo',
+      sheet: 'Spreadsheet',
+      /** "PDF, 1.4 MB" */
+      facts: '{kind}, {size} MB',
+      start: 'Read my menu',
+    },
+    /** What is wrong with a file, as it is added. */
+    files: {
+      type: 'We cannot read {name}. Use a PDF, a photo or a spreadsheet (XLSX or CSV).',
+      convert: 'We cannot read {name} as it is. Save it as a PDF and add that.',
+      large: '{name} is over {max} MB. Save it smaller, or send photos of the pages.',
+      empty: '{name} is empty.',
+      tooMany: 'You can send {max} files at once. We left out the rest.',
+    },
+    sending: {
+      title: 'Sending your files',
+      body: 'Keep this page open until then.',
+      percent: '{percent}%',
+      cancel: 'Stop',
+      failed: 'We could not send {name}. Check your connection and try again.',
+    },
+    start: {
+      daily_limit: 'You have sent {max} menus today. You can send more tomorrow.',
+      busy: 'A lot of menus came in today. Try again tomorrow, or type yours in.',
+      too_many: 'You have {max} menus, as many as a restaurant can have. Delete one first.',
+      failed: 'That did not work. Try again.',
+      signed_out: 'You are signed out. Load the page again to sign in.',
+    },
+    reading: {
+      title: 'Reading your menu',
+      body: 'This takes a few minutes. You can leave this page and come back.',
+      /** Until the sections are known. */
+      looking: 'Looking for the sections of your menu',
+      progress: 'Sections read',
+      sections: 'Sections on your menu',
+      read: 'Read',
+      waiting: 'Not read yet',
+      offline: 'We lost the connection. We keep trying.',
+    },
+    done: {
+      title: 'Your menu is ready to check',
+      dishes: { one: 'We read {count} dish.', other: 'We read {count} dishes.' },
+      toCheck: {
+        one: 'We are not sure about {count} of them.',
+        other: 'We are not sure about {count} of them.',
+      },
+      sure: 'Look it over, then publish it.',
+      notes: 'Good to know',
+      menus: 'What we read',
+      check: { one: 'Check {count} dish', other: 'Check {count} dishes' },
+      open: 'Open menu',
+      openNamed: 'Open menu: {menu}',
+      another: 'Bring in another menu',
+      goneTitle: 'This menu is done',
+      goneBody: 'It was published or deleted since you sent it.',
+      menusLink: 'See your menus',
+    },
+    failed: {
+      title: 'We could not read your menu',
+      retry: 'Try again',
+      chooseOther: 'Choose other files',
+      byHand: 'Type it in myself',
+      not_a_menu: 'We found no dishes in what you sent. Check that it is your menu.',
+      too_long: 'It is too long to read at once. Send it in parts, {max} pages at a time.',
+      file_locked: 'A file is locked with a password. Save it without one and send it again.',
+      file_broken: 'A file does not open. Save it again, or send photos of the pages.',
+      file_missing: 'A file did not arrive. Send your menu again.',
+      busy: 'We have more menus to read than we can right now. Try again in a few minutes.',
+      unreadable: 'Something went wrong while we read it. Try again, or send other files.',
+    },
     /** What a draft says where the files say nothing, and what the owner is told about them. */
     read: {
       menuName: 'Menu',

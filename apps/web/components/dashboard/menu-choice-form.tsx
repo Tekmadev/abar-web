@@ -1,7 +1,7 @@
 'use client';
 
-import { MAX_OPTIONS_PER_CHOICE } from '@tekmadev/abar-shared/constants';
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
+import { MAX_OPTIONS_PER_CHOICE } from '@tekmadev/abar-shared/menu-limits';
 import type { DraftChoice } from '@tekmadev/abar-shared/schemas';
 import { Plus, X } from 'lucide-react';
 import { type SubmitEvent, useId, useRef, useState } from 'react';

@@ -1,14 +1,25 @@
-import { MAX_MENUS, MAX_PRICE_CENTS, MAX_PRICE_DELTA_CENTS } from '@tekmadev/abar-shared/constants';
+import { MAX_PRICE_CENTS, MAX_PRICE_DELTA_CENTS } from '@tekmadev/abar-shared/constants';
 import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
-import type { ServingWindow } from '@tekmadev/abar-shared/schemas';
+import {
+  MAX_IMPORT_FILE_BYTES,
+  MAX_IMPORT_FILES,
+  MAX_IMPORT_PAGES,
+  MAX_IMPORTS_PER_DAY,
+  MAX_MENUS,
+} from '@tekmadev/abar-shared/menu-limits';
+import type { DraftDish, MenuImportError, ServingWindow } from '@tekmadev/abar-shared/schemas';
 
-import type {
-  ChoiceField,
-  DietConflict,
-  DishField,
-  MenuProblem,
-  OpenMenuActionResult,
+import type { ImportFileProblem, ImportStartError } from '@/lib/dashboard/import-flow';
+import {
+  type ChoiceField,
+  type DietConflict,
+  dietConflicts,
+  type DishField,
+  type MenuProblem,
+  type OpenMenuActionResult,
+  reviewQuestions,
+  typedDish,
 } from '@/lib/dashboard/menu-flow';
 import { DINER_LOCALE, formatMoney, timeOfDay } from '@/lib/restaurants/labels';
 
@@ -48,6 +59,16 @@ export function dishProblemText(problem: Exclude<DishField, 'diet'>, currency: s
     : tStaff(`menuPage.errors.${problem}`);
 }
 
+/** What the owner is asked about a dish that was read from a file, naming the diet that cannot be. */
+export function reviewQuestionTexts(dish: DraftDish): string[] {
+  const conflicts = dietConflicts(typedDish(dish, '').tags);
+  return reviewQuestions(dish).flatMap((question) =>
+    question === 'tags' && conflicts.length > 0
+      ? conflicts.map(dietConflictText)
+      : [tStaff(`menuPage.editor.review.reasons.${question}`)],
+  );
+}
+
 export function choiceProblemText(problem: ChoiceField, currency: string): string {
   return problem === 'extra'
     ? tStaff('menuPage.errors.extra', {
@@ -55,6 +76,39 @@ export function choiceProblemText(problem: ChoiceField, currency: string): strin
       })
     : tStaff(`menuPage.errors.${problem}`);
 }
+
+/** What is wrong with a file an owner added; null when there are too many. */
+export function importFileProblemText(
+  file: { name: string; problem: ImportFileProblem } | null,
+): string {
+  if (file === null) return tStaff('menuImport.files.tooMany', { max: MAX_IMPORT_FILES });
+  const { name, problem } = file;
+  return problem === 'large'
+    ? tStaff('menuImport.files.large', { name, max: MAX_IMPORT_FILE_BYTES / (1024 * 1024) })
+    : tStaff(`menuImport.files.${problem}`, { name });
+}
+
+/** Why an import did not start. */
+export function importStartProblemText(error: ImportStartError): string {
+  switch (error) {
+    case 'daily_limit':
+      return tStaff('menuImport.start.daily_limit', { max: MAX_IMPORTS_PER_DAY });
+    case 'too_many':
+      return tStaff('menuImport.start.too_many', { max: MAX_MENUS });
+    case 'busy':
+    case 'signed_out':
+      return tStaff(`menuImport.start.${error}`);
+    case 'invalid':
+    case 'unavailable':
+      return tStaff('menuImport.start.failed');
+  }
+}
+
+/** Why an import ended without a menu. */
+export const importErrorText = (error: MenuImportError): string =>
+  error === 'too_long'
+    ? tStaff('menuImport.failed.too_long', { max: MAX_IMPORT_PAGES })
+    : tStaff(`menuImport.failed.${error}`);
 
 const minutesOf = (time: string) => {
   const [hours = 0, minutes = 0] = time.split(':').map(Number);

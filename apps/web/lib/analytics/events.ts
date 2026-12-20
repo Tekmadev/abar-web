@@ -120,6 +120,24 @@ export interface AnalyticsEvents {
   menu_dish_saved: { restaurant: string; added: boolean; photo: boolean };
   /** A menu was published. `first`: it was never live before; `dishes`: how many are on it. */
   menu_published: { restaurant: string; first: boolean; dishes: number };
+  /**
+   * An owner sent the files of a menu to be read (C2). `kind`: PDFs, photos, spreadsheets or some of
+   * each. Never a file's name.
+   */
+  menu_import_started: {
+    restaurant: string;
+    files: number;
+    kind: 'pdf' | 'photo' | 'sheet' | 'mixed';
+  };
+  /** The owner's page saw that it was read. `to_check`: dishes the reader was not sure of. */
+  menu_import_finished: { restaurant: string; menus: number; dishes: number; to_check: number };
+  /** The owner's page saw that it could not be read. `reason`: one of `MENU_IMPORT_ERRORS`. */
+  menu_import_failed: { restaurant: string; reason: string };
+  /**
+   * An owner agreed with dishes from a file, in the list of dishes to check. `dishes`: how many at
+   * once; `price`: they set the price of the one.
+   */
+  menu_dishes_checked: { restaurant: string; dishes: number; price: boolean };
   /** A live menu was taken down. */
   menu_taken_down: { restaurant: string };
   /** "Claim my gift" on a restaurant's welcome offer (A1). `restaurant` is its slug. */

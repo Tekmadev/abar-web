@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { CLAUDE_MOCK_KEY } from './e2e/menu-import-mock';
 import { E2E_TEAM_ACCESS, PRELAUNCH_PORT } from './e2e/prelaunch-server';
 import {
   MOCK,
@@ -65,6 +66,10 @@ export default defineConfig({
             ABAR_ENABLE_DEV_PAGES: '1',
             ABAR_GOOGLE_SIGN_IN: '1',
             ABAR_MENU_CHAT: '1',
+            // Claude, who reads the menus of e2e/menu-import.spec.ts, is the stand-in too.
+            ABAR_MENU_IMPORT: '1',
+            ANTHROPIC_API_KEY: CLAUDE_MOCK_KEY,
+            ANTHROPIC_BASE_URL: SUPABASE_MOCK_URL,
             ...supabaseMockEnv,
             // Logos are stored with it (e2e/setup.spec.ts).
             SUPABASE_SECRET_KEY: SUPABASE_MOCK_SECRET_KEY,

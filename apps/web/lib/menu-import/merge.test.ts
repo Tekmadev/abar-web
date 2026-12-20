@@ -5,7 +5,7 @@ import {
   MAX_MENU_SECTIONS,
   MAX_OPTIONS_PER_CHOICE,
   MAX_SIZES_PER_DISH,
-} from '@tekmadev/abar-shared';
+} from '@tekmadev/abar-shared/menu-limits';
 import { describe, expect, it } from 'vitest';
 
 import { dish } from '@/test/menu-import-fixture';
@@ -177,6 +177,7 @@ describe('allergens and diets', () => {
     ['vegetarian', 'fish'],
     ['gluten_free', 'wheat'],
     ['dairy_free', 'dairy'],
+    ['kosher', 'shellfish'],
   ] as const)('need a look when a %s dish names %s', (diet, code) => {
     expect(
       tags({ diets: [diet], allergens: [{ code, how: 'contains', printed: false }] }).reasons,
