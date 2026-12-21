@@ -537,7 +537,7 @@ Every line of the points ledger is broadcast on `points:<guest id>` as `{ operat
 
 ## The menu chat
 
-A diner asks about a restaurant's menu and the `menu-chat` Edge Function answers (docs/AI.md). Only the function calls what is here, as the service role; a diner reads their own conversations through RLS, as before.
+A diner asks about a restaurant's menu and the `menu-chat` Edge Function answers (docs/AI.md). Only the function calls what is here, as the service role. Nobody else reads the conversations: not the restaurant, nor the guest who had them (`020_rls_visibility`).
 
 1. `begin_menu_chat(slug, user_id, address, session_id, question)` checks that the restaurant is live and has the `ai_menu_chat` feature, then the limits (docs/AI.md, "Limits"), then keeps the question. It returns the conversation's id, how many questions are left, the saved diets and allergens, every earlier question in it and its last six answers. An answer of `{ ok: false, error }` keeps nothing.
 2. `finish_menu_chat(...)` keeps the answer once: its outcome and topic, the dishes, why Claude's words were left out (`stopped_by`), the tokens by kind and how long it took.
