@@ -33,7 +33,7 @@ export const ABOUT: readonly About[] = ['dishes', 'choice'];
 
 export type Outcome = 'answered' | 'ask_server' | 'off_topic' | 'refused';
 /** Why Claude's words were left out (chat_messages.stopped_by). */
-export type StoppedBy = 'diet_words' | 'price' | 'link' | 'language' | 'length';
+export type StoppedBy = 'diet_words' | 'price' | 'promise' | 'link' | 'language' | 'length';
 
 /** How Claude read the question. */
 export interface Reading {
@@ -285,12 +285,44 @@ function amountsIn(text: string): number[] {
   );
 }
 
+/** A sum the guest gave, compared with ("under $10"), not said to be what something costs. */
+const COMPARED =
+  /\b(?:under|below|over|above|less than|more than|up to|within|than|budget of|with your)\s*$/i;
+
+/**
+ * Every amount in Claude's words is a price on the menu or what a dish it names comes to. One the
+ * guest typed may come back as a budget, or in words about no dish, never as what a dish costs:
+ * "the lobster roll is $5 today" is the guest's word, not the menu's.
+ */
+function pricesAreReal(text: string, question: string, view: MenuView): boolean {
+  const named = [...withoutDishNames(text, view).named, ...withoutDishNames(question, view).named];
+  const real = new Set([...view.dishes.flatMap(pricesOf), ...named.flatMap(totalsOf)]);
+  const theirs = new Set(amountsIn(question));
+  // "It is $5 from today" after a sentence about the lobster roll is about the lobster roll.
+  const aboutADish = withoutDishNames(text, view).named.length > 0;
+  return text.split(/(?<=[.!?;:])\s+/).every((sentence) => {
+    return [...sentence.matchAll(PRICE)].every((match) => {
+      const [amount] = amountsIn(match[0]);
+      if (amount === undefined || real.has(amount)) return true;
+      return theirs.has(amount) && (!aboutADish || COMPARED.test(sentence.slice(0, match.index)));
+    });
+  });
+}
+
+/**
+ * What only the restaurant can give or promise. Said by Claude, "a free dessert for your birthday"
+ * reads as Abar's promise, so the guest gets the dishes without the words, or their server.
+ */
+const PROMISE =
+  /\b(?:discount\w*|coupons?|vouchers?|promo(?:tion)?s?|promo codes?|complimentary|on the house|free(?![- ]range)|refund\w*|cashback|gift cards?|\d+ ?(?:%|per ?cent) off|half (?:off|price)|points?|rewards?|loyalty|stamps?)\b/;
+
 const MAX_TEXT = 600;
 
 /** Why a guest must not see these words, or null when they may. Works on an unfinished answer too. */
 export function stopWords(text: string, question: string, view: MenuView): StoppedBy | null {
   if (text.length > MAX_TEXT) return 'length';
-  const { rest, named } = withoutDishNames(text, view);
+  // "Feel free to ask your server" is neither a diet nor a promise.
+  const rest = withoutDishNames(text, view).rest.replace(/\bfeel free\b/g, 'feel welcome');
   if (/https?:|www\.|@|\b[a-z0-9-]+\.(?:com|ca|net|org|io|food|test)\b/.test(rest)) return 'link';
   if (DIET_WORDS.test(rest)) return 'diet_words';
   for (const sentence of rest.split(/(?<=[.!?;:])\s+/)) {
@@ -302,12 +334,8 @@ export function stopWords(text: string, question: string, view: MenuView): Stopp
   ) {
     return 'language';
   }
-  const real = new Set([
-    ...view.dishes.flatMap(pricesOf),
-    ...[...named, ...withoutDishNames(question, view).named].flatMap(totalsOf),
-    ...amountsIn(question),
-  ]);
-  return amountsIn(text).every((amount) => real.has(amount)) ? null : 'price';
+  if (PROMISE.test(rest)) return 'promise';
+  return pricesAreReal(text, question, view) ? null : 'price';
 }
 
 /**
