@@ -2293,6 +2293,7 @@
       "currency": "CAD",
       "timezone": "America/Toronto",
       "logo_path": null,
+      "menu_chat": true,
       "page_theme": {
         "bg": "#141210",
         "ink": "#F5EFE6",
@@ -2348,6 +2349,7 @@
       "currency": "CAD",
       "timezone": "America/Vancouver",
       "logo_path": null,
+      "menu_chat": true,
       "page_theme": null,
       "ordering_mode": "abar_screen",
       "welcome_offer": {
@@ -2392,6 +2394,7 @@
       "currency": "CAD",
       "timezone": "America/Halifax",
       "logo_path": null,
+      "menu_chat": true,
       "page_theme": null,
       "ordering_mode": "loyalty_only",
       "welcome_offer": {
@@ -2437,6 +2440,7 @@
       "currency": "CAD",
       "timezone": "America/Toronto",
       "logo_path": null,
+      "menu_chat": true,
       "page_theme": null,
       "ordering_mode": "abar_screen",
       "welcome_offer": {
@@ -2482,6 +2486,7 @@
       "currency": "CAD",
       "timezone": "America/Toronto",
       "logo_path": null,
+      "menu_chat": true,
       "page_theme": null,
       "ordering_mode": "abar_screen",
       "welcome_offer": {

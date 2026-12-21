@@ -200,6 +200,12 @@ export const RestaurantProfile = z.object({
   google_review_url: HttpsUrl.nullable(),
   currency: CurrencyCode,
   welcome_offer: WelcomeOffer.nullable(),
+  /**
+   * Whether guests may ask about the menu now: the restaurant is live, its plan has the menu chat,
+   * and Abar has it switched on. Show "Ask about the menu" only while it is true. A database from
+   * before the switch (20270102090000) has no such column, which reads as off.
+   */
+  menu_chat: z.boolean().default(false),
 });
 export type RestaurantProfile = z.infer<typeof RestaurantProfile>;
 

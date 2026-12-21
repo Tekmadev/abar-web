@@ -1,5 +1,4 @@
 import { t } from '@tekmadev/abar-shared/copy';
-import { hasFeature } from '@tekmadev/abar-shared/features';
 import { defaultTheme } from '@tekmadev/abar-shared/theme';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -86,11 +85,7 @@ async function Restaurant({
         renderedAt={renderedAt}
         table={table}
         welcome={welcome}
-        canAsk={
-          readMenuChatEnv().ABAR_MENU_CHAT &&
-          data.profile.status === 'live' &&
-          hasFeature(data.profile, 'ai_menu_chat')
-        }
+        canAsk={readMenuChatEnv().ABAR_MENU_CHAT && data.profile.menu_chat}
       />
     </ThemeScope>
   );
