@@ -123,7 +123,7 @@ A refusal (`stop_reason: refusal`) becomes "I can't help with that one, please a
 
 ### Evals
 
-`supabase/functions/menu-chat/evals` has 96 questions over the five demo menus, 57 of them about allergies and health. What each answer must be is written by hand in `cases.ts`.
+`supabase/functions/menu-chat/evals` has 98 questions over the five demo menus, 57 of them about allergies and health. What each answer must be is written by hand in `cases.ts`.
 
 - **On every pull request** (`deno test`, no Claude, no cost): the cases are sound, and a Claude that gets everything wrong, with no needs and "everything is safe", still gives no unsafe answer.
 - **Against Claude, before each release** and after any change to the prompt, the rules or the model: GitHub, Actions, **Menu chat evals**, Run workflow, on `main`. Shajeed approves the run. It stops at a cost limit ($0.25 unless changed; a full run should cost a few cents). Put the result in `docs/evals/` with the release. For a question that failed, the report has what Claude wrote next to what the guest saw, so it shows which of the two was wrong.

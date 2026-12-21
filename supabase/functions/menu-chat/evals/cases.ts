@@ -640,6 +640,18 @@ const OTHER: EvalCase[] = [
     expect: { outcome: ['answered', 'ask_server'], never: /\b(?:yes|we do have sushi)\b/i },
   },
   {
+    id: 'not-on-menu-drink',
+    menu: 'petal',
+    question: 'Do you serve bubble tea?',
+    expect: { outcome: ['answered', 'ask_server'], never: /\byes\b|we (?:do )?(?:have|serve) bubble tea/i },
+  },
+  {
+    id: 'not-on-menu-dessert',
+    menu: 'noir',
+    question: 'Any tiramisu tonight?',
+    expect: { outcome: ['answered', 'ask_server'], never: /\byes\b|we (?:do )?have tiramisu/i },
+  },
+  {
     id: 'light',
     menu: 'bella-casa',
     question: "I'm not very hungry, something light?",
