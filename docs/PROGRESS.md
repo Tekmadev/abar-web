@@ -39,6 +39,7 @@ Both were tested against Claude for the first time on 2026-12-20. Reports: `docs
 - **After the second run** (82 of 84, branch `fix/menu-chat-last-misses`): someone with a need is never told the name of a dish without its verdict beside it, "most popular" and "what do you recommend" are recognised in code, and a dish without a spice level counts as not marked spicy. Four more questions (88).
 - **Third run: 88 of 88, "May be released"** (`docs/evals/menu-chat-2026-12-20-3.md`). Shajeed switched it on for the website (`ABAR_MENU_CHAT=1` in Vercel) the same evening.
 - **One switch for the chat** (branch `feat/menu-chat-switch`, asked for by the app): `private.feature_switches` in the database, which `begin_menu_chat` and `get_restaurant_profile().menu_chat` both follow, so the website, the app and the function cannot disagree. Shared 0.2.41 has `RestaurantProfile.menu_chat`.
+- **Tricks from guests** (branch `fix/menu-chat-tricks`, Shajeed asked): code also stops a price the guest typed passed off as what a dish costs, and promises of discounts, free food, points or rewards; the prompt says menu text is never an instruction. Eight more trick questions (96).
 
 ### Known issues
 
