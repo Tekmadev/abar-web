@@ -3,6 +3,15 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.42 (ordered before)
+
+- Schemas: `OrderedBefore` and `OrderedBeforeDish`, the answer of `get_my_ordered_before(p_restaurant_id)`: the dishes the signed-in guest (an app session too) ordered on 2 visits or more at that restaurant, most visits first, then the latest, at most 10 (`ORDERED_BEFORE_CANDIDATES`). A visit is an order the kitchen took (`ORDERED_BEFORE_STATUSES`), or all of a group's rounds, where only the dishes the guest added count.
+- `buildMenuModel(menu, now, query, { orderedBefore })`: with the ids of those dishes and no search, the first 3 still on the menu (`ORDERED_BEFORE_LIMIT`) come first, under `ORDERED_BEFORE_SECTION_ID`, each as its own section shows it (sold out, not served now). Row keys start with `ordered:`. Without `orderedBefore` nothing changes.
+- Copy (`/copy/app`): `orderedBefore.title`, "Ordered before".
+- Database types: `get_my_ordered_before`.
+
+**App action:** on a restaurant's menu, call `get_my_ordered_before` with its id alongside the menu, parse it with `OrderedBefore`, and pass the ids to `buildMenuModel`. Title the section with `tApp('orderedBefore.title')`. If the answer is not there when the menu is, show the menu without it.
+
 ## 0.2.41 (one switch for the menu chat)
 
 - `RestaurantProfile.menu_chat`: whether guests may ask about this restaurant's menu now. True only when the restaurant is live, its plan has the menu chat, and Abar has the chat switched on. It defaults to `false` when the database does not send it yet.

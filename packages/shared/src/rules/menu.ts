@@ -115,9 +115,12 @@ export function itemState(item: MenuItem, serving: boolean, now: Date): ItemStat
 }
 
 export interface SectionView {
-  /** The section id, or `popular` for the dishes marked popular. */
+  /**
+   * The section id, `popular` for the dishes marked popular, or `ordered_before` for the dishes
+   * the guest keeps ordering.
+   */
   readonly id: string;
-  /** The section's name; empty for `popular`, whose name comes from the copy. */
+  /** The section's name; empty for `popular` and `ordered_before`, whose names come from the copy. */
   readonly name: string;
   readonly description: string | null;
   readonly availability: MenuAvailability | null;
@@ -149,11 +152,26 @@ export interface MenuModel {
   readonly rows: readonly MenuRow[];
   /** The row of each section header, to scroll to it from the category chips. */
   readonly sectionRow: ReadonlyMap<string, number>;
-  /** How many dishes are shown (popular dishes count once). */
+  /** How many dishes are shown (a dish listed twice counts once). */
   readonly itemCount: number;
 }
 
 export const POPULAR_SECTION_ID = 'popular';
+
+/** The app's section of dishes the guest ordered on earlier visits (`get_my_ordered_before`). */
+export const ORDERED_BEFORE_SECTION_ID = 'ordered_before';
+
+/** How many dishes the "Ordered before" section shows. */
+export const ORDERED_BEFORE_LIMIT = 3;
+
+export interface MenuModelOptions {
+  /**
+   * The ids of the dishes the guest ordered before, best first (`get_my_ordered_before`). Without
+   * a search, the first `ORDERED_BEFORE_LIMIT` still on the menu are listed first, each as its own
+   * section shows it, sold out or not served now included.
+   */
+  readonly orderedBefore?: readonly string[];
+}
 
 /** Lowercase, without accents, so "creme" finds "Crème brûlée". */
 export function searchText(value: string): string {
@@ -171,10 +189,15 @@ function matcher(query: string): ((item: MenuItem, section: MenuSection) => bool
 
 /**
  * Builds the page's menu at `now`, keeping only dishes that match `query` (every word,
- * in the name, description or section name). Without a query, dishes marked popular are
- * also listed first under `popular`.
+ * in the name, description or section name). Without a query, the dishes the guest ordered
+ * before (`options.orderedBefore`), then the dishes marked popular, are also listed first.
  */
-export function buildMenuModel(menu: PublishedMenu, now: Date, query = ''): MenuModel {
+export function buildMenuModel(
+  menu: PublishedMenu,
+  now: Date,
+  query = '',
+  options: MenuModelOptions = {},
+): MenuModel {
   const moment = localMoment(now, menu.timezone);
   const matches = matcher(query);
 
@@ -214,6 +237,24 @@ export function buildMenuModel(menu: PublishedMenu, now: Date, query = ''): Menu
   };
 
   if (matches === null) {
+    const byId = new Map(
+      all.flatMap((section) => viewsOf(section).map((view) => [view.item.id, view] as const)),
+    );
+    const orderedBefore = [...new Set(options.orderedBefore ?? [])]
+      .flatMap((id) => byId.get(id) ?? [])
+      .slice(0, ORDERED_BEFORE_LIMIT);
+    addSection(
+      {
+        id: ORDERED_BEFORE_SECTION_ID,
+        name: '',
+        description: null,
+        availability: null,
+        serving: true,
+      },
+      orderedBefore,
+      'ordered:',
+    );
+
     const popular = all.flatMap((section) =>
       viewsOf(section).filter((view) => view.item.badges.includes('popular')),
     );

@@ -19,6 +19,8 @@ import {
   dinerTags,
   findItem,
   itemState,
+  ORDERED_BEFORE_LIMIT,
+  ORDERED_BEFORE_SECTION_ID,
   POPULAR_SECTION_ID,
   priceLabel,
   searchText,
@@ -172,6 +174,56 @@ describe('buildMenuModel', () => {
     expect(model.sectionRow.get(IDS.starters)).toBe(2);
     // Burrata is listed twice but counts once.
     expect(model.itemCount).toBe(7);
+  });
+
+  it('lists the dishes ordered before first, each as its own section shows it, three at most', () => {
+    const unknown = uuid(999);
+    const model = buildMenuModel(bellaCasaMenu, WEDNESDAY_EVENING, '', {
+      orderedBefore: [IDS.tiramisu, unknown, IDS.benedict, IDS.tiramisu, IDS.burrata, IDS.pasta],
+    });
+
+    expect(model.sections.map((section) => section.id).slice(0, 2)).toEqual([
+      ORDERED_BEFORE_SECTION_ID,
+      POPULAR_SECTION_ID,
+    ]);
+    const rows = model.rows.slice(0, ORDERED_BEFORE_LIMIT + 2);
+    // A dish taken off the menu is skipped, so the next one shows instead.
+    expect(rows.map((row) => row.key)).toEqual([
+      `section:${ORDERED_BEFORE_SECTION_ID}`,
+      `ordered:${IDS.tiramisu}`,
+      `ordered:${IDS.benedict}`,
+      `ordered:${IDS.burrata}`,
+      `section:${POPULAR_SECTION_ID}`,
+    ]);
+    // Sold out, and brunch on a Wednesday evening: shown as their own sections show them.
+    expect(rows.map((row) => (row.type === 'item' ? row.view.state : row.section.name))).toEqual([
+      '',
+      'soldOut',
+      'notServedNow',
+      'available',
+      '',
+    ]);
+    expect(rows.map((row) => row.type === 'item' && row.last)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      false,
+    ]);
+    expect(model.sectionRow.get(IDS.starters)).toBe(6);
+    // Every dish still counts once.
+    expect(model.itemCount).toBe(7);
+  });
+
+  it('shows no "ordered before" while searching, or when there is nothing to show', () => {
+    const sectionsOf = (query: string, orderedBefore: string[]) =>
+      buildMenuModel(bellaCasaMenu, WEDNESDAY_EVENING, query, { orderedBefore }).sections.map(
+        (section) => section.id,
+      );
+
+    expect(sectionsOf('burrata', [IDS.burrata])).toEqual([IDS.starters]);
+    expect(sectionsOf('', [])).not.toContain(ORDERED_BEFORE_SECTION_ID);
+    expect(sectionsOf('', [uuid(999)])).not.toContain(ORDERED_BEFORE_SECTION_ID);
   });
 
   it('marks the last dish of each section, which draws no divider', () => {

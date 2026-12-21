@@ -2851,6 +2851,7 @@ export type Database = {
       get_my_account_code: { Args: Record<PropertyKey, never>; Returns: string };
       get_my_group_order: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_order: { Args: { p_order_id: string }; Returns: Json };
+      get_my_ordered_before: { Args: { p_restaurant_id: string }; Returns: Json };
       get_my_orders: {
         Args: { p_active_only?: boolean; p_before?: string; p_limit?: number };
         Returns: Json;

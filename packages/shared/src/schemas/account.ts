@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { E164Phone, FirstName, Slug, TimeZoneName, Uuid } from './common';
+import { E164Phone, FirstName, Slug, Timestamp, TimeZoneName, Uuid } from './common';
 import { Birthday } from './inputs';
 import { PlacedOrder } from './orders';
 
@@ -85,3 +85,33 @@ export type MyOrder = z.infer<typeof MyOrder>;
  */
 export const MyOrders = z.array(MyOrder);
 export type MyOrders = z.infer<typeof MyOrders>;
+
+/** Orders the kitchen took: only these count as a visit for "Ordered before". */
+export const ORDERED_BEFORE_STATUSES = ['accepted', 'preparing', 'ready', 'served'] as const;
+
+/** A dish is "ordered before" once it was ordered on this many visits. */
+export const ORDERED_BEFORE_MIN_VISITS = 2;
+
+/**
+ * Most dishes `get_my_ordered_before()` returns. The menu shows fewer (`ORDERED_BEFORE_LIMIT`):
+ * the spare ones stand in for dishes taken off the menu since.
+ */
+export const ORDERED_BEFORE_CANDIDATES = 10;
+
+/**
+ * One dish of `get_my_ordered_before(p_restaurant_id)`: on how many visits the guest ordered it
+ * (a group's rounds are one visit, and only the lines they added count) and when last.
+ */
+export const OrderedBeforeDish = z.object({
+  item_id: Uuid,
+  times: z.number().int().min(ORDERED_BEFORE_MIN_VISITS),
+  last_ordered_at: Timestamp,
+});
+export type OrderedBeforeDish = z.infer<typeof OrderedBeforeDish>;
+
+/**
+ * `get_my_ordered_before(p_restaurant_id)`: the dishes a guest keeps coming back for, most visits
+ * first, then the latest. Give their ids to `buildMenuModel` as `orderedBefore`.
+ */
+export const OrderedBefore = z.array(OrderedBeforeDish).max(ORDERED_BEFORE_CANDIDATES);
+export type OrderedBefore = z.infer<typeof OrderedBefore>;
