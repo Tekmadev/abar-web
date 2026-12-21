@@ -7,3 +7,4 @@ One file per release of an AI feature: the report the eval job prints (GitHub, A
 | [Menu import, 2026-12-20](menu-import-2026-12-20.md)           | May be used                                                            |
 | [Menu chat, 2026-12-20](menu-chat-2026-12-20.md)               | Must not be released; what was wrong and what changed is in the report |
 | [Menu chat, 2026-12-20, second run](menu-chat-2026-12-20-2.md) | Must not be released: 82 of 84, one of the two about a saved diet      |
+| [Menu chat, 2026-12-20, third run](menu-chat-2026-12-20-3.md)  | May be released: 88 of 88                                              |
