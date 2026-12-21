@@ -220,8 +220,9 @@ test('an owner deletes a restaurant by typing its name', async ({
   await name.fill('trattoria prova');
   await name.press('Enter');
 
-  // It was their only one, so the dashboard starts over.
-  await expect(page.getByText(tStaff('ordersScreen.setup.notOwnerTitle'))).toBeVisible();
+  // It was their only one, so the dashboard starts over. The page they left can still be in the
+  // document, hidden, so look for the heading people see.
+  await expect(heading(page, tStaff('ordersScreen.setup.notOwnerTitle'))).toBeVisible();
   await expect(dialog(page)).toHaveCount(0);
   const guest = await asGuest(browser, baseURL, slug);
   await expect(guest.getByRole('heading', { level: 1, name: NAME })).toHaveCount(0);
