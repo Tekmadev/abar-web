@@ -2922,6 +2922,7 @@ export type Database = {
           hours: Json;
           id: string;
           logo_path: string;
+          menu_chat: boolean;
           name: string;
           ordering_mode: Database['public']['Enums']['ordering_mode'];
           page_theme: Json;

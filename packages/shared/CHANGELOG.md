@@ -3,6 +3,13 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.41 (one switch for the menu chat)
+
+- `RestaurantProfile.menu_chat`: whether guests may ask about this restaurant's menu now. True only when the restaurant is live, its plan has the menu chat, and Abar has the chat switched on. It defaults to `false` when the database does not send it yet.
+- Database types: `get_restaurant_profile` returns `menu_chat`.
+
+**App action:** show "Ask about the menu" only while `menu_chat` is true. The `menu-chat` function refuses every question with 404 `{ "error": "unavailable" }` while it is false, so a profile read before the chat was switched off ends in that error (`chatErrorText('unavailable')`).
+
 ## 0.2.40 (text that follows the browser's size)
 
 For the website's stylesheet; the app needs nothing from it.

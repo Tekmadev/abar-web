@@ -102,18 +102,20 @@ describe('reading menus', () => {
   });
 
   it('reads the restaurant for a preview by its columns, and nobody can order from it', async () => {
-    const { welcome_offer, ...row } = seedProfile('bella-casa');
-    expect(welcome_offer).not.toBeNull();
+    const { welcome_offer, menu_chat, ...row } = seedProfile('bella-casa');
+    expect([welcome_offer, menu_chat]).not.toContain(null);
     respond([row]);
     await expect(api.getPreviewProfile('token', row.id)).resolves.toEqual({
       ...row,
       status: 'draft',
       welcome_offer: null,
+      menu_chat: false,
     });
     const columns = callAt(-1).filters.select?.split(',');
     expect(columns).toContain('page_theme');
-    // Not a column of `restaurants`.
+    // Not columns of `restaurants`.
     expect(columns).not.toContain('welcome_offer');
+    expect(columns).not.toContain('menu_chat');
   });
 });
 

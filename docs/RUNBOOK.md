@@ -200,7 +200,7 @@ It comes back closed, with its people, menu, codes, guests and points. The owner
 
 ### Menu chat
 
-"Ask about the menu" on a restaurant's page. How it works, its limits and its evals are in `docs/AI.md`. It shows only when all of these hold: `ABAR_MENU_CHAT=1` in Vercel, the restaurant is live, and its plan has `ai_menu_chat`.
+"Ask about the menu" on a restaurant's page. How it works, its limits and its evals are in `docs/AI.md`. It shows only when all of these hold: the chat's switch in the database is on, the restaurant is live, and its plan has `ai_menu_chat`; on the website also `ABAR_MENU_CHAT=1` in Vercel. The app and the `menu-chat` function follow the database switch alone.
 
 **Turning it on, in this order.** Shajeed does the steps with a key; a build session never sees one.
 
@@ -213,7 +213,15 @@ It comes back closed, with its people, menu, codes, guests and points. The owner
 7. Run the evals (Actions, "Menu chat evals", Run workflow, on `main`) and approve the run. Go on only if it says "May be released". Its report goes into `docs/evals/`.
 8. In Vercel, Production: add `ABAR_MENU_CHAT=1` and redeploy. `SUPABASE_SECRET_KEY` and `CRON_SECRET` are there already for the lead form; the build stops without them.
 
-**Turning it off.** `ABAR_MENU_CHAT=0` and redeploy: the button disappears and the address answers 404. Faster, without a deploy: delete or disable the API key in the Claude Console, and the chat says it cannot answer just now.
+The switch starts on (20270102090000_feature_switches), since the chat passed its evals and was switched on for the website on 2026-12-20.
+
+**Turning it off, everywhere at once.** Supabase, the Abar project, SQL editor:
+
+```sql
+update private.feature_switches set enabled = false, changed_at = now() where feature = 'ai_menu_chat';
+```
+
+The website and the app stop showing "Ask about the menu" on the next page they load, and the function refuses every question at once, from anyone. `enabled = true` turns it back on. On the website alone: `ABAR_MENU_CHAT=0` and redeploy. If the database cannot be reached: delete or disable the API key in the Claude Console, and the chat says it cannot answer just now.
 
 - **Every day** the keep-alive job also runs `menu_chat_upkeep()`: it deletes conversations after 90 days, and reports to Sentry (area `menu-chat-upkeep`) when a question cost more than $0.002 on average or when it fails. It runs while the lead form or the chat is on. If both are ever off for good, the last conversations still have to go: Supabase, SQL editor, `delete from public.chat_sessions;`.
 - **What guests ask, without reading what they wrote:** `select outcome, topic, stopped_by, count(*) from public.chat_messages where role = 'assistant' group by 1, 2, 3 order by 4 desc`. Read questions themselves only to look into a complaint: they can hold health details.

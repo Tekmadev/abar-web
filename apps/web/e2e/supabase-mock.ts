@@ -204,6 +204,7 @@ function loadSeed(): SeedAnswers {
         slug: MOCK.pausedSlug,
         name: 'Petal (paused)',
         status: 'paused',
+        menu_chat: false,
       },
     },
     menus: {

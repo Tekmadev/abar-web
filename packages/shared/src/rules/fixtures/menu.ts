@@ -259,4 +259,5 @@ export const bellaCasaProfile: RestaurantProfile = {
   google_review_url: null,
   currency: 'CAD',
   welcome_offer: null,
+  menu_chat: true,
 };
