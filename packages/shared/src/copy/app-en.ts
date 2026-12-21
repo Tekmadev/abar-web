@@ -1,6 +1,6 @@
 /**
  * English copy only the React Native app shows: the account screen, the account's QR code, points,
- * group orders and the Scan tab's recently opened restaurants. Diner words the web shows too stay in `en` (`./en`), and staff words in
+ * group orders, the Scan tab's recently opened restaurants and a menu's "Ordered before". Diner words the web shows too stay in `en` (`./en`), and staff words in
  * `staffEn` (`./staff-en`).
  *
  * It lives apart because `en` is one object: every web page that calls `t()` in the browser
@@ -330,5 +330,12 @@ export const appEn = {
       title: 'Recently opened',
       open: 'Open {restaurant}',
     },
+  },
+  /**
+   * The first section of a restaurant's menu in the app, above Popular: the dishes this account
+   * ordered on two visits or more (get_my_ordered_before), three at most (`ORDERED_BEFORE_LIMIT`).
+   */
+  orderedBefore: {
+    title: 'Ordered before',
   },
 } as const;

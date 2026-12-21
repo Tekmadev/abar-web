@@ -33,6 +33,8 @@ import {
   OpeningHours,
   optionalText,
   OrderBroadcast,
+  ORDERED_BEFORE_CANDIDATES,
+  OrderedBefore,
   OrderLineRecord,
   orderTopic,
   PageTheme,
@@ -1000,6 +1002,18 @@ describe('placing an order (W6)', () => {
     expect(OrderBroadcast.safeParse({ operation: 'DELETE', record }).success).toBe(false);
     expect(orderTopic(id(40))).toBe(`order:${id(40)}`);
     expect(restaurantOrdersTopic(id(41))).toBe(`orders:${id(41)}`);
+  });
+
+  it('OrderedBefore reads get_my_ordered_before: dishes ordered on two visits or more', () => {
+    const dish = { item_id: id(50), times: 2, last_ordered_at: '2026-12-20T19:05:00.123456+00:00' };
+    expect(OrderedBefore.parse([dish, { ...dish, item_id: id(51), times: 7 }])).toHaveLength(2);
+    expect(OrderedBefore.parse([])).toEqual([]);
+    expect(OrderedBefore.safeParse([{ ...dish, times: 1 }]).success).toBe(false);
+    expect(OrderedBefore.safeParse([{ ...dish, item_id: null }]).success).toBe(false);
+    expect(
+      OrderedBefore.safeParse(Array.from({ length: ORDERED_BEFORE_CANDIDATES + 1 }, () => dish))
+        .success,
+    ).toBe(false);
   });
 
   it('MyOrders reads get_my_orders: each order with its restaurant', () => {

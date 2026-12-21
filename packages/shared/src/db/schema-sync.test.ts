@@ -86,6 +86,7 @@ import {
 } from '../menu-limits';
 import { MAX_GIFT_LENGTH, MAX_GIFT_MIN_SPEND_CENTS, MAX_TABLES, OPENING_NEEDS } from '../opening';
 import { ORDER_ALERT_STATUSES } from '../push';
+import { ORDERED_BEFORE_LIMIT } from '../rules/menu';
 import { ORDER_TRANSITIONS } from '../rules/orders';
 import type { CartIssueCode } from '../rules/pricing';
 import { rewardRulesFromOffer } from '../rules/rewards';
@@ -119,6 +120,9 @@ import {
   OPENING_ERRORS,
   ORDER_CHANNELS,
   ORDER_STATUSES,
+  ORDERED_BEFORE_CANDIDATES,
+  ORDERED_BEFORE_MIN_VISITS,
+  ORDERED_BEFORE_STATUSES,
   ORDERING_MODES,
   PeriodNumbers,
   PLACE_ORDER_ISSUE_CODES,
@@ -407,6 +411,17 @@ describe('rewards for points', () => {
       new Set(POINTS_REWARD_ERRORS),
     );
   });
+});
+
+it('get_my_ordered_before() counts visits as the package says', () => {
+  const body = latest('public.get_my_ordered_before');
+  const statuses = [...body.matchAll(/o\.status in \(([^)]*)\)/g)].map((match) =>
+    [...(match[1] ?? '').matchAll(/'([a-z]+)'/g)].map((m) => m[1]),
+  );
+  expect(statuses).toEqual([[...ORDERED_BEFORE_STATUSES], [...ORDERED_BEFORE_STATUSES]]);
+  expect(body).toContain(`having count(distinct l.visit) >= ${ORDERED_BEFORE_MIN_VISITS}`);
+  expect(body).toContain(`limit ${ORDERED_BEFORE_CANDIDATES}\n`);
+  expect(ORDERED_BEFORE_LIMIT).toBeLessThanOrEqual(ORDERED_BEFORE_CANDIDATES);
 });
 
 it('get_my_orders() keeps the active statuses and page size the package knows', () => {
