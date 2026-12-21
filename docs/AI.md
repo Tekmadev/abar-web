@@ -69,6 +69,8 @@ A guest asks about the menu on a restaurant's page ("Ask about the menu"), on th
 4. Claude answers with a fixed JSON shape: the topic, whether it is about certain dishes or about which to choose, the needs, the dishes, and at most three sentences.
 5. Code decides what the guest sees (`answer.ts`), and `finish_menu_chat()` keeps the answer and its tokens.
 
+One switch in the database turns the chat on or off for the website, the app and the function together (DATA_MODEL, "The menu chat"; RUNBOOK, "Menu chat"). A page shows "Ask about the menu" only while `get_restaurant_profile().menu_chat` is true, and the function refuses every question while it is false, whoever sends it.
+
 ### Safety
 
 **Claude never writes a word about diets or allergens that a guest sees.** A question about them is answered from the tags the restaurant confirmed. Each dish gets one of three verdicts, and the web and the app put them in fixed words from the shared copy:

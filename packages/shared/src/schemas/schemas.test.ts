@@ -104,6 +104,15 @@ describe('the public API output for the demo restaurants', () => {
     expect(menu.menus[0]?.sections.some((s) => s.availability !== null)).toBe(true);
   });
 
+  it('says whether guests may ask about the menu, and off when the database does not say', () => {
+    const { menu_chat, ...before } = fixture.profiles.petal;
+    expect([menu_chat, RestaurantProfile.parse(fixture.profiles.petal).menu_chat]).toEqual([
+      true,
+      true,
+    ]);
+    expect(RestaurantProfile.parse(before).menu_chat).toBe(false);
+  });
+
   it('Harbour takes orders on its own site', () => {
     const profile = RestaurantProfile.parse(fixture.profiles.harbour);
     expect(profile.ordering_mode).toBe('loyalty_only');

@@ -83,7 +83,7 @@ export async function getRestaurantLocale(
 }
 
 /** The restaurant's own page, as the preview of a menu draws it around the dishes. */
-const PreviewProfile = RestaurantProfile.omit({ welcome_offer: true });
+const PreviewProfile = RestaurantProfile.omit({ welcome_offer: true, menu_chat: true });
 
 export async function getPreviewProfile(accessToken: string, restaurantId: string) {
   const rows = await request(
@@ -93,7 +93,12 @@ export async function getPreviewProfile(accessToken: string, restaurantId: strin
   );
   const [profile] = parse(z.tuple([PreviewProfile]), rows, 'restaurants');
   // The welcome gift has its own page to look at, and nobody orders from a preview.
-  return { ...profile, welcome_offer: null, status: 'draft' } satisfies RestaurantProfile;
+  return {
+    ...profile,
+    welcome_offer: null,
+    menu_chat: false,
+    status: 'draft',
+  } satisfies RestaurantProfile;
 }
 
 // Menus
