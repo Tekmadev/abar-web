@@ -2,6 +2,27 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Before the first pilot, third part: a check against robots (branch `feat/robot-check`)
+
+Shajeed decided on 2026-12-22 that a check against robots comes before the first pilot (OPEN_QUESTIONS 61). Shared 0.2.45. Off until its keys are set (RUNBOOK, "Check against robots").
+
+### Shipped
+
+- **Cloudflare Turnstile before every texted code** on the website: a guest's sign-up and an owner's sign-in, also when they ask for another code. Most people see nothing. When Cloudflare is not sure, one box to press shows above the button.
+- **The server decides.** It asks Cloudflare what the page's token is worth before it counts or texts anything. Without an answer there is no code.
+- **Ready for Supabase's own check,** which closes the way around the site: the site's server then asks for codes and sessions with its secret key, and the browser tests run with that check on.
+- **A page for the app** (`/robot-check`), which opens it in a web view and gets a token from it (`RobotCheckMessage`).
+- Nothing loads from Cloudflare until somebody starts on the number, and the page policy names it only while the check is on.
+
+### Changed from the plan
+
+- Nothing.
+
+### Known issues
+
+- Supabase does not check a signed-in session that asks for a code to add or change its number (OPEN_QUESTIONS 61).
+- Once Supabase's check is on, previews can no longer text codes or take orders without an account.
+
 ## Before the first pilot, second part: the open seat (branch `feat/open-seat-logo`)
 
 Shajeed approved the logo with the open seat on 2026-12-22, and its animation as the official loading screen on the website and in the app.

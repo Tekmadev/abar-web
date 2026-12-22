@@ -116,8 +116,10 @@ describe('signing an owner in on the screen', () => {
       error: 'invalid_phone',
     });
     mocks.sendCode.mockResolvedValue({ ok: true });
-    await expect(sendOwnerCodeAction({ phone: DINER_PHONE })).resolves.toEqual({ ok: true });
-    expect(mocks.sendCode).toHaveBeenCalledWith(DINER_PHONE, null, expect.anything());
+    await expect(
+      sendOwnerCodeAction({ phone: DINER_PHONE, robotToken: 'a-token' }),
+    ).resolves.toEqual({ ok: true });
+    expect(mocks.sendCode).toHaveBeenCalledWith(DINER_PHONE, null, expect.anything(), 'a-token');
   });
 
   it('says why a code was not sent', async () => {

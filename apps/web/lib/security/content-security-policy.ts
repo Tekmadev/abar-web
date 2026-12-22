@@ -10,6 +10,8 @@ export interface PolicyOptions {
   posthogKey?: string | undefined;
   posthogHost: string;
   sentryDsn?: string | undefined;
+  /** Cloudflare's check against robots is on (components/auth/turnstile.ts): a script and a frame. */
+  robotCheck?: boolean;
   /** `next dev`, whose scripts use `eval`. */
   development?: boolean;
   /** Vercel's comment toolbar, which Vercel adds to previews only. */
@@ -35,14 +37,18 @@ function posthogOrigins(host: string): string[] {
 }
 
 export function contentSecurityPolicy(options: PolicyOptions): string {
-  const { supabaseUrl, posthogKey, posthogHost, sentryDsn, development, preview } = options;
+  const { supabaseUrl, posthogKey, posthogHost, sentryDsn, robotCheck, development, preview } =
+    options;
   const toolbar = preview === true ? ['https://vercel.live'] : [];
+  const cloudflare = robotCheck === true ? ['https://challenges.cloudflare.com'] : [];
+  const frames = [...cloudflare, ...toolbar];
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     'script-src': [
       "'self'",
       "'unsafe-inline'",
       ...(development === true ? ["'unsafe-eval'"] : []),
+      ...cloudflare,
       ...toolbar,
     ],
     'style-src': ["'self'", "'unsafe-inline'", ...toolbar],
@@ -66,7 +72,7 @@ export function contentSecurityPolicy(options: PolicyOptions): string {
       ...toolbar,
       ...(preview === true ? ['wss://ws-us3.pusher.com'] : []),
     ],
-    'frame-src': preview === true ? toolbar : ["'none'"],
+    'frame-src': frames.length > 0 ? frames : ["'none'"],
     // 'self', not 'none': Safari shows our own PDF of table cards as a plugin.
     'object-src': ["'self'"],
     'base-uri': ["'none'"],

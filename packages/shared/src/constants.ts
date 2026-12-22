@@ -265,3 +265,9 @@ export const LEAD_LIMITS = {
   email: 254,
   city: 80,
 } as const;
+
+/**
+ * The website's page that checks for robots on behalf of the app (`RobotCheckMessage` says how it
+ * answers). Answers 404 while the check is off.
+ */
+export const ROBOT_CHECK_PATH = '/robot-check';

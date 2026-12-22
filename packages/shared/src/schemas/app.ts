@@ -41,3 +41,18 @@ export const AppRelease = z
     },
   );
 export type AppRelease = z.infer<typeof AppRelease>;
+
+/**
+ * What the website's page for the check against robots (`ROBOT_CHECK_PATH`) tells the app that
+ * opened it in a web view, as JSON through `window.ReactNativeWebView.postMessage`:
+ * - `token`: goes with one request for a code or an anonymous sign-in, as Supabase's
+ *   `captchaToken`, within five minutes;
+ * - `press`: the page now shows a box the person has to press, so the app brings it into view;
+ * - `failed`: there is no token. Loading the page again starts over.
+ */
+export const RobotCheckMessage = z.discriminatedUnion('robotCheck', [
+  z.object({ robotCheck: z.literal('token'), token: z.string().min(1).max(2048) }),
+  z.object({ robotCheck: z.literal('press') }),
+  z.object({ robotCheck: z.literal('failed') }),
+]);
+export type RobotCheckMessage = z.infer<typeof RobotCheckMessage>;

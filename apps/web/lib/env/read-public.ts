@@ -29,5 +29,6 @@ export function readPublicEnv(source: PublicEnvSource): PublicEnv {
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: present(
       source.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     )?.trim(),
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: present(source.NEXT_PUBLIC_TURNSTILE_SITE_KEY)?.trim(),
   };
 }

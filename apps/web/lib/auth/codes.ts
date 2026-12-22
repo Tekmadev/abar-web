@@ -13,6 +13,7 @@ import {
   sendPhoneCode,
   verifyPhoneCode,
 } from './gotrue';
+import { isPerson } from './robot-check';
 import type { Session } from './session';
 
 const MINUTE = 60_000;
@@ -86,24 +87,31 @@ function take(
 /**
  * With IP forwarding on (ABAR_AUTH_FORWARD_IP), Supabase counts the diner's own address: the call
  * carries it in `Sb-Forwarded-For` and uses the secret key, which Supabase requires for that.
+ *
+ * With the check against robots on, the call uses the secret key too: it tells Supabase, which
+ * may have the same check switched on for everybody who calls it directly, that this is the site.
  */
 export function authCallOptions(context: Pick<CodeRequestContext, 'env' | 'ip'>): AuthCallOptions {
   const { env, ip } = context;
-  if (!env.ABAR_AUTH_FORWARD_IP || env.SUPABASE_SECRET_KEY === undefined || ip === undefined) {
-    return {};
-  }
-  return { apiKey: env.SUPABASE_SECRET_KEY, forwardedFor: ip };
+  const apiKey = env.SUPABASE_SECRET_KEY;
+  if (apiKey === undefined) return {};
+  if (env.ABAR_AUTH_FORWARD_IP && ip !== undefined) return { apiKey, forwardedFor: ip };
+  return env.TURNSTILE_SECRET_KEY === undefined ? {} : { apiKey };
 }
 
 /**
  * Texts a code to `phone`. With a session that has no phone yet (Google), the code adds the
- * number to that account; otherwise it signs in, or up, with the number.
+ * number to that account; otherwise it signs in, or up, with the number. `robotToken` is what the
+ * page got from the check against robots; a request that does not pass it is not counted, so
+ * robots cannot use up the limits people share.
  */
 export async function sendCode(
   phone: string,
   addToAccount: Session | null,
   context: CodeRequestContext,
+  robotToken?: string,
 ): Promise<AuthResult<null>> {
+  if (!(await isPerson(robotToken, context))) return { ok: false, error: 'robot_check' };
   const { limiters } = context;
   if (!take(limiters.sendIp, limiters.sendPhone, phone, context)) {
     return { ok: false, error: 'too_many_attempts' };
