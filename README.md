@@ -1,6 +1,6 @@
 # Abar web
 
-Abar ("আবার", "again" in Bengali) turns a restaurant's one-time diners into regulars.
+Abar turns a restaurant's one-time diners into regulars.
 
 This repository holds everything that is not the native app:
 
