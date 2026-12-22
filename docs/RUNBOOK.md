@@ -174,7 +174,7 @@ The guest's phone gets a notification when the restaurant accepts their order, m
 - **A wrong amount or the wrong guest:** **Undo** right after giving the points takes them back, for up to 10 minutes and while the guest has not used them.
 - **"This visit already has a bill":** someone gave this guest points in the last 4 hours. **This is another bill** gives points for a second one.
 - **Who gave which points:** the Staff page's activity shows every bill, its points and who typed it, also the ones taken back.
-- **A restaurant that gives no points:** set `centsPerPoint` to 0 in the restaurant's `settings`; **Give points** disappears from its screen. There is no page for this yet (W2).
+- **A restaurant that gives no points:** set `centsPerPoint` to 0 in the restaurant's `settings`; **Give points** disappears from its screen. The team's panel sets it, on the restaurant's page.
 - **Someone left:** Staff page, **Remove**. Their PIN stops at once and what they did keeps their name. **Bring back** gives them a new PIN.
 - **A forgotten PIN:** **New PIN** on the Staff page.
 
@@ -189,6 +189,29 @@ The guest's phone gets a notification when the restaurant accepts their order, m
 - **"A restaurant can offer 20 rewards":** stop offering one first.
 - **How many points a guest earns:** `centsPerPoint` in the restaurant's `settings` (10 when not set: $1 is 10 points). There is no page for this yet (W2).
 - **A guest picked the wrong reward:** points cannot be given back from a page yet (Q87).
+
+### The team's panel
+
+The panel for the people who build Abar is its own project, https://github.com/Tekmadev/abar-admin, on its own address. How it is kept safe: DATA_MODEL, "The team's panel". It never needs the secret key.
+
+**The first owner, once,** after the migration has run. Shajeed does this in the Supabase dashboard; it never goes through a build session, and the email never goes in a repo, an issue or a chat.
+
+1. Authentication, Sign In / Providers, Multi-Factor: the authenticator app (TOTP) is **enabled**.
+2. Authentication, Users, **Add user**, Create new user: an email used only for this, not one that signs in to Abar as a guest or a restaurant, a long password from a password manager, and **Auto Confirm User** on.
+3. SQL Editor, with that email and the name to show:
+
+```sql
+insert into private.team_members (user_id, role, name)
+select id, 'owner', 'Your name' from auth.users where lower(email) = lower('you@example.com');
+```
+
+It must say that one row was added. Then sign in to the panel, scan its code with an authenticator app, and add a second authenticator on another device: Supabase has no recovery codes.
+
+**Somebody else:** make their account as in step 2, then add them on the panel's Team page before they sign in.
+
+**A lost phone:** sign in with the second authenticator, sign the lost device out on the Team page and remove its authenticator. With no authenticator left, Shajeed removes it in the SQL Editor (`delete from auth.mfa_factors where user_id = (select id from auth.users where lower(email) = lower('you@example.com'));`), and the next sign-in sets up a new one: change the password first.
+
+**Withdrawals and erasing** on the panel change the row only. The other copies of a sign-up are still done by hand ("Withdrawals and deletion").
 
 ### Closing for a while, and deleting a restaurant
 

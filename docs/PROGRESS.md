@@ -2,6 +2,21 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## The team's panel, step 1: its database part (branch `claude/project-thread-2e9h6h`)
+
+Shajeed asked on 2026-12-22 for a panel for the people who build Abar. It is a project of its own (https://github.com/Tekmadev/abar-admin); this is what it needs from the database.
+
+### Shipped
+
+- **Who gets in:** team members only, with a password and an authenticator app's code, on a device that stays in for thirty days when trusted. Risky actions ask for a new code. The database checks all of it on every call, so the panel needs no secret key and its code can be public.
+- **Functions** for its first pages: the week's numbers, sign-ups with a status, notes and logged contact details, restaurants (close, open, points rate, bring back), the team with its devices, and a log that is only ever added to.
+- **Tests:** `380_team_panel.test.sql` tries every function as each kind of person who should be turned away.
+
+### Known issues
+
+- No email goes out when somebody signs in on a new device. The Team page lists the devices, and the log has each sign-in.
+- Closing a restaurant from the panel is the owner's own switch, so the owner can open it again. A switch only Abar can turn comes with step 5.
+
 ## Before the first pilot, third part: a check against robots (branch `feat/robot-check`)
 
 Shajeed decided on 2026-12-22 that a check against robots comes before the first pilot (OPEN_QUESTIONS 61). Shared 0.2.45. Off until its keys are set (RUNBOOK, "Check against robots").

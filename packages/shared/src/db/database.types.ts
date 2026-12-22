@@ -3119,6 +3119,46 @@ export type Database = {
         }[];
       };
       take_down_menu: { Args: { p_menu_id: string }; Returns: Json };
+      team_add_lead_note: {
+        Args: { p_body: string; p_lead_id: string; p_note_id: string };
+        Returns: Json;
+      };
+      team_add_member: { Args: { p_email: string; p_name: string; p_role: string }; Returns: Json };
+      team_changes: { Args: { p_before?: number }; Returns: Json };
+      team_delete_lead: { Args: { p_lead_id: string }; Returns: Json };
+      team_delete_lead_note: { Args: { p_note_id: string }; Returns: Json };
+      team_end_session: { Args: { p_session_id: string }; Returns: Json };
+      team_home: { Args: Record<PropertyKey, never>; Returns: Json };
+      team_lead: { Args: { p_lead_id: string }; Returns: Json };
+      team_leads: {
+        Args: { p_offset?: number; p_search?: string; p_status?: string };
+        Returns: Json;
+      };
+      team_me: { Args: Record<PropertyKey, never>; Returns: Json };
+      team_members: { Args: Record<PropertyKey, never>; Returns: Json };
+      team_open_lead_contact: { Args: { p_lead_id: string }; Returns: Json };
+      team_open_restaurant_contact: { Args: { p_restaurant_id: string }; Returns: Json };
+      team_remove_member: { Args: { p_user_id: string }; Returns: Json };
+      team_restaurant: { Args: { p_restaurant_id: string }; Returns: Json };
+      team_restaurants: {
+        Args: { p_offset?: number; p_search?: string; p_status?: string };
+        Returns: Json;
+      };
+      team_restore_restaurant: { Args: { p_restaurant_id: string }; Returns: Json };
+      team_set_points_rate: {
+        Args: { p_cents_per_point: number; p_restaurant_id: string };
+        Returns: Json;
+      };
+      team_set_restaurant_paused: {
+        Args: { p_paused: boolean; p_restaurant_id: string };
+        Returns: Json;
+      };
+      team_start_session: { Args: { p_device: string; p_trusted: boolean }; Returns: Json };
+      team_update_lead: {
+        Args: { p_lead_id: string; p_starred: boolean; p_status: string };
+        Returns: Json;
+      };
+      team_withdraw_lead: { Args: { p_lead_id: string }; Returns: Json };
       undo_bill: { Args: { p_bill_id: string }; Returns: Json };
       unlock_group_order: { Args: { p_group_id: string }; Returns: Json };
       unlock_redeem: { Args: { p_pin: string }; Returns: Json };
