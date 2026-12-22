@@ -142,6 +142,60 @@ test('guests follow a link to order, or find the restaurant closed for a while',
   await expect(guest.getByText(t('app.restaurant.paused', { restaurant: NAME }))).toHaveCount(0);
 });
 
+test('a restaurant in Quebec has its menu and rewards, and takes no orders', async ({
+  page,
+  request,
+  browser,
+  baseURL,
+}, testInfo) => {
+  const slug = await openSettings(page, request, testInfo, 4);
+  const guest = await asGuest(browser, baseURL, slug);
+  await expect(guest.getByRole('heading', { level: 1, name: NAME })).toBeVisible();
+  const add = guest.getByRole('button', { name: /^Add / });
+  await expect(add).not.toHaveCount(0);
+
+  await page
+    .getByRole('link', {
+      name: tStaff('settingsPage.about.changeNamed', {
+        what: tStaff('settingsPage.about.details'),
+      }),
+    })
+    .click();
+  await shown(page)
+    .getByRole('combobox', { name: tStaff('setup.basics.region') })
+    .selectOption('QC');
+  await expect(shown(page).getByText(tStaff('canada.noOrdersYet'))).toBeVisible();
+  await checkPage(page);
+  await button(page, tStaff('settingsPage.about.save')).click();
+
+  const ordering = part(page, tStaff('settingsPage.ordering.title'));
+  await expect(ordering).toContainText(tStaff('canada.noOrdersYet'));
+  await expect(ordering.getByRole('radio')).toHaveCount(0);
+  await checkPage(page);
+  await guest.reload();
+  await expect(guest.getByRole('heading', { level: 1, name: NAME })).toBeVisible();
+  await expect(add).toHaveCount(0);
+  await checkPage(guest);
+
+  // The cards for its tables speak of the menu, not of ordering.
+  await page.goto(`/dashboard/codes?restaurant=${slug}`);
+  await expect(page.getByText(tStaff('codesPage.bodyNoOrders'))).toBeVisible();
+  await checkPage(page);
+
+  // A link to where it does take orders is up to them.
+  await page.goto(`/dashboard/settings?restaurant=${slug}`);
+  const link = ordering.getByRole('textbox', {
+    name: new RegExp(`^${tStaff('settingsPage.ordering.link')}`),
+  });
+  await link.fill('https://order.example.test/prova');
+  await ordering.getByRole('button', { name: tStaff('settingsPage.ordering.save') }).click();
+  await expect(ordering.getByText(tStaff('settingsPage.ordering.saved'))).toBeVisible();
+  await guest.reload();
+  await expect(
+    guest.getByRole('link', { name: t('app.restaurant.orderElsewhere') }),
+  ).toHaveAttribute('href', 'https://order.example.test/prova');
+});
+
 test('a lost tablet is signed out from afar', async ({
   page,
   request,

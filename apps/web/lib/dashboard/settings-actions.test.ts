@@ -63,7 +63,7 @@ describe('the settings', () => {
     await expect(actions.saveOrderingAction('bella', ELSEWHERE)).resolves.toEqual(NOT_FOUND);
     for (const ordering of [
       null,
-      { takes_orders: false, order_url: null },
+      { takes_orders: false },
       { ...ELSEWHERE, order_url: 'http://order.example.test' },
       { ...ELSEWHERE, status: 'live' },
     ]) {

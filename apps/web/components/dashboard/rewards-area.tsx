@@ -32,7 +32,11 @@ export function RewardsArea({ searchParams }: { searchParams: DashboardSearchPar
           welcome={
             opening === null
               ? undefined
-              : { gift: giftOnCard(opening.gift), href: `${setup}&step=offer` }
+              : {
+                  gift: giftOnCard(opening.gift),
+                  takesOrders: opening.takes_orders,
+                  href: `${setup}&step=offer`,
+                }
           }
         />
       )}

@@ -81,6 +81,7 @@ const shown = (
   status: restaurant.columns.status as RestaurantOpening['status'],
   opened_at: opening.openedAt,
   currency: String(restaurant.columns.currency),
+  takes_orders: restaurant.columns.ordering_mode !== 'loyalty_only',
   needs: needsOf(restaurant, menu),
   has_draft_menu: menu.draft,
   gift: opening.gift,
@@ -191,6 +192,7 @@ export function seedOpening(profile: Record<string, unknown>): RestaurantOpening
     status: profile.status as RestaurantOpening['status'],
     opened_at: '2026-01-05T15:00:00Z',
     currency: String(profile.currency),
+    takes_orders: profile.ordering_mode !== 'loyalty_only',
     needs: [],
     has_draft_menu: false,
     gift:

@@ -13,6 +13,7 @@ export const fakeSettings = (overrides: Partial<SettingsPage> = {}): SettingsPag
   status: 'live',
   timezone: 'America/Toronto',
   server_time: '2026-12-20T15:00:00+00:00',
+  can_take_orders: true,
   takes_orders: true,
   order_url: null,
   screens: [FAKE_SCREEN],

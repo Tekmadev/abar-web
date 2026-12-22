@@ -90,7 +90,12 @@ export function SetupOpen({
       step="open"
       later={stepsLeft(setup, opening)}
       title={tStaff('setup.open.title', { restaurant: setup.name })}
-      intro={[ready ? tStaff('setup.open.ready') : '', tStaff('setup.open.body')].join(' ').trim()}
+      intro={[
+        ready ? tStaff('setup.open.ready') : '',
+        tStaff(opening.takes_orders ? 'setup.open.body' : 'setup.open.bodyNoOrders'),
+      ]
+        .join(' ')
+        .trim()}
       titleRef={titleRef}
       exit={
         <Button asChild variant="secondary" size="sm">

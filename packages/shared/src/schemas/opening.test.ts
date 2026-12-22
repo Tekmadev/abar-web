@@ -7,6 +7,7 @@ const opening = {
   status: 'draft',
   opened_at: null,
   currency: 'CAD',
+  takes_orders: true,
   needs: ['menu'],
   has_draft_menu: true,
   gift: {
@@ -38,6 +39,12 @@ describe('RestaurantOpening', () => {
     expect(RestaurantOpening.parse(start)).toEqual(start);
     const bare = { ...opening, tables: [{ ...opening.tables[0], code: null }] };
     expect(RestaurantOpening.parse(bare).tables[0]?.code).toBeNull();
+  });
+
+  it('reads an answer from before some restaurants took no orders', () => {
+    const { takes_orders: _, ...before } = opening;
+    expect(RestaurantOpening.parse(before).takes_orders).toBe(true);
+    expect(RestaurantOpening.parse({ ...opening, takes_orders: false }).takes_orders).toBe(false);
   });
 });
 

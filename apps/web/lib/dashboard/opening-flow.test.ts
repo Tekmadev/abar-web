@@ -151,6 +151,7 @@ describe('what is on a card', () => {
     hasLogo: true,
     theme: null,
     currency: 'CAD',
+    takesOrders: true,
     gift: giftOnCard(fakeGift()),
   };
 
@@ -181,6 +182,16 @@ describe('what is on a card', () => {
     expect(cardContent({ ...BELLA, gift: giftOnCard(null) }, null)).toMatchObject(plain);
     const blank = { what: '  ', minSpendCents: null };
     expect(cardContent({ ...BELLA, gift: blank }, null)).toMatchObject(plain);
+  });
+
+  it('speaks of no order where Abar takes none', () => {
+    const quebec = { ...BELLA, takesOrders: false };
+    expect(cardContent(quebec, null)).toMatchObject({
+      headline: 'Scan, join, get a gift',
+      gift: 'A free dessert',
+      note: 'On your next visit, on bills of $20 or more',
+    });
+    expect(cardContent({ ...quebec, gift: null }, null).headline).toBe('Scan to see the menu');
   });
 
   it('prints the tables that have a code, then the one for the whole restaurant', () => {

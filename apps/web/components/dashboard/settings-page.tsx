@@ -414,7 +414,7 @@ function Ordering({
 
   const save = async () => {
     if (busy) return;
-    const input = checkOrdering(typed);
+    const input = checkOrdering(typed, settings.can_take_orders);
     setWrong(input === null);
     if (input === null) {
       linkRef.current?.focus();
@@ -445,35 +445,40 @@ function Ordering({
         void save();
       }}
     >
-      <div role="radiogroup" aria-label={tStaff('settingsPage.ordering.title')} className="-my-2">
-        <ChoiceRow
-          type="radio"
-          name={name}
-          label={tStaff('settingsPage.ordering.abar')}
-          description={tStaff('settingsPage.ordering.abarBody')}
-          checked={typed.takesOrders}
-          waiting={!live || busy}
-          onCheckedChange={() => {
-            choose(true);
-          }}
-        />
-        <ChoiceRow
-          type="radio"
-          divider
-          name={name}
-          label={tStaff('settingsPage.ordering.elsewhere')}
-          description={tStaff('settingsPage.ordering.elsewhereBody')}
-          checked={!typed.takesOrders}
-          waiting={!live || busy}
-          onCheckedChange={() => {
-            choose(false);
-          }}
-        />
-      </div>
+      {settings.can_take_orders ? (
+        <div role="radiogroup" aria-label={tStaff('settingsPage.ordering.title')} className="-my-2">
+          <ChoiceRow
+            type="radio"
+            name={name}
+            label={tStaff('settingsPage.ordering.abar')}
+            description={tStaff('settingsPage.ordering.abarBody')}
+            checked={typed.takesOrders}
+            waiting={!live || busy}
+            onCheckedChange={() => {
+              choose(true);
+            }}
+          />
+          <ChoiceRow
+            type="radio"
+            divider
+            name={name}
+            label={tStaff('settingsPage.ordering.elsewhere')}
+            description={tStaff('settingsPage.ordering.elsewhereBody')}
+            checked={!typed.takesOrders}
+            waiting={!live || busy}
+            onCheckedChange={() => {
+              choose(false);
+            }}
+          />
+        </div>
+      ) : (
+        <p className="text-body text-pretty text-ink">{tStaff('canada.noOrdersYet')}</p>
+      )}
       {typed.takesOrders ? null : (
         <div className="max-w-md">
           <SetupTextField
             ref={linkRef}
+            optional={!settings.can_take_orders}
             label={tStaff('settingsPage.ordering.link')}
             hint={tStaff('settingsPage.ordering.linkHint')}
             value={typed.link}

@@ -11,6 +11,7 @@ import {
   MAX_DRAFT_RESTAURANTS,
   MAX_RESTAURANT_NAME_LENGTH,
   REGION_TIME_ZONES,
+  REGIONS_WITHOUT_ORDERS,
 } from '@tekmadev/abar-shared/constants';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import { weekdayName } from '@tekmadev/abar-shared/rules';
@@ -129,6 +130,7 @@ export function SetupBasics({ setup, hrefs, back }: SetupBasicsProps) {
     }
   };
   const has = (field: BasicsProblem['field']) => problems.some((each) => each.field === field);
+  const takesOrders = !REGIONS_WITHOUT_ORDERS.some((region) => region === typed.region);
 
   /**
    * Busy until the next page is there, and not when the Back button brings this one again. A form
@@ -298,6 +300,7 @@ export function SetupBasics({ setup, hrefs, back }: SetupBasicsProps) {
               label={tStaff('setup.basics.region')}
               value={typed.region}
               autoComplete="address-level1"
+              hint={takesOrders ? undefined : tStaff('canada.noOrdersYet')}
               error={has('region') ? tStaff('setup.errors.region') : undefined}
               onChange={(event) => {
                 const region = event.target.value as CanadianRegion;
@@ -349,7 +352,10 @@ export function SetupBasics({ setup, hrefs, back }: SetupBasicsProps) {
           </div>
         </SetupSection>
 
-        <SetupSection title={tStaff('setup.basics.hours')} body={tStaff('setup.basics.hoursHint')}>
+        <SetupSection
+          title={tStaff('setup.basics.hours')}
+          body={tStaff(takesOrders ? 'setup.basics.hoursHint' : 'setup.basics.hoursHintNoOrders')}
+        >
           <div
             ref={hoursRef}
             tabIndex={-1}
