@@ -10,8 +10,24 @@ Once a day the website reminds guests with the app of the rewards they have: a g
 - `RewardPushData` (`/schemas`): what such a notification carries: `type` `reward`, `reward_id` and `reminder` (`ready` or `expiring`). They use the `rewards` channel every app version has, so an app from before this shows them as they are.
 - `REWARD_REMINDERS`, `RewardReminderKind` and `rewardReminderText()` (`/push`): the kinds and the words. The server uses them; the app needs neither.
 - Database types: `begin_reward_reminders` and `finish_reward_reminders`, for the server alone.
+- For the dashboard alone: `FIRST_REWARD_POINTS`, what a first reward is suggested at (500 points for a café, 1,000 for a sit-down place), and the database functions of the team's own panel.
 
 **App action:** when a notification is opened, try `RewardPushData` where `OrderPushData` does not fit, and open that reward (`reward_id`, from `get_my_rewards`), or the list of rewards when it is gone by then. Works over the air.
+
+## 0.2.45 (a check against robots)
+
+A check that a person is asking, before a sign-in code is texted (Cloudflare Turnstile). It is off until Shajeed sets its keys, and Supabase's own part goes on last, once the app sends tokens.
+
+- `ROBOT_CHECK_PATH` (`/constants`): `/robot-check` on the website runs the check for the app. It answers 404 while the check is off.
+- `RobotCheckMessage` (`/schemas`): what that page tells the app: `token` (with the token), `press` (the person has to press a box, so show the page) or `failed`.
+- Copy: `signIn.robotCheck`, `signInError.robot_check`.
+
+**App action:** needs a new build, because a web view is a native module (`react-native-webview`). Before Supabase's check goes on:
+
+1. Before each `signInWithOtp` and each `signInAnonymously`, load `https://abar.food/robot-check` in a web view (JavaScript and DOM storage on; `about:blank` and `about:srcdoc` allowed) and read its messages with `RobotCheckMessage`. Keep it out of sight until `press`, then show it, with a way to close it. Accept messages and navigation only from `https://abar.food` and `https://challenges.cloudflare.com`.
+2. Pass the token as `options.captchaToken`. A token counts once and lasts five minutes: get a new one for each request, also for another code.
+3. On a 404 the check is off: ask without a token. When the page does not load or says `failed`, ask without a token too and let Supabase decide; its `captcha_failed` error reads `signInError.robot_check`.
+4. `updateUser({ phone })`, `verifyOtp` and refreshing a session need no token.
 
 ## 0.2.44 (the gift comes with a first order)
 

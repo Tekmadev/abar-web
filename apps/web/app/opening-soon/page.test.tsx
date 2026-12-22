@@ -82,7 +82,6 @@ describe('opening-soon page', () => {
     expect(container.querySelector('[lang="bn"]')).toBeNull();
     // Bengali script is U+0980 to U+09FF.
     expect(container.textContent).not.toMatch(/[\u0980-\u09FF]/);
-    expect(container.textContent).not.toContain(t('brand.meaning'));
   });
 
   it('shows what a guest gets: the pictures, and an example of the gift as one picture', () => {

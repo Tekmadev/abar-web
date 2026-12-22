@@ -13,6 +13,7 @@ import {
   useTransition,
 } from 'react';
 
+import { useRobotCheck } from '@/components/auth/robot-check';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -255,6 +256,7 @@ function PhoneStep({
   // tap does not reload the page and lose the number; the number typed meanwhile is kept
   // (PhoneInput takes it over as the page goes live).
   const live = usePageLive();
+  const robot = useRobotCheck();
 
   const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -264,7 +266,7 @@ function PhoneStep({
     setTermsError(boxError);
     if (e164 === undefined || boxError !== undefined) return;
     setBusy(true);
-    const result = await sendCodeAction({ phone: e164 });
+    const result = await sendCodeAction({ phone: e164, robotToken: await robot.ask() });
     setBusy(false);
     if (result.ok) {
       onSent(result.linking === true);
@@ -295,6 +297,7 @@ function PhoneStep({
         <PhoneInput
           value={digits}
           onValueChange={onDigits}
+          onFocus={robot.prepare}
           hint={t('fields.mobileNumberHint')}
           error={error}
           autoComplete="tel-national"
@@ -308,6 +311,7 @@ function PhoneStep({
             <BoxFields {...boxes} termsError={termsError} />
           </>
         )}
+        {robot.box}
         <Button type="submit" size="lg" fullWidth loading={busy} disabled={!live || busy}>
           {t('signIn.sendCode')}
         </Button>
@@ -357,6 +361,8 @@ function CodeStep({
   const [error, setError] = useState<string | undefined>();
   const [status, setStatus] = useState('');
   const { secondsLeft, restart: restartWait } = useResendWait();
+  const [resending, setResending] = useState(false);
+  const robot = useRobotCheck();
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (focusOnShow) inputRef.current?.focus();
@@ -388,9 +394,12 @@ function CodeStep({
   };
 
   const resend = async () => {
+    if (resending) return;
     setStatus('');
     setError(undefined);
-    const result = await sendCodeAction({ phone });
+    setResending(true);
+    const result = await sendCodeAction({ phone, robotToken: await robot.ask() });
+    setResending(false);
     if (result.ok) {
       restartWait();
       setStatus(t('signIn.codeResent'));
@@ -449,6 +458,7 @@ function CodeStep({
             {t('signIn.resend')}
           </TextButton>
         )}
+        {robot.box}
         <TextButton size="touch" onClick={onBack}>
           {t('signIn.changeNumber')}
         </TextButton>

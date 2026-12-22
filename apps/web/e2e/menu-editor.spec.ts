@@ -71,6 +71,8 @@ async function tabInView(page: Page, browserName: string, times: number) {
 }
 
 test('a first menu goes from nothing to published', async ({ page, request }, testInfo) => {
+  // A whole menu, checked at every step: half a minute on a busy machine.
+  test.slow();
   await openMenus(page, request, testInfo, 0, { live: false });
   await expect(heading(page, tStaff('menuPage.empty.title'), 2)).toBeVisible();
   await checkPage(page);
