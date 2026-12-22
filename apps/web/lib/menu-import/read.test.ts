@@ -339,6 +339,7 @@ describe('when something goes wrong', () => {
     ['not_a_menu', () => answered(answer({ is_menu: false }))],
     ['not_a_menu', () => answered(answer())],
     ['unreadable', () => answered(answer(), { ended: 'cut' })],
+    ['unreadable', () => answered(answer(), { ended: 'mismatch' })],
     ['unreadable', () => Promise.reject(new APIUserAbortError())],
   ])('ends as %s', async (code, respond) => {
     const { read, store } = setUp(respond, { files: files() });

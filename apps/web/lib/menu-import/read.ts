@@ -109,10 +109,10 @@ function limiter(atOnce: number) {
   };
 }
 
+const UNUSABLE = { cut: 'too long', refusal: 'refused', mismatch: 'another shape' } as const;
+
 function usable(answered: Answered): Answer {
-  if (answered.ended !== 'end') {
-    throw new MenuAnswerError(answered.ended === 'cut' ? 'too long' : 'refused');
-  }
+  if (answered.ended !== 'end') throw new MenuAnswerError(UNUSABLE[answered.ended]);
   let json: unknown;
   try {
     json = JSON.parse(answered.json);
