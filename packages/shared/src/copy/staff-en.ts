@@ -603,6 +603,8 @@ export const staffEn = {
       link: 'Your link',
       copy: 'Copy',
       copied: 'Copied',
+      rewards: 'Guests earn points when they spend. Give them something to save up for.',
+      addReward: 'Add your first reward',
     },
     /** After step 2: on to the menu editor. */
     next: {
@@ -1418,6 +1420,9 @@ export const staffEn = {
       name: 'What the guest gets',
       nameHint: 'Like "Free tiramisu".',
       details: 'Details',
+      /** Over the price of the first reward: a choice that fills it in. */
+      place: 'Your kind of place',
+      places: { cafe: 'Café', sitDown: 'Sit-down restaurant' },
       price: 'Price in points',
       /** Under the price, as it is typed. */
       priceSpend: 'Reached after spending {amount}.',

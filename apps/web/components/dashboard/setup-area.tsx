@@ -78,7 +78,12 @@ export async function SetupArea({ searchParams }: { searchParams: DashboardSearc
       <SetupLive
         name={setup.name}
         link={restaurantLink(restaurant.slug)}
-        hrefs={{ codes, guest, exit: hrefs.exit }}
+        hrefs={{
+          codes,
+          guest,
+          rewards: `${dashboard}/rewards${here}`,
+          exit: hrefs.exit,
+        }}
       />
     );
   }

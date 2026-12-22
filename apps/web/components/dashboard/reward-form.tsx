@@ -3,6 +3,7 @@
 import {
   DEFAULT_POINTS_PRICE,
   DEFAULT_POINTS_REWARD_EXPIRY_DAYS,
+  FIRST_REWARD_POINTS,
   MAX_POINTS_PRICE,
   MAX_POINTS_REWARD_DETAILS_LENGTH,
   MAX_POINTS_REWARD_MIN_SPEND_CENTS,
@@ -60,14 +61,18 @@ const digits = (typed: string, most: number) =>
   typed.replace(/\D/g, '').slice(0, String(most).length);
 const inRange = (value: number, most: number) => value >= 1 && value <= most;
 
+const PLACES = ['cafe', 'sitDown'] as const;
+
 /**
  * Adds a reward for points, or changes one. The price starts at 1,000 points and says what that is
- * in money, because an owner knows what a guest spends, not what a point is.
+ * in money, because an owner knows what a guest spends, not what a point is. For a restaurant's
+ * first reward it asks what kind of place it is, and suggests a price that fits.
  */
 export function RewardFormModal({
   open,
   restaurantId,
   reward,
+  first = false,
   page,
   onClose,
   onDone,
@@ -76,6 +81,8 @@ export function RewardFormModal({
   restaurantId: string;
   /** The reward to change; null adds one. */
   reward: ManagedPointsReward | null;
+  /** The restaurant has none yet. */
+  first?: boolean;
   page: Pick<PointsRewardsPage, 'currency' | 'cents_per_point'>;
   onClose: () => void;
   onDone: (reward: ManagedPointsReward) => void;
@@ -96,6 +103,7 @@ export function RewardFormModal({
   const [problems, setProblems] = useState<readonly RewardProblem[]>([]);
   const [busy, setBusy] = useState(false);
   const daysId = useId();
+  const placeId = useId();
 
   const titleRef = useRef<HTMLInputElement>(null);
   const detailsRef = useRef<HTMLInputElement>(null);
@@ -214,6 +222,27 @@ export function RewardFormModal({
           clear('invalid_details');
         }}
       />
+      {first ? (
+        <div className="flex flex-col gap-1.5">
+          <p id={placeId} className="text-small font-semibold text-ink">
+            {tStaff('rewardsPage.form.place')}
+          </p>
+          <div role="group" aria-labelledby={placeId} className="flex flex-wrap gap-2">
+            {PLACES.map((place) => (
+              <Chip
+                key={place}
+                selected={price === String(FIRST_REWARD_POINTS[place])}
+                onClick={() => {
+                  setPrice(String(FIRST_REWARD_POINTS[place]));
+                  clear('invalid_price');
+                }}
+              >
+                {tStaff(`rewardsPage.form.places.${place}`)}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <div className="grid grid-cols-2 items-start gap-4">
         <TextInput
           ref={priceRef}

@@ -531,7 +531,7 @@ Guests read their own bills and members their restaurant's (RLS); only these fun
 
 ### Rewards for points
 
-Each restaurant offers several rewards, each with its own price in points, 1,000 to start with; the guest picks one (Shajeed, 2026-12-18). Nothing is given by itself when a balance reaches a price.
+Each restaurant offers several rewards, each with its own price in points; the guest picks one (Shajeed, 2026-12-18). The form for the first one suggests 500 points for a café and 1,000 for a sit-down place (`FIRST_REWARD_POINTS`), and any later one starts at 1,000; the database knows only the price that is saved. Nothing is given by itself when a balance reaches a price.
 
 1. **An offer with a price.** A reward for points is an `offers` row of the kind `custom` with a `points_price` (1 to 100,000). Its title says what the guest gets; its description may be empty. Clients cannot write the price: owners and managers go through `save_points_reward` and `set_points_reward_active`, up to 20 on offer at a time. `active` is the "on offer" switch, and nothing is deleted.
 2. `get_my_points(slug)` gives a guest their balance at each restaurant with what they can get there, cheapest first, the ones they cannot afford yet too. Shared `nextPointsReward` picks the one their progress counts toward. A paused restaurant keeps the points and lists nothing.
