@@ -17,16 +17,16 @@ const LINK = 'https://order.example.test/bella';
 
 describe('how guests order', () => {
   it('needs a link only where they do not order through Abar', () => {
-    expect(checkOrdering({ takesOrders: true, link: 'what' })).toEqual({
+    expect(checkOrdering({ takesOrders: true, link: 'what' }, true)).toEqual({
       takes_orders: true,
       order_url: null,
     });
-    expect(checkOrdering({ takesOrders: false, link: ` ${LINK} ` })).toEqual({
+    expect(checkOrdering({ takesOrders: false, link: ` ${LINK} ` }, true)).toEqual({
       takes_orders: false,
       order_url: LINK,
     });
     // The https:// people leave out.
-    expect(checkOrdering({ takesOrders: false, link: 'order.example.test/bella' })).toEqual({
+    expect(checkOrdering({ takesOrders: false, link: 'order.example.test/bella' }, true)).toEqual({
       takes_orders: false,
       order_url: LINK,
     });
@@ -37,8 +37,16 @@ describe('how guests order', () => {
       'http://order.example.test',
       'mailto:a@example.test',
     ]) {
-      expect(checkOrdering({ takesOrders: false, link }), link).toBeNull();
+      expect(checkOrdering({ takesOrders: false, link }, true), link).toBeNull();
     }
+  });
+
+  it('may go without a link where Abar takes no orders', () => {
+    expect(checkOrdering({ takesOrders: false, link: ' ' }, false)).toEqual({
+      takes_orders: false,
+      order_url: null,
+    });
+    expect(checkOrdering({ takesOrders: false, link: 'order here' }, false)).toBeNull();
   });
 
   it('is saved only once it differs', () => {
@@ -78,6 +86,7 @@ describe('deleting a restaurant', () => {
 it('has words for everything that can go wrong', () => {
   const said: Record<SettingsProblem, string> = {
     needs_link: 'Check the address. It starts with https://',
+    not_in_region: 'Abar takes no orders in your province yet. Guests get your menu and rewards.',
     wrong_name: 'Type the name as it is: Bella Casa',
     orders_open: 'Guests are waiting for their orders. Finish those first.',
     owner_only: 'Only the owner can delete the restaurant.',

@@ -39,7 +39,7 @@ export interface RewardsPageViewProps {
    * The gift new guests get (null: none), and where it is changed. Left out when it could not be
    * read.
    */
-  welcome?: { gift: CardRestaurant['gift']; href: string };
+  welcome?: Pick<CardRestaurant, 'gift' | 'takesOrders'> & { href: string };
 }
 
 /**
@@ -160,7 +160,13 @@ export function RewardsPageView({ restaurant, page, welcome }: RewardsPageViewPr
               {tStaff('rewardsPage.welcome.title')}
             </h2>
             {welcome.gift === null ? (
-              <p className="text-body text-ink">{tStaff('rewardsPage.welcome.none')}</p>
+              <p className="text-body text-ink">
+                {tStaff(
+                  welcome.takesOrders
+                    ? 'rewardsPage.welcome.none'
+                    : 'rewardsPage.welcome.noOrders.none',
+                )}
+              </p>
             ) : (
               <>
                 <p className="text-body font-semibold wrap-anywhere text-ink">
@@ -168,10 +174,17 @@ export function RewardsPageView({ restaurant, page, welcome }: RewardsPageViewPr
                 </p>
                 <p className="text-small text-pretty text-muted">
                   {welcome.gift.minSpendCents === null
-                    ? tStaff('rewardsPage.welcome.body')
-                    : tStaff('rewardsPage.welcome.bodyFrom', {
-                        amount: formatMoney(welcome.gift.minSpendCents, currency, true),
-                      })}
+                    ? tStaff(
+                        welcome.takesOrders
+                          ? 'rewardsPage.welcome.body'
+                          : 'rewardsPage.welcome.noOrders.body',
+                      )
+                    : tStaff(
+                        welcome.takesOrders
+                          ? 'rewardsPage.welcome.bodyFrom'
+                          : 'rewardsPage.welcome.noOrders.bodyFrom',
+                        { amount: formatMoney(welcome.gift.minSpendCents, currency, true) },
+                      )}
                 </p>
               </>
             )}

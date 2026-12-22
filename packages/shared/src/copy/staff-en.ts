@@ -463,6 +463,8 @@ export const staffEn = {
       timezone: 'Time zone',
       hours: 'Opening hours',
       hoursHint: 'Guests can order while you are open.',
+      /** The same where Abar takes no orders. */
+      hoursHintNoOrders: 'Guests see them on your page.',
       google: 'Google reviews',
       googleLink: 'Your Google review link',
       googleHint:
@@ -536,6 +538,9 @@ export const staffEn = {
     gift: {
       title: 'Pick a gift for first-time guests',
       body: 'They see it when they scan the code on your table. Their first order gives it to them, for their next visit, once they sign up.',
+      /** The same for a restaurant that takes no orders through Abar. */
+      bodyNoOrders:
+        'They see it when they scan the code on your table. Their first bill gives it to them, for their next visit, once they sign up.',
       /** Buttons that fill in the field under them. */
       ideas: {
         label: 'Ideas',
@@ -551,6 +556,7 @@ export const staffEn = {
       minSpendHint: 'Leave it empty for any bill.',
       expiry: 'Days to use it',
       expiryHint: 'From the day after their first order.',
+      expiryHintNoOrders: 'From the day after their first bill.',
       dineIn: 'Only when they eat here',
       /** The gift's name in the guest's rewards, made once. */
       name: 'Welcome to {restaurant}',
@@ -564,6 +570,7 @@ export const staffEn = {
     open: {
       title: 'Open {restaurant}',
       body: 'Guests can then scan your codes, see your menu and order.',
+      bodyNoOrders: 'Guests can then scan your codes, see your menu and join.',
       ready: 'Everything guests need is here.',
       parts: {
         details: 'Details and hours',
@@ -651,6 +658,8 @@ export const staffEn = {
   },
   /** Canada's provinces and territories, and its time zones, as an owner picks them. */
   canada: {
+    /** Where Abar takes no orders: under the province in setup, and in the settings. */
+    noOrdersYet: 'Abar takes no orders in your province yet. Guests get your menu and rewards.',
     regions: {
       AB: 'Alberta',
       BC: 'British Columbia',
@@ -756,7 +765,7 @@ export const staffEn = {
       },
       codes: {
         title: 'Put a code on every table',
-        body: 'Guests scan it to see your menu, order and join.',
+        body: 'Guests scan it to open your menu and join.',
         action: 'Make your QR codes',
       },
       staff: {
@@ -1277,6 +1286,8 @@ export const staffEn = {
   codesPage: {
     title: 'QR codes',
     body: 'A guest scans the code on their table to see your menu and order to that table.',
+    /** For a restaurant that takes no orders through Abar. */
+    bodyNoOrders: 'A guest scans the code on their table to see your menu and rewards.',
     /** While the restaurant is a draft. */
     notOpen: 'They start working when you open.',
     start: {
@@ -1318,6 +1329,9 @@ export const staffEn = {
     card: {
       scan: 'Scan to see the menu and order',
       scanGift: 'Scan, order, get a gift',
+      /** The same for a restaurant that takes no orders through Abar. */
+      scanNoOrders: 'Scan to see the menu',
+      scanGiftNoOrders: 'Scan, join, get a gift',
       /** Under the gift, which is for the visit after the guest's first order. */
       nextVisit: 'On your next visit',
       /** The same for one that takes a minimum bill. */
@@ -1404,6 +1418,13 @@ export const staffEn = {
       bodyFrom:
         'New guests get it with their first order, for their next visit, on a bill of {amount} or more.',
       none: 'New guests get nothing with their first order.',
+      /** The same for a restaurant that takes no orders through Abar: a bill brings the gift. */
+      noOrders: {
+        body: 'New guests get it with their first bill, for their next visit.',
+        bodyFrom:
+          'New guests get it with their first bill, for their next visit, on a bill of {amount} or more.',
+        none: 'New guests get nothing with their first bill.',
+      },
       change: 'Change the gift',
       add: 'Add a gift',
     },

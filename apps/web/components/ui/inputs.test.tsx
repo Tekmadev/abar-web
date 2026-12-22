@@ -12,8 +12,10 @@ import { CodeInput } from './code-input';
 import { MoneyInput } from './money-input';
 import { PhoneInput } from './phone-input';
 import { SearchInput } from './search-input';
+import { SelectInput } from './select-input';
 import { TextArea } from './text-area';
 import { TextInput } from './text-input';
+import { TimeInput } from './time-input';
 import { usePageLive } from './typed-before-hydration';
 
 describe('MoneyInput', () => {
@@ -277,6 +279,37 @@ describe('text typed before the page is live', () => {
     expect(onValueChange).toHaveBeenCalledWith('4165550123', '+14165550123');
     expect(input).toHaveValue('(416) 555-0123');
     cleanup();
+  });
+
+  it('cannot be a pick or a time yet: both wait for the page', () => {
+    const fields = (
+      <>
+        <SelectInput label="Province" value="ON" onChange={vi.fn()}>
+          <option value="ON">Ontario</option>
+          <option value="QC">Quebec</option>
+        </SelectInput>
+        <SelectInput label="Time zone" value="" disabled onChange={vi.fn()}>
+          <option value="">None</option>
+        </SelectInput>
+        <TimeInput aria-label="Opens" value="11:00" onChange={vi.fn()} />
+      </>
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(fields);
+    document.body.append(container);
+    const province = screen.getByRole('combobox', { name: 'Province' });
+    const opens = screen.getByLabelText('Opens');
+    expect(province).toBeDisabled();
+    expect(opens).toHaveAttribute('readonly');
+    let root: Root | undefined;
+    act(() => {
+      root = hydrateRoot(container, fields);
+    });
+    expect(province).toBeEnabled();
+    expect(opens).not.toHaveAttribute('readonly');
+    expect(screen.getByRole('combobox', { name: 'Time zone' })).toBeDisabled();
+    act(() => root?.unmount());
+    container.remove();
   });
 
   it('is not live on the server, and is live once React takes over', async () => {

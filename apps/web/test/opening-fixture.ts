@@ -7,6 +7,7 @@ export const fakeOpening = (overrides: Partial<RestaurantOpening> = {}): Restaur
   status: 'draft',
   opened_at: null,
   currency: 'CAD',
+  takes_orders: true,
   needs: ['menu'],
   has_draft_menu: false,
   gift: null,
@@ -39,11 +40,16 @@ export const fakeTables = (...labels: string[]): RestaurantOpening['tables'] =>
 export const FAKE_COUNTER = { code: 'CNTR2345', scan_count: 3 };
 
 /** What is on Bella Casa's cards. */
-export const cardRestaurantOf = ({ currency, gift }: RestaurantOpening): CardRestaurant => ({
+export const cardRestaurantOf = ({
+  currency,
+  takes_orders,
+  gift,
+}: RestaurantOpening): CardRestaurant => ({
   name: 'Bella Casa',
   slug: 'bella-casa',
   hasLogo: true,
   theme: null,
   currency,
+  takesOrders: takes_orders,
   gift: giftOnCard(gift),
 });

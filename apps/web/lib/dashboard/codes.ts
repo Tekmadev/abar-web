@@ -42,6 +42,7 @@ export const cardRestaurant = (
   hasLogo: setup.logo_path !== null,
   theme: setup.theme?.colors ?? null,
   currency: opening.currency,
+  takesOrders: opening.takes_orders,
   gift: giftOnCard(opening.gift),
 });
 

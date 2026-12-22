@@ -2,6 +2,21 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Before the first pilot: no ordering in Quebec yet (branch `feat/quebec-no-ordering`)
+
+Shajeed decided on 2026-12-22 that Abar takes no orders in Quebec until Revenu Québec has said what applies to them (OPEN_QUESTIONS 36).
+
+### Shipped
+
+- **The database holds it** (migration `20270109090000`): a restaurant in Quebec opens with its menu, its rewards and its points, and no order starts there, from the website, the app or a group.
+- **The owner reads it where they pick the province**, and again under Ordering in the settings, where the choice was. A link to where the restaurant does take orders is optional there.
+- **The words fit a restaurant without orders:** the printed cards, the QR codes page, the gift and the last step of setup no longer speak of ordering. That was already wrong for restaurants that chose "Menu and rewards only".
+
+### Known issues
+
+- It goes by the province the owner picks. Nothing compares it with the postal code.
+- A restaurant in Quebec still gets an Orders screen: staff need it to redeem rewards and to give points.
+
 ## W8, first part: reminders of rewards (branch `feat/reward-reminders`)
 
 The first of the automations, and the one that needs nothing new: guests with the app already said yes to it.

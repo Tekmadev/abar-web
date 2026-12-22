@@ -178,7 +178,10 @@ export function SetupGift({
         )}
         {/* On a phone the card comes right after what is printed on it. */}
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:grid-rows-[auto_1fr] lg:gap-x-10">
-          <SetupSection title={tStaff('setup.gift.what')} body={tStaff('setup.gift.body')}>
+          <SetupSection
+            title={tStaff('setup.gift.what')}
+            body={tStaff(opening.takes_orders ? 'setup.gift.body' : 'setup.gift.bodyNoOrders')}
+          >
             <div className="flex flex-col gap-3">
               <div
                 role="group"
@@ -230,7 +233,9 @@ export function SetupGift({
               <SetupTextField
                 ref={expiryRef}
                 label={tStaff('setup.gift.expiry')}
-                hint={tStaff('setup.gift.expiryHint')}
+                hint={tStaff(
+                  opening.takes_orders ? 'setup.gift.expiryHint' : 'setup.gift.expiryHintNoOrders',
+                )}
                 value={typed.expiry}
                 inputMode="numeric"
                 maxLength={3}

@@ -233,6 +233,8 @@ export interface CardRestaurant {
   hasLogo: boolean;
   theme: ThemeColors | null;
   currency: string;
+  /** Guests order through Abar after scanning. */
+  takesOrders: boolean;
   gift: { what: string; minSpendCents: number | null } | null;
 }
 
@@ -247,7 +249,7 @@ export interface PrintedCode {
  * picture of one is never a code that does not work.
  */
 export function cardContent(restaurant: CardRestaurant, printed: PrintedCode | null): CardContent {
-  const { name, slug, hasLogo, currency, gift } = restaurant;
+  const { name, slug, hasLogo, currency, takesOrders, gift } = restaurant;
   const theme = restaurant.theme ?? defaultTheme;
   const url = printed === null ? restaurantLink(slug) : qrCodeLink(printed.code);
   const what = gift?.what.trim() ?? '';
@@ -259,7 +261,10 @@ export function cardContent(restaurant: CardRestaurant, printed: PrintedCode | n
     hasLogo,
     colors: { background: theme.headerBg, text: theme.onHeader },
     url,
-    headline: what === '' ? tStaff('codesPage.card.scan') : tStaff('codesPage.card.scanGift'),
+    headline:
+      what === ''
+        ? tStaff(takesOrders ? 'codesPage.card.scan' : 'codesPage.card.scanNoOrders')
+        : tStaff(takesOrders ? 'codesPage.card.scanGift' : 'codesPage.card.scanGiftNoOrders'),
     gift: what === '' ? null : what,
     note:
       what === ''
