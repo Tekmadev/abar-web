@@ -176,7 +176,8 @@ jobs:
     name: End-to-end and accessibility
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The tests take about 20 minutes, and three tries at the browsers can take 15 before them.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
