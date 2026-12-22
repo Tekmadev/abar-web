@@ -18,7 +18,12 @@ export const SettingsPage = z.object({
   status: z.enum(['draft', 'live', 'paused']),
   timezone: TimeZoneName,
   server_time: Timestamp,
-  /** Guests order through Abar. Without, `order_url` leads to where they do. */
+  /** Abar takes orders where the restaurant is. A database from before 20270109090000 has no such key. */
+  can_take_orders: z.boolean().default(true),
+  /**
+   * Guests order through Abar. Without, `order_url` leads to where they do; where Abar takes no
+   * orders at all it may be null.
+   */
   takes_orders: z.boolean(),
   order_url: z.string().nullable(),
   screens: z.array(PairedScreen),
@@ -28,16 +33,22 @@ export const SettingsPage = z.object({
 });
 export type SettingsPage = z.infer<typeof SettingsPage>;
 
-/** How guests order, as its owner sets it (`save_ordering()`). */
-export const OrderingInput = z
-  .strictObject({ takes_orders: z.boolean(), order_url: HttpsUrl.nullable() })
-  .refine((input) => input.takes_orders || input.order_url !== null);
+/**
+ * How guests order, as its owner sets it (`save_ordering()`). Whether a restaurant without orders
+ * needs a link depends on where it is, so the database says that (`needs_link`).
+ */
+export const OrderingInput = z.strictObject({
+  takes_orders: z.boolean(),
+  order_url: HttpsUrl.nullable(),
+});
 export type OrderingInput = z.infer<typeof OrderingInput>;
 
 /** Why a setting was not changed, or the restaurant not deleted. */
 export const SETTINGS_ERRORS = [
   'not_found',
   'needs_link',
+  /** Abar takes no orders where the restaurant is. */
+  'not_in_region',
   'not_open',
   'owner_only',
   'wrong_name',

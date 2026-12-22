@@ -113,6 +113,23 @@ describe('ordering', () => {
     });
   });
 
+  it('offers no ordering where Abar takes none, and a link that may stay empty', async () => {
+    const user = userEvent.setup();
+    const held = { can_take_orders: false, takes_orders: false };
+    actions.saveOrderingAction.mockResolvedValue({ ok: true, settings: fakeSettings(held) });
+    render(view({ ...held, order_url: LINK }));
+    expect(part('Ordering')).toHaveTextContent('Abar takes no orders in your province yet.');
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    const link = screen.getByRole('textbox', { name: /^Your ordering page/ });
+    expect(link).toHaveValue(LINK);
+    await user.clear(link);
+    await user.click(button('Save'));
+    expect(actions.saveOrderingAction).toHaveBeenCalledWith(fakeManagedRestaurant().id, {
+      takes_orders: false,
+      order_url: null,
+    });
+  });
+
   it('keeps what was typed when it could not be saved', async () => {
     const user = userEvent.setup();
     actions.saveOrderingAction.mockRejectedValue(new Error('offline'));

@@ -32,6 +32,8 @@ export function settingsProblem(problem: SettingsProblem, restaurant: string): s
   switch (problem) {
     case 'needs_link':
       return tStaff('settingsPage.errors.link');
+    case 'not_in_region':
+      return tStaff('canada.noOrdersYet');
     case 'wrong_name':
       return tStaff('settingsPage.errors.wrongName', { restaurant });
     case 'orders_open':
@@ -61,11 +63,15 @@ export const typedOrdering = (settings: SettingsPage): TypedOrdering => ({
 
 /**
  * The form as what is saved, or null when the link is missing or is none. The link only counts
- * where it is asked for.
+ * where it is asked for, and may stay empty where Abar takes no orders (`canTakeOrders` false).
  */
-export function checkOrdering({ takesOrders, link }: TypedOrdering): OrderingInput | null {
+export function checkOrdering(
+  { takesOrders, link }: TypedOrdering,
+  canTakeOrders: boolean,
+): OrderingInput | null {
   if (takesOrders) return { takes_orders: true, order_url: null };
-  const order_url = link.trim() === '' ? null : httpsLink(link.trim());
+  if (link.trim() === '') return canTakeOrders ? null : { takes_orders: false, order_url: null };
+  const order_url = httpsLink(link.trim());
   return order_url === null ? null : { takes_orders: false, order_url };
 }
 

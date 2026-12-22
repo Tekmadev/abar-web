@@ -6,7 +6,7 @@
  */
 import type { SettingsPage } from '@tekmadev/abar-shared/schemas';
 
-import type { MockRestaurant } from './setup-mock.ts';
+import { type MockRestaurant, takesOrdersThere } from './setup-mock.ts';
 
 /** An Orders screen: a tablet's session, and the restaurant it shows. */
 export interface MockScreen {
@@ -41,6 +41,7 @@ const shown = (
   status: columns.status as SettingsPage['status'],
   timezone: String(columns.timezone),
   server_time: new Date().toISOString(),
+  can_take_orders: takesOrdersThere(columns.region),
   takes_orders: columns.ordering_mode !== 'loyalty_only',
   order_url: typeof columns.external_order_url === 'string' ? columns.external_order_url : null,
   screens: screens
@@ -86,7 +87,9 @@ export function answerSettings(
       const url = args.p_order_url;
       if (typeof args.p_takes_orders !== 'boolean') return invalid;
       if (url !== null && !(typeof url === 'string' && url.startsWith('https://'))) return invalid;
-      if (!args.p_takes_orders && url === null) return no('needs_link');
+      const there = takesOrdersThere(columns.region);
+      if (args.p_takes_orders && !there) return no('not_in_region');
+      if (!args.p_takes_orders && url === null && there) return no('needs_link');
       columns.ordering_mode = args.p_takes_orders ? 'abar_screen' : 'loyalty_only';
       columns.external_order_url = args.p_takes_orders ? null : url;
       return saved();

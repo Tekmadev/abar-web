@@ -69,8 +69,12 @@ describe('the Rewards page', () => {
 
   it('shows the gift new guests get, and where to change it', () => {
     const href = '/dashboard/setup?restaurant=bella-casa&step=offer';
-    const welcome = (gift: ReturnType<typeof giftOnCard>) => (
-      <RewardsPageView restaurant={BELLA} page={fakePointsRewardsPage()} welcome={{ gift, href }} />
+    const welcome = (gift: ReturnType<typeof giftOnCard>, takesOrders = true) => (
+      <RewardsPageView
+        restaurant={BELLA}
+        page={fakePointsRewardsPage()}
+        welcome={{ gift, takesOrders, href }}
+      />
     );
     const { rerender } = render(view());
     const section = () =>
@@ -93,6 +97,14 @@ describe('the Rewards page', () => {
       'href',
       href,
     );
+
+    // Where guests cannot order through Abar, a bill brings it.
+    rerender(welcome(giftOnCard(fakeGift()), false));
+    expect(section()).toHaveTextContent('first bill, for their next visit, on a bill of $20');
+    rerender(welcome(giftOnCard(fakeGift({ min_spend_cents: null })), false));
+    expect(section()).toHaveTextContent(tStaff('rewardsPage.welcome.noOrders.body'));
+    rerender(welcome(null, false));
+    expect(section()).toHaveTextContent(tStaff('rewardsPage.welcome.noOrders.none'));
   });
 
   it('adds a reward with its rules, says so, and gives the focus back', async () => {

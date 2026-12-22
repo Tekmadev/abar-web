@@ -14,6 +14,7 @@ import {
   ACCOUNT_CODE_LENGTH,
   ALLERGEN_CODES,
   BILL_UNDO_MINUTES,
+  CANADIAN_REGIONS,
   CHAT_LOG_RETENTION_DAYS,
   CHAT_MAX_MESSAGES_PER_ADDRESS,
   CHAT_MAX_MESSAGES_PER_GUEST_PER_DAY,
@@ -57,6 +58,7 @@ import {
   QR_CODE_LENGTH,
   QR_CODE_MAX_LENGTH,
   QR_CODE_MIN_LENGTH,
+  REGIONS_WITHOUT_ORDERS,
   REWARD_CODE_LIMIT,
   STAFF_PIN_MAX_LENGTH,
   STAFF_PIN_MIN_LENGTH,
@@ -790,6 +792,14 @@ it('shows the same settings, and refuses to change them for the same reasons', (
     [...latest(name).matchAll(/settings_refusal\('([a-z_]+)'/g)].map((match) => match[1]),
   );
   expect([...new Set(errors)].sort()).toEqual([...SETTINGS_ERRORS].sort());
+});
+
+it('takes orders in the same provinces', () => {
+  const held = /not in \(([^)]+)\)/.exec(latest('private.region_takes_orders'))?.[1] ?? '';
+  const codes = [...held.matchAll(/'([a-z]+)'/g)].map((match) => match[1]?.toUpperCase());
+  expect(CANADIAN_REGIONS.filter((region) => codes.includes(region))).toEqual(
+    REGIONS_WITHOUT_ORDERS,
+  );
 });
 
 describe('editing a menu (W3)', () => {

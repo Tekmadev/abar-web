@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-import { MAX_DRAFT_RESTAURANTS } from '@tekmadev/abar-shared/constants';
+import { MAX_DRAFT_RESTAURANTS, REGIONS_WITHOUT_ORDERS } from '@tekmadev/abar-shared/constants';
 
 /** The columns the setup pages read and save, with what the rest of the stand-in shows. */
 export interface MockRestaurant {
@@ -100,6 +100,10 @@ export function answerCreateRestaurant(
   return [200, { ok: true, restaurant: managed(restaurant) }];
 }
 
+/** The database's `private.region_takes_orders`. */
+export const takesOrdersThere = (region: unknown) =>
+  !REGIONS_WITHOUT_ORDERS.some((each) => each === region);
+
 /** `GET` and `PATCH /rest/v1/restaurants?id=eq.<id>`: no row for someone else's restaurant. */
 export function answerRestaurantRow(
   state: SetupState,
@@ -116,7 +120,12 @@ export function answerRestaurantRow(
       (column) => !(column in restaurant.columns) || column === 'status' || column === 'page_theme',
     );
     if (unknown !== undefined) return [403, { code: '42501', message: `No grant for ${unknown}` }];
-    Object.assign(restaurant.columns, changes);
+    const { columns } = restaurant;
+    const before = takesOrdersThere(columns.region);
+    Object.assign(columns, changes);
+    // The database's trigger hold_ordering.
+    if (!takesOrdersThere(columns.region)) columns.ordering_mode = 'loyalty_only';
+    else if (!before && columns.external_order_url === null) columns.ordering_mode = 'abar_screen';
   }
   const row: Record<string, unknown> = { ...restaurant.columns, id, slug: restaurant.slug };
   const columns = (url.searchParams.get('select') ?? '').split(',');

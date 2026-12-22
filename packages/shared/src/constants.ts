@@ -206,6 +206,13 @@ export const CANADIAN_REGIONS = [
 ] as const;
 export type CanadianRegion = (typeof CANADIAN_REGIONS)[number];
 
+/**
+ * Where Abar takes no orders yet: restaurants there have their menu, their rewards and their
+ * points (docs/OPEN_QUESTIONS.md 36). The database holds them to it
+ * (`private.region_takes_orders`).
+ */
+export const REGIONS_WITHOUT_ORDERS: readonly CanadianRegion[] = ['QC'];
+
 /** The time zones an owner picks from, east to west. */
 export const CANADIAN_TIME_ZONES = [
   'America/St_Johns',

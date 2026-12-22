@@ -121,7 +121,9 @@ export function CodesPageView({ restaurant, opening, card, logo, hrefs }: CodesP
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="flex max-w-xl flex-col gap-1">
           <h1 className="font-heading text-h1 text-ink">{tStaff('codesPage.title')}</h1>
-          <p className="text-body text-pretty text-muted">{tStaff('codesPage.body')}</p>
+          <p className="text-body text-pretty text-muted">
+            {tStaff(opening.takes_orders ? 'codesPage.body' : 'codesPage.bodyNoOrders')}
+          </p>
         </div>
         {printed.length === 0 ? null : (
           <div className="shrink-0">

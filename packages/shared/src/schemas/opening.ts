@@ -53,6 +53,11 @@ export const RestaurantOpening = z.object({
   status: z.enum(['draft', 'live', 'paused']),
   opened_at: Timestamp.nullable(),
   currency: z.string().length(3),
+  /**
+   * Whether guests order through Abar, which the cards say. A database from before 20270109090000
+   * has no such key.
+   */
+  takes_orders: z.boolean().default(true),
   needs: z.array(z.enum(OPENING_NEEDS)),
   has_draft_menu: z.boolean(),
   gift: WelcomeGift.nullable(),

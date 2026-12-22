@@ -71,6 +71,17 @@ describe('setting up a restaurant, step 1', () => {
     ]);
   });
 
+  it('says so where Abar takes no orders yet', async () => {
+    const user = userEvent.setup();
+    view();
+    await user.selectOptions(region(), 'Ontario');
+    expect(region()).not.toHaveAccessibleDescription();
+    expect(screen.getByText(tStaff('setup.basics.hoursHint'))).toBeInTheDocument();
+    await user.selectOptions(region(), 'Quebec');
+    expect(region()).toHaveAccessibleDescription(tStaff('canada.noOrdersYet'));
+    expect(screen.getByText(tStaff('setup.basics.hoursHintNoOrders'))).toBeInTheDocument();
+  });
+
   it('marks everything that is missing, and starts at the first', async () => {
     const user = userEvent.setup();
     view();

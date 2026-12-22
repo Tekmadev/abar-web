@@ -23,6 +23,9 @@ const settings = {
 describe('a restaurant’s settings', () => {
   it('are read as the database gives them', () => {
     expect(SettingsPage.parse(settings).screens).toHaveLength(1);
+    // From before some restaurants took no orders, and in Quebec.
+    expect(SettingsPage.parse(settings).can_take_orders).toBe(true);
+    expect(SettingsPage.parse({ ...settings, can_take_orders: false }).can_take_orders).toBe(false);
     expect(SettingsResult.parse({ ok: true, settings }).ok).toBe(true);
     expect(SettingsResult.parse({ ok: false, error: 'needs_link' })).toEqual({
       ok: false,
@@ -32,11 +35,12 @@ describe('a restaurant’s settings', () => {
     expect(DeleteRestaurantResult.safeParse({ ok: false, error: 'what' }).success).toBe(false);
   });
 
-  it('ask for a link where guests do not order through Abar', () => {
+  it('take a whole https link, or none', () => {
     const link = 'https://order.example.test/a';
     expect(OrderingInput.safeParse({ takes_orders: true, order_url: null }).success).toBe(true);
     expect(OrderingInput.safeParse({ takes_orders: false, order_url: link }).success).toBe(true);
-    expect(OrderingInput.safeParse({ takes_orders: false, order_url: null }).success).toBe(false);
+    // Whether one is needed depends on where the restaurant is: the database says.
+    expect(OrderingInput.safeParse({ takes_orders: false, order_url: null }).success).toBe(true);
     expect(
       OrderingInput.safeParse({ takes_orders: false, order_url: 'http://order.example.test' })
         .success,
