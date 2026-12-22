@@ -57,6 +57,9 @@ export function openWelcomeOffer(profile: RestaurantProfile): OfferedGift | null
   return profile.status === 'live' ? profile.welcome_offer : null;
 }
 
+/** The dot between two facts stays with the one before it, so no line starts with a dot. */
+const inOneLine = (facts: string[]) => facts.join('\u00a0· ');
+
 /**
  * A1 on the menu: the restaurant's welcome gift, or the way to it for a diner who has it. Null when
  * the restaurant gives none now, or the diner has used theirs or let it expire.
@@ -78,13 +81,13 @@ export function welcomeOfferView(
   const offer = openWelcomeOffer(profile);
   if (offer === null) return null;
   const takesOrders = profile.ordering_mode !== 'loyalty_only';
-  const [nextVisit, ...conditions] = giftConditions(offer, profile.currency);
+  const conditions = giftConditions(offer, profile.currency);
   return {
     kind: 'offer',
     title: takesOrders ? tOrderPerks('gift.menu') : tOrderPerks('gift.menuNoOrders'),
     gift: rewardNames({ ...offer, points_spent: null }).what,
     about: takesOrders
-      ? [[nextVisit, ...conditions].join(' · ')]
-      : [tOrderPerks('gift.noOrdersBody'), conditions.join(' · ')],
+      ? [inOneLine(conditions)]
+      : [tOrderPerks('gift.noOrdersBody'), inOneLine(conditions.slice(1))],
   };
 }

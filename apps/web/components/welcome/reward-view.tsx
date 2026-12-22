@@ -77,8 +77,10 @@ export function RewardView({ reward, now, timeZone, currency }: RewardViewProps)
               <p className="text-small text-balance text-muted">{t('reward.showServer')}</p>
               {left === null ? null : (
                 <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 self-stretch border-t border-line pt-3 text-small text-ink">
-                  <Clock aria-hidden="true" className="size-4" />
-                  <span className="font-semibold">{left}</span>{' '}
+                  <span className="flex items-center gap-2 font-semibold">
+                    <Clock aria-hidden="true" className="size-4 shrink-0" />
+                    {left}
+                  </span>{' '}
                   <span>
                     {t('countdown.expires', { date: rewardDate(reward.expires_at, timeZone) })}
                   </span>

@@ -19,7 +19,7 @@ describe("the welcome gift on a restaurant's menu", () => {
       title: 'Your first order comes with a gift',
       gift: 'A free tiramisu',
       about: [
-        'Yours on your next visit · When you spend $20 or more · Dine-in only · Good for 14 days',
+        'Yours on your next visit\u00a0· When you spend $20 or more\u00a0· Dine-in only\u00a0· Good for 14 days',
       ],
     });
   });
@@ -30,7 +30,7 @@ describe("the welcome gift on a restaurant's menu", () => {
       title: tOrderPerks('gift.menuNoOrders'),
       about: [
         tOrderPerks('gift.noOrdersBody'),
-        'When you spend $20 or more · Dine-in only · Good for 14 days',
+        'When you spend $20 or more\u00a0· Dine-in only\u00a0· Good for 14 days',
       ],
     });
   });
