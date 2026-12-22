@@ -1,6 +1,6 @@
 # Build plan
 
-The full build plan (version 1.2, 2026-12-18) lives in the Abar project files, under `build-plans/`. It is not copied into this public repository; see `docs/OPEN_QUESTIONS.md` (Q9) for why and how to change that. Change it through the process in its section 17.
+The full build plan (version 1.3, 2026-12-22) lives in the Abar project files, under `build-plans/`. It is not copied into this public repository; see `docs/OPEN_QUESTIONS.md` (Q9) for why and how to change that. Change it through the process in its section 17.
 
 Every session reads the full plan before working. This page is only an index.
 
@@ -26,6 +26,20 @@ The web app uses version `0.<phase>.x` until launch; the MVP launch is `1.0.0`. 
 Between W4 and W6: a design pass on the screens built so far (below, "Design language").
 
 Between W1 and W2, outside the plan's phases: the restaurant pre-sign-up form on the opening-soon page, switched off until launch steps are done (`docs/PROGRESS.md`; `docs/RUNBOOK.md`, "Restaurant lead form").
+
+## Before the first pilot
+
+Decided by Shajeed on 2026-12-22, after an outside review of the product. These come before any other new feature:
+
+1. **The welcome gift needs less.** A first name and the code texted to a phone are enough. Email is asked afterwards and is optional (`docs/OPEN_QUESTIONS.md`, Q131).
+2. **An account from the order page.** Someone who ordered on the web without one is offered it while they wait, and gets the points of that order once (Q82).
+3. **A check against robots** before a code is texted (Q61).
+4. **Reminders** (W8), ahead of other new features.
+5. **A first reward that fits the place:** setup suggests 500 points for a café and 1,000 for a sit-down restaurant (Q5).
+
+During the pilot: friends can join a group from the browser, once the app's group ordering is done. Starting a group stays in the app (Q132).
+
+After the MVP, in this order: Clover, passes for Apple and Google Wallet, paying at the table (Q133).
 
 Until launch there is one hosted Supabase project, used for development and for the real restaurant leads, instead of separate development and production projects: see `docs/OPEN_QUESTIONS.md`, Q45, which is revisited at launch.
 

@@ -6,6 +6,8 @@ Friends at one table order together from their own phones. One of them, the host
 
 Decided by Shajeed on 2026-12-18: dine-in only, in the app only, and splitting the payment is part of the MVP, also in the app only.
 
+Changed by Shajeed on 2026-12-22: once the app's group ordering is done, friends can join a group from the browser too. Starting one stays in the app. Until that is built, everything on this page holds as it is.
+
 ## How it works for guests
 
 1. **Start.** A guest with an account scans their table's code and starts a group. They are the host.
