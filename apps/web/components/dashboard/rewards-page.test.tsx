@@ -61,6 +61,35 @@ describe('the Rewards page', () => {
     expect(field('price')).toHaveAccessibleDescription('Reached after spending $100.');
   });
 
+  it('suggests a price for the first reward that fits the kind of place', async () => {
+    const user = userEvent.setup();
+    render(view(fakePointsRewardsPage({ rewards: [] })));
+    await user.click(button(tStaff('rewardsPage.add')));
+    const cafe = button(tStaff('rewardsPage.form.places.cafe'));
+    const sitDown = button(tStaff('rewardsPage.form.places.sitDown'));
+    expect(sitDown).toHaveAttribute('aria-pressed', 'true');
+    await user.click(cafe);
+    expect(field('price')).toHaveValue('500');
+    expect(field('price')).toHaveAccessibleDescription('Reached after spending $50.');
+    expect(cafe).toHaveAttribute('aria-pressed', 'true');
+    expect(sitDown).toHaveAttribute('aria-pressed', 'false');
+    // A price of the owner's own is neither.
+    await user.clear(field('price'));
+    await user.type(field('price'), '750');
+    expect(cafe).toHaveAttribute('aria-pressed', 'false');
+    expect(sitDown).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('asks for the kind of place only for the first reward', async () => {
+    const user = userEvent.setup();
+    render(view());
+    await user.click(button(tStaff('rewardsPage.add')));
+    expect(field('price')).toHaveValue('1000');
+    expect(
+      screen.queryByRole('group', { name: tStaff('rewardsPage.form.place') }),
+    ).not.toBeInTheDocument();
+  });
+
   it('says nothing about spending at a restaurant that gives no points', () => {
     render(view(fakePointsRewardsPage({ cents_per_point: null })));
     expect(screen.getByText(/gives no points right now/)).toBeInTheDocument();

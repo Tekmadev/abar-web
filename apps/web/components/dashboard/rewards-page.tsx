@@ -224,6 +224,7 @@ export function RewardsPageView({ restaurant, page, welcome }: RewardsPageViewPr
           open={form.open}
           restaurantId={restaurant.id}
           reward={form.reward}
+          first={form.reward === null && page.rewards.length === 0}
           page={page}
           onClose={close}
           onDone={(reward) => {

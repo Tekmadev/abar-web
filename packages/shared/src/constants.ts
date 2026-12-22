@@ -124,6 +124,12 @@ export const MAX_REWARD_EXPIRY_DAYS = 365;
  * own price (Shajeed, 2026-12-18). The limits are the database's (`save_points_reward`).
  */
 export const DEFAULT_POINTS_PRICE = 1000;
+/**
+ * What a restaurant's first reward is suggested to cost, by the kind of place (Shajeed,
+ * 2026-12-22). A café's guest spends less per visit, and would take too many visits to get to the
+ * usual price.
+ */
+export const FIRST_REWARD_POINTS = { cafe: 500, sitDown: DEFAULT_POINTS_PRICE } as const;
 export const DEFAULT_POINTS_REWARD_EXPIRY_DAYS = 30;
 export const MAX_POINTS_PRICE = 100_000;
 /** Rewards for points on offer at one restaurant. */

@@ -2,6 +2,23 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Before the first pilot, fifth item: a first reward that fits the place (branch `feat/first-reward`)
+
+Shajeed decided on 2026-12-22 that a restaurant's first reward is suggested at 500 points for a café and 1,000 for a sit-down place (OPEN_QUESTIONS 5).
+
+### Shipped
+
+- **The form for a first reward** asks "Your kind of place" and fills in the price, which stays the owner's to change. Under it, as before, what a guest spends to get there.
+- **The last page of setup** leads to it: guests earn points from the first day, so there should be something to save up for.
+
+### Changed from the plan
+
+- The kind of place is not kept anywhere. "Type of food" in setup is free text, and a question of its own there would be one more thing to answer before opening.
+
+### Known issues
+
+- None.
+
 ## The team's panel, step 1: its database part (branch `claude/project-thread-2e9h6h`)
 
 Shajeed asked on 2026-12-22 for a panel for the people who build Abar. It is a project of its own (https://github.com/Tekmadev/abar-admin); this is what it needs from the database.
