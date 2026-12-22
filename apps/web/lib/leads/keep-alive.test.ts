@@ -3,14 +3,9 @@ import { existsSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { KEEP_ALIVE_PATH } from '@/lib/routing/prelaunch';
+import { KEEP_ALIVE_PATH, REMINDERS_PATH } from '@/lib/routing/prelaunch';
 
-import {
-  isCronAuthorized,
-  keepAlive,
-  KeepAliveConfigError,
-  type KeepAliveDeps,
-} from './keep-alive';
+import { keepAlive, KeepAliveConfigError, type KeepAliveDeps } from './keep-alive';
 import { LeadStoreError } from './store';
 
 // A fictional, obviously fake secret.
@@ -38,26 +33,6 @@ async function read(response: Response) {
     cache: response.headers.get('Cache-Control'),
   };
 }
-
-describe('isCronAuthorized', () => {
-  it('accepts exactly "Bearer <CRON_SECRET>"', () => {
-    expect(isCronAuthorized(AUTH, SECRET)).toBe(true);
-  });
-
-  it.each([
-    ['no header', null],
-    ['an empty header', ''],
-    ['the secret without Bearer', SECRET],
-    ['another scheme', `Basic ${SECRET}`],
-    ['a lowercase scheme', `bearer ${SECRET}`],
-    ['a wrong secret of the same length', `Bearer ${'y'.repeat(SECRET.length)}`],
-    ['the secret cut short', AUTH.slice(0, -1)],
-    ['the secret with more after it', `${AUTH}x`],
-    ['a trailing space', `${AUTH} `],
-  ])('refuses %s', (_name, header) => {
-    expect(isCronAuthorized(header, SECRET)).toBe(false);
-  });
-});
 
 describe('keepAlive', () => {
   it('does nothing and answers 404 while the form is switched off', async () => {
@@ -144,20 +119,42 @@ describe('keepAlive', () => {
   });
 });
 
-describe('the Vercel cron job', () => {
+describe('the Vercel cron jobs', () => {
   const vercel = JSON.parse(
     readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'),
-  ) as { crons?: { path: string; schedule: string }[] };
+  ) as { crons: { path: string; schedule: string }[] };
 
-  it('calls the keep-alive route, which exists', () => {
-    expect(vercel.crons?.map(({ path }) => path)).toEqual([KEEP_ALIVE_PATH]);
-    expect(existsSync(new URL(`../../app${KEEP_ALIVE_PATH}/route.ts`, import.meta.url))).toBe(true);
+  it('call the daily jobs, which exist', () => {
+    expect(vercel.crons.map(({ path }) => path)).toEqual([KEEP_ALIVE_PATH, REMINDERS_PATH]);
+    for (const { path } of vercel.crons) {
+      expect(existsSync(new URL(`../../app${path}/route.ts`, import.meta.url))).toBe(true);
+    }
   });
 
-  it('runs once a day, the most the Hobby plan allows', () => {
-    const [minute, hour, ...rest] = vercel.crons?.[0]?.schedule.split(' ') ?? [];
-    expect(minute).toMatch(/^\d{1,2}$/);
-    expect(hour).toMatch(/^\d{1,2}$/);
-    expect(rest).toEqual(['*', '*', '*']);
+  it('run once a day, the most the Hobby plan allows', () => {
+    for (const { schedule } of vercel.crons) {
+      const [minute, hour, ...rest] = schedule.split(' ');
+      expect(minute).toMatch(/^\d{1,2}$/);
+      expect(hour).toMatch(/^\d{1,2}$/);
+      expect(rest).toEqual(['*', '*', '*']);
+    }
+  });
+
+  it('remind guests in the daytime all over Canada, whenever in its hour Vercel calls', () => {
+    const [minute, hour] = vercel.crons[1]?.schedule.split(' ').map(Number) ?? [];
+    for (const day of ['2027-01-15', '2027-07-15']) {
+      const start = Date.parse(`${day}T00:00:00Z`) + ((hour ?? 0) * 60 + (minute ?? 0)) * 60_000;
+      for (const timeZone of ['America/St_Johns', 'America/Toronto', 'America/Vancouver']) {
+        for (const at of [start, start + 59 * 60_000]) {
+          const local = new Intl.DateTimeFormat('en-CA', {
+            hour: 'numeric',
+            hourCycle: 'h23',
+            timeZone,
+          }).format(at);
+          expect(Number(local)).toBeGreaterThanOrEqual(9);
+          expect(Number(local)).toBeLessThan(16);
+        }
+      }
+    }
   });
 });

@@ -6,12 +6,14 @@ import { keepAlive } from '@/lib/leads/keep-alive';
 import { createSupabaseLeadStore } from '@/lib/leads/store';
 import { importStore } from '@/lib/menu-import/store';
 import { deleteOldFiles } from '@/lib/menu-import/upkeep';
+import { runPushUpkeep } from '@/lib/push/upkeep';
 import { reportServerError } from '@/lib/report-server-error';
 
 /**
- * Daily keep-alive for the free Supabase project, and the upkeep of the menu chat and of menu
- * imports, called by the Vercel cron job in apps/web/vercel.json (path `KEEP_ALIVE_PATH` in lib/routing/prelaunch.ts). Vercel calls it
- * with GET on the production deployment and sends `Authorization: Bearer <CRON_SECRET>`.
+ * Daily keep-alive for the free Supabase project, and the upkeep of the menu chat, of menu imports
+ * and of notifications, called by a Vercel cron job in apps/web/vercel.json (path `KEEP_ALIVE_PATH`
+ * in lib/routing/prelaunch.ts). Vercel calls it with GET on the production deployment and sends
+ * `Authorization: Bearer <CRON_SECRET>`.
  * What it answers in each case is in lib/leads/keep-alive.ts.
  */
 export async function GET(request: Request): Promise<Response> {
@@ -38,6 +40,7 @@ export async function GET(request: Request): Promise<Response> {
         importOn: config.importOn,
         reportError: (error) => reportServerError(error, 'menu-import-upkeep'),
       });
+      await runPushUpkeep();
     },
     reportError: (error) => reportServerError(error, 'lead-keep-alive'),
   });

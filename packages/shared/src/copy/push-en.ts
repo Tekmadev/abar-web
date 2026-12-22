@@ -21,4 +21,18 @@ export const pushEn = {
       body: '{restaurant}, order #{number}. Open Abar to see why.',
     },
   },
+  /** Reminders about a reward the guest has. `{reward}` is what they get ("A free tiramisu"). */
+  reward: {
+    /** A gift for the next visit, on the first day it can be used. */
+    ready: {
+      title: 'Your gift is ready',
+      body: '{reward} at {restaurant}. Use it by {date}.',
+    },
+    expiring: {
+      today: 'Your reward ends today',
+      tomorrow: 'Your reward ends tomorrow',
+      later: 'Your reward ends in {days} days',
+      body: '{reward} at {restaurant}',
+    },
+  },
 } as const;

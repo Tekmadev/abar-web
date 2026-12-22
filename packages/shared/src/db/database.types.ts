@@ -2750,6 +2750,7 @@ export type Database = {
         Args: { p_order_id: string; p_status: Database['public']['Enums']['order_status'] };
         Returns: Json;
       };
+      begin_reward_reminders: { Args: { p_limit?: number }; Returns: Json };
       check_reward: { Args: { p_code: string }; Returns: Json };
       claim_order_perks: {
         Args: {
@@ -2833,6 +2834,10 @@ export type Database = {
       };
       finish_push_tickets: {
         Args: { p_checked: string[]; p_unregistered?: string[] };
+        Returns: undefined;
+      };
+      finish_reward_reminders: {
+        Args: { p_failed?: string[]; p_sent: string[] };
         Returns: undefined;
       };
       forget_menu_import_files: { Args: { p_import_ids: string[] }; Returns: undefined };

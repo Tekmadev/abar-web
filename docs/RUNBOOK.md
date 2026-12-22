@@ -132,6 +132,17 @@ The guest's phone gets a notification when the restaurant accepts their order, m
 - **Nothing in Sentry either:** see whether the account has a phone, without reading its token: `select platform, app_version, last_seen_at, disabled_at from public.push_tokens where user_id = '<account id>'`.
 - **It arrives but does not ring:** the app is older than 0.6.0, or the guest changed the sound of "Order ready" in the phone's settings. An iPhone with its silent switch on does not ring.
 
+### Reminders of rewards on guests' phones
+
+Once a day, between 17:00 and 18:00 UTC (from noon in Toronto in winter, from one in summer), `GET /api/cron/reminders` tells guests with the app that a gift can be used, or that a reward is about to end (DATA_MODEL, "Reminders"). It works once migration `20270108090000` is approved, where `CRON_SECRET` and `SUPABASE_SECRET_KEY` are set, which is Vercel production.
+
+**Did it run?** In Vercel, open the project's **Schedules** page, then the **Cron Jobs** tab, and **View Logs** beside `/api/cron/reminders`. 200 is a normal day, also when nobody was to be told; `not_ready` in the answer means the migration still waits. 500: look in Sentry, area `reward-reminders`. What was not sent is tried the next day. `vercel crons run /api/cron/reminders` runs it at once, and sends to real guests whatever is due.
+
+**Trying it.** On a phone with the app, allow notifications and have a reward that ends within a week and was given for two weeks or more. The notification comes with the next run, once.
+
+- **Off for one restaurant:** a row in `automations` with kind `expiry_reminder` and `enabled` false. **Off for all of them:** `insert into private.feature_switches (feature, enabled) values ('automations', false);` in the SQL editor. Deleting that row turns them on again.
+- **How many went out:** `select template_key, status, count(*) from public.messages where scheduled_for > now() - interval '7 days' group by 1, 2;`
+
 ### Staff PINs, redeeming rewards and giving points
 
 1. An owner or manager opens the Staff page (`dashboard.abar.food`, or `/dashboard/staff` on previews and with team access) and signs in with their mobile number and the texted code.

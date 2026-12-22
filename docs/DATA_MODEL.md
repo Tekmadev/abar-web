@@ -486,16 +486,39 @@ Migration `20261216090000_orders_screen` turns a tablet into a restaurant's Orde
 
 ## Order alerts (W8a)
 
-Migration `20261222090000_order_alerts`. When an Orders screen accepts an order, marks it ready or cancels it, the guest's phone gets a notification. The web server sends it (`apps/web/lib/push`), once the screen has its answer, through Expo's push service. The service role alone may call these functions; they are the only way a push token leaves the database.
+Migration `20261222090000_order_alerts`. When an Orders screen accepts an order, marks it ready or cancels it, the guest's phone gets a notification. The web server sends it (`apps/web/lib/push`), once the screen has its answer, through Expo's push service. The service role alone may call these functions; with `begin_reward_reminders` (Reminders, below) they are the only way a push token leaves the database.
 
 1. `begin_order_alert(order_id, status)` returns what the notification says (`daily_number`, `restaurant_name`) and the phones to tell: those registered to the account that ordered, on the web or in the app, ten at most. For a group's round they are the phones of everyone who was there when it was sent and is still in the group, four each, and `pager` is true only for the host's, the ones that ring when it is ready. It returns null for any other step, when the order is no longer at that step, when there is no phone, and when the alert was begun before. `private.order_alerts` has one row per order and step, so a guest is told once, also when two servers try.
 2. `record_push_tickets(tickets, unregistered)` keeps Expo's ticket numbers in `private.push_tickets` and sets `disabled_at` on phones Expo refused because the app is gone.
-3. `get_due_push_tickets()` returns tickets sent at least 15 minutes ago, when Expo has their receipts, and deletes those older than 25 hours, when it no longer does. The server reads the receipts after sending the next alert, so no job is needed.
+3. `get_due_push_tickets()` returns tickets sent at least 15 minutes ago, when Expo has their receipts, and deletes those older than 25 hours, when it no longer does. The server reads the receipts after sending the next alert, and once a day in the keep-alive job, for the ones no alert came after.
 4. `finish_push_tickets(checked, unregistered)` deletes tickets whose receipts were read and disables phones that no longer have the app, unless the app was opened on that phone after the notification was sent.
 
 **What a notification holds.** The restaurant's name, the order's number and `data` for the app to open the order, with `rings` true on a phone that should ring (shared `OrderPushData`). Never the dishes, the price or the reason an order was cancelled: staff type the reason, and a locked phone shows notifications to anyone near it.
 
 **If sending fails,** it is tried three times within a few seconds, then reported to Sentry (area `order-alerts`) and not sent later: an old "ready" is worse than none. The app's order screen shows the step live in any case.
+
+## Reminders (W8b)
+
+Migration `20270108090000_reward_reminders`. Once a day the website reminds guests of the rewards they have, on phones with the app. Two kinds: a gift for the next visit can be used from now on (`ready`), and a reward is about to end (`expiring`). `apps/web/lib/push/reward-reminders.ts` sends them; the database decides everything else, so no copy of the server can get it wrong. The service role alone may call these functions.
+
+1. `begin_reward_reminders(limit)` finds what is due, writes each as a row in `messages` (`push_only`, `sending`, template `reward_ready` or `reward_expiring`, `payload` the reward's id) and returns it with the phones to tell, ten at most, and what the notification says. The server asks again until the list is empty.
+2. `finish_reward_reminders(sent, failed)` says which ones Expo took for at least one phone. A `sent` one is never sent again. A `failed` one is tried again the next day while it still counts, as the same row. One the server never spoke of (it stopped half-way) stays `sending` and is not sent again: better one reminder too few than the same one twice.
+
+**Who is reminded.** All of this has to hold:
+
+- The reward is active, can be used now and has not ended, at a restaurant that is `live` (one that closed for a while sends none).
+- `expiring`: seven days before the end by the restaurant's calendar, or as many as the restaurant's `expiry_reminder` automation says (`daysBefore`), but never earlier than half-way through the time the guest has. `ready`: only for a reward that had to wait (`starts_at`), in the first two days.
+- The guest's latest answer to Abar's own push statement (`push-2026-12`, no restaurant) is yes, and they have a phone that still has the app.
+- It is between 9 in the morning and 9 in the evening at the restaurant.
+- The guest had no message from this restaurant in the last three days, and none from any restaurant in the last 20 hours. Of several rewards the one that ends first goes first.
+
+**Switching them off.** A restaurant without an `automations` row for `expiry_reminder` has reminders on; a row with `enabled = false` switches both kinds off. For every restaurant at once: `automations` in `private.feature_switches`.
+
+**What a notification holds.** What the guest gets, the restaurant's name, the days left or the last day, and `data` for the app to open the reward (shared `RewardPushData`). Not the reward's code: a locked phone shows notifications to anyone near it.
+
+**When.** `/api/cron/reminders` runs between 17:00 and 18:00 UTC (`apps/web/vercel.json`), which is daytime in every Canadian time zone, summer and winter. Vercel's free plan allows a job once a day at most.
+
+`390_reward_reminders.test.sql` plays the days one after the other with `private.reward_reminders(now, limit)`, the same function with the moment as a parameter.
 
 ## Staff and redeeming
 
