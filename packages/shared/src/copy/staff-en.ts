@@ -551,7 +551,8 @@ export const staffEn = {
       },
       what: 'What guests get',
       own: 'In your words',
-      whatHint: 'A few words. They go on the cards with your QR codes.',
+      /** Only the gift: the ticket says by itself that it is for the next visit. */
+      whatHint: 'Only the gift, like "A free dessert". It goes on the cards with your QR codes.',
       minSpend: 'Minimum bill',
       minSpendHint: 'Leave it empty for any bill.',
       expiry: 'Days to use it',
