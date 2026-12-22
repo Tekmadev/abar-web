@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { Suspense } from 'react';
 
-import { BrandLoader } from '@/components/brand/brand-loader';
+import { LoadingScreen } from '@/components/brand/loading-screen';
 import { MenuLoadError } from '@/components/diner/menu-load-error';
 import { OrdersBoardView } from '@/components/orders/orders-board';
 import { OrdersSetup } from '@/components/orders/orders-setup';
@@ -32,13 +32,7 @@ export const metadata: Metadata = {
  */
 export default function OrdersPage() {
   return (
-    <Suspense
-      fallback={
-        <main id="main" className="flex min-h-dvh items-center justify-center">
-          <BrandLoader />
-        </main>
-      }
-    >
+    <Suspense fallback={<LoadingScreen />}>
       <OrdersScreen />
     </Suspense>
   );

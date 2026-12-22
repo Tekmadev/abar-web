@@ -83,7 +83,7 @@ Rules every screen must follow:
 7. **Reversible actions.** Undo for removing a cart item, confirm only on destructive actions.
 8. **Friendly errors.** Say what happened and what to do next. Never show codes.
 9. **Same layout for every restaurant.** Only theme tokens change.
-10. **Fast first moment.** The QR page shows the offer or menu within about 2 seconds on a mid-range phone. Use skeleton loading.
+10. **Fast first moment.** The QR page shows the offer or menu within about 2 seconds on a mid-range phone. Until then it shows Abar's loading screen (section 5.7).
 11. **Equal-weight escape.** "Maybe later" and "No thanks" are always visible and easy to tap.
 
 ---
@@ -164,7 +164,7 @@ Moments to design (and annotate with timing):
 4. **AI thinking:** a friendly typing indicator and a short status line like "Checking the menu...".
 5. **Points earned:** counter ticks up with a soft pop and a haptic tick.
 6. **Streak or milestone:** bigger celebration (milestones correlate with reorder behavior in industry case studies).
-7. **Loading:** skeleton screens, never a blank page or a spinner alone.
+7. **Loading:** Abar's loading screen while a whole page is on its way (Shajeed, 2026-12-22): the Table sun, with your seat sliding in to the table on the way to a menu. Skeletons where part of the page is already drawn. Never a blank page or a spinner alone, and never a page held back for an animation.
 8. **Screen transitions:** simple slide or fade. Shared-element transition from restaurant card to restaurant page is a nice-to-have.
 
 ### 5.8 Haptics

@@ -93,7 +93,7 @@ export function SetupLoading() {
     <div className="flex min-h-dvh flex-col bg-bg">
       <SetupHeader />
       <main id="main" className="flex flex-1 items-center justify-center">
-        <BrandLoader />
+        <BrandLoader size="lg" />
       </main>
     </div>
   );

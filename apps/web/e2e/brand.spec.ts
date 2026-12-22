@@ -1,11 +1,21 @@
+import type { Locator } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 
+import { expectNoViolations } from './axe';
 import { expect, test } from './test';
 
-const LOADER = 'img[src="/brand/abar-loader-on-cream.svg"]';
-const STILL = 'img[src="/brand/abar-symbol-color.svg"]';
+const SEAT_IN = '/brand/abar-seat-in-after-scan-on-cream.svg';
+const ARRIVE = '/brand/abar-symbol-arrive-on-cream.svg';
+const STILL = '/brand/abar-symbol-color.svg';
+const MENU = '/r/bella-casa';
 /** A page with the Table sun as its welcome (`TableSunArt`). */
 const WELCOME = '/g/K7M3QP2AK7M3QP2A';
+
+/** The file the browser really shows, once it has loaded: `<picture>` swaps it for Reduce Motion. */
+const shownPicture = (img: Locator) =>
+  img.evaluate((node: HTMLImageElement) =>
+    node.complete && node.naturalWidth > 0 ? new URL(node.currentSrc).pathname : null,
+  );
 
 test.describe('brand', () => {
   test('the icons, manifest and social image load', async ({ page, request }) => {
@@ -32,16 +42,33 @@ test.describe('brand', () => {
     }
   });
 
-  test("a group link's page shows the logo, and its Table sun settles within five seconds", async ({
-    page,
-  }) => {
+  test("a group link's page shows the logo, and the Table sun arriving once", async ({ page }) => {
     await page.goto(WELCOME);
     await expect(page.getByRole('img', { name: t('brand.name') })).toBeVisible();
-    await expect(page.locator(LOADER)).toBeVisible();
-    // The loader plays twice, then the still symbol takes its place (WCAG 2.2.2).
-    await expect(page.locator(LOADER)).toBeHidden({ timeout: 5000 });
-    await expect(page.locator(STILL)).toBeVisible();
-    await expect(page.locator(STILL)).toHaveCSS('opacity', '1');
+    // It plays once, in 2.2 seconds, so nothing on the page keeps moving (WCAG 2.2.2).
+    await expect.poll(() => shownPicture(page.locator(`img[src="${ARRIVE}"]`))).toBe(ARRIVE);
+  });
+
+  test("a menu's loading screen is in the page's first bytes, and gone when the menu is there", async ({
+    page,
+    request,
+  }) => {
+    const html = await (await request.get(MENU)).text();
+    expect(html).toContain(SEAT_IN);
+
+    await page.goto(MENU);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator(`img[src="${SEAT_IN}"]`)).toHaveCount(0);
+    await expect(page.locator('main')).toHaveCount(1);
+  });
+
+  test('a loading screen that stays says in a word that the page is coming', async ({ page }) => {
+    await page.goto('/dev/loading');
+    const status = page.getByRole('main').getByRole('status');
+    await expect(status).toHaveText(t('a11y.loading'));
+    await expect.poll(() => shownPicture(status.locator('img'))).toBe(SEAT_IN);
+    await expect(status.getByText(t('a11y.loading'))).toHaveCSS('opacity', '1');
+    await expectNoViolations(page);
   });
 
   test.describe('with Reduce Motion on', () => {
@@ -49,9 +76,12 @@ test.describe('brand', () => {
 
     test("a group link's page shows only the still symbol", async ({ page }) => {
       await page.goto(WELCOME);
-      await expect(page.locator(STILL)).toBeVisible();
-      await expect(page.locator(STILL)).toHaveCSS('opacity', '1');
-      await expect(page.locator(LOADER)).toBeHidden();
+      await expect.poll(() => shownPicture(page.locator(`img[src="${ARRIVE}"]`))).toBe(STILL);
+    });
+
+    test('the loading screen shows the still symbol', async ({ page }) => {
+      await page.goto('/dev/loading');
+      await expect.poll(() => shownPicture(page.locator(`img[src="${SEAT_IN}"]`))).toBe(STILL);
     });
 
     test('the brand loader shows the still symbol', async ({ page }) => {

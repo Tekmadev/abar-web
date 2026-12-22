@@ -5,13 +5,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 
+import { LoadingScreen } from '@/components/brand/loading-screen';
 import { MenuLoadError } from '@/components/diner/menu-load-error';
 import { OrderView } from '@/components/diner/order-view';
 import { MessagePage } from '@/components/errors/message-page';
 import { ThemeScope } from '@/components/theme/theme-scope';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton, SkeletonGroup } from '@/components/ui/skeleton';
 import { AppBanner } from '@/components/welcome/app-banner';
 import { readSession } from '@/lib/auth/server';
 import { getMyOrder, getMyOrderPerks, UserApiError } from '@/lib/auth/user-api';
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 /** A7: one of the diner's orders (`/r/<slug>/order/<id>`), right after placing it or later. */
 export default function OrderPage({ params, searchParams }: PageProps<'/r/[slug]/order/[id]'>) {
   return (
-    <Suspense fallback={<OrderSkeleton />}>
+    <Suspense fallback={<LoadingScreen />}>
       <Order params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -115,16 +115,5 @@ function OrderNotFound({ slug }: { slug: string | null }) {
         }
       />
     </MessagePage>
-  );
-}
-
-function OrderSkeleton() {
-  return (
-    <SkeletonGroup className="mx-auto flex min-h-dvh max-w-phone flex-col gap-6 bg-bg px-screen pt-6">
-      <Skeleton className="h-9 w-2/3" />
-      <Skeleton className="h-48 w-full rounded-card" />
-      <Skeleton className="h-40 w-full rounded-card" />
-      <Skeleton className="h-button-lg w-full rounded-pill" />
-    </SkeletonGroup>
   );
 }

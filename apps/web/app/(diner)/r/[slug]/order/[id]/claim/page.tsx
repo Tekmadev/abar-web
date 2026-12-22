@@ -4,8 +4,8 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { Suspense } from 'react';
 
+import { LoadingScreen } from '@/components/brand/loading-screen';
 import { MenuLoadError } from '@/components/diner/menu-load-error';
-import { Skeleton, SkeletonGroup, SkeletonText } from '@/components/ui/skeleton';
 import { ClaimScreen } from '@/components/welcome/claim-screen';
 import { readSession } from '@/lib/auth/server';
 import { sessionClaims } from '@/lib/auth/session';
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
  */
 export default function ClaimPage(props: PageProps<'/r/[slug]/order/[id]/claim'>) {
   return (
-    <Suspense fallback={<ClaimSkeleton />}>
+    <Suspense fallback={<LoadingScreen />}>
       <Claim {...props} />
     </Suspense>
   );
@@ -83,15 +83,4 @@ async function load(accessToken: string, slug: string, orderId: string) {
     }),
   ]);
   return { perks, profile, myProfile };
-}
-
-function ClaimSkeleton() {
-  return (
-    <SkeletonGroup className="mx-auto flex min-h-dvh max-w-phone flex-col gap-5 bg-bg px-screen pt-6">
-      <Skeleton className="h-48 w-full rounded-reward-card" />
-      <SkeletonText lines={2} />
-      <Skeleton className="h-input w-full rounded-input" />
-      <Skeleton className="h-button-lg w-full rounded-pill" />
-    </SkeletonGroup>
-  );
 }

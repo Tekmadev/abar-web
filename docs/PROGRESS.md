@@ -2,6 +2,27 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Before the first pilot, second part: the open seat (branch `feat/open-seat-logo`)
+
+Shajeed approved the logo with the open seat on 2026-12-22, and its animation as the official loading screen on the website and in the app.
+
+### Shipped
+
+- **The new mark everywhere:** pages, the browser tab and home screen icons, the picture a shared link shows, the logo in emails, and Android's notification icon for the app.
+- **One loading screen** (`LoadingScreen`) for every whole page on its way: the menu, an order, its sign-up, a reward, the menu preview and the Orders screen. On the way to a menu the guest's seat slides in to the table; elsewhere the loader goes round. It replaces the grey shapes on the guest's pages.
+- **Honest about time:** a quick page comes without a flash of the loader, no page waits for an animation, and after two seconds the word "Loading" shows.
+- **The welcome art** (`TableSunArt`, on a group's link and when a restaurant opens) plays once and ends on the logo itself.
+- **Half the weight:** the kit's SVGs are served without their content credentials, so the loader is 7 KB, not 15. `scripts/export-brand-files.mjs` does that and makes the files the kit does not hold.
+
+### Changed from the plan
+
+- The design brief asked for skeletons while loading. They stay where part of the page is already drawn, as in the dashboard.
+- In the app the seat slides in when the menu is ready. On the website the menu replaces the loading screen the moment it arrives, so the seat slides in on the way.
+
+### Known issues
+
+- The loading screen is in Abar's colours, since a page does not know its restaurant yet. A restaurant with a dark page goes from cream to dark, as before.
+
 ## Before the first pilot, first part: the gift comes with a first order (branch `feat/gift-without-email`)
 
 Shajeed decided on 2026-12-22 that the welcome gift comes right after a guest's first order, on the website or in the app, for their next visit, and that getting it takes a sign-up with a first name, a phone and an email (OPEN_QUESTIONS 131). The page of an order placed without an account also gives that order's points (OPEN_QUESTIONS 82). Shared 0.2.44.

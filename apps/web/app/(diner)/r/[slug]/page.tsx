@@ -5,8 +5,8 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 
+import { LoadingScreen } from '@/components/brand/loading-screen';
 import { MenuLoadError } from '@/components/diner/menu-load-error';
-import { RestaurantSkeleton } from '@/components/diner/restaurant-skeleton';
 import { RestaurantView } from '@/components/diner/restaurant-view';
 import { ThemeScope } from '@/components/theme/theme-scope';
 import { AppBanner } from '@/components/welcome/app-banner';
@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: PageProps<'/r/[slug]'>): Prom
 /** A4: a restaurant's menu for diners on the web, opened from a table's QR code or a link. */
 export default function RestaurantPage({ params, searchParams }: PageProps<'/r/[slug]'>) {
   return (
-    <Suspense fallback={<RestaurantSkeleton />}>
+    <Suspense fallback={<LoadingScreen scene="table" />}>
       <Restaurant params={params} searchParams={searchParams} />
     </Suspense>
   );

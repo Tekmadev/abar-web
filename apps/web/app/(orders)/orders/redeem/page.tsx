@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { Suspense } from 'react';
 
-import { BrandLoader } from '@/components/brand/brand-loader';
+import { LoadingScreen } from '@/components/brand/loading-screen';
 import { MenuLoadError } from '@/components/diner/menu-load-error';
 import { OrdersSetup } from '@/components/orders/orders-setup';
 import { ScreenSignedOut } from '@/components/orders/screen-signed-out';
@@ -30,13 +30,7 @@ export const metadata: Metadata = {
  */
 export default function RedeemPage() {
   return (
-    <Suspense
-      fallback={
-        <main id="main" className="flex min-h-dvh items-center justify-center">
-          <BrandLoader />
-        </main>
-      }
-    >
+    <Suspense fallback={<LoadingScreen />}>
       <Redeem />
     </Suspense>
   );

@@ -1,7 +1,9 @@
 import { t } from '@tekmadev/abar-shared/copy';
 
-import { type BrandTone, LOADER, LOADER_STILL } from '@/lib/brand/assets';
+import { type BrandTone, LOADER, SYMBOL } from '@/lib/brand/assets';
 import { cn } from '@/lib/cn';
+
+import { BrandAnimation } from './brand-animation';
 
 const SIZE = {
   sm: 'size-12',
@@ -19,27 +21,15 @@ export interface BrandLoaderProps {
 }
 
 /**
- * The Abar loader for full-screen and section waits: the Table sun setting itself, on a loop.
- * It announces itself as a status. With Reduce Motion on it shows the still symbol instead:
- * the `<source>` media query runs in the page, where browsers do honour the setting.
- * Inside buttons and other small controls, use Spinner.
+ * The Abar loader for a wait inside a page: the seats round the table stir one after another,
+ * and yours stays pulled out for you, on a loop. It announces itself as a status. With Reduce
+ * Motion on it shows the still symbol. For a whole page on its way use LoadingScreen, and inside
+ * buttons and other small controls Spinner.
  */
 export function BrandLoader({ tone = 'light', size = 'md', label, className }: BrandLoaderProps) {
-  const loader = LOADER[tone];
-  const still = LOADER_STILL[tone];
   return (
     <span role="status" className={cn('inline-flex', className)}>
-      <picture>
-        <source media="(prefers-reduced-motion: reduce)" srcSet={still.src} />
-        <img
-          src={loader.src}
-          width={loader.width}
-          height={loader.height}
-          alt=""
-          decoding="async"
-          className={SIZE[size]}
-        />
-      </picture>
+      <BrandAnimation moving={LOADER[tone]} still={SYMBOL[tone]} className={SIZE[size]} />
       <span className="sr-only">{label ?? t('a11y.loading')}</span>
     </span>
   );
