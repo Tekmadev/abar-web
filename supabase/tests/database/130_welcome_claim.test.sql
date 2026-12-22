@@ -1,17 +1,18 @@
--- Sign-up and the welcome gift: legal versions and acceptances, complete_sign_up, claim_welcome
--- (one gift per phone number per restaurant, the offers box, the welcome message) and
--- get_my_rewards. Allowed and denied cases for each, as anon, an anonymous session, a diner
--- before and after signing up, a diner whose number had another account, and the service role.
+-- Sign-up and the welcome gift of a first order: legal versions and acceptances, complete_sign_up,
+-- get_my_order_perks and claim_order_perks (when the gift comes, one per phone number per
+-- restaurant, the offers box, the welcome message), save_my_email and get_my_rewards. Allowed and
+-- denied cases for each, as anon, an anonymous session, a diner before and after signing up, a diner
+-- whose number had another account, and the service role. Points: 370_order_points.test.sql.
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(119);
+select plan(147);
 
 -- More people for this file (fictional 555-01xx numbers, stored without the plus like Supabase
--- Auth does): two new diners with confirmed phones, a Google account with no phone yet, and an
+-- Auth does): three new diners with confirmed phones, a Google account with no phone yet, and an
 -- old account that once had Nora's number (it has a guest profile with that number, and a
 -- welcome gift at restaurant B).
 insert into auth.users (id, aud, role, email, phone, phone_confirmed_at, raw_app_meta_data,
@@ -20,6 +21,8 @@ values
   (tests.uid('nora'), 'authenticated', 'authenticated', null, '14165550130', now(), '{}', '{}',
     now(), now()),
   (tests.uid('milo'), 'authenticated', 'authenticated', null, '14165550132', now(), '{}', '{}',
+    now(), now()),
+  (tests.uid('zoe'), 'authenticated', 'authenticated', null, '14165550133', now(), '{}', '{}',
     now(), now()),
   (tests.uid('google_only'), 'authenticated', 'authenticated', 'google-only@example.test', null,
     null, '{"provider":"google"}', '{}', now(), now()),
@@ -36,6 +39,49 @@ values (tests.uid('old_reward_b'), tests.uid('offer_b'), tests.uid('old_guest'),
 -- Values the functions return, kept for later checks.
 create temporary table kept (name text primary key, value text not null);
 grant select, insert on kept to anon, authenticated, service_role;
+
+-- An order at a table with a code, placed without a guest profile unless the account has one and
+-- p_known says that it did by then.
+create function tests.place(p_name text, p_user text, p_restaurant text, p_known boolean default false)
+returns void
+language sql
+security definer
+as $$
+  insert into public.orders (id, restaurant_id, user_id, guest_id, table_id, table_label, channel,
+    subtotal_cents, currency, idempotency_key)
+  select tests.uid(p_name), tests.uid(p_restaurant), tests.uid(p_user),
+    case when p_known then (select g.id from public.guests g where g.user_id = tests.uid(p_user)) end,
+    t.id, t.label, 'web', 2400, 'CAD', 'idem-' || p_name
+  from public.dining_tables t
+  where t.id = tests.uid(replace(p_restaurant, 'rest_', 'table_'))
+$$;
+
+create function tests.move(p_name text, p_status public.order_status)
+returns void
+language sql
+security definer
+as $$ update public.orders set status = p_status where id = tests.uid(p_name) $$;
+
+-- The gift on an order's page, and what the page asks for first.
+create function tests.gift(p_name text)
+returns text
+language sql
+as $$ select public.get_my_order_perks(tests.uid(p_name)) #>> '{gift,state}' $$;
+create function tests.needs(p_name text)
+returns text
+language sql
+as $$ select public.get_my_order_perks(tests.uid(p_name)) ->> 'needs' $$;
+
+-- The rewards an order gave: 'active', 'void'...
+create function tests.gave(p_name text)
+returns text[]
+language sql
+security definer
+as $$
+  select array_agg(rw.status::text order by rw.issued_at) from public.rewards rw
+  where rw.order_id = tests.uid(p_name)
+$$;
+grant execute on all functions in schema tests to anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------------------------------------
 -- legal_versions and the offers wording
@@ -173,51 +219,70 @@ select is(
 );
 
 -- ---------------------------------------------------------------------------------------------
--- claim_welcome before signing up
+-- An order before signing up: its page offers the gift, and claiming it needs an account
 -- ---------------------------------------------------------------------------------------------
 
+select tests.place('nora 1', 'nora', 'rest_a');
+select tests.place('anon 1', 'anon_x', 'rest_a');
+
 select tests.as_anon();
+select throws_ok($$select tests.gift('nora 1')$$, '42501', null, 'anon reads no order''s gift');
 select throws_ok(
-  $$select * from public.claim_welcome('test-a', 'web_claim')$$,
+  $$select public.claim_order_perks(tests.uid('nora 1'), 'web_claim')$$,
   '42501', null, 'anon cannot claim'
 );
 
 select tests.as_service();
+select throws_ok($$select tests.gift('nora 1')$$, '42501', null, 'nor does the service role read it');
 select throws_ok(
-  $$select * from public.claim_welcome('test-a', 'web_claim')$$,
+  $$select public.claim_order_perks(tests.uid('nora 1'), 'web_claim')$$,
   '42501', null, 'the service role cannot claim for someone'
 );
 
 select tests.authenticate_as_anonymous('anon_x');
+select is(
+  public.get_my_order_perks(tests.uid('anon 1')) - 'points',
+  '{"needs":"sign_up","gift":{"state":"offered","title":"Welcome gift",
+    "reward_description":"A free dessert","reward_id":null}}'::jsonb,
+  'the page of an order without an account offers the gift, for signing up'
+);
+select is(
+  public.get_my_order_perks(tests.uid('nora 1')), null, 'nobody reads about someone else''s order'
+);
 select throws_ok(
-  $$select * from public.claim_welcome('test-a', 'app_claim')$$,
+  $$select public.claim_order_perks(tests.uid('anon 1'), 'app_claim')$$,
   '42501', 'Not available to an anonymous session', 'an anonymous session cannot claim'
 );
 
 select tests.authenticate_as('google_only');
-select throws_ok(
-  $$select * from public.claim_welcome('test-a', 'web_claim')$$,
-  '42501', 'Phone number not confirmed', 'an account without a confirmed phone cannot claim'
+select is(
+  public.claim_order_perks(tests.uid('nora 1'), 'web_claim'),
+  '{"ok":false,"error":"sign_up_needed"}'::jsonb,
+  'an account without a confirmed phone has not signed up'
 );
 
 select tests.authenticate_as('nora');
 select is(
-  (select result || ' ' || coalesce(reward_id::text, 'none') from public.claim_welcome('test-a', 'web_claim')),
-  'sign_up_needed none',
-  'a confirmed phone without a guest profile must sign up first'
+  public.claim_order_perks(tests.uid('nora 1'), 'web_claim'),
+  '{"ok":false,"error":"sign_up_needed"}'::jsonb,
+  'nor has a confirmed phone without a guest profile'
 );
 
-select tests.authenticate_as('milo');
-select lives_ok($$select public.ensure_guest('Milo')$$, 'Milo gives his first name in the app');
+select tests.authenticate_as('zoe');
+select lives_ok($$select public.ensure_guest('Zoe')$$, 'Zoe gives her first name in the app');
+select tests.place('zoe 1', 'zoe', 'rest_a', true);
+select is(tests.gift('zoe 1') || ' ' || tests.needs('zoe 1'), 'offered sign_up', 'and orders there');
 select is(
-  (select result from public.claim_welcome('test-b', 'web_claim')),
+  public.claim_order_perks(tests.uid('zoe 1'), 'app_claim') ->> 'error',
   'sign_up_needed',
   'a guest who has not accepted the terms (the app''s first-name step) must finish signing up first'
 );
 select throws_ok(
-  $$select public.save_my_email('milo@example.test')$$,
-  '42501', 'Sign-up is not finished', 'nor can he leave an email before that'
+  $$select public.save_my_email('zoe@example.test')$$,
+  '42501', 'Sign-up is not finished', 'nor can she leave an email before that'
 );
+select tests.move('zoe 1', 'accepted');
+select is(tests.gave('zoe 1'), null, 'the kitchen takes her order, and she gets no gift yet');
 
 -- ---------------------------------------------------------------------------------------------
 -- complete_sign_up: allowed
@@ -322,73 +387,100 @@ select throws_ok(
 );
 
 -- ---------------------------------------------------------------------------------------------
--- claim_welcome: refused input
+-- claim_order_perks: refused input
 -- ---------------------------------------------------------------------------------------------
 
 select tests.authenticate_as('nora');
 select throws_ok(
-  $$select * from public.claim_welcome('test-a', 'web_settings')$$,
+  $$select public.claim_order_perks(tests.uid('nora 1'), 'web_settings')$$,
   '22023', null, 'an unknown claim source is refused'
 );
 select throws_ok(
-  $$select * from public.claim_welcome('test-a', 'web_claim', array['push-2026-12'])$$,
+  $$select public.claim_order_perks(tests.uid('nora 1'), 'web_claim', array['push-2026-12'])$$,
   '22023', null, 'the push statement is not an offers box wording'
 );
 select throws_ok(
-  $$select * from public.claim_welcome('test-a', 'web_claim', array['promo-sms-2099-01'])$$,
+  $$select public.claim_order_perks(tests.uid('nora 1'), 'web_claim', array['promo-sms-2099-01'])$$,
   '22023', null, 'an unknown wording is refused'
 );
 select throws_ok(
-  $$select * from public.claim_welcome('test-a', 'web_claim', array['promo-sms-2026-12', 'promo-sms-2026-12'])$$,
+  $$select public.claim_order_perks(tests.uid('nora 1'), 'web_claim', array['promo-sms-2026-12', 'promo-sms-2026-12'])$$,
   '22023', null, 'a channel is given once'
 );
 select throws_ok(
-  $$select * from public.claim_welcome('test-a', 'web_claim', array['promo-sms-2026-12', 'push-2026-12'])$$,
+  $$select public.claim_order_perks(tests.uid('nora 1'), 'web_claim', array['promo-sms-2026-12', 'push-2026-12'])$$,
   '22023', null, 'one wrong wording refuses the whole box'
+);
+select is(
+  public.claim_order_perks(tests.uid('anon 1'), 'web_claim', array['promo-sms-2026-12']),
+  '{"ok":false,"error":"unavailable"}'::jsonb, 'somebody else''s order is not hers to claim'
 );
 
 select tests.as_postgres();
 select is(
-  (select count(*)::int from public.rewards r join public.guests g on g.id = r.guest_id
-   where g.user_id = tests.uid('nora')),
-  0, 'refused claims issue nothing'
+  (select count(*)::int from public.consents where guest_id = (select value::uuid from kept where name = 'nora_guest')),
+  0, 'refused claims record nothing'
 );
 
 -- ---------------------------------------------------------------------------------------------
--- claim_welcome: claimed
+-- The gift of a first order
 -- ---------------------------------------------------------------------------------------------
 
 select tests.authenticate_as('nora');
-select lives_ok(
-  $$insert into kept select 'nora_claim', result || ' ' || reward_id
-    from public.claim_welcome('TEST-A', 'web_claim', array['promo-sms-2026-12', 'promo-email-2026-12'], 'testqra2')$$,
-  'a signed-up diner claims the welcome gift, with the offers box ticked and the table''s QR code'
-);
-insert into kept select 'nora_reward_a', split_part(value, ' ', 2) from kept where name = 'nora_claim';
-
+select is(tests.gift('nora 1') || ' ' || tests.needs('nora 1'), 'offered claim', 'signed up, one tap is enough');
+insert into kept values ('nora_claim', public.claim_order_perks(
+  tests.uid('nora 1'), 'web_claim', array['promo-sms-2026-12', 'promo-email-2026-12'], 'testqra2'
+)::text);
 select is(
-  (select split_part(value, ' ', 1) from kept where name = 'nora_claim'), 'claimed',
-  'the answer is claimed'
+  (select value::jsonb #- '{perks,points}' from kept where name = 'nora_claim'),
+  '{"ok":true,"perks":{"needs":null,"gift":{"state":"coming","title":"Welcome gift",
+    "reward_description":"A free dessert","reward_id":null}}}'::jsonb,
+  'claimed with the offers box ticked, the gift is on its way until the kitchen takes the order'
+);
+select is((select count(*)::int from public.get_my_rewards()), 0, 'so there is none yet');
+select tests.move('nora 1', 'accepted');
+select is(tests.gift('nora 1'), 'given', 'then it is given');
+insert into kept values (
+  'nora_reward_a', public.get_my_order_perks(tests.uid('nora 1')) #>> '{gift,reward_id}'
 );
 
 select tests.as_postgres();
 select is(
-  (select r.guest_id || ' ' || r.restaurant_id || ' ' || r.offer_id || ' ' || r.status
+  (select r.guest_id || ' ' || r.restaurant_id || ' ' || r.offer_id || ' ' || r.order_id || ' ' || r.status
    from public.rewards r where r.id = (select value::uuid from kept where name = 'nora_reward_a')),
   (select value from kept where name = 'nora_guest') || ' ' || tests.uid('rest_a') || ' '
-    || tests.uid('offer_a') || ' active',
-  'the reward is Nora''s, at restaurant A, from its welcome offer, and active'
+    || tests.uid('offer_a') || ' ' || tests.uid('nora 1') || ' active',
+  'the reward is Nora''s, at restaurant A, from its welcome offer and her order, and active'
 );
 select ok(
   (select code ~ '^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{6}$' from public.rewards
    where id = (select value::uuid from kept where name = 'nora_reward_a')),
   'the code is 6 characters from the code alphabet'
 );
+select ok(
+  (select rw.starts_at >= now() + interval '4 hours'
+     and (rw.starts_at at time zone 'America/Toronto')::date > (now() at time zone 'America/Toronto')::date
+     and rw.starts_at <= now() + interval '25 hours'
+   from public.rewards rw where rw.id = (select value::uuid from kept where name = 'nora_reward_a')),
+  'it is for the next visit, not for this meal'
+);
 select is(
-  (select expires_at - issued_at from public.rewards
+  (select private.reward_refusal(rw, 'America/Toronto')::text from public.rewards rw
+   where rw.id = (select value::uuid from kept where name = 'nora_reward_a')),
+  'not_valid_now', 'so staff cannot redeem it yet'
+);
+select is(
+  (select private.reward_refusal(rw, 'America/Toronto')::text from (
+     select (jsonb_populate_record(r, jsonb_build_object('starts_at', now() - interval '1 second'))).*
+     from public.rewards r where r.id = (select value::uuid from kept where name = 'nora_reward_a')
+   ) rw),
+  null, 'and can from then on'
+);
+select is(
+  (select expires_at - starts_at from public.rewards
    where id = (select value::uuid from kept where name = 'nora_reward_a')),
   interval '336 hours',
-  'it expires 14 days of 24 hours after it was issued'
+  'it expires 14 days of 24 hours after it can first be used'
 );
 select is(
   (select rules_snapshot from public.rewards
@@ -427,15 +519,19 @@ select is(
 );
 
 -- ---------------------------------------------------------------------------------------------
--- claim_welcome: one gift per phone number per restaurant
+-- One gift per phone number per restaurant
 -- ---------------------------------------------------------------------------------------------
 
 select tests.authenticate_as('nora');
 select is(
-  (select result || ' ' || reward_id from public.claim_welcome('test-a', 'app_claim')),
-  'already_claimed ' || (select value from kept where name = 'nora_reward_a'),
-  'a second claim returns the reward already issued'
+  public.claim_order_perks(tests.uid('nora 1'), 'app_claim') #>> '{perks,gift,reward_id}',
+  (select value from kept where name = 'nora_reward_a'),
+  'a second claim answers the gift already given'
 );
+select tests.place('nora 2', 'nora', 'rest_a', true);
+select is(tests.gift('nora 2'), null, 'her next order there offers none');
+select tests.move('nora 2', 'accepted');
+select is(tests.gift('nora 2') || coalesce(array_length(tests.gave('nora 2'), 1)::text, ''), null, 'and gives none');
 
 select tests.as_postgres();
 select is(
@@ -457,13 +553,15 @@ select is(
 -- Whatever became of the gift, it is not given again.
 update public.rewards set status = 'expired'
 where id = (select value::uuid from kept where name = 'nora_reward_a');
-
+select tests.place('nora 3', 'nora', 'rest_a');
+select tests.move('nora 3', 'accepted');
 select tests.authenticate_as('nora');
-select is(
-  (select result || ' ' || reward_id from public.claim_welcome('test-a', 'web_claim', array['promo-sms-2026-12'])),
-  'already_claimed ' || (select value from kept where name = 'nora_reward_a'),
-  'an expired welcome gift is not replaced'
+select is(tests.gift('nora 3'), null, 'an expired welcome gift is not replaced');
+select lives_ok(
+  $$select public.claim_order_perks(tests.uid('nora 3'), 'web_claim', array['promo-sms-2026-12'])$$,
+  'the order''s points are still hers to claim'
 );
+select is(tests.gave('nora 3'), null, 'and bring no gift');
 select tests.as_postgres();
 select is(
   (select count(*)::int from public.consents
@@ -472,156 +570,59 @@ select is(
 );
 
 -- Restaurant B's gift went to an old account that had Nora's number.
+select tests.place('nora b', 'nora', 'rest_b', true);
 select tests.authenticate_as('nora');
-select is(
-  (select result || ' ' || coalesce(reward_id::text, 'none') from public.claim_welcome('test-b', 'web_claim', array['promo-sms-2026-12'])),
-  'claimed_on_another_account none',
-  'a number whose gift went to another account gets no second gift, and no sight of it'
-);
-select tests.as_postgres();
-select is(
-  (select count(*)::int from public.guest_restaurants
-   where guest_id = (select value::uuid from kept where name = 'nora_guest') and restaurant_id = tests.uid('rest_b')),
-  0, 'that claim makes no guest relationship'
-);
-select is(
-  (select count(*)::int from public.consents
-   where guest_id = (select value::uuid from kept where name = 'nora_guest') and restaurant_id = tests.uid('rest_b')),
-  0, 'and records no consent'
-);
+select is(tests.gift('nora b'), null, 'a number whose gift went to another account is offered none');
+select tests.move('nora b', 'accepted');
+select is(tests.gave('nora b'), null, 'and gets no second one');
 
 -- Gita already has restaurant A's welcome gift (the test world issued it).
-select tests.authenticate_as('guest_g');
-select is(
-  (select result || ' ' || reward_id from public.claim_welcome('test-a', 'app_claim')),
-  'already_claimed ' || tests.uid('reward_guest_g_rest_a'),
-  'a gift issued before the claim function existed counts too'
-);
+select tests.move('order_g_a', 'accepted');
+select is(tests.gave('order_g_a'), null, 'a gift issued before orders gave them counts too');
 
 -- ---------------------------------------------------------------------------------------------
--- claim_welcome: restaurants and offers that cannot give a gift
+-- Restaurants and offers that cannot give a gift, and a guest without an email
 -- ---------------------------------------------------------------------------------------------
-
-select tests.authenticate_as('nora');
-select is(
-  (select result || ' ' || coalesce(reward_id::text, 'none') from public.claim_welcome('test-d', 'web_claim')),
-  'unavailable none', 'a draft restaurant gives no gift'
-);
-select is(
-  (select result from public.claim_welcome('no-such-place', 'web_claim')),
-  'unavailable', 'an unknown restaurant gives no gift, and the same answer as a draft'
-);
-select is(
-  (select result from public.claim_welcome(null, 'web_claim')),
-  'unavailable', 'a missing address gives no gift'
-);
-
-select tests.as_postgres();
-update public.restaurants set status = 'paused' where id = tests.uid('rest_b');
 
 select tests.authenticate_as('milo');
 select lives_ok(
-  $$select public.complete_sign_up('Milo', null, 'terms-2026-12', 'privacy-2026-12', 'web_sign_up')$$,
+  $$select public.complete_sign_up('Milo', null, 'terms-2026-12', 'privacy-2026-12', 'app_sign_up')$$,
   'Milo signs up without an email'
 );
+select tests.place('milo 1', 'milo', 'rest_b', true);
 select is(
-  (select result from public.claim_welcome('test-b', 'web_claim')),
-  'unavailable', 'a paused restaurant gives no gift'
+  tests.gift('milo 1') || ' ' || tests.needs('milo 1'), 'offered email', 'the gift asks him for one'
 );
 
 select tests.as_postgres();
-update public.restaurants set status = 'live' where id = tests.uid('rest_b');
 update public.offers set active = false where id = tests.uid('offer_b');
-
 select tests.authenticate_as('milo');
-select is(
-  (select result || ' ' || coalesce(reward_id::text, 'none') from public.claim_welcome('test-b', 'web_claim')),
-  'no_offer none', 'a restaurant without an active welcome offer gives no gift'
-);
-
+select is(tests.gift('milo 1'), null, 'a restaurant without an active welcome offer has no gift');
 select tests.as_postgres();
 update public.offers set active = true, starts_at = now() + interval '1 day' where id = tests.uid('offer_b');
 select tests.authenticate_as('milo');
-select is(
-  (select result from public.claim_welcome('test-b', 'web_claim')),
-  'no_offer', 'an offer that has not started yet gives no gift'
-);
-
+select is(tests.gift('milo 1'), null, 'nor does one whose offer has not started yet');
 select tests.as_postgres();
 update public.offers set starts_at = null, ends_at = now() - interval '1 second', created_at = now() - interval '2 days'
 where id = tests.uid('offer_b');
 select tests.authenticate_as('milo');
-select is(
-  (select result from public.claim_welcome('test-b', 'web_claim')),
-  'no_offer', 'an offer that has ended gives no gift'
-);
-
-select tests.as_postgres();
-select is(
-  (select count(*)::int from public.guest_restaurants g join public.guests gu on gu.id = g.guest_id
-   where gu.user_id = tests.uid('milo')),
-  0, 'no gift, no guest relationship'
-);
+select is(tests.gift('milo 1'), null, 'nor one whose offer has ended');
 
 -- Restaurant B's welcome offer with rules, and its welcome automation off.
+select tests.as_postgres();
 update public.offers
 set ends_at = null, min_spend_cents = 2500, dine_in_only = true, valid_days = array[2, 3, 4]::smallint[],
   valid_start_time = '11:30', valid_end_time = '15:00', expiry_days = 7
 where id = tests.uid('offer_b');
 update public.automations set enabled = false where id = tests.uid('automation_b');
-
+select tests.move('milo 1', 'accepted');
+select is(tests.gave('milo 1'), null, 'the kitchen takes his order, and the gift waits for the email');
 select tests.authenticate_as('milo');
-select lives_ok(
-  $$insert into kept select 'milo_claim', result || ' ' || reward_id
-    from public.claim_welcome('test-b', 'web_claim', '{}', 'TESTQRA2')$$,
-  'Milo claims at restaurant B, box unticked, with restaurant A''s QR code'
-);
-select is(
-  (select split_part(value, ' ', 1) from kept where name = 'milo_claim'), 'claimed', 'he gets the gift'
-);
-
-select tests.as_postgres();
-select is(
-  (select rules_snapshot from public.rewards where id = (select split_part(value, ' ', 2)::uuid from kept where name = 'milo_claim')),
-  '{"kind":"welcome","minSpendCents":2500,"dineInOnly":true,"validDays":[2,3,4],"validTime":{"start":"11:30","end":"15:00"},"expiryDays":7}'::jsonb,
-  'minimum spend, dine-in, days and hours are copied as RewardRules'
-);
-select is(
-  (select expires_at - issued_at from public.rewards
-   where id = (select split_part(value, ' ', 2)::uuid from kept where name = 'milo_claim')),
-  interval '168 hours', 'it expires after the offer''s 7 days'
-);
-select is(
-  (select coalesce(source_qr_code, 'none') from public.guest_restaurants g join public.guests gu on gu.id = g.guest_id
-   where gu.user_id = tests.uid('milo') and g.restaurant_id = tests.uid('rest_b')),
-  'none', 'another restaurant''s QR code is not recorded as the source'
-);
-select is(
-  (select count(*)::int from public.consents c join public.guests gu on gu.id = c.guest_id
-   where gu.user_id = tests.uid('milo')),
-  0, 'an unticked box records no consent'
-);
-select is(
-  (select count(*)::int from public.messages m join public.guests gu on gu.id = m.guest_id
-   where gu.user_id = tests.uid('milo')),
-  0, 'no welcome message is queued while the restaurant''s welcome automation is off'
-);
-
-select tests.as_postgres();
-select is(
-  (select count(distinct code)::int from public.rewards where restaurant_id = tests.uid('rest_b') and status = 'active'),
-  (select count(*)::int from public.rewards where restaurant_id = tests.uid('rest_b') and status = 'active'),
-  'active codes stay unique within a restaurant'
-);
+select is(tests.gift('milo 1') || ' ' || tests.needs('milo 1'), 'offered email', 'as the page still says');
 
 -- ---------------------------------------------------------------------------------------------
--- save_my_email: an email once the gift is there, if the guest likes
+-- save_my_email: the email a gift waits for
 -- ---------------------------------------------------------------------------------------------
-
-select is(
-  (select email from public.guests where user_id = tests.uid('milo')), null,
-  'Milo has his gift, and no email'
-);
 
 select tests.as_anon();
 select throws_ok(
@@ -661,6 +662,7 @@ select throws_ok(
   '22023', 'A valid email address is required', 'and none at all'
 );
 select lives_ok($$select public.save_my_email(' Milo@Example.TEST ')$$, 'Milo adds his email');
+select is(tests.gift('milo 1'), 'given', 'and his gift is there');
 select tests.as_postgres();
 select is(
   (select email || ' ' || (email_confirmed_at is null) from public.guests where user_id = tests.uid('milo')),
@@ -671,7 +673,45 @@ select is(
   'nora.b@example.test', 'and nobody else''s email changes'
 );
 
--- The next restaurant's gift goes through sign-up again, with no email asked for.
+select is(
+  (select rules_snapshot from public.rewards where order_id = tests.uid('milo 1')),
+  '{"kind":"welcome","minSpendCents":2500,"dineInOnly":true,"validDays":[2,3,4],"validTime":{"start":"11:30","end":"15:00"},"expiryDays":7}'::jsonb,
+  'minimum spend, dine-in, days and hours are copied as RewardRules'
+);
+select is(
+  (select expires_at - starts_at from public.rewards where order_id = tests.uid('milo 1')),
+  interval '168 hours', 'it expires after the offer''s 7 days'
+);
+select is(
+  (select source_qr_code from public.guest_restaurants g join public.guests gu on gu.id = g.guest_id
+   where gu.user_id = tests.uid('milo') and g.restaurant_id = tests.uid('rest_b')),
+  'TESTQRB2', 'the code on the order''s table is where he came from'
+);
+select is(
+  (select count(*)::int from public.consents c join public.guests gu on gu.id = c.guest_id
+   where gu.user_id = tests.uid('milo')),
+  0, 'an email is no yes to offers'
+);
+select is(
+  (select count(*)::int from public.messages m join public.guests gu on gu.id = m.guest_id
+   where gu.user_id = tests.uid('milo')),
+  0, 'no welcome message is queued while the restaurant''s welcome automation is off'
+);
+select is(
+  (select count(distinct code)::int from public.rewards where restaurant_id = tests.uid('rest_b') and status = 'active'),
+  (select count(*)::int from public.rewards where restaurant_id = tests.uid('rest_b') and status = 'active'),
+  'active codes stay unique within a restaurant'
+);
+
+-- The terms may come last too: the app's first-name step, an order, then the rest of sign-up.
+select tests.authenticate_as('zoe');
+select lives_ok(
+  $$select public.complete_sign_up('Zoe', 'zoe@example.test', 'terms-2026-12', 'privacy-2026-12', 'app_sign_up')$$,
+  'Zoe finishes signing up'
+);
+select is(tests.gift('zoe 1'), 'given', 'and gets the gift her order earned before');
+
+-- Signing up again changes only what is filled in.
 select tests.authenticate_as('milo');
 select lives_ok(
   $$select public.complete_sign_up('Milo', '', 'terms-2026-12', 'privacy-2026-12', 'web_sign_up')$$,
@@ -682,6 +722,82 @@ select is(
   (select email from public.guests where user_id = tests.uid('milo')), 'milo@example.test',
   'the email he gave stays'
 );
+
+-- ---------------------------------------------------------------------------------------------
+-- An order cancelled after the kitchen took it
+-- ---------------------------------------------------------------------------------------------
+
+select tests.move('milo 1', 'cancelled');
+select is(tests.gave('milo 1'), array['void'], 'a cancelled order takes its gift back');
+select tests.authenticate_as('milo');
+select is(public.get_my_order_perks(tests.uid('milo 1')), null, 'and its page says nothing about one');
+select tests.place('milo 2', 'milo', 'rest_b', true);
+select is(tests.gift('milo 2'), 'coming', 'the next order brings it again');
+select tests.move('milo 2', 'cancelled');
+select is(tests.gave('milo 2'), null, 'one the kitchen never took gives none');
+select tests.place('milo 3', 'milo', 'rest_b', true);
+select tests.place('milo 4', 'milo', 'rest_b', true);
+select tests.move('milo 3', 'accepted');
+select tests.move('milo 4', 'accepted');
+select is(tests.gift('milo 3') || ' ' || coalesce(tests.gift('milo 4'), 'none'), 'given none', 'two orders give one');
+select tests.move('milo 3', 'cancelled');
+select is(tests.gift('milo 4'), 'given', 'and when the first is cancelled, the other gives it');
+select tests.as_postgres();
+update public.rewards set status = 'redeemed', redeemed_at = now() where order_id = tests.uid('milo 4');
+select tests.move('milo 4', 'cancelled');
+select is(tests.gave('milo 4'), array['redeemed'], 'a gift already used stays used');
+update public.rewards set status = 'active', redeemed_at = null where order_id = tests.uid('milo 4');
+
+-- ---------------------------------------------------------------------------------------------
+-- A first bill, for a guest who ordered with a waiter
+-- ---------------------------------------------------------------------------------------------
+
+create function tests.bill(p_name text, p_user text, p_restaurant text)
+returns void
+language sql
+security definer
+as $$
+  insert into public.bills (id, restaurant_id, guest_id, request_id, amount_cents, currency, points)
+  select tests.uid(p_name), tests.uid(p_restaurant), g.id, gen_random_uuid(), 2400, 'CAD', 240
+  from public.guests g where g.user_id = tests.uid(p_user)
+$$;
+
+-- The rewards a bill gave.
+create function tests.bill_gave(p_name text)
+returns text[]
+language sql
+security definer
+as $$
+  select array_agg(rw.status::text order by rw.issued_at) from public.rewards rw
+  where rw.bill_id = tests.uid(p_name)
+$$;
+
+update public.restaurants
+set ordering_mode = 'loyalty_only', external_order_url = 'https://order.example.test'
+where id = tests.uid('rest_b');
+select tests.bill('zoe bill', 'zoe', 'rest_b');
+select is(
+  tests.bill_gave('zoe bill'), array['active'],
+  'a first bill gives the gift, also at a restaurant that takes no orders through Abar'
+);
+select ok(
+  (select rw.starts_at > now() + interval '3 hours' and rw.order_id is null
+   from public.rewards rw where rw.bill_id = tests.uid('zoe bill')),
+  'for the next visit too'
+);
+select tests.bill('zoe bill 2', 'zoe', 'rest_b');
+select is(tests.bill_gave('zoe bill 2'), null, 'the second bill gives none');
+select tests.bill('zoe bill a', 'zoe', 'rest_a');
+select is(tests.bill_gave('zoe bill a'), null, 'nor does a bill where an order gave it before');
+update public.bills set undone_at = now() where id = tests.uid('zoe bill');
+select is(tests.bill_gave('zoe bill'), array['void'], 'a bill taken back takes its gift back');
+select is(tests.bill_gave('zoe bill 2'), array['active'], 'and the other bill gives it instead');
+update public.rewards set status = 'redeemed', redeemed_at = now()
+where bill_id = tests.uid('zoe bill 2');
+update public.bills set undone_at = now() where id = tests.uid('zoe bill 2');
+select is(tests.bill_gave('zoe bill 2'), array['redeemed'], 'but not one already used');
+update public.restaurants set ordering_mode = default, external_order_url = null
+where id = tests.uid('rest_b');
 
 -- ---------------------------------------------------------------------------------------------
 -- Rewards cannot be written by clients
@@ -727,15 +843,19 @@ select is(
 );
 select is(
   (select reward_description || ' ' || (rules_snapshot ->> 'expiryDays') from public.get_my_rewards()),
-  'A free dessert on your first visit 14',
+  'A free dessert 14',
   'with the reward''s description and rules'
 );
 
 select tests.authenticate_as('milo');
 select is(
-  (select array_agg(restaurant_slug || ' ' || status || ' ' || length(code)) from public.get_my_rewards()),
-  array['test-b active 6'],
-  'Milo reads his reward at restaurant B'
+  (select array_agg(restaurant_slug || ' ' || status || ' ' || length(code) order by status) from public.get_my_rewards()),
+  array['test-b active 6', 'test-b void 6', 'test-b void 6'],
+  'Milo reads his reward at restaurant B, and the ones taken back'
+);
+select ok(
+  (select bool_and(starts_at > now()) from public.get_my_rewards() where status = 'active'),
+  'with when he can use it'
 );
 
 select tests.authenticate_as('guest_h');

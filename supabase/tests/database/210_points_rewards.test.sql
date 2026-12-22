@@ -350,7 +350,7 @@ insert into answers values ('redeemed', public.redeem_reward(tests.answer('bough
 select is(tests.answer('redeemed', '{ok}'), 'true', 'and redeem it like any other');
 select is(public.get_redeem_screen() #>> '{today,0,reward}', 'Free coffee', 'the activity names it');
 select is(public.check_reward('ABC234') #>> '{reward,points_spent}', null, 'a gift cost no points');
-select is(public.check_reward('ABC234') #>> '{reward,description}', 'A free dessert on your first visit', 'and says what it is, as before');
+select is(public.check_reward('ABC234') #>> '{reward,description}', 'A free dessert', 'and says what it is, as before');
 select tests.authenticate_as('owner_a');
 select is(
   (select r ->> 'redeemed_count' from jsonb_array_elements(public.get_points_rewards(tests.uid('rest_a')) -> 'rewards') r

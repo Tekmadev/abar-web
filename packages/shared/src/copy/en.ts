@@ -232,7 +232,7 @@ export const en = {
   areas: {
     diner: {
       title: 'Welcome to {restaurant}',
-      comingSoon: 'The menu and your welcome gift are coming soon.',
+      comingSoon: 'The menu is coming soon.',
     },
     orders: {
       title: 'Orders',
@@ -378,16 +378,12 @@ export const en = {
     /** The reward page (A3). */
     metaTitle: 'Your gift at {restaurant}',
     readyTitle: 'Your gift is ready',
-    alreadyTitle: 'You already have this gift',
     forName: 'For {name}, on your next visit',
     showServer: 'Show this code to your server when you order.',
     seeMenu: 'See the menu',
     saveToApp: 'Save to the app',
-    /** Under a gift just claimed, for a guest without an email (`welcome.emailHint` is its hint). */
-    email: {
-      label: 'Add your email, if you like',
-      saved: '{email} is saved to your account.',
-    },
+    /** On a gift for the next visit, until then, with the day it starts (`starts_at`). */
+    startsOn: 'You can use it from {date}.',
     /** The reward's conditions, from its rules. `{days}` is a list of weekday names. */
     rules: {
       minSpend: 'When you spend {amount} or more',
@@ -405,29 +401,16 @@ export const en = {
     expired: 'This gift expired on {date}.',
     void: 'This gift is no longer valid.',
     notFoundTitle: "We couldn't find that gift",
-    notFoundBody:
-      'Sign in with the number you used to claim it, or scan the QR code on your table.',
+    notFoundBody: 'Sign in with the number you got it with, or scan the QR code on your table.',
   },
   /**
-   * The welcome gift on the web: the offer (A1), signing up to claim it (A2). A diner confirms a
-   * mobile number with a texted code (the `signIn` steps), or signs in with Google and then
-   * confirms the number. The last step asks for the first name, a birthday (optional), the terms
-   * box (required) and the offers box (`consent.promo`, optional, starts unticked). The email is
-   * asked for once the gift is there, and is optional (`reward.email`).
+   * Signing up on the web (A2), from the page of an order that gives a gift or points
+   * (`orderPerksEn`). A diner confirms a mobile number with a texted code (the `signIn` steps), then
+   * gives a first name, an email and, if they like, a birthday. After Google, which gives the name and
+   * the email, only the number is left. The terms box is required; the offers box (`consent.promo`)
+   * is optional and starts unticked.
    */
   welcome: {
-    badge: 'Welcome gift',
-    offerTitle: 'A gift before you order',
-    claim: 'Claim my gift',
-    /** Under the offer: how long the reward lasts once claimed. */
-    validFor: {
-      one: 'Use it within {count} day of claiming it.',
-      other: 'Use it within {count} days of claiming it.',
-    },
-    /** The bar on the menu that opens the offer again. `{gift}` is what the guest gets. */
-    menuBar: 'Your welcome gift: {gift}',
-    signUpTitle: 'Claim your gift',
-    signUpBody: 'Sign up with your mobile number. One gift per person.',
     google: 'Continue with Google',
     or: 'or',
     googleFailed: "We couldn't sign you in with Google. Try again, or use your mobile number.",
@@ -448,13 +431,8 @@ export const en = {
     birthdayMonth: 'Month',
     birthdayDay: 'Day',
     birthdayInvalid: 'That day is not in that month.',
-    getReward: 'Claim my gift',
-    gettingReward: 'Claiming your gift...',
-    /** After Google, the number the gift is saved to. */
+    /** After Google, which gives no number. */
     phoneTitle: 'Add your mobile number',
-    phoneBody: 'Your gift is saved to this number.',
-    numberHasAccount:
-      'This number already has an Abar account. Sign in with the number to get your gift.',
     useNumber: 'Sign in with my number',
     /**
      * After Google, when the number already has an account: its texted code signs in to that
@@ -467,12 +445,6 @@ export const en = {
     signedInAs: 'Signed in as {name}',
     notYou: 'Not you?',
     signOut: 'Sign out',
-    /** Why a claim gave no gift, keyed by `claim_welcome` results. */
-    results: {
-      claimed_on_another_account: 'This number already got this gift on another account.',
-      no_offer: "This restaurant doesn't have a welcome gift right now.",
-      unavailable: "This restaurant isn't giving gifts right now.",
-    },
   },
   /** Shown where the app would open, until it is in the stores. */
   appSoon: {

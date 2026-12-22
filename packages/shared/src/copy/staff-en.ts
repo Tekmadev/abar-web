@@ -43,7 +43,7 @@ export const staffEn = {
       },
       welcome: {
         title: 'Welcome gift',
-        body: 'Claim the gift with a mobile number, then see the reward.',
+        body: 'Order something, then sign up for the gift on the order page.',
       },
       setup: {
         title: 'Set up a restaurant',
@@ -419,7 +419,12 @@ export const staffEn = {
         onDate: 'on {date} at {time}',
       },
       void: { title: 'This reward was cancelled', body: "It can't be used any more." },
-      not_valid_now: { title: 'Not valid right now', body: 'This reward has set times:' },
+      not_valid_now: {
+        title: 'Not valid right now',
+        body: 'This reward has set times:',
+        /** A gift for the visit after the order that gave it. */
+        nextVisit: "It's for their next visit. They can use it from {date}.",
+      },
       another: 'Try another code',
     },
     loadFailed: "We couldn't open this page. Check the connection and try again.",
@@ -531,10 +536,10 @@ export const staffEn = {
         viewOrder: 'View order',
       },
     },
-    /** Step 4: the gift a first-time guest gets. */
+    /** Step 4: the gift a guest's first order comes with, for their next visit. */
     gift: {
       title: 'Pick a gift for first-time guests',
-      body: 'They see it when they scan the code on your table, and get it for signing up.',
+      body: 'They see it when they scan the code on your table. Their first order gives it to them, for their next visit, once they sign up.',
       /** Buttons that fill in the field under them. */
       ideas: {
         label: 'Ideas',
@@ -549,7 +554,7 @@ export const staffEn = {
       minSpend: 'Minimum bill',
       minSpendHint: 'Leave it empty for any bill.',
       expiry: 'Days to use it',
-      expiryHint: 'From the day they get it.',
+      expiryHint: 'From the day after their first order.',
       dineIn: 'Only when they eat here',
       /** The gift's name in the guest's rewards, made once. */
       name: 'Welcome to {restaurant}',
@@ -768,7 +773,7 @@ export const staffEn = {
       },
       gift: {
         title: 'Offer a welcome gift',
-        body: 'It gives first-time guests a reason to join.',
+        body: 'It gives first-time guests a reason to come back.',
         action: 'Pick a gift',
       },
       rewards: {
@@ -1314,9 +1319,11 @@ export const staffEn = {
     /** The words on the paper. Guests read these. */
     card: {
       scan: 'Scan to see the menu and order',
-      scanGift: 'Scan to get your gift',
-      /** Under a gift that takes a minimum bill. */
-      onBills: 'On bills of {amount} or more',
+      scanGift: 'Scan, order, get a gift',
+      /** Under the gift, which is for the visit after the guest's first order. */
+      nextVisit: 'On your next visit',
+      /** The same for one that takes a minimum bill. */
+      nextVisitOnBills: 'On your next visit, on bills of {amount} or more',
       /** Under the code, for a phone that cannot scan. */
       link: 'or go to {link}',
     },
@@ -1395,9 +1402,10 @@ export const staffEn = {
     /** The gift new guests get, over the rewards for points. */
     welcome: {
       title: 'Welcome gift',
-      body: 'New guests get it for signing up.',
-      bodyFrom: 'New guests get it for signing up, on a bill of {amount} or more.',
-      none: 'New guests get nothing for signing up.',
+      body: 'New guests get it with their first order, for their next visit.',
+      bodyFrom:
+        'New guests get it with their first order, for their next visit, on a bill of {amount} or more.',
+      none: 'New guests get nothing with their first order.',
       change: 'Change the gift',
       add: 'Add a gift',
     },

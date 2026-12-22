@@ -6,7 +6,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(173);
+select plan(174);
 
 -- ---------------------------------------------------------------------------------------------
 -- The table: Gita (host), Hari, Ines and Jon finished signing up; Kim did not
@@ -694,6 +694,12 @@ select is(
 select is(
   (select count(*)::int from public.guest_restaurants where guest_id = tests.uid('guest_j')),
   0, 'not Jon''s, who had nothing of it'
+);
+select is(
+  (select string_agg(g.first_name, ', ' order by g.first_name)
+   from public.rewards rw join public.guests g on g.id = rw.guest_id
+   where rw.order_id = (tests.said('sent', '{order,id}'))::uuid),
+  'Ines', 'who gets the welcome gift for it: Gita and Hari had theirs before'
 );
 select is(
   (select count(*)::int from public.points_ledger where order_id = (tests.said('sent 2', '{order,id}'))::uuid),

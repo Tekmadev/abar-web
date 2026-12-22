@@ -100,31 +100,17 @@ export const ConsentChoice = z.strictObject({
 export type ConsentChoice = z.infer<typeof ConsentChoice>;
 
 /**
- * Claiming a welcome gift (A2), once signed up (`SignUpDetailsInput`): `claim_welcome()`. The
- * phone number comes from the confirmed account, never from this payload. The offers box starts
- * unticked; ticked, the claim records `PROMO_CONSENT_VERSIONS`, one wording for each channel it
- * covers.
+ * Claiming what an order gives (A2), once signed up (`SignUpDetailsInput`): `claim_order_perks()`.
+ * The offers box starts unticked; ticked, the claim records `PROMO_CONSENT_VERSIONS`, one wording
+ * for each channel it covers.
  */
-export const WelcomeClaimInput = z.strictObject({
-  restaurantSlug: Slug,
+export const ClaimOrderPerksInput = z.strictObject({
+  orderId: Uuid,
   promoConsent: z.boolean(),
   /** The QR code the guest scanned to get here, for attribution. */
   qrCode: QrCode.nullable(),
 });
-export type WelcomeClaimInput = z.infer<typeof WelcomeClaimInput>;
-
-/**
- * Not used since 0.2.7: the first draft of the claim, before sign-up needed the terms accepted;
- * nothing sends it. Use `SignUpDetailsInput`, then `WelcomeClaimInput`. Goes in 0.3.0.
- */
-export const ClaimWelcomeInput = z.strictObject({
-  restaurantSlug: Slug,
-  firstName: text(60),
-  smsConsent: ConsentChoice,
-  qrCode: QrCode.nullable(),
-});
-/** Not used since 0.2.7; see `ClaimWelcomeInput`. */
-export type ClaimWelcomeInput = z.infer<typeof ClaimWelcomeInput>;
+export type ClaimOrderPerksInput = z.infer<typeof ClaimOrderPerksInput>;
 
 /** A mobile number to text a sign-in code to. Canada and the US for now (+1). */
 export const PhoneCodeRequestInput = z.strictObject({
@@ -157,9 +143,9 @@ export type BirthdayMonthDay = z.infer<typeof BirthdayMonthDay>;
 export const LEGAL_ACCEPTANCE_SOURCES = ['web_sign_up', 'app_sign_up'] as const;
 
 /**
- * Finishing sign-up, right after the phone is confirmed: `complete_sign_up()`. The email and the
- * birthday are optional (null; one saved before stays), and the terms box must be ticked. The
- * client sends the versions of the terms and privacy notice it showed (`LEGAL_VERSIONS`); the
+ * Finishing sign-up, right after the phone is confirmed: `complete_sign_up()`. The birthday is
+ * optional, and an account can do without an email (null; one saved before stays), but a welcome gift
+ * asks for one. The terms box must be ticked. The client sends the versions of the terms and privacy notice it showed (`LEGAL_VERSIONS`); the
  * database checks that they were published.
  */
 export const SignUpDetailsInput = z.strictObject({
@@ -170,7 +156,7 @@ export const SignUpDetailsInput = z.strictObject({
 });
 export type SignUpDetailsInput = z.infer<typeof SignUpDetailsInput>;
 
-/** Leaving an email once signed up, such as under a gift just claimed: `save_my_email()`. */
+/** Leaving an email once signed up, which a waiting gift then comes with: `save_my_email()`. */
 export const SaveMyEmailInput = z.strictObject({ email: z.email().max(254) });
 export type SaveMyEmailInput = z.infer<typeof SaveMyEmailInput>;
 

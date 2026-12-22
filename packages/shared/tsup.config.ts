@@ -14,6 +14,8 @@ export default defineConfig({
     'copy/legal': 'src/copy/legal.ts',
     // The words of /opening-soon; only that page imports them, on the server.
     'copy/launch': 'src/copy/launch.ts',
+    // The words about an order's points; the website reads them on the server only.
+    'copy/order-perks': 'src/copy/order-perks.ts',
     business: 'src/business.ts',
     chat: 'src/chat.ts',
     consent: 'src/consent.ts',

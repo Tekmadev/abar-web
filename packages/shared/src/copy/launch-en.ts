@@ -9,7 +9,7 @@ export const launchEn = {
   metaTitle: 'Opening soon',
   badge: 'Opening soon',
   title: 'Your next visit comes with a gift',
-  body: 'Scan the code on your table, claim your gift, and come back for it.',
+  body: 'Scan the code on your table, order, and come back for your gift.',
   /** The opening's one button, to the form for restaurants. */
   ownerAction: 'Bring Abar to your restaurant',
   /** What guests get. */

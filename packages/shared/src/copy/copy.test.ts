@@ -16,6 +16,13 @@ import {
 } from './index';
 import { type LaunchCopyKey, launchEn, tLaunch } from './launch';
 import { type LegalCopyKey, legalEn, tLegal } from './legal';
+import {
+  type OrderPerksCopyKey,
+  orderPerksEn,
+  type OrderPerksPluralKey,
+  tOrderPerks,
+  tOrderPerksPlural,
+} from './order-perks';
 import { pushEn } from './push-en';
 import { type StaffCopyKey, staffEn, type StaffPluralKey, tStaff, tStaffPlural } from './staff';
 
@@ -27,9 +34,11 @@ function leaves(node: unknown, path: string[] = []): [string, string][] {
 }
 
 // Diner copy (`en`), staff copy (`staffEn`), app-only copy (`appEn`), the legal pages' text
-// (`legalEn`), the opening-soon page's words (`launchEn`) and the notifications' words (`pushEn`)
-// follow the same rules.
-const all = [en, staffEn, appEn, legalEn, launchEn, pushEn].flatMap((catalog) => leaves(catalog));
+// (`legalEn`), the opening-soon page's words (`launchEn`), the words about an order's points
+// (`orderPerksEn`) and the notifications' words (`pushEn`) follow the same rules.
+const all = [en, staffEn, appEn, legalEn, launchEn, orderPerksEn, pushEn].flatMap((catalog) =>
+  leaves(catalog),
+);
 
 describe('copy catalog', () => {
   it('has strings', () => {
@@ -443,6 +452,30 @@ describe('legal copy', () => {
     tLegal('terms.contactBody');
     const loose = tLegal as (key: string) => string;
     expect(() => loose('privacy.nope')).toThrow(/Missing legal copy key: privacy.nope/);
+  });
+});
+
+describe('the words about what an order gives', () => {
+  it('stay out of the diner copy module, which every diner page downloads', () => {
+    expect(Object.keys(dinerCopy)).not.toContain('orderPerksEn');
+  });
+
+  it('looks up keys with tOrderPerks() and tOrderPerksPlural(), and throws on a missing one', () => {
+    expect(tOrderPerks('getGift')).toBe('Get my gift');
+    expect(tOrderPerksPlural('points.given.title', 1, { points: '1' })).toBe('You got 1 point');
+    expect(tOrderPerksPlural('points.given.title', 1245, { points: '1,245' })).toBe(
+      'You got 1,245 points',
+    );
+    expect(tOrderPerksPlural('gift.validFor', 14)).toBe('Good for 14 days');
+    expectTypeOf<'points.coming.body'>().toExtend<OrderPerksCopyKey>();
+    expectTypeOf<'points.coming.title'>().toExtend<OrderPerksPluralKey>();
+    expectTypeOf<'points.coming.body'>().not.toExtend<CopyKey>();
+    // @ts-expect-error a missing placeholder value is a type error
+    tOrderPerksPlural('points.given.title', 1);
+    const loose = tOrderPerks as (key: string) => string;
+    expect(() => loose('nope')).toThrow(/Missing order perks copy key: nope/);
+    const loosePlural = tOrderPerksPlural as (key: string, count: number) => string;
+    expect(() => loosePlural('nope', 2)).toThrow(/Missing order perks plural copy key: nope/);
   });
 });
 

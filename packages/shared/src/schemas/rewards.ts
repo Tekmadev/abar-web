@@ -59,38 +59,10 @@ export const RewardState = z.object({
   status: z.enum(REWARD_STATUSES),
   issued_at: Timestamp,
   expires_at: Timestamp,
+  starts_at: Timestamp.nullable().optional(),
   rules_snapshot: RewardRules,
 });
 export type RewardState = z.infer<typeof RewardState>;
-
-/**
- * What `claim_welcome()` answers. `claimed` and `already_claimed` come with the reward; the
- * others say why there is no gift: the number's gift went to another account, the restaurant has
- * no welcome gift right now, there is no live restaurant at that address, or the caller has not
- * finished signing up (email and terms).
- */
-export const CLAIM_WELCOME_RESULTS = [
-  'claimed',
-  'already_claimed',
-  'claimed_on_another_account',
-  'no_offer',
-  'unavailable',
-  'sign_up_needed',
-] as const;
-export type ClaimWelcomeResultCode = (typeof CLAIM_WELCOME_RESULTS)[number];
-
-/** One row of `claim_welcome()`. A reward id comes exactly with `claimed` and `already_claimed`. */
-export const ClaimWelcomeResult = z
-  .object({
-    result: z.enum(CLAIM_WELCOME_RESULTS),
-    reward_id: Uuid.nullable(),
-  })
-  .refine(
-    ({ result, reward_id }) =>
-      (result === 'claimed' || result === 'already_claimed') === (reward_id !== null),
-    { error: 'A reward id comes with claimed and already_claimed only.', path: ['reward_id'] },
-  );
-export type ClaimWelcomeResult = z.infer<typeof ClaimWelcomeResult>;
 
 /** One row of `get_my_rewards()`: a diner's reward with its offer and restaurant. */
 export const MyReward = z.object({
@@ -121,6 +93,11 @@ export const MyReward = z.object({
    * database before shared 0.2.23.
    */
   points_spent: z.int().min(1).nullable().optional(),
+  /**
+   * From when it can be used: a welcome gift is for the visit after the order that earned it. Null
+   * for at once. Missing from a database before shared 0.2.44.
+   */
+  starts_at: Timestamp.nullable().optional(),
 });
 export type MyReward = z.infer<typeof MyReward>;
 

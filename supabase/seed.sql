@@ -521,7 +521,7 @@ from (values ('Latte', 'Milk choice', 1), ('Latte', 'Size', 2), ('Matcha latte',
 insert into public.offers (id, restaurant_id, kind, title, reward_description, reward_item_id,
   min_spend_cents, dine_in_only, valid_days, expiry_days) values
   (pg_temp.sid('offer:bella-casa:welcome'), pg_temp.sid('bella-casa'), 'welcome',
-    'Welcome to Bella Casa', 'A free tiramisu with your first meal.', pg_temp.sid('item:bella-casa:Tiramisu'),
+    'Welcome to Bella Casa', 'A free tiramisu', pg_temp.sid('item:bella-casa:Tiramisu'),
     2000, true, null, 14),
   (pg_temp.sid('offer:bella-casa:birthday'), pg_temp.sid('bella-casa'), 'birthday',
     'Happy birthday', 'A free dessert in your birthday week.', null, null, true, null, 14),

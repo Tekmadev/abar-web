@@ -157,6 +157,8 @@ export const DEFAULT_CENTS_PER_POINT = 10;
 export const MAX_BILL_CENTS = 500_000;
 /** How long staff can take a bill back. */
 export const BILL_UNDO_MINUTES = 10;
+/** How long an order placed without an account still offers its gift and points (`claim_order_perks()`). */
+export const ORDER_CLAIM_HOURS = 12;
 /** The most points one order or bill earns (one line of `points_ledger`). */
 export const MAX_POINTS_PER_SPEND = 100_000;
 

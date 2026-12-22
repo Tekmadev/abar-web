@@ -62,6 +62,11 @@
       "import": "./dist/copy/launch.js",
       "default": "./dist/copy/launch.js"
     },
+    "./copy/order-perks": {
+      "types": "./dist/copy/order-perks.d.ts",
+      "import": "./dist/copy/order-perks.js",
+      "default": "./dist/copy/order-perks.js"
+    },
     "./business": {
       "types": "./dist/business.d.ts",
       "import": "./dist/business.js",
