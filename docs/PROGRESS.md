@@ -929,7 +929,7 @@ At Shajeed's request (2026-12-13): short copy on why Abar, for restaurants first
 
 ### Known issues
 
-- No Bengali text on the page, still at Shajeed's request (the name's meaning stays off).
+- No Bengali text on the page, still at Shajeed's request.
 
 ## App sign-in support, between W1 and W2 (branch `feat/app-sign-in-support`)
 

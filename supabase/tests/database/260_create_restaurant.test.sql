@@ -38,7 +38,7 @@ select is(
   'accents and apostrophes go, and & is "and"'
 );
 select is(private.slug_from_name('Chez L’Ami'), 'chez-lami', 'a curly apostrophe goes too');
-select is(private.slug_from_name('আবার'), 'restaurant', 'a name with no Latin letters gets a plain one');
+select is(private.slug_from_name('মেনু'), 'restaurant', 'a name with no Latin letters gets a plain one');
 select is(private.slug_from_name('7'), 'restaurant', 'so does one that is too short');
 select ok(
   private.is_valid_slug(private.slug_from_name(repeat('Very long name ', 20)))

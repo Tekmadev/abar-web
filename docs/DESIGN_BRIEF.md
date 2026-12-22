@@ -1,6 +1,6 @@
 # Abar: Design Brief (Session 1 of 3)
 
-> Working name: **Abar** (আবার, "again" in Bengali). Domain: abar.food. Name is a variable in this doc; see Section 13 for a conflict to resolve.
+> Name: **Abar**. Domain: abar.food.
 > Audience for this file: the **design session** (a fresh Claude chat that will design the screens). Read it fully before designing.
 > Next steps: design session produces screens and tokens, then a build session turns them into a phased Claude Code build plan (separate MD).
 
@@ -21,8 +21,6 @@
 Abar turns a restaurant's one-time diners into regulars. A diner scans a QR code on the table, claims a welcome reward (for example a free appetizer on the next visit), and uses an AI chat menu that answers questions like "do you have chicken dishes?" and "is it gluten-free?". After the meal, Abar handles the review request, birthday offer, expiry reminder, loyalty points and "bring a friend" referral, using push notifications first and SMS as a fallback. Restaurants sign up themselves (self-serve SaaS) and AI themes the diner experience with their logo and colors, so it feels like the restaurant's own app. Diners use **one shared Abar app** across all participating restaurants.
 
 **Vision:** every first visit becomes a reason to come back. Simple enough for anyone to use ("idiot-proof", like Instacart), warm and appetizing, and premium enough that an independent restaurant feels it has a big-chain loyalty app.
-
-**Name meaning:** আবার (abar) = "again". The brand idea is "come back again". Use it in copy and the logo story.
 
 **Reference concept:** a viral sample video showed the flow with a fictional "Bella Casa" restaurant and a diner named Mary: scan, offer, 4-field capture, unique code valid 14 days, AI chat menu with allergen question, order to kitchen, review, birthday SMS 7 days before, reminder 7 days later, redeem and earn points, referral, loop. Abar is a productized, better version of that.
 
@@ -347,7 +345,7 @@ Design implications: avoid effects that are expensive on mid-range Android (heav
 4. **Theme proof:** the Restaurant Page and Reward card in 5 different restaurant themes.
 5. **Motion spec:** a short table for each moment in Section 5.7 (trigger, duration, easing, haptic, reduce-motion fallback).
 6. **Key flows** as connected prototypes or flow diagrams: QR claim to first order, app install and sign in, redeem at the table, owner signup to live.
-7. **Logo direction** (2 to 3 options) and app icon: lowercase rounded wordmark "abar", with an optional Bengali "আবার" lockup. Idea: the letter "a" whose tail curls into a loop or return arrow ("again"). App icon on the tomato color with a cream mark.
+7. **Logo direction** (2 to 3 options) and app icon: lowercase rounded wordmark "abar". App icon on the tomato color with a cream mark.
 8. A short **design rationale and open questions** list.
 
 Handoff note: after the screens exist, a separate session will review them and write the detailed, phased build plan for Claude Code (modules, versioning, an Android APK for each major version, iPhone builds later).
@@ -356,7 +354,7 @@ Handoff note: after the screens exist, a separate session will review them and w
 
 ## 13. Open items and risks
 
-1. **Name conflict (decide before launch):** an app named "Abar | ابار" already exists in the Food & Drink category on the US and Canadian App Store, from an Arabic-market company that also has "Abar Supervisor" and "Abar Driver" apps. Confirm with a formal trademark search (CIPO and USPTO) and consider a distinctive store name such as "Abar: Rewards & Menu". If the risk is too high, swap the name. Keep the name in one place in the design so changing it is easy.
+1. **Name:** a formal trademark search (CIPO and USPTO) before launch. Keep the name in one place in the design so changing it is easy.
 2. **Domain:** abar.food was chosen. Confirm it is registered and that the `.food` price is acceptable. A short app deep-link domain may also be needed later.
 3. **Legal copy:** SMS and push consent wording, privacy policy and terms need legal review before launch.
 4. **Language:** English first. French and Bengali later. Choose fonts and layouts with text expansion and Bengali script in mind.
@@ -371,4 +369,3 @@ Handoff note: after the screens exist, a separate session will review them and w
 - 2026 type trends favor rounder, warmer fonts for headlines paired with a very legible body font such as Inter.
 - Celebration animation tied to order milestones is used by major food apps and is associated with better reorder behavior.
 - Food and drink app downloads are dominated by delivery apps, and leading apps are optimizing for repeat orders.
-- Pricing benchmarks for restaurant growth software run roughly from $149 per month upward (for example OpenTable) to $249 or more per month (Owner.com). Use later when defining tiers.
