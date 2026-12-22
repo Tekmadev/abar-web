@@ -194,6 +194,9 @@ jobs:
           ABAR_ENABLE_DEV_PAGES: '1'
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3199
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_e2e_mock
+          SUPABASE_SECRET_KEY: sb_secret_e2e_mock
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: e2e-site-key
+          TURNSTILE_SECRET_KEY: e2e-turnstile-secret
         run: pnpm turbo run build --filter=@abar/web
       - name: Playwright with axe (4 browsers and sizes)
         run: pnpm --filter @abar/web exec playwright test
@@ -220,6 +223,9 @@ jobs:
           ABAR_ENABLE_DEV_PAGES: '1'
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3199
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_e2e_mock
+          SUPABASE_SECRET_KEY: sb_secret_e2e_mock
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: e2e-site-key
+          TURNSTILE_SECRET_KEY: e2e-turnstile-secret
         run: pnpm turbo run build --filter=@abar/web
       - name: Lighthouse CI (performance, accessibility, JS budget)
         run: pnpm run lhci

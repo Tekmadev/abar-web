@@ -2,7 +2,6 @@
 
 import { PROMO_CONSENT_VERSIONS } from '@tekmadev/abar-shared/consent-wordings';
 import {
-  PhoneCodeRequestInput,
   PhoneCodeVerifyInput,
   QrCode,
   SaveMyEmailInput,
@@ -15,6 +14,7 @@ import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { z } from 'zod';
 
+import { CodeRequestInput } from '@/lib/auth/code-request';
 import {
   checkCode,
   type CodeRequestContext,
@@ -85,22 +85,22 @@ function addsPhone(session: Awaited<ReturnType<typeof readSession>>): boolean {
 }
 
 export async function sendCodeAction(input: unknown): Promise<CodeResult> {
-  const parsed = PhoneCodeRequestInput.safeParse(input);
+  const parsed = CodeRequestInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'invalid_phone' };
-  const { phone } = parsed.data;
+  const { phone, robotToken } = parsed.data;
   try {
     const session = await currentSession();
     const context = await requestContext();
     if (session === null || !addsPhone(session)) {
-      const result = await sendCode(phone, null, context);
+      const result = await sendCode(phone, null, context, robotToken);
       return result.ok ? { ok: true } : { ok: false, error: result.error };
     }
     // Already connecting Google to this number's account (a resend): a sign-in code again.
     if (linkMatches(await readLink(), phone, sessionClaims(session)?.userId)) {
-      const result = await sendCode(phone, null, context);
+      const result = await sendCode(phone, null, context, robotToken);
       return result.ok ? { ok: true, linking: true } : { ok: false, error: result.error };
     }
-    const result = await sendCode(phone, session, context);
+    const result = await sendCode(phone, session, context, robotToken);
     if (result.ok) return { ok: true };
     if (result.error === 'phone_exists') return await startLink(session, phone, context);
     return { ok: false, error: result.error };
