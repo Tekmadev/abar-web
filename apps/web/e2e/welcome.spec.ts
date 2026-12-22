@@ -95,6 +95,8 @@ test.describe('welcome gift', () => {
     page,
     request,
   }, testInfo) => {
+    // Three orders, two of them waiting for the kitchen's news: half a minute on a busy machine.
+    test.slow();
     const number = dinerNumber(testInfo, 0);
 
     // A1: the table's code opens the menu, which says what a first order brings.
