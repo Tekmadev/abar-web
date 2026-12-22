@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useEffectEvent, useLayoutEffect, useSyncExternalStore } from 'react';
+import { useEffectEvent, useLayoutEffect, useSyncExternalStore } from 'react';
 
 /**
  * Hands over what was typed into a server-rendered field before the page's scripts ran.
@@ -22,20 +22,6 @@ export function useTypedBeforeHydration(inputId: string, onTyped: (value: string
     if (!(input instanceof HTMLInputElement) || input.value === input.defaultValue) return;
     handOver(input.value);
   }, [inputId]);
-}
-
-/**
- * The same for a list to pick from, inside `box`. React would put the option it rendered back, and
- * the pick would be lost: the change is said again instead, now that React hears it.
- */
-export function usePickedBeforeHydration(box: RefObject<HTMLElement | null>): void {
-  useLayoutEffect(() => {
-    const select = box.current?.querySelector('select');
-    if (!select) return;
-    const rendered = Array.from(select.options).find((option) => option.defaultSelected);
-    if (rendered === undefined || rendered.value === select.value) return;
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  }, [box]);
 }
 
 const noSubscription = () => () => undefined;
