@@ -26,4 +26,18 @@ describe('diner sign-up settings', () => {
       assertAuthReady({ ...half, SUPABASE_SECRET_KEY: 'sb_secret_test' });
     }).not.toThrow();
   });
+
+  it('stop the build when the check against robots is half set up', () => {
+    const keys = {
+      ...base,
+      SUPABASE_SECRET_KEY: 'sb_secret_test',
+      TURNSTILE_SECRET_KEY: 'test-secret',
+    };
+    expect(authProblems(keys, 'test-site')).toEqual([]);
+    expect(authProblems(keys)).toEqual([expect.stringMatching(/go together/)]);
+    expect(authProblems(base, 'test-site')).toEqual([expect.stringMatching(/go together/)]);
+    expect(authProblems({ ...keys, SUPABASE_SECRET_KEY: undefined }, 'test-site')).toEqual([
+      expect.stringMatching(/SUPABASE_SECRET_KEY/),
+    ]);
+  });
 });

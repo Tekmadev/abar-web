@@ -19,6 +19,8 @@ export type AuthError =
   | 'invalid_code'
   | 'too_many_attempts'
   | 'sms_failed'
+  /** The check against robots did not pass (lib/auth/robot-check.ts), or Supabase's own did not. */
+  | 'robot_check'
   /** The number already belongs to another account (adding a phone after Google). */
   | 'phone_exists'
   /** The session is gone: signed out elsewhere, or the refresh token was used up. */
@@ -114,6 +116,8 @@ export function authErrorFor(
   switch (code) {
     case 'sms_send_failed':
       return 'sms_failed';
+    case 'captcha_failed':
+      return 'robot_check';
     case 'phone_exists':
     case 'user_already_exists':
       return 'phone_exists';

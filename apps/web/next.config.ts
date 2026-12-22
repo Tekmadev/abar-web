@@ -23,7 +23,7 @@ assertLeadFormReady({
 });
 assertLegalPagesReady({ server: buildServerEnv, missingDetails: missingBusinessDetails() });
 assertTeamAccessReady({ server: buildServerEnv });
-assertAuthReady(buildServerEnv);
+assertAuthReady(buildServerEnv, buildPublicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
 assertMenuChatReady(buildServerEnv);
 assertMenuImportReady(buildServerEnv);
 
@@ -34,6 +34,7 @@ const policyHeader = {
     posthogKey: buildPublicEnv.NEXT_PUBLIC_POSTHOG_KEY,
     posthogHost: buildPublicEnv.NEXT_PUBLIC_POSTHOG_HOST,
     sentryDsn: buildPublicEnv.NEXT_PUBLIC_SENTRY_DSN,
+    robotCheck: buildPublicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY !== undefined,
     development: buildServerEnv.NODE_ENV === 'development',
     preview: buildServerEnv.VERCEL_ENV === 'preview',
   }),

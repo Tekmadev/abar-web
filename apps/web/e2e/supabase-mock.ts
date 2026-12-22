@@ -134,6 +134,7 @@ import {
   newSetupState,
   type SetupState,
 } from './setup-mock.ts';
+import { answerTurnstile } from './turnstile-mock.ts';
 
 export const SUPABASE_MOCK_PORT = Number(process.env.SUPABASE_MOCK_PORT ?? '3199');
 export const SUPABASE_MOCK_URL = `http://127.0.0.1:${String(SUPABASE_MOCK_PORT)}`;
@@ -486,6 +487,18 @@ async function answerAuth(
     return;
   }
   const body = await readJson(request);
+  // Supabase's own check against robots, as on the hosted project once it is switched on: whoever
+  // asks for a session or a code without a token is refused, unless it is the site's server.
+  if (
+    (route === 'POST /auth/v1/signup' || route === 'POST /auth/v1/otp') &&
+    request.headers.apikey !== SUPABASE_MOCK_SECRET_KEY
+  ) {
+    send(response, 400, {
+      error_code: 'captcha_failed',
+      msg: 'captcha protection: request disallowed (no captcha_token found)',
+    });
+    return;
+  }
   switch (route) {
     case 'POST /auth/v1/signup': {
       // Only anonymous sign-ups come here: the site signs diners up with a texted code.
@@ -1366,6 +1379,7 @@ export function createSupabaseMock(): Server {
       if (await answerStorage(state.setup, SUPABASE_MOCK_SECRET_KEY, request, response, url)) {
         return;
       }
+      if (await answerTurnstile(request, response, url, readJson)) return;
       const currencyOf = (id: string) =>
         String(state.setup.restaurants.find((each) => each.id === id)?.columns.currency);
       if (

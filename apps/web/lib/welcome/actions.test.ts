@@ -151,11 +151,14 @@ describe('sending a code', () => {
 
   it("counts the platform's address only on Vercel", async () => {
     mocks.sendCode.mockResolvedValue({ ok: true, value: null });
-    await expect(sendCodeAction({ phone: DINER_PHONE })).resolves.toEqual({ ok: true });
+    await expect(sendCodeAction({ phone: DINER_PHONE, robotToken: 'a-token' })).resolves.toEqual({
+      ok: true,
+    });
     expect(mocks.sendCode).toHaveBeenLastCalledWith(
       DINER_PHONE,
       null,
       expect.objectContaining({ ip: undefined }),
+      'a-token',
     );
     mocks.env.VERCEL = true;
     await sendCodeAction({ phone: DINER_PHONE });
@@ -163,6 +166,7 @@ describe('sending a code', () => {
       DINER_PHONE,
       null,
       expect.objectContaining({ ip: '203.0.113.7' }),
+      undefined,
     );
   });
 
@@ -171,7 +175,12 @@ describe('sending a code', () => {
     mocks.currentSession.mockResolvedValue(google);
     mocks.sendCode.mockResolvedValue({ ok: true, value: null });
     await sendCodeAction({ phone: DINER_PHONE });
-    expect(mocks.sendCode).toHaveBeenLastCalledWith(DINER_PHONE, google, expect.anything());
+    expect(mocks.sendCode).toHaveBeenLastCalledWith(
+      DINER_PHONE,
+      google,
+      expect.anything(),
+      undefined,
+    );
   });
 
   it('passes on why it failed, and reports what it did not expect', async () => {
@@ -361,7 +370,7 @@ describe('connecting Google to the account a number already has', () => {
       linking: true,
     });
     expect(mocks.sendCode).toHaveBeenCalledTimes(1);
-    expect(mocks.sendCode).toHaveBeenCalledWith(DINER_PHONE, google, expect.anything());
+    expect(mocks.sendCode).toHaveBeenCalledWith(DINER_PHONE, google, expect.anything(), undefined);
     expect(mocks.createMergeTicket).toHaveBeenCalledWith(google.accessToken);
     expect(mocks.writeLink).toHaveBeenCalledWith(pendingLink);
     expect(mocks.sendSignInCode).toHaveBeenCalledWith(DINER_PHONE, expect.anything());
@@ -406,7 +415,7 @@ describe('connecting Google to the account a number already has', () => {
       ok: true,
       linking: true,
     });
-    expect(mocks.sendCode).toHaveBeenCalledWith(DINER_PHONE, null, expect.anything());
+    expect(mocks.sendCode).toHaveBeenCalledWith(DINER_PHONE, null, expect.anything(), undefined);
     expect(mocks.createMergeTicket).not.toHaveBeenCalled();
   });
 
@@ -416,7 +425,7 @@ describe('connecting Google to the account a number already has', () => {
     mocks.readLink.mockResolvedValue({ ...pendingLink, phone: '+14165550188' });
     mocks.sendCode.mockResolvedValue({ ok: true, value: null });
     await expect(sendCodeAction({ phone: DINER_PHONE })).resolves.toEqual({ ok: true });
-    expect(mocks.sendCode).toHaveBeenCalledWith(DINER_PHONE, google, expect.anything());
+    expect(mocks.sendCode).toHaveBeenCalledWith(DINER_PHONE, google, expect.anything(), undefined);
   });
 
   it("signs in to the number's account with its code, then redeems the ticket there", async () => {

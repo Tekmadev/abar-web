@@ -66,6 +66,14 @@ describe('contentSecurityPolicy', () => {
     ).toEqual(["'self'", 'https://o1.ingest.sentry.io']);
   });
 
+  it('lets Cloudflare check for robots only where that is switched on', () => {
+    const cloudflare = 'https://challenges.cloudflare.com';
+    expect(sources('script-src', { robotCheck: true })).toContain(cloudflare);
+    expect(sources('frame-src', { robotCheck: true })).toEqual([cloudflare]);
+    expect(sources('connect-src', { robotCheck: true })).not.toContain(cloudflare);
+    expect(sources('script-src')).not.toContain(cloudflare);
+  });
+
   it("allows eval in development, and Vercel's toolbar on previews, and neither on the site", () => {
     expect(sources('script-src', { development: true })).toContain("'unsafe-eval'");
     expect(sources('script-src', { preview: true })).toContain('https://vercel.live');

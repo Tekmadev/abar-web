@@ -91,6 +91,36 @@ The lines it prints are where `abar-dev` differs from the copy. The phone provid
 
 **Never run `supabase config push` with the repo config.** It sends every setting in the file to the hosted project, so it could turn the phone provider off and overwrite the Twilio Verify credentials, along with other hosted auth settings. Change hosted auth settings in the dashboard.
 
+### Check against robots
+
+Every texted code costs money, and a script that asks for thousands can run up a bill. Cloudflare Turnstile checks that a person is asking. Most people never see it; when Cloudflare is not sure, a box shows that they press once. Off until its keys are set.
+
+Three things together stop a script, and each has its own switch:
+
+| What                                             | Stops                                                                           | Where                                   |
+| ------------------------------------------------ | ------------------------------------------------------------------------------- | --------------------------------------- |
+| Twilio's list of countries, and its fraud guard  | Texts to expensive numbers abroad, whoever asks                                 | Twilio console                          |
+| The site's own check (`lib/auth/robot-check.ts`) | A script that plays the sign-in forms on abar.food                              | Two keys in Vercel                      |
+| Supabase's check ("CAPTCHA protection")          | A script that asks Supabase itself, with the public key any page or app carries | Supabase dashboard, with the secret key |
+
+Shajeed does all of it; a build session never sees the secret key. In this order:
+
+1. **Twilio, now.** Countries: at https://console.twilio.com/us1/develop/verify/settings/geopermissions allow only Canada and the United States, since the site and the app text only +1 numbers. Fraud Guard: in Verify, Services, open Abar's service and check on its fraud settings (the SMS tab in the older console) that Fraud Guard is enabled; it is set per service.
+2. **The widget.** At https://dash.cloudflare.com/?to=/:account/turnstile choose Add widget. Name: Abar. Hostname: `abar.food`, which covers `dashboard.abar.food` and `orders.abar.food`. Mode: Managed. If it asks for a region, keep the worldwide one: it cannot be changed later. Cloudflare then shows a site key and a secret key.
+3. **The site.** In Vercel, project abar-web, Settings, Environment Variables, for **Production only**: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (the site key) and `TURNSTILE_SECRET_KEY` (the secret key, marked sensitive). Redeploy. The build stops if one is missing.
+4. **Try it at once:** sign in at https://abar.food/dashboard with a real number. The code should come as before. If it does not, delete both variables and redeploy.
+5. **The app.** Wait until everybody who tests has the app version that sends a token (shared 0.2.45, "App action"). An older one asks Supabase without a token, and after step 6 nobody can sign in or order with it.
+6. **Supabase:** https://supabase.com/dashboard/project/iycyawpuhjfhrjacftup/auth/protection, Bot and Abuse Protection, "Enable CAPTCHA protection", provider Cloudflare Turnstile, the same secret key, Save.
+7. **Try all four at once:** a code on the website, an order on the website without an account, a code in the app, an order in the app without an account. If any fails, switch step 6 off again: it counts right away, without a deploy.
+
+After step 6:
+
+- The site asks Supabase with its secret key, which Supabase lets through without a second check. A token counts once, so it could not be checked twice.
+- **Previews can no longer text codes or take orders without an account,** because they have no secret key. Look at those flows on abar.food with team access, or on a local stack.
+- One way stays open: a signed-in session, also one without an account, can ask for a code to add or change its number (`PUT /user`), which Supabase does not check. Getting such a session takes a token or the site's own limits, and each session waits 60 seconds between codes.
+
+When Cloudflare is down, the site texts no codes, and the page asks to try again later. People who are signed in notice nothing. If it lasts, delete the two variables, redeploy and switch step 6 off.
+
 ### Diner sign-up on the web
 
 The sign-up behind an order's page (`/r/<slug>/order/<id>/claim`) signs diners in on the server: the site calls Supabase Auth itself and keeps the session in an httpOnly cookie (`abar_session`, 30 days, refreshed by `proxy.ts`). It uses the phone settings above; nothing else is needed for texted codes.
