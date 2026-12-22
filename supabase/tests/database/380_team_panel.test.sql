@@ -257,10 +257,24 @@ select is(
 -- Restaurants
 -- ---------------------------------------------------------------------------------------------
 
+-- Counted here first, on top of the three of these tests: a seeded database has more.
+reset role;
+create temporary table expected_restaurants as
+select jsonb_build_object(
+  'all', 3 + count(*),
+  'live', 2 + count(*) filter (where r.status = 'live' and r.deleted_at is null),
+  'paused', count(*) filter (where r.status = 'paused' and r.deleted_at is null),
+  'draft', 1 + count(*) filter (where r.status = 'draft' and r.deleted_at is null),
+  'deleted', count(*) filter (where r.deleted_at is not null)
+) as counts
+from public.restaurants r
+where r.id not in (tests.uid('rest_a'), tests.uid('rest_b'), tests.uid('rest_d'));
+grant select on expected_restaurants to authenticated;
+
 select tests.as_team('vic');
 select is(
-  public.team_restaurants() -> 'counts',
-  '{"all": 3, "live": 2, "paused": 0, "draft": 1, "deleted": 0}'::jsonb, 'every restaurant counts'
+  public.team_restaurants() -> 'counts', (select counts from expected_restaurants),
+  'every restaurant counts'
 );
 select is(
   public.team_restaurant(tests.uid('rest_a'))::text ~* 'example\.test', false,
