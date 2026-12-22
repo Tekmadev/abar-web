@@ -176,7 +176,8 @@ jobs:
     name: End-to-end and accessibility
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The tests take about 20 minutes, and three tries at the browsers can take 15 before them.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -187,6 +188,10 @@ jobs:
         run: |
           for try in 1 2 3; do
             timeout 300 pnpm --filter @abar/web exec playwright install --with-deps chromium webkit && exit 0
+            # A stalled apt-get runs on as root and holds the lock that the next try needs.
+            sudo pkill -x apt-get || true
+            sleep 5
+            sudo dpkg --configure -a || true
           done
           exit 1
       - name: Build (dev pages on, for the component gallery; restaurants from the Supabase stand-in)
