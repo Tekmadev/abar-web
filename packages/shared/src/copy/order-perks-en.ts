@@ -69,9 +69,9 @@ export const orderPerksEn = {
   signUp: {
     metaTitle: 'Sign up',
     title: 'Sign up to get it',
-    body: "Enter your mobile number and we'll text you a code.",
-    /** After Google, which gives a name and an email but no number. */
-    phoneBody: "We'll text you a code to check it.",
+    body: 'We keep it on your Abar account.',
+    /** After Google, which gives a name and an email but no number. The field says why we text. */
+    phoneBody: 'It goes on your Abar account.',
     /** Under it, the name and email the account gets: "From Google: Sam, sam@example.com". */
     fromGoogle: 'From Google: {details}',
     /** For a guest whose account only lacks an email. */

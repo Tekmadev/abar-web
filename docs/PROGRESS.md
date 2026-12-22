@@ -2,20 +2,28 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
-## Before the first pilot, first part: the gift without an email (branch `feat/gift-without-email`)
+## Before the first pilot, first part: the gift comes with a first order (branch `feat/gift-without-email`)
 
-Shajeed decided on 2026-12-22 that a first name and the code texted to a phone are enough for the welcome gift, with the email asked for afterwards and optional (OPEN_QUESTIONS 131). Shared 0.2.44.
+Shajeed decided on 2026-12-22 that the welcome gift comes right after a guest's first order, on the website or in the app, for their next visit, and that getting it takes a sign-up with a first name, a phone and an email (OPEN_QUESTIONS 131). The page of an order placed without an account also gives that order's points (OPEN_QUESTIONS 82). Shared 0.2.44.
 
 ### Shipped
 
-- **The last step before the gift** asks for a first name and the terms; the birthday and the offers box stay optional. One field less, and no typing after the name.
-- **The gift's page** then asks for an email in one row under the buttons: "Add your email, if you like". Only right after claiming, and only when the account has none: Google has given one already.
-- **Database** (migration `20270104090000_email_optional`): `complete_sign_up` takes no email and keeps the one saved before; being signed up means the terms are accepted, for gifts, rewards for points and group orders alike; `save_my_email` adds an email later and never replaces a confirmed one. pgTAP for allowed and denied cases.
-- **Tests:** the whole claim in the browser without an email, then one that is not an address, then one that is saved; Google's email, which leaves nothing to ask; the form without the page's scripts.
+- **The page of an order** says what it gives, in one card: the gift, the order's points with a bar toward the nearest reward, and one button. Later the same card says where they are: on the way, ready, or already here with the bill.
+- **The sign-up behind it** (`/r/<slug>/order/<id>/claim`): a number, its texted code, a first name and an email. After Google, only the number. An account that has it all needs one tap, and an account without an email is asked just that. The offers box stays separate, optional and unticked.
+- **The menu** says that a first order comes with a gift, with nothing to press. Where a restaurant takes no orders through Abar, it says that the gift comes with a first bill.
+- **The gift is for the next visit:** its page says from which day, the staff's screen refuses it before that and says why, and the printed table cards name it.
+- **Database** (migrations `20270104090000` to `20270106090000`): the server gives the gift when the kitchen accepts the order or staff type a first bill, once per phone number and restaurant, and takes an unused one back when that order or bill is undone. Points for an order claimed later never count a meal twice with a bill, whichever came first.
+- **Gone:** the page `/r/<slug>/welcome`, `claim_welcome`, and claiming before ordering.
+- **Tests:** pgTAP for every case, `pnpm test:race` for orders accepted, claimed and billed at the same moment, and the whole way from a first order to the gift in the browser, with a phone number and with Google.
+
+### Changed from the plan
+
+- The first version of this pull request made the email optional and kept the gift before the order. Shajeed replaced both the same day.
 
 ### Known issues
 
-- The app still asks for an email until it takes shared 0.2.44. Its older versions keep working.
+- The app gives neither yet: it needs shared 0.2.44 and its own screens. Until migrations `20270104090000` to `20270106090000` are on the hosted database, it must treat a missing function as nothing to show.
+- A guest who gets another restaurant's gift with one tap never sees that restaurant's offers box (OPEN_QUESTIONS 131). Reminders (W8) need a place to ask.
 
 ## W10 Hardening, fourth part: the second design pass (branch `design/impeccable-pass-2`)
 

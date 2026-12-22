@@ -1,6 +1,6 @@
 -- The email is optional (Shajeed, 2026-12-22; docs/OPEN_QUESTIONS.md, Q131). Until now a guest
 -- needed one for the welcome gift, for rewards for points and for group orders. See
--- docs/DATA_MODEL.md, "Sign-up and the welcome gift".
+-- docs/DATA_MODEL.md, "Sign-up".
 --
 -- * A guest is signed up with a confirmed phone, a first name and the accepted terms.
 -- * complete_sign_up: the email may be left out (null, or blank text: the generated types of an

@@ -212,17 +212,18 @@ Redeeming and giving points at the counter, and the Staff page (see Staff and re
 | `save_points_reward(restaurant_id, reward_id, title, details, ...)` | the restaurant's owner or a manager | Adds a reward for points (`reward_id` null) or changes one: `{ ok: true, reward }`, or `{ ok: false, error }`: `not_found`, `too_many` or `invalid_` with the field. 42501 for anyone else.                                                                      |
 | `set_points_reward_active(reward_id, active)`                       | the restaurant's owner or a manager | `{ ok: true, reward }`, or `{ ok: false, error }`: `not_found` or `too_many`.                                                                                                                                                                                    |
 
-Signing up and claiming a welcome gift (see Sign-up and the welcome gift) also act for the caller, a real account with a confirmed phone.
+Signing up and what an order gives (see Sign-up, and What a first order gives) also act for the caller, a real account with a confirmed phone, except where the table says so.
 
-| Function                                                                                                    | Who                               | Returns                                                                                                                                                                                                              |
-| ----------------------------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `complete_sign_up(first_name, email, terms_version, privacy_version, source, birthday_month, birthday_day)` | signed in with a confirmed phone  | The caller's guest id. Sets the name, and the email and birthday when given, and records the accepted terms and privacy notice.                                                                                      |
-| `save_my_email(email)`                                                                                      | signed in with a finished sign-up | Nothing. Adds a typed email, unconfirmed; an account with a confirmed one keeps that. 22023 when it is not an email address.                                                                                         |
-| `claim_welcome(slug, source, promo_wording_versions, qr_code)`                                              | signed in with a confirmed phone  | One row `(result, reward_id)`: `claimed`, `already_claimed`, `claimed_on_another_account`, `no_offer`, `unavailable` or `sign_up_needed`.                                                                            |
-| `get_my_account_code()`                                                                                     | signed in                         | The caller's account code (see Points for a bill), made the first time they ask. Null without a guest profile.                                                                                                       |
-| `get_my_rewards()`                                                                                          | signed in                         | The caller's rewards with their title and description, what they cost in points (`points_spent`, null for a gift) and the restaurant's slug, name, logo, colors, `currency` and `timezone`, active ones first.       |
-| `get_my_points(slug)`                                                                                       | signed in                         | The caller's points at each restaurant they joined, or at the one named, with the rewards they can get there (see Rewards for points).                                                                               |
-| `claim_points_reward(offer_id, points_price, request_id)`                                                   | signed in with a finished sign-up | `{ ok: true, reward, points_balance }`, once per `request_id`, or `{ ok: false, error }`: `sign_up_needed`, `unavailable`, `price_changed` (with the price) or `not_enough_points` (with the balance and the price). |
+| Function                                                                                                    | Who                                   | Returns                                                                                                                                                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `complete_sign_up(first_name, email, terms_version, privacy_version, source, birthday_month, birthday_day)` | signed in with a confirmed phone      | The caller's guest id. Sets the name, and the email and birthday when given, and records the accepted terms and privacy notice.                                                                                                                                            |
+| `save_my_email(email)`                                                                                      | signed in with a finished sign-up     | Nothing. Adds a typed email, unconfirmed; an account with a confirmed one keeps that. 22023 when it is not an email address.                                                                                                                                               |
+| `get_my_order_perks(order_id)`                                                                              | anyone with a session, also anonymous | What one of the caller's own orders gives them (`OrderPerks`): `{ needs, gift, points }`, or null. See What a first order gives.                                                                                                                                           |
+| `claim_order_perks(order_id, source, promo_wording_versions, qr_code)`                                      | signed in                             | `{ ok: true, perks }`, or `{ ok: false, error }`: `sign_up_needed` or `unavailable`. Makes an order placed before signing up the caller's.                                                                                                                                 |
+| `get_my_account_code()`                                                                                     | signed in                             | The caller's account code (see Points for a bill), made the first time they ask. Null without a guest profile.                                                                                                                                                             |
+| `get_my_rewards()`                                                                                          | signed in                             | The caller's rewards with their title and description, what they cost in points (`points_spent`, null for a gift), from when they can be used (`starts_at`, null for at once) and the restaurant's slug, name, logo, colors, `currency` and `timezone`, active ones first. |
+| `get_my_points(slug)`                                                                                       | signed in                             | The caller's points at each restaurant they joined, or at the one named, with the rewards they can get there (see Rewards for points).                                                                                                                                     |
+| `claim_points_reward(offer_id, points_price, request_id)`                                                   | signed in with a finished sign-up     | `{ ok: true, reward, points_balance }`, once per `request_id`, or `{ ok: false, error }`: `sign_up_needed`, `unavailable`, `price_changed` (with the price) or `not_enough_points` (with the balance and the price).                                                       |
 
 ## Sign-in, consent and push (app M2)
 
@@ -331,17 +332,40 @@ Migration `20261215030000_restaurant_page_theme` lets a restaurant's whole page 
 - `get_restaurant_profile` and `get_my_restaurants` return it right after `theme`. The shared `PageTheme` schema reads it, and a value it cannot read becomes null, which is Abar's light page.
 - The database only checks that it is an object. The contrast checks (`pageColorIssues`, and the theme's primary on the page in `RestaurantAppearance`) run in shared code, so no client may write the column: owners and staff have no update grant on it, and server code writes it after the checks (docs/OPEN_QUESTIONS.md, Q51).
 
-## Sign-up and the welcome gift
+## Sign-up
 
-Migration `20261215100000_welcome_claim` lets a diner sign up and claim a restaurant's welcome gift, on the web (W4) and later in the app (Shajeed, 2026-12-15: the gift needs an account; the phone is confirmed with a texted code; the terms box is required, a birthday and the offers box optional). An email was required too, until migration `20270104090000_email_optional` (Shajeed, 2026-12-22).
+Migration `20261215100000_welcome_claim` lets a diner sign up, on the web (W4) and in the app: the phone is confirmed with a texted code, the terms box is required, a birthday and the offers box are optional. Since migration `20270104090000_email_optional` an account can do without an email; a welcome gift cannot (see What a first order gives).
 
 - `legal_versions` lists every published version of the terms of use and the privacy notice with the SHA-256 of its text, the same values as the shared `LEGAL_TEXT_SHA256`. Append-only; no client access. A new version of either page adds a row in a new migration.
 - `legal_acceptances` records each time a diner accepted the terms and the privacy notice: the guest, both versions (each must be a published version of the right page) and where (`web_sign_up` or `app_sign_up`). Append-only; a diner reads their own rows. Restaurant leads keep their accepted versions on `restaurant_leads` instead.
 - A diner is signed up when they have at least one acceptance (`private.is_signed_up`). `complete_sign_up` makes it so: it creates the guest profile from the confirmed phone if needed, sets the first name (1 to 60 characters, no control characters), the email when one is given (trimmed, lowercased, at most 254 characters, with an `@` and a dot after it; null or blank keeps the one there is), sets the birthday when both month and day are given (the day must exist in that month; February 29 is allowed; the year is cleared), and records an acceptance. Calling it again updates the details and records another acceptance. A typed email is stored unconfirmed, and never replaces a confirmed one (see The account email).
-- `save_my_email` adds an email later, by the same rules, for a diner who has signed up. The web asks for one on a new gift's page, once the gift is there; the app has its account screen.
-- `claim_welcome` gives one welcome reward per phone number per restaurant. It takes a transaction lock on the restaurant and the number, so two claims at once cannot both create one, then looks for a welcome reward of any status held by a guest with the same number at that restaurant. If the caller has one, it answers `already_claimed` with its id; if another guest profile with that number has it, `claimed_on_another_account` and writes nothing. Otherwise it needs an active welcome offer whose `starts_at` and `ends_at` include now (`no_offer` if none), and creates the reward: a random 6-character code from the code alphabet, `expires_at` the offer's `expiry_days` from now, and `rules_snapshot` copied from the offer in the shared `RewardRules` shape. Each claim also records the visit (`guest_restaurants`, with the QR code when it is this restaurant's) and, when the offers box was ticked, one `consents` row per wording (`promo-sms-2026-12` and `promo-email-2026-12`, the same statement for texts and emails), with the source `web_claim` or `app_claim`. A new reward also queues the welcome message (`messages`, template `welcome`, status `scheduled`) when the restaurant's welcome automation is on; the jobs worker sends it (W8).
-- `get_my_rewards` returns the caller's rewards at live and paused restaurants for the reward page and the app's Rewards tab. It reads the stored status; a reward past `expires_at` is expired whatever it says (shared `effectiveRewardStatus`). Each row carries the restaurant's `currency` and `timezone` (migration `20261216152500_my_rewards_currency`), so the app can show a minimum spend and dates offline.
+- `save_my_email` adds an email later, by the same rules, for a diner who has signed up. The page of an order asks for it when that is all a gift is waiting for.
+- `get_my_rewards` returns the caller's rewards at live and paused restaurants for the reward page and the app's Rewards tab. It reads the stored status; a reward past `expires_at` is expired whatever it says (shared `effectiveRewardStatus`), and one with a `starts_at` still to come cannot be used yet (`startsLater`). Each row carries the restaurant's `currency` and `timezone` (migration `20261216152500_my_rewards_currency`), so the app can show a minimum spend and dates offline.
 - Limits on asking for codes are Supabase Auth's (`auth.rate_limit` in `supabase/config.jsonc` and the dashboard). The web asks from its server, so Supabase sees the server's address; docs/OPEN_QUESTIONS.md has the choice of passing the diner's address on.
+
+## What a first order gives
+
+A guest's first order at a restaurant brings its welcome gift, for the next visit (Shajeed, 2026-12-22; OPEN_QUESTIONS 131), and every order brings points (OPEN_QUESTIONS 5). An order placed without an account offers both on its page. Migrations `20270105090000_order_points_after` and `20270106090000_first_order_gift`; until then a guest claimed the gift before ordering.
+
+**The gift**
+
+- **What earns it** (`private.gift_earners`): an order the kitchen accepted, a round of a group in which the guest had something, or a bill staff typed for them (`add_bill`) that was not taken back. So a restaurant that takes no orders through Abar can give a gift too.
+- **Who gets it** (`private.can_get_gift`): a guest who has signed up and has an email. For one without an email it waits, and comes the moment there is one.
+- **One per phone number per restaurant**, whichever account has it (`private.welcome_reward_of`). `private.give_welcome_gift` is the only place that gives one, and it is safe to call at any time: it takes a lock on the number and the restaurant, then does nothing when the gift is there or not due. Triggers call it for whatever may make a gift due: an order accepted, an order that becomes a guest's, a bill, an email, an accepted sign-up.
+- **From when it can be used**: `rewards.starts_at`, the moment `private.is_new_visit` counts the next visit (`private.next_visit_at`: 4 hours after the order, and not before the next day where the restaurant is). `expires_at` counts the offer's days from then. `check_reward` and `redeem_reward` answer `not_valid_now` before it.
+- **Where it came from**: `rewards.order_id` or `rewards.bill_id`. When that order is cancelled after all, or that bill taken back, an unused gift becomes `void`, and another order or bill of the guest's there gives it instead.
+- The reward's code, its rules (`rules_snapshot`, the shared `RewardRules`) and the welcome message (`messages`, template `welcome`, when that automation is on) are as before.
+
+**The points of an order placed without an account**
+
+- An order becomes a guest's when they claim it, within 12 hours (`private.order_claim_time`, shared `ORDER_CLAIM_HOURS`), or when their anonymous session merges into their account (`redeem_merge_ticket`). Both set `orders.guest_id`, and the trigger `orders_got_guest` does the rest. An order that is not served yet gives its points when it is, as any other.
+- **No meal counts twice**, whichever comes first. A bill typed after that takes the order off, as for every order of the guest's (`private.bill_orders`). A bill typed on the same visit before that gave points for the order already: `private.billed_before` keeps how much of it, and the order gives points only for the rest. Taking such a bill back gives the order what it was missing.
+
+**What the page asks**
+
+- `get_my_order_perks(order_id)` answers for the session that placed the order, signed in or not, and for everybody who had something in a group's round: `gift` (`offered`, `coming` until the kitchen accepts, `given` with the reward's id) and `points` (`offered`, `coming` until it is served, `given`, or `billed`), each null when there is nothing to say, and `needs`: `sign_up`, `email`, `claim` (nothing but the call below), or null.
+- `claim_order_perks` makes the order the caller's and answers with the same. Sent again, it gives nothing more. It records the visit's QR code, and one `consents` row per wording of a ticked offers box (`promo-sms-2026-12` and `promo-email-2026-12`, the same statement for texts and emails), with the source `web_claim` or `app_claim`.
+- **At the same moment.** Whoever may give a gift, points or a bill takes the same locks in the same order: the guest's bills at the restaurant, then the orders, then the number's gift. `bills_hold_orders` is there for that alone. `pnpm test:race` plays orders accepted, claimed and billed at once.
 
 ## Creating a restaurant (W2)
 
@@ -769,7 +793,9 @@ Bills that earned a guest points at the counter, typed by staff after scanning t
 | `undone_at`          | timestamp with time zone | yes  |                     |
 | `undone_by_staff_id` | uuid                     | yes  |                     |
 
-Indexes: `bills_device_idx`, `bills_guest_idx`, `bills_pkey`, `bills_restaurant_id_request_id_key`, `bills_restaurant_idx`, `bills_staff_idx`, `bills_undone_by_staff_idx`
+Indexes: `bills_device_idx`, `bills_guest_idx`, `bills_id_restaurant_id_key`, `bills_pkey`, `bills_restaurant_id_request_id_key`, `bills_restaurant_idx`, `bills_staff_idx`, `bills_undone_by_staff_idx`
+
+Triggers: `bills_earn_gift`, `bills_hold_orders`, `bills_take_gift_back`
 
 Policies:
 
@@ -965,7 +991,7 @@ Policies:
 
 Indexes: `guests_phone_idx`, `guests_pkey`, `guests_user_id_key`
 
-Triggers: `guests_email_rule`, `guests_set_updated_at`
+Triggers: `guests_email_gives_gifts`, `guests_email_rule`, `guests_set_updated_at`
 
 Policies:
 
@@ -1065,7 +1091,7 @@ Append-only record of each time a guest accepted the terms of use and the privac
 
 Indexes: `legal_acceptances_guest_idx`, `legal_acceptances_pkey`, `legal_acceptances_seq_key`
 
-Triggers: `legal_acceptances_append_only`
+Triggers: `legal_acceptances_append_only`, `legal_acceptances_give_gifts`
 
 Policies:
 
@@ -1442,7 +1468,7 @@ Policies:
 
 Indexes: `orders_group_idx`, `orders_guest_idx`, `orders_id_restaurant_id_key`, `orders_on_board_idx`, `orders_pkey`, `orders_restaurant_active_idx`, `orders_restaurant_id_local_date_daily_number_key`, `orders_table_idx`, `orders_user_id_idempotency_key_key`, `orders_user_idx`
 
-Triggers: `orders_assign_daily_number`, `orders_broadcast`, `orders_check_change`, `orders_count_visit`, `orders_record_event`, `orders_set_updated_at`, `orders_touch_group`
+Triggers: `orders_assign_daily_number`, `orders_broadcast`, `orders_check_change`, `orders_count_visit`, `orders_earn_gift`, `orders_got_guest`, `orders_record_event`, `orders_set_updated_at`, `orders_take_gift_back`, `orders_touch_group`
 
 Policies:
 
@@ -1768,8 +1794,11 @@ Policies:
 | `request_id`           | uuid                     | yes  |                           |
 | `title`                | text                     | no   |                           |
 | `description`          | text                     | no   |                           |
+| `order_id`             | uuid                     | yes  |                           |
+| `bill_id`              | uuid                     | yes  |                           |
+| `starts_at`            | timestamp with time zone | yes  |                           |
 
-Indexes: `rewards_active_code_per_restaurant`, `rewards_guest_idx`, `rewards_issued_idx`, `rewards_offer_idx`, `rewards_pkey`, `rewards_redeemed_by_staff_idx`, `rewards_redeemed_device_idx`, `rewards_redeemed_idx`, `rewards_request_once`, `rewards_restaurant_status_idx`
+Indexes: `rewards_active_code_per_restaurant`, `rewards_bill_idx`, `rewards_guest_idx`, `rewards_issued_idx`, `rewards_offer_idx`, `rewards_order_idx`, `rewards_pkey`, `rewards_redeemed_by_staff_idx`, `rewards_redeemed_device_idx`, `rewards_redeemed_idx`, `rewards_request_once`, `rewards_restaurant_status_idx`
 
 Triggers: `rewards_broadcast`, `rewards_name`, `rewards_set_updated_at`
 

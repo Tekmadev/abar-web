@@ -347,6 +347,33 @@ create trigger bills_earn_gift
   for each row when (new.guest_id is not null)
   execute function private.bill_earns_gift();
 
+-- add_bill() writes the bill, which gives the gift, and then what the bill took off the guest's
+-- orders. The kitchen accepting one of those orders at this moment has the order in hand first and
+-- asks for the gift after, so the two would wait for each other. Therefore a bill takes hold of the
+-- orders before it is written. (scripts/redeem-race.mjs plays it.)
+create function private.bill_holds_orders()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform 1
+  from public.orders o
+  where o.id in (
+    select b.order_id from private.orders_for_bill(new.guest_id, new.restaurant_id, true) b
+  )
+  order by o.id
+  for key share;
+  return new;
+end;
+$$;
+
+create trigger bills_hold_orders
+  before insert on public.bills
+  for each row when (new.guest_id is not null)
+  execute function private.bill_holds_orders();
+
 -- An order cancelled after the kitchen took it, or a bill staff take back, takes back the gift it
 -- gave, unless that was used. Another order or bill of the guest's there may give it instead.
 create function private.earner_takes_gift_back()
@@ -739,6 +766,8 @@ revoke all on function private.give_welcome_gift(uuid, uuid)
 revoke all on function private.order_earns_gift()
   from public, anon, authenticated, service_role;
 revoke all on function private.bill_earns_gift()
+  from public, anon, authenticated, service_role;
+revoke all on function private.bill_holds_orders()
   from public, anon, authenticated, service_role;
 revoke all on function private.earner_takes_gift_back()
   from public, anon, authenticated, service_role;
