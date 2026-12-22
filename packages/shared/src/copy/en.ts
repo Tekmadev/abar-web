@@ -12,7 +12,6 @@ export const en = {
   brand: {
     name: 'Abar',
     domain: 'abar.food',
-    meaning: 'Abar means "again" in Bengali.',
     tagline: 'Every first visit becomes a reason to come back.',
     poweredBy: 'Powered by Abar',
   },
