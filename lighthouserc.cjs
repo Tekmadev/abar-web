@@ -11,12 +11,13 @@
 // the restaurant lead form on, closed behind its "I'm interested" button, whose code loads
 // while the page starts, so the budget also holds for the page as it will be once the form is
 // switched on.
-// /r/bella-casa and its welcome gift claim page read a stand-in for Supabase with the seed's
-// fictional restaurants (apps/web/e2e/supabase-mock.ts), started here with the site: build with
+// /r/bella-casa reads a stand-in for Supabase with the seed's fictional restaurants
+// (apps/web/e2e/supabase-mock.ts), started here with the site: build with
 // NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3199 and
 // NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e_mock, as CI does.
-// A reward (/rewards/<id>) needs a signed-in diner; /dev/reward is the same page for a
-// fictional reward, so its budget is checked without signing in.
+// A reward (/rewards/<id>) needs a signed-in diner, and signing up for a welcome gift
+// (/r/<slug>/order/<id>/claim) the guest who placed the order; /dev/reward and /dev/claim are the
+// same pages for a fictional reward and order, so their budgets are checked without either.
 
 const port = process.env.LHCI_PORT ?? '3200';
 const base = `http://localhost:${port}`;
@@ -47,7 +48,7 @@ module.exports = {
       startServerReadyTimeout: 60000,
       url: [
         `${base}/r/bella-casa`,
-        `${base}/r/bella-casa/welcome`,
+        `${base}/dev/claim`,
         `${base}/dev/reward`,
         `${base}/`,
         `${base}/opening-soon`,
@@ -64,10 +65,10 @@ module.exports = {
     assert: {
       assertMatrix: [
         // A restaurant's pages: its menu and ordering (Q57) and its welcome gift's sign-up
-        // (/r/<slug>/welcome, Q58): 200 KB of scripts.
-        { matchingUrlPattern: '/r/[^/?#]+', assertions: assertions(200) },
+        // (Q58): 200 KB of scripts.
+        { matchingUrlPattern: '/(r/[^/?#]+|dev/claim)', assertions: assertions(200) },
         // Every other page, a diner's reward included: 170 KB.
-        { matchingUrlPattern: '^(?!.*/r/[^/?#]+)', assertions: assertions(170) },
+        { matchingUrlPattern: '^(?!.*/(r/[^/?#]+|dev/claim))', assertions: assertions(170) },
       ],
     },
     upload: {

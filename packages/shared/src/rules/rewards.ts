@@ -32,6 +32,8 @@ export interface RewardTiming {
   readonly status: RewardStatus;
   /** ISO timestamp. */
   readonly expires_at: string;
+  /** ISO timestamp, for a gift for the next visit. Null, or missing, for at once. */
+  readonly starts_at?: string | null;
 }
 
 /** The status a guest should see: an active reward past its expiry is expired. */
@@ -40,6 +42,11 @@ export function effectiveRewardStatus(reward: RewardTiming, now: Date): RewardSt
     return 'expired';
   }
   return reward.status;
+}
+
+/** Whether a reward is still waiting for the guest's next visit. */
+export function startsLater(reward: Pick<RewardTiming, 'starts_at'>, now: Date): boolean {
+  return (reward.starts_at ?? null) !== null && Date.parse(reward.starts_at ?? '') > now.getTime();
 }
 
 /** Whether the reward's day and time rules allow it at `moment` (restaurant local time). */
@@ -75,6 +82,7 @@ export function checkRedeemable(
   if (status === 'expired') return { ok: false, reason: 'expired' };
   if (status === 'redeemed') return { ok: false, reason: 'already_redeemed' };
   if (status === 'void') return { ok: false, reason: 'void' };
+  if (startsLater(reward, now)) return { ok: false, reason: 'not_valid_now' };
   if (!isValidAt(reward.rules_snapshot, moment)) return { ok: false, reason: 'not_valid_now' };
   return {
     ok: true,

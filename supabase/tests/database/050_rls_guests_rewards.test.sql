@@ -97,7 +97,7 @@ select throws_ok(
 );
 select is(
   public.save_welcome_gift(tests.uid('rest_a'), jsonb_build_object(
-    'title', 'A sweet welcome', 'description', 'A free dessert', 'min_spend_cents', null,
+    'title', 'A sweet welcome', 'description', 'A free dessert for two', 'min_spend_cents', null,
     'dine_in_only', true, 'expiry_days', 14
   )) ->> 'ok',
   'true', 'owner A changes their welcome gift'

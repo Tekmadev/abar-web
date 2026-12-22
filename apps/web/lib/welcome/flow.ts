@@ -1,19 +1,20 @@
-import type { ClaimWelcomeResult } from '@tekmadev/abar-shared/schemas';
-
 import type { AuthError } from '@/lib/auth/gotrue';
 import { firstNameFrom, type SessionClaims } from '@/lib/auth/session';
 import type { MyProfile } from '@/lib/auth/user-api';
 
 /**
- * The welcome gift's sign-up (A2), as plain data the claim screen and its server actions share.
+ * Signing up for what an order gives (A2), the restaurant's welcome gift and its points, as plain
+ * data the claim screen and its server actions share.
  *
  * 1. `phone`: the diner types a mobile number (or chooses Google), and gets a texted code.
+ *    `add_phone`, after Google: only the number is left, with the two boxes under it.
  * 2. `code`: the code signs them in, or up; after Google it adds the number to that account, or,
- *    when the number already has an account, signs in to it and connects Google to it.
- * 3. `details`: first name, email (required), birthday (optional), the terms box (required) and
- *    the offers box (optional), then the gift.
+ *    when the number already has an account, signs in to it and connects Google to it. A diner whose
+ *    name and email are known by then, from an earlier sign-up or from Google, is done.
+ * 3. `details`: first name, email, birthday (optional), the terms box (required) and the offers box
+ *    (optional). Only the email, for an account that signed up without one.
  *
- * A diner who is already signed in starts at `details`, or at `add_phone` after Google.
+ * Then the order is claimed, and its page says what the diner got.
  */
 export type WelcomeStep = 'phone' | 'add_phone' | 'details';
 
@@ -22,13 +23,13 @@ export interface DetailsDefaults {
   firstName: string;
   email: string;
   birthday: { month: number; day: number } | null;
+  /** The account signed up before, without an email: nothing else is asked. */
+  emailOnly: boolean;
 }
 
 export interface WelcomeStart {
   step: WelcomeStep;
   defaults: DetailsDefaults;
-  /** The name to show in "Signed in as", or null when signed out. */
-  signedInAs: string | null;
 }
 
 /** The details step's fields from the diner's profile, or from what Google gave. */
@@ -40,6 +41,7 @@ export function detailsDefaults(
     firstName: profile?.firstName ?? firstNameFrom(claims?.providerName ?? null),
     email: profile?.email ?? claims?.email ?? '',
     birthday: profile?.birthday ?? null,
+    emailOnly: profile !== null && profile.signedUp && profile.email === null,
   };
 }
 
@@ -49,23 +51,21 @@ export function welcomeStart(
   profile: MyProfile | null,
 ): WelcomeStart {
   const defaults = detailsDefaults(profile, claims);
-  if (claims === null || claims.isAnonymous) {
-    return { step: 'phone', defaults, signedInAs: null };
-  }
-  return {
-    step: claims.phone === null ? 'add_phone' : 'details',
-    defaults,
-    signedInAs: signedInName(defaults, claims),
-  };
+  if (claims === null || claims.isAnonymous) return { step: 'phone', defaults };
+  return { step: claims.phone === null ? 'add_phone' : 'details', defaults };
 }
 
-/** The name in "Signed in as": the first name the account has, else its email. */
-export function signedInName(
-  defaults: DetailsDefaults,
-  claims: SessionClaims | null,
-): string | null {
-  return defaults.firstName !== '' ? defaults.firstName : (claims?.email ?? null);
-}
+/**
+ * The words of the steps (`orderPerksEn.signUp`), which stay out of every other page's scripts.
+ * `finish` is the last button, by what there is to get.
+ */
+export type SignUpWords = Record<
+  'title' | 'body' | 'phoneBody' | 'numberHasAccount' | 'emailTitle' | 'emailBody' | 'finish',
+  string
+> & {
+  /** "From Google: Sam, sam@example.com", after Google; else null. */
+  fromGoogle: string | null;
+};
 
 /**
  * What sending a code answers the screen. `linking`: after Google, the number already had an
@@ -74,70 +74,28 @@ export function signedInName(
 export type CodeResult = { ok: true; linking?: true } | { ok: false; error: AuthError };
 
 /**
- * What checking a code answers. After a code sent while `linking`, `googleLinked` says whether
- * Google now opens this account, and `signedInAs` names the account the diner is now in.
+ * What checking a code answers when there are details left to ask; otherwise the action goes to the
+ * order's page itself. `googleLinked`, after a code sent while `linking`: whether Google now opens
+ * this account; else null.
  */
 export type VerifyResult =
-  | {
-      ok: true;
-      defaults: DetailsDefaults;
-      link?: { googleLinked: boolean; signedInAs: string | null };
-    }
+  | { ok: true; defaults: DetailsDefaults; googleLinked: boolean | null }
   | { ok: false; error: AuthError };
 
-/** Why the last step did not give a gift, for the screen. */
-export type FinishError =
-  /** A field is wrong; `fields` names them. */
-  | 'invalid'
-  /** Signed out meanwhile: start again from the phone step. */
-  | 'session_expired'
-  | 'claimed_on_another_account'
-  | 'no_offer'
-  | 'unavailable_restaurant'
-  /** Anything else: try again. */
-  | 'unavailable';
-
-export type FinishResult =
-  | { ok: true; rewardPath: string; isNew: boolean }
-  | { ok: false; error: FinishError; fields?: string[] };
-
-/**
- * A reward's page. `note` says how the diner got there: `new`, just claimed ("Your gift is
- * ready"); `again`, claimed before ("You already have this gift"); null, any other way.
- * `googleLinked`, right after connecting Google to the account: whether it worked.
- */
-export function rewardPath(
-  rewardId: string,
-  note: 'new' | 'again' | null,
-  googleLinked: boolean | null = null,
-): string {
-  const query = [
-    ...(note === null ? [] : [`${note}=1`]),
-    ...(googleLinked === null ? [] : [`google=${googleLinked ? 'linked' : 'not_linked'}`]),
-  ];
-  return `/rewards/${rewardId}${query.length === 0 ? '' : `?${query.join('&')}`}`;
+/** Why the last step did not go through, for the screen. When it does, the action leaves the page. */
+export interface FinishFailure {
+  ok: false;
+  error:
+    /** A field is wrong; `fields` names them. */
+    | 'invalid'
+    /** Signed out meanwhile: start again from the phone step. */
+    | 'session_expired'
+    /** Anything else: try again. */
+    | 'unavailable';
+  fields?: string[];
 }
 
-/** What a `claim_welcome` answer means for the screen. */
-export function finishFromClaim(claim: ClaimWelcomeResult): FinishResult {
-  switch (claim.result) {
-    case 'claimed':
-    case 'already_claimed':
-      return claim.reward_id === null
-        ? { ok: false, error: 'unavailable' }
-        : {
-            ok: true,
-            rewardPath: rewardPath(claim.reward_id, claim.result === 'claimed' ? 'new' : 'again'),
-            isNew: claim.result === 'claimed',
-          };
-    case 'claimed_on_another_account':
-      return { ok: false, error: 'claimed_on_another_account' };
-    case 'no_offer':
-      return { ok: false, error: 'no_offer' };
-    case 'unavailable':
-      return { ok: false, error: 'unavailable_restaurant' };
-    case 'sign_up_needed':
-      // complete_sign_up ran first, so this should not happen; asking again is safe.
-      return { ok: false, error: 'unavailable' };
-  }
+/** One of the diner's rewards (A3). */
+export function rewardPath(rewardId: string): string {
+  return `/rewards/${rewardId}`;
 }

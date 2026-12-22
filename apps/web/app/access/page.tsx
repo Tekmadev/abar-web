@@ -129,10 +129,6 @@ const START_WORDS: Record<
     title: tStaff('access.start.table.title'),
     body: () => tStaff('access.start.table.body'),
   },
-  welcome: {
-    title: tStaff('access.start.welcome.title'),
-    body: () => tStaff('access.start.welcome.body'),
-  },
   setup: {
     title: tStaff('access.start.setup.title'),
     body: () => tStaff('access.start.setup.body'),

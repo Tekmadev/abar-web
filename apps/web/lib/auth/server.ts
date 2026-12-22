@@ -3,15 +3,7 @@ import 'server-only';
 import { cookies, headers } from 'next/headers';
 
 import { refreshSession } from './gotrue';
-import {
-  decodeLink,
-  encodeLink,
-  LINK_COOKIE,
-  LINK_SECONDS,
-  LINKED_COOKIE,
-  LINKED_SECONDS,
-  type PendingLink,
-} from './link';
+import { decodeLink, encodeLink, LINK_COOKIE, LINK_SECONDS, type PendingLink } from './link';
 import {
   decodeSession,
   encodeSession,
@@ -40,12 +32,9 @@ export async function writeSession(session: Session): Promise<void> {
   (await cookies()).set(SESSION_COOKIE, encodeSession(session), sessionCookieOptions(await host()));
 }
 
-/** Signs out here; what the last Google link gave (LINKED_COOKIE) goes with the session. */
+/** Signs out here. */
 export async function clearSession(): Promise<void> {
-  const jar = await cookies();
-  const at = await host();
-  jar.set(SESSION_COOKIE, '', sessionCookieOptions(at, 0));
-  jar.set(LINKED_COOKIE, '', sessionCookieOptions(at, 0));
+  (await cookies()).set(SESSION_COOKIE, '', sessionCookieOptions(await host(), 0));
 }
 
 /**
@@ -78,20 +67,6 @@ export async function writeLink(link: PendingLink): Promise<void> {
     LINK_COOKIE,
     encodeLink(link),
     sessionCookieOptions(await host(), LINK_SECONDS),
-  );
-}
-
-/** Whether the last link connected Google, for a minute after it (LINKED_COOKIE), else null. */
-export async function readLinked(): Promise<boolean | null> {
-  const value = (await cookies()).get(LINKED_COOKIE)?.value;
-  return value === '1' ? true : value === '0' ? false : null;
-}
-
-export async function writeLinked(linked: boolean): Promise<void> {
-  (await cookies()).set(
-    LINKED_COOKIE,
-    linked ? '1' : '0',
-    sessionCookieOptions(await host(), LINKED_SECONDS),
   );
 }
 

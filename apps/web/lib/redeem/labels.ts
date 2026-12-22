@@ -81,7 +81,7 @@ export function activityRow(item: RedemptionActivity): { title: string; detail: 
 
 /**
  * What staff hand over, then where the reward comes from. A gift says what it is in its
- * description ("A free tiramisu with your first meal.") and where it is from in its title; a
+ * description ("A free tiramisu") and where it is from in its title; a
  * reward bought with points is its title, and its description only adds to it.
  */
 export function rewardWords(reward: Pick<StaffReward, 'title' | 'description' | 'points_spent'>): {

@@ -5,11 +5,11 @@ import { RewardScreen } from '@/components/welcome/reward-screen';
 import { EXAMPLE_NOW, EXAMPLE_REWARD } from '../example-reward';
 
 export const metadata: Metadata = {
-  title: 'Reward, as just claimed',
+  title: 'Reward',
 };
 
 /**
- * A3 as `/rewards/<id>` shows it right after a claim, without signing in: Lighthouse CI (the
+ * A3 as `/rewards/<id>` shows it, without signing in: Lighthouse CI (the
  * 170 KB JavaScript budget) and axe check the page here. The reward is fictional.
  */
 export default function RewardPreviewPage() {
@@ -19,7 +19,6 @@ export default function RewardPreviewPage() {
       now={EXAMPLE_NOW}
       timeZone="America/Toronto"
       currency="CAD"
-      note="new"
       bannerHidden={false}
     />
   );

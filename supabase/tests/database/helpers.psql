@@ -247,7 +247,7 @@ from unnest(array['a', 'b', 'd']) x, unnest(array['published', 'draft']) s,
 
 insert into public.offers (id, restaurant_id, kind, title, reward_description, expiry_days)
 select tests.uid('offer_' || x), tests.uid('rest_' || x), 'welcome', 'Welcome gift',
-  'A free dessert on your first visit', 14
+  'A free dessert', 14
 from unnest(array['a', 'b', 'd']) x;
 
 insert into public.automations (id, restaurant_id, kind, enabled)

@@ -259,7 +259,7 @@ export function RestaurantView({
       <main ref={mainRef} id="main" className="mx-auto flex w-full max-w-phone flex-1 flex-col">
         {welcome === null ? null : (
           <div className="px-screen pt-4 pb-2">
-            <WelcomeOffer offer={welcome} restaurant={profile.slug} />
+            <WelcomeOffer offer={welcome} />
           </div>
         )}
         <Notices profile={profile} online={online} />

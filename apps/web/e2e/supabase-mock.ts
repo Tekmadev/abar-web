@@ -6,9 +6,10 @@
  *
  * It also stands in for the parts of Supabase Auth and the diner's own data that the welcome
  * gift uses (W4): texting a code (always MOCK.smsCode, nothing is sent), checking it, sessions,
- * the profile reads, `complete_sign_up`, `claim_welcome` and `get_my_rewards`. It keeps what
- * diners do in memory until it stops, with the database's rule of one welcome gift per phone
- * number per restaurant. Tests use fictional 555-01xx numbers.
+ * the profile reads, `complete_sign_up`, `save_my_email` and `get_my_rewards`. The gift comes with
+ * a first order, whose points are the guest's too (perks-mock.ts: `get_my_order_perks`,
+ * `claim_order_perks`). It keeps what diners do in memory until it stops, with the database's rule
+ * of one welcome gift per phone number per restaurant. Tests use fictional 555-01xx numbers.
  *
  * And Google, played by the stand-in itself: its authorize page signs in at once as the Google
  * account named in its `MOCK.googleCookie` cookie (the test sets it, as a diner picks an account
@@ -31,8 +32,8 @@
  * does. `POST /mock/realtime/drop` closes every Realtime socket, as a dropped connection does.
  *
  * And staff redeem and the owner's Staff page (W7, redeem-mock.ts): `MOCK_STAFF` may redeem at
- * Bella Casa; the codes are the welcome gifts diners claimed and the rewards a test makes with
- * `POST /mock/rewards`. A redeemed reward shows as redeemed to its diner. `POST /mock/screens`
+ * Bella Casa; the codes are the welcome gifts of diners' orders and the rewards a test makes with
+ * `POST /mock/rewards` (`"starts_in_hours"`: for the next visit). A redeemed reward shows as redeemed to its diner. `POST /mock/screens`
  * (`{ "slug", "label" }`) gives the session of a new Orders screen and `POST /mock/sessions`
  * (`{ "phone" }`) that of someone signed in, so each test has its own (all with the key).
  * `POST /mock/guests` (`{ "first_name", "points", "order_cents", "table_order_cents", "visits" }`)
@@ -66,7 +67,7 @@ import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
-import { canTransition, priceCart, rewardRulesFromOffer } from '@tekmadev/abar-shared/rules';
+import { canTransition, priceCart } from '@tekmadev/abar-shared/rules';
 import {
   type CartLineInput,
   MAX_RECENT_RESTAURANTS,
@@ -75,7 +76,6 @@ import {
   type PublishedMenu,
   restaurantOrdersTopic,
   type RewardRules,
-  type WelcomeOffer,
 } from '@tekmadev/abar-shared/schemas';
 
 // With their extensions: Node runs this file as it is (type stripping), without a bundler.
@@ -108,6 +108,13 @@ import {
   type OpeningState,
   seedOpening,
 } from './opening-mock.ts';
+import {
+  claimOrderPerks,
+  giveGifts,
+  orderPerks,
+  type StoredOrder,
+  type StoredReward,
+} from './perks-mock.ts';
 import { attachRealtime, type RealtimeMock } from './realtime-mock.ts';
 import {
   answerRedeem,
@@ -239,6 +246,11 @@ const QR_CODES: Record<string, Record<string, unknown>> = {
   },
 };
 
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/** The email the profile takes from a Google sign-in, before any typed one; null without one. */
+const googleEmail = (diner: Diner) => (diner.google === null ? null : diner.authEmail);
+
 function send(response: ServerResponse, status: number, body: unknown): void {
   response.writeHead(status, { 'content-type': 'application/json' });
   response.end(JSON.stringify(body));
@@ -278,17 +290,6 @@ interface Diner {
   email: string | null;
   birthday: { month: number; day: number } | null;
   signedUp: boolean;
-}
-
-interface StoredReward extends MockReward {
-  dinerId: string;
-  issuedAt: Date;
-}
-
-interface StoredOrder {
-  dinerId: string;
-  slug: string;
-  order: PlacedOrder;
 }
 
 /** What diners did, until the stand-in stops. */
@@ -406,6 +407,8 @@ function bearerDiner(state: DinerState, request: IncomingMessage): Diner | undef
 function randomCode(length: number): string {
   return Array.from({ length }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
 }
+
+const newRewardCode = () => randomCode(REWARD_CODE_LENGTH);
 
 const E164 = /^\+[1-9]\d{7,14}$/;
 const MENU_EDITOR_ROUTE = new RegExp(`^/rest/v1/(${MENU_EDITOR_ROUTES})$`);
@@ -607,7 +610,7 @@ async function answerDiner(
     importing ??
     opening ??
     settings ??
-    /^\/rest\/v1\/(guests|legal_acceptances|restaurants|rpc\/(?:create_restaurant|complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open|get_restaurant_numbers))$/.exec(
+    /^\/rest\/v1\/(guests|legal_acceptances|restaurants|rpc\/(?:create_restaurant|complete_sign_up|save_my_email|get_my_order_perks|claim_order_perks|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open|get_restaurant_numbers))$/.exec(
       url.pathname,
     )?.[1];
   if (name === undefined) return false;
@@ -706,9 +709,10 @@ async function answerDiner(
       return true;
     }
     case 'rpc/complete_sign_up': {
+      // Optional: one left out keeps the one saved. Google's email comes before a typed one.
       const email = typeof args.p_email === 'string' ? args.p_email.trim() : '';
       const firstName = typeof args.p_first_name === 'string' ? args.p_first_name.trim() : '';
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || firstName === '') {
+      if ((email !== '' && !EMAIL.test(email)) || firstName === '') {
         send(response, 400, { code: '22023', message: 'Invalid sign-up details' });
         return true;
       }
@@ -716,11 +720,25 @@ async function answerDiner(
       const day = typeof args.p_birthday_day === 'number' ? args.p_birthday_day : null;
       Object.assign(diner, {
         firstName,
-        email,
+        email: googleEmail(diner) ?? (email === '' ? diner.email : email),
         birthday: month !== null && day !== null ? { month, day } : null,
         signedUp: true,
       });
+      giveGifts(state, seed.profiles, diner, newRewardCode);
       send(response, 200, diner.id);
+      return true;
+    }
+    case 'rpc/save_my_email': {
+      const email = typeof args.p_email === 'string' ? args.p_email.trim().toLowerCase() : '';
+      if (!EMAIL.test(email)) {
+        send(response, 400, { code: '22023', message: 'A valid email address is required' });
+      } else if (!diner.signedUp) {
+        send(response, 403, { code: '42501', message: 'Sign-up is not finished' });
+      } else {
+        diner.email = googleEmail(diner) ?? email;
+        giveGifts(state, seed.profiles, diner, newRewardCode);
+        response.writeHead(204).end();
+      }
       return true;
     }
     case 'rpc/create_merge_ticket': {
@@ -774,6 +792,7 @@ async function answerDiner(
       const google = from.google;
       if (google !== null && diner.google === null) {
         Object.assign(diner, { google, authEmail: diner.authEmail ?? from.authEmail });
+        if (diner.firstName !== null) diner.email = googleEmail(diner);
         state.dinerByGoogle.set(google, diner.id);
         state.diners.delete(from.id);
         forgetSessions(state, from.id);
@@ -867,14 +886,14 @@ async function answerDiner(
       response.writeHead(204).end();
       return true;
     }
-    case 'rpc/claim_welcome': {
-      if (diner.phone === null) {
-        send(response, 403, { code: '42501', message: 'A confirmed phone is needed' });
-        return true;
-      }
-      const slug = typeof args.p_slug === 'string' ? args.p_slug : '';
-      const [result, rewardId] = claimWelcome(state, seed, diner, slug);
-      send(response, 200, [{ result, reward_id: rewardId }]);
+    case 'rpc/get_my_order_perks':
+    case 'rpc/claim_order_perks': {
+      const stored = state.orders.get(typeof args.p_order_id === 'string' ? args.p_order_id : '');
+      const answer =
+        name === 'rpc/get_my_order_perks'
+          ? orderPerks(state, seed.profiles, diner, stored)
+          : claimOrderPerks(state, seed.profiles, diner, stored, newRewardCode);
+      send(response, 200, answer);
       return true;
     }
     default: {
@@ -944,7 +963,8 @@ function placeOrder(
     updated_at: now,
     items: priced.lines.map((line) => ({ ...line })),
   };
-  state.orders.set(order.id, { dinerId: diner.id, slug, order });
+  const guestId = diner.signedUp ? diner.id : null;
+  state.orders.set(order.id, { dinerId: diner.id, guestId, slug, order });
   state.orderKeys.set(key, order.id);
   broadcastOrder(state, 'INSERT', order);
   return { ok: true, replayed: false, order };
@@ -953,6 +973,7 @@ function placeOrder(
 /** `POST /mock/orders/<id>`: moves an order along, as the kitchen does on the Orders screen. */
 async function moveOrder(
   state: DinerState,
+  seed: SeedAnswers,
   request: IncomingMessage,
   response: ServerResponse,
   orderId: string,
@@ -970,8 +991,15 @@ async function moveOrder(
     cancel_reason: typeof body.cancel_reason === 'string' ? body.cancel_reason : null,
     updated_at: new Date().toISOString(),
   };
-  broadcastOrder(state, 'UPDATE', stored.order);
+  orderMoved(state, seed, stored);
   send(response, 200, stored.order);
+}
+
+/** What the database's triggers do once an order moved: its guest's gift, and the broadcast. */
+function orderMoved(state: DinerState, seed: SeedAnswers, { guestId, order }: StoredOrder): void {
+  const guest = guestId === null ? undefined : state.diners.get(guestId);
+  if (guest !== undefined) giveGifts(state, seed.profiles, guest, newRewardCode);
+  broadcastOrder(state, 'UPDATE', order);
 }
 
 /** What the database's trigger sends on `orders:<restaurant id>` when an order is placed or moves. */
@@ -1142,7 +1170,7 @@ function answerScreen(
         cancel_reason: to === 'cancelled' ? reason : stored.order.cancel_reason,
         updated_at: new Date().toISOString(),
       };
-      broadcastOrder(state, 'UPDATE', stored.order);
+      orderMoved(state, seed, stored);
       return [200, { ok: true, order: stored.order }];
     }
     case 'rpc/set_group_member_paid':
@@ -1162,45 +1190,6 @@ function answerScreen(
       return [200, true];
     }
   }
-}
-
-/** `claim_welcome`: one welcome gift per phone number per restaurant. */
-function claimWelcome(
-  state: DinerState,
-  seed: SeedAnswers,
-  diner: Diner,
-  slug: string,
-): [string, string | null] {
-  if (!diner.signedUp) return ['sign_up_needed', null];
-  const profile = seed.profiles[slug];
-  if (profile?.status !== 'live') return ['unavailable', null];
-  const offer = profile.welcome_offer as WelcomeOffer | null;
-  if (offer === null) return ['no_offer', null];
-  const key = `${diner.phone ?? ''} ${slug}`;
-  const existing = state.rewards.get(key);
-  if (existing !== undefined) {
-    // The number's gift belongs to another account (one made with Google, say).
-    return existing.dinerId === diner.id
-      ? ['already_claimed', existing.id]
-      : ['claimed_on_another_account', null];
-  }
-  const issuedAt = new Date();
-  const reward: StoredReward = {
-    id: randomUUID(),
-    code: randomCode(REWARD_CODE_LENGTH),
-    dinerId: diner.id,
-    slug,
-    title: offer.title,
-    description: offer.reward_description,
-    rules: rewardRulesFromOffer({ kind: 'welcome', ...offer }),
-    issuedAt,
-    expiresAt: new Date(issuedAt.getTime() + offer.expiry_days * DAY_MS),
-    redeemedAt: null,
-    redeemedBy: null,
-    guest: { firstName: diner.firstName ?? '', joinedAt: issuedAt, visits: 0 },
-  };
-  state.rewards.set(key, reward);
-  return ['claimed', reward.id];
 }
 
 /** A reward as `get_my_rewards()` returns it, with the offer's rules as they were. */
@@ -1225,6 +1214,7 @@ function myReward(seed: SeedAnswers, diner: Diner, reward: StoredReward) {
     first_name: diner.firstName ?? '',
     currency: profile.currency ?? 'CAD',
     timezone: profile.timezone ?? 'America/Toronto',
+    starts_at: reward.startsAt?.toISOString() ?? null,
   };
 }
 
@@ -1233,7 +1223,7 @@ function makeReward(state: DinerState, input: Record<string, unknown>): MockRewa
   const days = typeof input.days_left === 'number' ? input.days_left : 13;
   const reward: MockReward = {
     id: randomUUID(),
-    code: randomCode(REWARD_CODE_LENGTH),
+    code: newRewardCode(),
     slug: 'bella-casa',
     title: typeof input.title === 'string' ? input.title : 'Happy birthday',
     description:
@@ -1250,6 +1240,9 @@ function makeReward(state: DinerState, input: Record<string, unknown>): MockRewa
       expiryDays: 14,
       ...(input.rules as Partial<RewardRules> | undefined),
     },
+    ...(typeof input.starts_in_hours === 'number'
+      ? { startsAt: new Date(Date.now() + input.starts_in_hours * (DAY_MS / 24)) }
+      : {}),
     expiresAt: new Date(Date.now() + days * DAY_MS),
     redeemedAt: null,
     redeemedBy: null,
@@ -1294,7 +1287,7 @@ function makeTable(state: DinerState, seed: SeedAnswers, input: Record<string, u
     table: typeof input.table === 'string' ? input.table : '12',
   });
   state.groups.push(group);
-  state.orders.set(order.id, { dinerId: '', slug, order });
+  state.orders.set(order.id, { dinerId: '', guestId: null, slug, order });
   broadcastOrder(state, 'INSERT', order);
   return { group_id: group.group.id, number: order.daily_number };
 }
@@ -1448,7 +1441,7 @@ export function createSupabaseMock(): Server {
       }
       const moving = /^\/mock\/orders\/([0-9a-f-]{36})$/.exec(url.pathname)?.[1];
       if (request.method === 'POST' && moving !== undefined) {
-        await moveOrder(state, request, response, moving);
+        await moveOrder(state, seed, request, response, moving);
         return;
       }
       const match = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(url.pathname);

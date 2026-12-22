@@ -13,8 +13,8 @@ import { sessionCookieOptions } from '@/lib/auth/session';
 import { readAuthEnv } from '@/lib/env/auth';
 
 /**
- * "Continue with Google" on the claim page (`/auth/google?next=/r/<slug>/welcome`): sends the
- * browser to Google through Supabase Auth, with a PKCE challenge. The verifier waits in a
+ * "Continue with Google" where a guest signs up (`/auth/google?next=/r/<slug>/order/<id>/claim`):
+ * sends the browser to Google through Supabase Auth, with a PKCE challenge. The verifier waits in a
  * ten-minute httpOnly cookie for /auth/callback. Not found while ABAR_GOOGLE_SIGN_IN is off.
  */
 export async function GET(request: NextRequest) {

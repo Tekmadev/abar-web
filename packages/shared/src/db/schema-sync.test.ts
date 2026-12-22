@@ -51,6 +51,7 @@ import {
   MAX_STAFF_NAME_LENGTH,
   MAX_TABLE_LABEL_LENGTH,
   MAX_TODAYS_REDEMPTIONS,
+  ORDER_CLAIM_HOURS,
   ORDER_RATE_LIMIT,
   PIN_LIMIT,
   QR_CODE_LENGTH,
@@ -97,8 +98,8 @@ import {
   APP_VARIANTS,
   AUTOMATION_KINDS,
   CART_ISSUE_CODES,
+  CLAIM_ORDER_PERKS_ERRORS,
   CLAIM_POINTS_REWARD_ERRORS,
-  CLAIM_WELCOME_RESULTS,
   CREATE_RESTAURANT_ERRORS,
   DEVICE_PAIRING_ERRORS,
   DISH_AVAILABILITIES,
@@ -119,6 +120,9 @@ import {
   OPEN_MENU_ERRORS,
   OPENING_ERRORS,
   ORDER_CHANNELS,
+  ORDER_GIFT_STATES,
+  ORDER_PERKS_NEEDS,
+  ORDER_POINTS_STATES,
   ORDER_STATUSES,
   ORDERED_BEFORE_CANDIDATES,
   ORDERED_BEFORE_MIN_VISITS,
@@ -413,6 +417,29 @@ describe('rewards for points', () => {
   });
 });
 
+describe('what an order gives', () => {
+  it('is offered as long as the package says', () => {
+    expect(latest('private.order_claim_time')).toContain(`'${ORDER_CLAIM_HOURS} hours'`);
+  });
+
+  it('has exactly the states, needs and errors the package knows', () => {
+    const points = latest('private.order_points_json').matchAll(/v_state := '([a-z]+)'/g);
+    expect([...points].map((match) => match[1]).sort()).toEqual([...ORDER_POINTS_STATES].sort());
+    const gift = latest('private.order_gift_json').matchAll(/(?:'state',|then|else) '([a-z]+)'/g);
+    expect([...gift].map((match) => match[1]).sort()).toEqual([...ORDER_GIFT_STATES].sort());
+    const needs = latest('private.order_perks_json').matchAll(/(?:then|else) '([a-z_]+)'/g);
+    expect([...needs].map((match) => match[1])).toEqual([...ORDER_PERKS_NEEDS]);
+    const errors = latest('public.claim_order_perks').matchAll(/'error', '([a-z_]+)'/g);
+    expect([...errors].map((match) => match[1])).toEqual([...CLAIM_ORDER_PERKS_ERRORS]);
+  });
+
+  it('is for the next visit, by the rule that counts visits', () => {
+    const hours = /interval '(\d+) hours'/.exec(latest('private.next_visit_at'))?.[1];
+    expect(hours).toBeDefined();
+    expect(latest('private.is_new_visit')).toContain(`interval '${hours ?? ''} hours'`);
+  });
+});
+
 it('get_my_ordered_before() counts visits as the package says', () => {
   const body = latest('public.get_my_ordered_before');
   const statuses = [...body.matchAll(/o\.status in \(([^)]*)\)/g)].map((match) =>
@@ -582,17 +609,8 @@ describe('sign-up and the welcome gift', () => {
     }
   });
 
-  it('claim_welcome answers with exactly the results the shared package knows', () => {
-    const body = between('create function public.claim_welcome(', '$$;');
-    const answered = [...body.matchAll(/select '([a-z_]+)'::text/g)].map((match) => match[1]);
-    expect(new Set(answered)).toEqual(new Set(CLAIM_WELCOME_RESULTS));
-    for (const result of CLAIM_WELCOME_RESULTS.slice(2)) {
-      expect(Object.keys(en.welcome.results).concat('sign_up_needed')).toContain(result);
-    }
-  });
-
-  it('claim_welcome copies an offer into the RewardRules keys rewardRulesFromOffer() builds', () => {
-    const body = between('create function public.claim_welcome(', '$$;');
+  it('a welcome gift copies an offer into the RewardRules keys rewardRulesFromOffer() builds', () => {
+    const body = latest('private.give_welcome_gift');
     const snapshot = body.slice(body.indexOf("'kind', v_offer.kind"), body.indexOf("'expiryDays'"));
     const keys = [...snapshot.matchAll(/^\s*'([a-zA-Z]+)', /gm)].map((match) => match[1]);
     const rules = rewardRulesFromOffer({

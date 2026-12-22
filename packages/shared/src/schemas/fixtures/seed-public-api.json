@@ -2452,7 +2452,7 @@
         "valid_end_time": null,
         "min_spend_cents": 2000,
         "valid_start_time": null,
-        "reward_description": "A free tiramisu with your first meal."
+        "reward_description": "A free tiramisu"
       },
       "google_review_url": "https://www.example.com/reviews/bella-casa",
       "external_order_url": null

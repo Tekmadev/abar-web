@@ -56,7 +56,7 @@ export const RedemptionActivity = z.object({
   staff_name: z.string().nullable(),
   /** The Orders screen it happened on ("Kitchen"). */
   screen: z.string().nullable(),
-  /** What the reward gives, in the offer's words ("A free tiramisu with your first meal."). */
+  /** What the reward gives, in the offer's words ("A free tiramisu"). */
   reward: z.string().nullable(),
   guest_first_name: z.string().nullable(),
   /** For a bill: the points it gave, and the bill as staff typed it. */
@@ -125,12 +125,14 @@ export const StaffReward = z.object({
   /** The offer it came with ("Welcome to Bella Casa"). For a reward bought with points, what to give. */
   title: z.string(),
   /**
-   * What to give ("A free tiramisu with your first meal."): the line staff need first. For a reward
+   * What to give ("A free tiramisu"): the line staff need first. For a reward
    * bought with points, more about it, or an empty string.
    */
   description: z.string(),
   /** What the guest paid in points; null for a gift, and before shared 0.2.23. */
   points_spent: z.int().min(1).nullable().default(null),
+  /** From when it can be used, for a gift for the next visit; null for at once. */
+  starts_at: Timestamp.nullable().default(null),
   /** The reward's own copy of its rules (`rewards.rules_snapshot`). */
   rules: z.object({
     minSpendCents: Cents.nullable(),

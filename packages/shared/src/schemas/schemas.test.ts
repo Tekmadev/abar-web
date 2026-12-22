@@ -10,11 +10,10 @@ import {
   AppRelease,
   AutomationConfigs,
   Birthday,
-  CLAIM_WELCOME_RESULTS,
+  ClaimOrderPerksInput,
+  ClaimOrderPerksResult,
   ClaimPointsRewardInput,
   ClaimPointsRewardResult,
-  ClaimWelcomeInput,
-  ClaimWelcomeResult,
   CLIENT_CONSENT_SOURCES,
   CONSENT_CHANNELS,
   EnsureGuestInput,
@@ -36,6 +35,7 @@ import {
   ORDERED_BEFORE_CANDIDATES,
   OrderedBefore,
   OrderLineRecord,
+  OrderPerks,
   orderTopic,
   PageTheme,
   parseAutomationConfig,
@@ -58,6 +58,7 @@ import {
   RestaurantSettings,
   RestaurantTheme,
   RewardRules,
+  SaveMyEmailInput,
   SignUpDetailsInput,
   SubmitRatingInput,
   text,
@@ -67,7 +68,6 @@ import {
   UpdateConsentInput,
   UpdateGuestProfileInput,
   UpdateOrderStatusInput,
-  WelcomeClaimInput,
 } from '.';
 import fixture from './fixtures/seed-public-api.json';
 
@@ -488,25 +488,13 @@ describe('inputs', () => {
     expect(UpdateOrderStatusInput.safeParse({ orderId: id(1), status: 'new' }).success).toBe(false);
   });
 
-  it('WelcomeClaimInput takes the restaurant, the offers box and the QR code, never a phone', () => {
-    const claim = { restaurantSlug: 'bella-casa', promoConsent: false, qrCode: 'BCASA234' };
-    expect(WelcomeClaimInput.parse(claim)).toEqual(claim);
-    expect(WelcomeClaimInput.safeParse({ ...claim, qrCode: null }).success).toBe(true);
-    expect(WelcomeClaimInput.safeParse({ ...claim, promoConsent: 'yes' }).success).toBe(false);
-    expect(WelcomeClaimInput.safeParse({ ...claim, restaurantSlug: 'Bella Casa' }).success).toBe(
-      false,
-    );
-    expect(WelcomeClaimInput.safeParse({ ...claim, phone: '+14165550100' }).success).toBe(false);
-  });
-
-  it('the deprecated ClaimWelcomeInput keeps its shape until 0.3.0', () => {
-    const claim = {
-      restaurantSlug: 'bella-casa',
-      firstName: ' Priya ',
-      smsConsent: { granted: false, wordingVersion: 'claim-2026-12' },
-      qrCode: 'BCASA234',
-    };
-    expect(ClaimWelcomeInput.parse(claim).firstName).toBe('Priya');
+  it('ClaimOrderPerksInput names the order, the offers box and the code that was scanned', () => {
+    const claim = { orderId: id(4), promoConsent: false, qrCode: 'BCASA234' };
+    expect(ClaimOrderPerksInput.parse(claim)).toEqual(claim);
+    expect(ClaimOrderPerksInput.safeParse({ ...claim, qrCode: null }).success).toBe(true);
+    expect(ClaimOrderPerksInput.safeParse({ ...claim, promoConsent: 'yes' }).success).toBe(false);
+    expect(ClaimOrderPerksInput.safeParse({ ...claim, orderId: 'A12' }).success).toBe(false);
+    expect(ClaimOrderPerksInput.safeParse({ ...claim, phone: '+14165550100' }).success).toBe(false);
   });
 
   it('phone code inputs take a +1 number and the texted digits', () => {
@@ -520,7 +508,7 @@ describe('inputs', () => {
     expect(PhoneCodeVerifyInput.safeParse({ ...verify, code: '12345a' }).success).toBe(false);
   });
 
-  it('SignUpDetailsInput needs a name, an email and the terms box; the birthday is optional', () => {
+  it('SignUpDetailsInput needs a name and the terms box; email and birthday are optional', () => {
     const details = {
       firstName: ' Priya ',
       email: 'priya@example.test',
@@ -528,6 +516,7 @@ describe('inputs', () => {
       acceptTerms: true,
     };
     expect(SignUpDetailsInput.parse(details).firstName).toBe('Priya');
+    expect(SignUpDetailsInput.parse({ ...details, email: null }).email).toBeNull();
     expect(SignUpDetailsInput.safeParse({ ...details, email: '' }).success).toBe(false);
     expect(SignUpDetailsInput.safeParse({ ...details, email: 'priya' }).success).toBe(false);
     expect(SignUpDetailsInput.safeParse({ ...details, acceptTerms: false }).success).toBe(false);
@@ -545,21 +534,11 @@ describe('inputs', () => {
     expect(LEGAL_ACCEPTANCE_SOURCES).toEqual(['web_sign_up', 'app_sign_up']);
   });
 
-  it('ClaimWelcomeResult has a reward id exactly when there is a reward', () => {
-    expect(ClaimWelcomeResult.safeParse({ result: 'claimed', reward_id: id(1) }).success).toBe(
-      true,
-    );
-    expect(
-      ClaimWelcomeResult.safeParse({ result: 'already_claimed', reward_id: id(1) }).success,
-    ).toBe(true);
-    expect(ClaimWelcomeResult.safeParse({ result: 'claimed', reward_id: null }).success).toBe(
-      false,
-    );
-    for (const result of CLAIM_WELCOME_RESULTS.slice(2)) {
-      expect(ClaimWelcomeResult.safeParse({ result, reward_id: null }).success).toBe(true);
-      expect(ClaimWelcomeResult.safeParse({ result, reward_id: id(1) }).success).toBe(false);
+  it('SaveMyEmailInput needs an email address', () => {
+    expect(SaveMyEmailInput.safeParse({ email: 'priya@example.test' }).success).toBe(true);
+    for (const email of ['', 'priya', `${'p'.repeat(250)}@example.test`, null]) {
+      expect(SaveMyEmailInput.safeParse({ email }).success).toBe(false);
     }
-    expect(ClaimWelcomeResult.safeParse({ result: 'maybe', reward_id: null }).success).toBe(false);
   });
 
   it('MyReward reads a row of get_my_rewards', () => {
@@ -579,7 +558,7 @@ describe('inputs', () => {
         expiryDays: 14,
       },
       title: 'Welcome to Bella Casa',
-      reward_description: 'A free tiramisu with your first meal.',
+      reward_description: 'A free tiramisu',
       restaurant_slug: 'bella-casa',
       restaurant_name: 'Bella Casa',
       logo_path: null,
@@ -609,7 +588,7 @@ describe('inputs', () => {
         expiryDays: 14,
       },
       title: 'Welcome to Bella Casa',
-      reward_description: 'A free tiramisu with your first meal.',
+      reward_description: 'A free tiramisu',
       restaurant_slug: 'bella-casa',
       restaurant_name: 'Bella Casa',
       logo_path: null,
@@ -625,6 +604,47 @@ describe('inputs', () => {
     expect(MyReward.parse({ ...row, points_spent: 1000 }).points_spent).toBe(1000);
     expect(MyReward.parse({ ...row, points_spent: null }).points_spent).toBeNull();
     expect(MyReward.parse(row).points_spent).toBeUndefined();
+    const nextVisit = '2026-12-16T05:00:00+00:00';
+    expect(MyReward.parse({ ...row, starts_at: nextVisit }).starts_at).toBe(nextVisit);
+    expect(MyReward.parse({ ...row, starts_at: null }).starts_at).toBeNull();
+    expect(MyReward.parse(row).starts_at).toBeUndefined();
+  });
+
+  it('OrderPerks and ClaimOrderPerksResult read what an order gives', () => {
+    const points = {
+      state: 'offered',
+      points: 245,
+      points_balance: 0,
+      reward: { title: 'Free coffee', points_price: 500 },
+    };
+    const gift = {
+      state: 'offered',
+      title: 'Welcome to Bella Casa',
+      reward_description: 'A free tiramisu',
+      reward_id: null,
+    };
+    const perks = { needs: 'sign_up', gift, points };
+    expect(OrderPerks.parse(perks)).toEqual(perks);
+    expect(OrderPerks.parse({ needs: null, gift: null, points: null }).needs).toBeNull();
+    const given = { ...gift, state: 'given', reward_id: id(3) };
+    expect(OrderPerks.parse({ ...perks, gift: given }).gift?.reward_id).toBe(id(3));
+    const billed = { ...points, state: 'billed', points: 0, reward: null };
+    expect(OrderPerks.parse({ ...perks, points: billed }).points?.points).toBe(0);
+    for (const wrong of [
+      { ...perks, needs: 'phone' },
+      { ...perks, gift: { ...gift, state: 'billed' } },
+      { ...perks, points: { ...points, state: 'lost' } },
+      { ...perks, points: { ...points, points: -1 } },
+    ]) {
+      expect(OrderPerks.safeParse(wrong).success).toBe(false);
+    }
+    expect(ClaimOrderPerksResult.parse({ ok: true, perks }).ok).toBe(true);
+    expect(ClaimOrderPerksResult.parse({ ok: true, perks: null }).ok).toBe(true);
+    expect(ClaimOrderPerksResult.parse({ ok: false, error: 'sign_up_needed' }).ok).toBe(false);
+    expect(ClaimOrderPerksResult.safeParse({ ok: true }).success).toBe(false);
+    expect(ClaimOrderPerksResult.safeParse({ ok: false, error: 'price_changed' }).success).toBe(
+      false,
+    );
   });
 
   it('MyPoints and ClaimPointsRewardResult read what the points functions answer', () => {

@@ -2,15 +2,16 @@ import 'server-only';
 
 import { LEGAL_VERSIONS } from '@tekmadev/abar-shared/legal';
 import {
-  ClaimWelcomeResult,
+  type ClaimOrderPerksInput,
+  ClaimOrderPerksResult,
   MergeTicketToken,
   MyReward,
+  OrderPerks,
   PlacedOrder,
   type PlaceOrderInput,
   PlaceOrderResult,
   RedeemMergeTicketResult,
   type SignUpDetailsInput,
-  type WelcomeClaimInput,
 } from '@tekmadev/abar-shared/schemas';
 import { z } from 'zod';
 
@@ -129,7 +130,7 @@ export interface MyProfile {
   firstName: string;
   email: string | null;
   birthday: { month: number; day: number } | null;
-  /** Has an email and accepted the terms: `claim_welcome` will not ask for sign-up. */
+  /** Accepted the terms: `claim_welcome` will not ask for sign-up. */
   signedUp: boolean;
 }
 
@@ -152,7 +153,7 @@ export async function getMyProfile(accessToken: string): Promise<MyProfile | nul
       row.birthday_month === null || row.birthday_day === null
         ? null
         : { month: row.birthday_month, day: row.birthday_day },
-    signedUp: row.email !== null && accepted,
+    signedUp: accepted,
   };
 }
 
@@ -175,23 +176,13 @@ export async function completeSignUp(
   });
 }
 
-/** Claims the restaurant's welcome gift (see `claim_welcome` in docs/DATA_MODEL.md). */
-export async function claimWelcome(
-  accessToken: string,
-  claim: WelcomeClaimInput,
-  promoVersions: readonly string[],
-): Promise<ClaimWelcomeResult> {
-  const answer = await request('rpc/claim_welcome', accessToken, {
-    method: 'POST',
-    body: {
-      p_slug: claim.restaurantSlug,
-      p_source: 'web_claim',
-      p_promo_wording_versions: claim.promoConsent ? promoVersions : [],
-      p_qr_code: claim.qrCode,
-    },
-  });
-  const row = Array.isArray(answer) ? (answer[0] as unknown) : answer;
-  return parse(ClaimWelcomeResult, row, 'claim_welcome');
+/**
+ * Adds an email to the diner's account, once they have signed up (`save_my_email` in
+ * docs/DATA_MODEL.md). One the database does not take is `refused`; an account with a confirmed
+ * email keeps that one.
+ */
+export async function saveMyEmail(accessToken: string, email: string): Promise<void> {
+  await request('rpc/save_my_email', accessToken, { method: 'POST', body: { p_email: email } });
 }
 
 /** Every reward of the diner's, active ones first. */
@@ -267,4 +258,38 @@ export async function getMyOrder(
     body: { p_order_id: orderId },
   });
   return parse(PlacedOrder.nullable(), answer, 'get_my_order');
+}
+
+/** What an order of the diner's gives them, or null when there is nothing to say about it. */
+export async function getMyOrderPerks(
+  accessToken: string,
+  orderId: string,
+): Promise<OrderPerks | null> {
+  const answer = await request('rpc/get_my_order_perks', accessToken, {
+    method: 'POST',
+    body: { p_order_id: orderId },
+  });
+  return parse(OrderPerks.nullable(), answer, 'get_my_order_perks');
+}
+
+/**
+ * Makes an order placed before signing up the diner's, and gives what it earns: the welcome gift
+ * and the points (`claim_order_perks` in docs/DATA_MODEL.md). The same order again answers the
+ * same and gives nothing more.
+ */
+export async function claimOrderPerks(
+  accessToken: string,
+  { orderId, promoConsent, qrCode }: ClaimOrderPerksInput,
+  promoVersions: readonly string[],
+): Promise<ClaimOrderPerksResult> {
+  const answer = await request('rpc/claim_order_perks', accessToken, {
+    method: 'POST',
+    body: {
+      p_order_id: orderId,
+      p_source: 'web_claim',
+      p_promo_wording_versions: promoConsent ? promoVersions : [],
+      p_qr_code: qrCode,
+    },
+  });
+  return parse(ClaimOrderPerksResult, answer, 'claim_order_perks');
 }

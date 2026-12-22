@@ -5,8 +5,10 @@ import {
   PhoneCodeRequestInput,
   PhoneCodeVerifyInput,
   QrCode,
+  SaveMyEmailInput,
   SignUpDetailsInput,
   Slug,
+  Uuid,
 } from '@tekmadev/abar-shared/schemas';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -29,36 +31,39 @@ import {
   readLink,
   readSession,
   writeLink,
-  writeLinked,
   writeSession,
 } from '@/lib/auth/server';
 import { type Session, sessionClaims } from '@/lib/auth/session';
 import {
-  claimWelcome,
+  claimOrderPerks,
   completeSignUp,
   createMergeTicket,
+  getMyOrderPerks,
   getMyProfile,
+  type MyProfile,
   redeemMergeTicket,
+  saveMyEmail,
   UserApiError,
 } from '@/lib/auth/user-api';
 import { readAuthEnv } from '@/lib/env/auth';
 import { mergeAnonymousOrders } from '@/lib/orders/anonymous';
+import { type ClaimNote, orderPath } from '@/lib/orders/paths';
 import { reportServerError } from '@/lib/report-server-error';
 
 import { QR_SOURCE_COOKIE } from './cookies';
 import {
   type CodeResult,
+  type DetailsDefaults,
   detailsDefaults,
-  finishFromClaim,
-  type FinishResult,
-  signedInName,
+  type FinishFailure,
   type VerifyResult,
 } from './flow';
 
 /**
- * The welcome gift's server actions (see flow.ts). Each is a public POST endpoint: every input
- * is checked here, the phone number always comes from Supabase's confirmed account, and none
- * throws to the browser.
+ * The server actions of signing up for what an order gives (see flow.ts). Each is a public POST
+ * endpoint: every input is checked here, the phone number always comes from Supabase's confirmed
+ * account, whose order it is and what it gives are the database's to say, and no error reaches the
+ * browser. Going to another page happens here too, in the same answer as the new session's cookie.
  */
 
 const AREA = 'welcome';
@@ -134,107 +139,233 @@ async function startLink(
   return sent.ok ? { ok: true, linking: true } : { ok: false, error: sent.error };
 }
 
+const OrderInput = z.strictObject({ restaurantSlug: Slug, orderId: Uuid });
+
+/** The code, the order it is for, and the two boxes, which after Google come before the code. */
+const CodeStepInput = PhoneCodeVerifyInput.extend({
+  order: OrderInput,
+  acceptTerms: z.boolean(),
+  promoConsent: z.boolean(),
+});
+
+/**
+ * The texted code: signs the diner in, or up. When their name and email are known by then, that is
+ * all it takes: the order is claimed in the same step, and its page opens.
+ */
 export async function verifyCodeAction(input: unknown): Promise<VerifyResult> {
-  const parsed = PhoneCodeVerifyInput.safeParse(input);
+  const parsed = CodeStepInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'invalid_code' };
-  const { phone, code } = parsed.data;
+  let next: VerifyResult | string;
   try {
-    const current = await currentSession();
-    const adding = addsPhone(current);
-    const pending = adding ? await readLink() : null;
-    const link =
-      current !== null && linkMatches(pending, phone, sessionClaims(current)?.userId)
-        ? pending
-        : null;
-    // Linking: the code signs in to the number's own account, not adds it to this one.
-    const result = await checkCode(phone, code, adding && link === null, await requestContext());
-    if (!result.ok) return { ok: false, error: result.error };
-    await writeSession(result.value);
-    // Orders placed before signing in, with an anonymous session, come along.
-    await mergeAnonymousOrders(current, result.value, AREA);
-    let googleLinked: boolean | null = null;
-    if (link !== null) {
-      await clearLink();
-      googleLinked = false;
-      try {
-        googleLinked = (await redeemMergeTicket(result.value.accessToken, link.token))
-          .google_linked;
-      } catch (error) {
-        // Signed in to the number's account all the same; Google stays a separate account.
-        after(() => reportServerError(error, AREA));
-      }
-      await writeLinked(googleLinked);
-    }
-    let profile = null;
-    try {
-      profile = await getMyProfile(result.value.accessToken);
-    } catch (error) {
-      // Signed in all the same: the details step just starts empty.
-      after(() => reportServerError(error, AREA));
-    }
-    const claims = sessionClaims(result.value);
-    const defaults = detailsDefaults(profile, claims);
-    return googleLinked === null
-      ? { ok: true, defaults }
-      : { ok: true, defaults, link: { googleLinked, signedInAs: signedInName(defaults, claims) } };
+    next = await signInAndClaim(parsed.data);
   } catch (error) {
     after(() => reportServerError(error, AREA));
     return { ok: false, error: 'unavailable' };
   }
+  // Outside the try: a redirect leaves by throwing.
+  return typeof next === 'string' ? redirect(next) : next;
+}
+
+/** The order's page once it is claimed, else what the details step needs, or what went wrong. */
+async function signInAndClaim({
+  phone,
+  code,
+  order,
+  acceptTerms,
+  promoConsent,
+}: z.infer<typeof CodeStepInput>): Promise<VerifyResult | string> {
+  const current = await currentSession();
+  // Signed in with Google, and no number yet.
+  const google = current !== null && addsPhone(current) ? sessionClaims(current) : null;
+  const pending = google === null ? null : await readLink();
+  const link = linkMatches(pending, phone, google?.userId) ? pending : null;
+  // Linking: the code signs in to the number's own account, not adds it to this one.
+  const result = await checkCode(
+    phone,
+    code,
+    google !== null && link === null,
+    await requestContext(),
+  );
+  if (!result.ok) return { ok: false, error: result.error };
+  const session = result.value;
+  await writeSession(session);
+  // Orders placed before signing in, with an anonymous session, come along.
+  await mergeAnonymousOrders(current, session, AREA);
+  const googleLinked = link === null ? null : await connectGoogle(session, link.token);
+
+  let profile: MyProfile | null;
+  try {
+    profile = await getMyProfile(session.accessToken);
+  } catch (error) {
+    // Signed in all the same: the details step just starts empty.
+    after(() => reportServerError(error, AREA));
+    return { ok: true, defaults: detailsDefaults(null, google), googleLinked };
+  }
+  const defaults = detailsDefaults(profile, google ?? sessionClaims(session));
+  let answers = knownAnswers(profile, defaults, acceptTerms);
+  if (answers === null && defaults.emailOnly) {
+    // Only a gift asks for an email: a diner who had the one here before gets the points without.
+    const asked = await getMyOrderPerks(session.accessToken, order.orderId).then(
+      (perks) => perks?.needs === 'email',
+      () => true,
+    );
+    if (!asked) answers = { kind: 'none' };
+  }
+  if (answers === null) return { ok: true, defaults, googleLinked };
+  try {
+    await saveAnswers(session, answers);
+  } catch (error) {
+    // The details step has the same answers, and a button to try again.
+    after(() => reportServerError(error, AREA));
+    return { ok: true, defaults, googleLinked };
+  }
+  return claimOrder(session, order, promoConsent, googleLinked);
+}
+
+/** Google moves to the number's own account. Without it the diner is signed in all the same. */
+async function connectGoogle(session: Session, ticket: string): Promise<boolean> {
+  await clearLink();
+  try {
+    return (await redeemMergeTicket(session.accessToken, ticket)).google_linked;
+  } catch (error) {
+    after(() => reportServerError(error, AREA));
+    return false;
+  }
+}
+
+/** An account can do without an email, but a gift asks for one. */
+const Details = SignUpDetailsInput.extend({ email: SaveMyEmailInput.shape.email });
+
+/** What the last step saves: the sign-up, or only an email, or nothing that is not there already. */
+type Answers =
+  | { kind: 'details'; details: z.infer<typeof Details> }
+  | { kind: 'email'; email: string }
+  | { kind: 'none' };
+
+/** The answers there are without asking, or null when the details step has to ask. */
+function knownAnswers(
+  profile: MyProfile | null,
+  defaults: DetailsDefaults,
+  acceptTerms: boolean,
+): Answers | null {
+  if (profile?.signedUp === true && profile.email !== null) return { kind: 'none' };
+  if (defaults.emailOnly) {
+    const email = SaveMyEmailInput.safeParse({ email: defaults.email });
+    return email.success ? { kind: 'email', email: email.data.email } : null;
+  }
+  const { firstName, email, birthday } = defaults;
+  const details = Details.safeParse({ firstName, email, birthday, acceptTerms });
+  return details.success ? { kind: 'details', details: details.data } : null;
+}
+
+async function saveAnswers(session: Session, answers: Answers): Promise<void> {
+  if (answers.kind === 'details') await completeSignUp(session.accessToken, answers.details);
+  else if (answers.kind === 'email') await saveMyEmail(session.accessToken, answers.email);
+}
+
+/**
+ * Makes the order the diner's and gives what it earns (`claim_order_perks` in docs/DATA_MODEL.md).
+ * Answers its page, which says what they got, or has the button to try again.
+ */
+async function claimOrder(
+  session: Session,
+  { restaurantSlug, orderId }: z.infer<typeof OrderInput>,
+  promoConsent: boolean,
+  googleLinked: boolean | null = null,
+): Promise<string> {
+  let claim: ClaimNote | null = 'failed';
+  try {
+    const scanned = QrCode.safeParse((await cookies()).get(QR_SOURCE_COOKIE)?.value);
+    const qrCode = scanned.success ? scanned.data : null;
+    const result = await claimOrderPerks(
+      session.accessToken,
+      { orderId, promoConsent, qrCode },
+      PROMO_CONSENT_VERSIONS,
+    );
+    if (result.ok) claim = 'claimed';
+    // Cancelled meanwhile, for one: the order's page says what is left to say.
+    else if (result.error === 'unavailable') claim = null;
+  } catch (error) {
+    after(() => reportServerError(error, AREA));
+  }
+  return orderPath(restaurantSlug, orderId, { claim, googleLinked });
 }
 
 const FinishInput = z.strictObject({
-  restaurantSlug: Slug,
-  details: SignUpDetailsInput,
+  order: OrderInput,
   promoConsent: z.boolean(),
+  /** Whether the step asked only for an email (`DetailsDefaults.emailOnly`). */
+  emailOnly: z.boolean(),
+  details: z.unknown(),
 });
 
 const FIELDS = ['firstName', 'email', 'birthday', 'acceptTerms'] as const;
 
-/** The last step: save the details, record the boxes, and claim the gift. */
-export async function finishClaimAction(input: unknown): Promise<FinishResult> {
+/** The last step: save the details, record the boxes, claim the order, and open its page. */
+export async function finishClaimAction(input: unknown): Promise<FinishFailure> {
   const parsed = FinishInput.safeParse(input);
-  if (!parsed.success) {
-    const fields = FIELDS.filter((field) =>
-      parsed.error.issues.some((issue) => issue.path[0] === 'details' && issue.path[1] === field),
-    );
+  if (!parsed.success) return { ok: false, error: 'invalid', fields: [] };
+  const { order, promoConsent, emailOnly, details } = parsed.data;
+  const typed = emailOnly
+    ? SaveMyEmailInput.transform(({ email }): Answers => ({ kind: 'email', email }))
+    : Details.transform((values): Answers => ({ kind: 'details', details: values }));
+  const answers = typed.safeParse(details);
+  if (!answers.success) {
+    const { issues } = answers.error;
+    const fields = FIELDS.filter((field) => issues.some((issue) => issue.path[0] === field));
     return { ok: false, error: 'invalid', fields };
   }
-  const { restaurantSlug, details, promoConsent } = parsed.data;
+  let next: string;
   try {
     const session = await currentSession();
     if (session === null) return { ok: false, error: 'session_expired' };
-    await completeSignUp(session.accessToken, details);
-    const scanned = QrCode.safeParse((await cookies()).get(QR_SOURCE_COOKIE)?.value);
-    const claim = await claimWelcome(
-      session.accessToken,
-      { restaurantSlug, promoConsent, qrCode: scanned.success ? scanned.data : null },
-      PROMO_CONSENT_VERSIONS,
-    );
-    return finishFromClaim(claim);
+    await saveAnswers(session, answers.data);
+    next = await claimOrder(session, order, promoConsent);
   } catch (error) {
     if (error instanceof UserApiError) {
       if (error.failure === 'signed_out') return { ok: false, error: 'session_expired' };
-      // The database refused a detail the shared schema let through (an email it rejects).
-      if (error.failure === 'refused') return { ok: false, error: 'invalid', fields: ['email'] };
+      // The database refused a detail the shared schema let through (a name it rejects).
+      if (error.failure === 'refused') {
+        return { ok: false, error: 'invalid', fields: [emailOnly ? 'email' : 'firstName'] };
+      }
     }
     after(() => reportServerError(error, AREA));
     return { ok: false, error: 'unavailable' };
   }
+  redirect(next);
 }
 
-/** "Not you? Sign out": ends the session here and on Supabase. */
-export async function signOutAction(): Promise<void> {
+/**
+ * One tap on the order's page, for a diner who has all it takes. A plain form: no script needed.
+ */
+export async function claimOrderAction(formData: FormData): Promise<void> {
+  // By name: Next.js adds fields of its own to a form.
+  const parsed = OrderInput.safeParse({
+    restaurantSlug: formData.get('restaurantSlug'),
+    orderId: formData.get('orderId'),
+  });
+  if (!parsed.success) redirect('/');
+  const { restaurantSlug, orderId } = parsed.data;
+  let next = orderPath(restaurantSlug, orderId, { claim: 'failed' });
+  try {
+    const session = await currentSession();
+    if (session !== null) next = await claimOrder(session, parsed.data, false);
+  } catch (error) {
+    after(() => reportServerError(error, AREA));
+  }
+  redirect(next);
+}
+
+/**
+ * "Not you? Sign out" on a reward's page (a plain form, no script): ends the session here and on
+ * Supabase, then back to the restaurant's menu.
+ */
+export async function signOutToMenuAction(formData: FormData): Promise<void> {
   const session = await readSession();
   await clearSession();
   if (session !== null) {
     after(() => endSession(session.accessToken));
   }
-}
-
-/** Sign out from a reward page (a plain form, no script): then back to the restaurant's menu. */
-export async function signOutToMenuAction(formData: FormData): Promise<void> {
-  await signOutAction();
   const slug = Slug.safeParse(formData.get('restaurant'));
   redirect(slug.success ? `/r/${slug.data}` : '/');
 }

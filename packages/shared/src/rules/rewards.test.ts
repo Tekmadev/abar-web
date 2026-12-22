@@ -8,6 +8,7 @@ import {
   meetsMinSpend,
   rewardExpiresAt,
   rewardRulesFromOffer,
+  startsLater,
 } from './rewards';
 import { type LocalMoment, minutesOfDay } from './time';
 
@@ -125,6 +126,20 @@ describe('checkRedeemable', () => {
       ok: false,
       reason: 'not_valid_now',
     });
+  });
+
+  it('a gift for the next visit waits for it', () => {
+    const gift = { ...reward, starts_at: '2026-12-16T17:00:01Z' };
+    expect(startsLater(gift, now)).toBe(true);
+    expect(checkRedeemable(gift, now, at(3, '12:00'))).toEqual({
+      ok: false,
+      reason: 'not_valid_now',
+    });
+    const later = new Date('2026-12-16T17:00:01Z');
+    expect(startsLater(gift, later)).toBe(false);
+    expect(checkRedeemable(gift, later, at(3, '12:00')).ok).toBe(true);
+    expect(startsLater({ starts_at: null }, now)).toBe(false);
+    expect(startsLater({}, now)).toBe(false);
   });
 });
 

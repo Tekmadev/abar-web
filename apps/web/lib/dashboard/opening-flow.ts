@@ -261,7 +261,12 @@ export function cardContent(restaurant: CardRestaurant, printed: PrintedCode | n
     url,
     headline: what === '' ? tStaff('codesPage.card.scan') : tStaff('codesPage.card.scanGift'),
     gift: what === '' ? null : what,
-    note: minSpend === null ? null : tStaff('codesPage.card.onBills', { amount: minSpend }),
+    note:
+      what === ''
+        ? null
+        : minSpend === null
+          ? tStaff('codesPage.card.nextVisit')
+          : tStaff('codesPage.card.nextVisitOnBills', { amount: minSpend }),
     table: label === null ? null : tableName(label),
     link: tStaff('codesPage.card.link', { link: url.replace(/^https:\/\//, '') }),
   };

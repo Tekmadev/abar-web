@@ -123,9 +123,12 @@ insert into public.offers (id, restaurant_id, kind, title, reward_description)
 select pg_temp.id('w' || r), pg_temp.id('r' || r), 'welcome', 'Welcome gift', 'A free dessert'
 from generate_series(1, ${w.restaurants}) r;
 
-insert into public.guests (id, user_id, first_name, phone_e164)
+-- A fictional number of their own each (555-01xx, in as many area codes as that takes): a welcome
+-- gift is one per number.
+insert into public.guests (id, user_id, first_name, phone_e164, email)
 select pg_temp.id('guest' || n), pg_temp.id('guest' || n), 'Guest',
-  '+1416555' || lpad((100 + n % 100)::text, 4, '0')
+  '+1' || (201 + (n - 1) / 100) || '555' || lpad((100 + (n - 1) % 100)::text, 4, '0'),
+  'guest' || n || '@example.test'
 from generate_series(1, ${w.guests}) n;
 
 insert into public.legal_acceptances (guest_id, terms_version, privacy_version, source)

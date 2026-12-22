@@ -58,7 +58,7 @@ describe('the gift step', () => {
     await user.click(idea());
     expect(idea()).toHaveAttribute('aria-pressed', 'true');
     await user.type(field('minSpend'), '20');
-    expect(screen.getByText('On bills of $20 or more')).toBeInTheDocument();
+    expect(screen.getByText('On your next visit, on bills of $20 or more')).toBeInTheDocument();
     await user.click(screen.getByRole('checkbox', { name: tStaff('setup.gift.dineIn') }));
     await user.click(saveAndGoOn());
     expect(actions.saveGiftAction).toHaveBeenCalledWith(SETUP.id, {

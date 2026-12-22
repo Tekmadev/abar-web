@@ -153,8 +153,8 @@ test.describe('ordering', () => {
     await expect(page).toHaveURL(ORDER_URL);
     const orderPath = `/r/bella-casa/order/${orderIdOf(page)}`;
 
-    // Signing in for the welcome gift swaps the anonymous session for the diner's account.
-    await page.goto('/r/bella-casa/welcome');
+    // Signing up for what the order gives swaps the anonymous session for the diner's account.
+    await page.goto(`${orderPath}/claim`);
     await page
       .getByRole('textbox', { name: t('fields.mobileNumber'), exact: true })
       .fill(dinerNumber(testInfo, 0));
@@ -164,7 +164,7 @@ test.describe('ordering', () => {
 
     await page.goto(orderPath);
     await expect(page.getByRole('region', { name: /^Order #\d+$/ })).toBeVisible();
-    await expect(shown(page, 'Tiramisu')).toBeVisible();
+    await expect(page.getByText('Tiramisu', { exact: true })).toBeVisible();
   });
 
   test('orders placed before continuing with Google stay with the diner after', async ({
@@ -184,9 +184,9 @@ test.describe('ordering', () => {
     await expect(page).toHaveURL(ORDER_URL);
     const orderPath = `/r/bella-casa/order/${orderIdOf(page)}`;
 
-    await page.goto('/r/bella-casa/welcome');
+    await page.goto(`${orderPath}/claim`);
     await page.getByRole('link', { name: t('welcome.google') }).click();
-    // Back from Google, signed in: the claim page asks for the number next.
+    // Back from Google, signed in: the sign-up page asks for the number next.
     await expect(
       page.getByRole('textbox', { name: t('fields.mobileNumber'), exact: true }),
     ).toBeVisible();

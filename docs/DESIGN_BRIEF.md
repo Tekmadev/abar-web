@@ -189,9 +189,9 @@ For every screen the designer should also produce: **default, loading (skeleton)
 
 **A10 Top banner (applies to all web pages):** thin dismissible bar: "Get the Abar app for rewards and offers" with an "Open" or "Get" button and an X. Dismiss remembers for 7 days.
 
-**A1 Welcome offer.** Full-height card over a blurred restaurant header. Gift icon, restaurant logo, headline "A gift before you order", offer text ("Free appetizer on your next visit"). Primary: "Claim my gift". Secondary: "Maybe later" (goes straight to menu).
+**A1 Welcome offer.** A short card on top of the menu: gift icon, headline "Your first order comes with a gift", the gift ("A free appetizer") and its conditions in one line, "Yours on your next visit" first. Nothing to press. (Changed 2026-12-22, Shajeed: the gift comes with the first order, no longer before it.)
 
-**A2 Claim reward.** Progressive profile to reduce friction. Step 1 asks only **first name and mobile number**. A clear **unchecked** consent checkbox for texts and push (see Section 9). Primary: "Get my reward". Birthday and email are optional and asked after the order or on the reward screen ("Add your birthday for a surprise"). Phone verification by one-time code.
+**A2 Claim reward.** From the page of an order placed without an account: the mobile number and its texted code, then **first name and email**; after Google, only the number. (Changed 2026-12-22, Shajeed. The rest of this paragraph is the first brief.) Progressive profile to reduce friction. Step 1 asks only **first name and mobile number**. A clear **unchecked** consent checkbox for texts and push (see Section 9). Primary: "Get my reward". Birthday and email are optional and asked after the order or on the reward screen ("Add your birthday for a surprise"). Phone verification by one-time code.
 
 **A3 Reward ready.** Reward card in the restaurant theme: reward name, "for [Name], next visit", **unique code** (large, monospaced) and a **14-day countdown**. Primary: "See the menu". Secondary: "Save to the app".
 
@@ -286,7 +286,7 @@ Each component needs states: default, pressed, disabled, loading, error, focused
 ## 8. UX copy voice
 
 Friendly, short and plain. A warm host, not a marketer. Examples:
-- Offer: "A little gift before you order."
+- Offer: "Your first order comes with a gift."
 - Reward ready: "Your free appetizer is waiting for you next visit."
 - Reminder: "Hey Mary, your free appetizer expires in 7 days."
 - Empty: "No rewards yet. Scan a table QR to get your first one."

@@ -38,7 +38,7 @@ create function tests.gift(p_changes jsonb default '{}')
 returns jsonb
 language sql
 as $$
-  select '{"title": "Welcome to Test Kitchen D", "description": "A free dessert with your first meal", "min_spend_cents": null, "dine_in_only": true, "expiry_days": 14}'::jsonb
+  select '{"title": "Welcome to Test Kitchen D", "description": "A free dessert", "min_spend_cents": null, "dine_in_only": true, "expiry_days": 14}'::jsonb
     || p_changes
 $$;
 

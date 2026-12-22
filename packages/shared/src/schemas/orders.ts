@@ -21,6 +21,93 @@ export const ORDER_STATUSES = [
 ] as const;
 export const ORDER_CHANNELS = ['web', 'app'] as const;
 
+/** Where a restaurant's welcome gift is, for the guest of the order that earns it. */
+export const ORDER_GIFT_STATES = [
+  /** Not the guest's yet: `OrderPerks.needs` says what is missing. */
+  'offered',
+  /** The guest gets it when the kitchen accepts the order. */
+  'coming',
+  'given',
+] as const;
+export type OrderGiftState = (typeof ORDER_GIFT_STATES)[number];
+
+/** The welcome gift of a guest's first order at a restaurant. It is for their next visit. */
+export const OrderGift = z.object({
+  state: z.enum(ORDER_GIFT_STATES),
+  /** As the offer has them, and once `given` the reward: `title` is where the gift is from. */
+  title: z.string(),
+  /** What the guest gets ("A free tiramisu"). */
+  reward_description: z.string(),
+  /** The reward (`get_my_rewards()`), once `given`. */
+  reward_id: Uuid.nullable(),
+});
+export type OrderGift = z.infer<typeof OrderGift>;
+
+/** Where the points of an order are, for its guest. */
+export const ORDER_POINTS_STATES = [
+  /** Nobody's yet: it was placed without an account. `claim_order_perks()` gives them. */
+  'offered',
+  /** The guest gets them when the order is served. */
+  'coming',
+  'given',
+  /** Staff typed a bill for the same visit first, and it gave the points for this order too. */
+  'billed',
+] as const;
+export type OrderPointsState = (typeof ORDER_POINTS_STATES)[number];
+
+export const OrderPoints = z.object({
+  state: z.enum(ORDER_POINTS_STATES),
+  /** What the order gives, less what a bill gave already. 0 only when `billed`. */
+  points: z.int().min(0),
+  /** The caller's points at the restaurant now, without `offered` and `coming` ones. */
+  points_balance: z.int().min(0),
+  /** The restaurant's cheapest reward for points, or null when it has none. */
+  reward: z.object({ title: z.string().min(1), points_price: z.int().min(1) }).nullable(),
+});
+export type OrderPoints = z.infer<typeof OrderPoints>;
+
+/** What the caller must do for what an order offers. */
+export const ORDER_PERKS_NEEDS = [
+  /** Sign up with a first name, a confirmed phone and an email: `complete_sign_up()`. */
+  'sign_up',
+  /** Signed up, but the gift asks for an email: `save_my_email()`. */
+  'email',
+  /** Nothing more to fill in: `claim_order_perks()` alone. */
+  'claim',
+] as const;
+export type OrderPerksNeed = (typeof ORDER_PERKS_NEEDS)[number];
+
+/**
+ * `get_my_order_perks(p_order_id)`: what an order gives its guest, or null when it gives nothing.
+ * After `sign_up` and `email`, an order placed without an account still needs `claim_order_perks()`.
+ */
+export const OrderPerks = z.object({
+  /** Null when nothing is on offer (any more). */
+  needs: z.enum(ORDER_PERKS_NEEDS).nullable(),
+  gift: OrderGift.nullable(),
+  points: OrderPoints.nullable(),
+});
+export type OrderPerks = z.infer<typeof OrderPerks>;
+
+/** Why `claim_order_perks()` gave nothing. */
+export const CLAIM_ORDER_PERKS_ERRORS = [
+  /** The terms are not accepted yet (`complete_sign_up()`). */
+  'sign_up_needed',
+  /** Not the caller's order, cancelled, placed too long ago, or it gives nothing. */
+  'unavailable',
+] as const;
+export type ClaimOrderPerksError = (typeof CLAIM_ORDER_PERKS_ERRORS)[number];
+
+/**
+ * What `claim_order_perks()` answers; the same order again answers the same. `perks` is null when
+ * there turned out to be nothing: the phone number had this restaurant's gift before.
+ */
+export const ClaimOrderPerksResult = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), perks: OrderPerks.nullable() }),
+  z.object({ ok: z.literal(false), error: z.enum(CLAIM_ORDER_PERKS_ERRORS) }),
+]);
+export type ClaimOrderPerksResult = z.infer<typeof ClaimOrderPerksResult>;
+
 /**
  * `order_items.variant_snapshot`: the variant as it was when the order was placed, so old
  * orders stay readable after the menu changes. Snapshots mirror the columns, so snake_case.

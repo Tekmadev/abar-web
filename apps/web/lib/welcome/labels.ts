@@ -10,9 +10,9 @@ import { DINER_LOCALE, formatMoney, timeOfDay } from '@/lib/restaurants/labels';
  */
 
 /**
- * What a reward is, then what to add. A gift is what its description says ("A free tiramisu with
- * your first meal."), and its title is only where it is from ("Welcome to Bella Casa"); a reward
- * bought with points is its title. The staff's screens say it the same way (`rewardWords`).
+ * What a reward is, then what to add. A gift is what its description says ("A free tiramisu"), and
+ * its title is only where it is from ("Welcome to Bella Casa"); a reward bought with points is its
+ * title. The staff's screens say it the same way (`rewardWords`).
  */
 export function rewardNames(
   reward: Pick<MyReward, 'title' | 'reward_description' | 'points_spent'>,

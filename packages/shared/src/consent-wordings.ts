@@ -101,7 +101,7 @@ export function consentWording(purpose: ConsentWordingPurpose): ConsentWording {
 }
 
 /**
- * The versions `claim_welcome()` records when the offers box is ticked: one for each channel the
+ * The versions `claim_order_perks()` records when the offers box is ticked: one for each channel the
  * statement covers.
  */
 export const PROMO_CONSENT_VERSIONS: readonly string[] = [

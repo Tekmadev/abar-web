@@ -64,12 +64,13 @@ async function Restaurant({
   if (data.profile === null) notFound();
   // The app's Scan tab lists it among the diner's recently opened restaurants.
   await recordOpenAfterResponse(data.profile.slug);
-  const welcome = welcomeOfferView(data.profile, findWelcomeReward(await rewards, slug));
   const bannerHidden = await appBannerDismissed();
 
   // Opening hours and sold-out times are read against this moment, here and in the browser.
   await connection();
-  const renderedAt = new Date().toISOString();
+  const now = new Date();
+  const renderedAt = now.toISOString();
+  const welcome = welcomeOfferView(data.profile, findWelcomeReward(await rewards, slug), now);
   const table = tableLabel((await searchParams).t);
 
   return (

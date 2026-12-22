@@ -7,19 +7,42 @@
 //   4. one bill sent four times at once: the points are given once;
 //   5. two screens type a guest's bill at once: one gives the points, the other asks first;
 //   6. one purchase with points sent four times at once: one reward, paid for once;
-//   7. two purchases at once with points for one: one reward.
+//   7. two purchases at once with points for one: one reward;
+//   8. two first orders accepted at once: one welcome gift;
+//   9. an order accepted while its guest signs up for it: one welcome gift;
+//  10. an order claimed four times at once: one gift, and its points once;
+//  11. an order claimed while its bill is typed: one gift, and no meal counted twice;
+//  12. a bill typed while the kitchen accepts that guest's order: both go through, and one gift;
+//  13. a bill typed while a guest signs in and their order follows them: both go through too.
 //
 //   pnpm test:race          against the local Supabase stack (`supabase db start`)
 //
 // ABAR_RACE_DB_URL points it at another database on this machine (scripts/race-db.mjs).
 import assert from 'node:assert/strict';
-import { randomInt } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { counts, fictionalPhones, run, tag, uid } from './race-db.mjs';
 
 const SCREENS = Array.from({ length: 8 }, (_, index) => index + 1);
 /** An account code of this run's own: they are one of a kind in the whole database. */
-const ACCOUNT = Array.from({ length: 8 }, () => '23456789ABCDEFGH'[randomInt(16)]).join('');
-const [PHONE] = fictionalPhones(1);
+const accountCode = () =>
+  Array.from({ length: 8 }, () => '23456789ABCDEFGH'[randomInt(16)]).join('');
+const ACCOUNT = accountCode();
+/** Who comes for the first time, each with a first order or two of their own. */
+const NEWCOMERS = ['ann', 'bob', 'cem', 'dee', 'eve', 'fay'];
+const NEWCOMER_CODES = Object.fromEntries(NEWCOMERS.map((who) => [who, accountCode()]));
+const [PHONE, ...PHONES] = fictionalPhones(1 + NEWCOMERS.length);
+/** A meal of $25.00, by who placed it; `theirs` when they had signed up before. */
+const ORDERS = [
+  { name: 'ann one', who: 'ann', theirs: true, status: 'new' },
+  { name: 'ann two', who: 'ann', theirs: true, status: 'new' },
+  { name: 'bob one', who: 'bob', theirs: false, status: 'new' },
+  { name: 'cem one', who: 'cem', theirs: false, status: 'served' },
+  { name: 'dee one', who: 'dee', theirs: false, status: 'served' },
+  { name: 'eve one', who: 'eve', theirs: true, status: 'new' },
+];
+
+/** What fay's browser, not signed in yet, hands to their account to take its order along. */
+const TICKET = randomBytes(32).toString('hex');
 
 const setup = `
 begin;
@@ -46,6 +69,36 @@ insert into public.rewards (id, offer_id, guest_id, restaurant_id, code, expires
 select id, ${uid('offer')}, ${uid('guest')}, ${uid('restaurant')}, code, now() + interval '14 days', '{}'
 from (values (${uid('one')}, 'RACE22'), (${uid('two')}, 'RACE33'), (${uid('three')}, 'RACE44')) r (id, code);
 insert into private.account_codes (guest_id, code) values (${uid('guest')}, '${ACCOUNT}');
+${NEWCOMERS.map(
+  (who, at) => `
+insert into auth.users (id, aud, role, is_anonymous, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values (${uid(who)}, 'authenticated', 'authenticated', false, '{}', '{}', now(), now());
+insert into public.guests (id, user_id, first_name, phone_e164, email)
+values (${uid(who)}, ${uid(who)}, '${who}', '${PHONES[at]}', '${who}@example.test');
+insert into public.legal_acceptances (guest_id, terms_version, privacy_version, source)
+values (${uid(who)}, 'terms-2026-12', 'privacy-2026-12', 'app_sign_up');
+insert into private.account_codes (guest_id, code) values (${uid(who)}, '${NEWCOMER_CODES[who]}');`,
+).join('')}
+insert into public.orders (id, restaurant_id, user_id, guest_id, channel, subtotal_cents, currency, idempotency_key)
+values ${ORDERS.map(
+  ({ name, who, theirs }) =>
+    `(${uid(name)}, ${uid('restaurant')}, ${uid(who)}, ${theirs ? uid(who) : 'null'}, 'web', 2500, 'CAD', '${tag} ${name}')`,
+).join(', ')};
+${ORDERS.filter(({ status }) => status === 'served')
+  .flatMap(({ name }) =>
+    ['accepted', 'preparing', 'ready', 'served'].map(
+      (status) => `update public.orders set status = '${status}' where id = ${uid(name)};`,
+    ),
+  )
+  .join('\n')}
+insert into auth.users (id, aud, role, is_anonymous, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values (${uid('browser of fay')}, 'authenticated', 'authenticated', true, '{}', '{}', now(), now());
+insert into public.guest_restaurants (guest_id, restaurant_id) values (${uid('fay')}, ${uid('restaurant')});
+insert into public.orders (id, restaurant_id, user_id, channel, subtotal_cents, currency, idempotency_key)
+values (${uid('fay one')}, ${uid('restaurant')}, ${uid('browser of fay')}, 'web', 2500, 'CAD', '${tag} fay one');
+update public.orders set status = 'accepted' where id = ${uid('fay one')};
+insert into public.merge_tickets (token_hash, from_user_id, expires_at)
+values ('${createHash('sha256').update(TICKET).digest('hex')}', ${uid('browser of fay')}, now() + interval '5 minutes');
 commit;`;
 
 const cleanUp = `
@@ -55,27 +108,28 @@ delete from public.points_ledger where restaurant_id = ${uid('restaurant')};
 delete from public.bills where restaurant_id = ${uid('restaurant')};
 delete from public.redemption_attempts where restaurant_id = ${uid('restaurant')};
 delete from public.rewards where restaurant_id = ${uid('restaurant')};
-delete from public.guests where id = ${uid('guest')};
+delete from public.orders where restaurant_id = ${uid('restaurant')};
+delete from public.guests where id in (${['guest', ...NEWCOMERS].map(uid).join(', ')});
 delete from public.restaurants where id = ${uid('restaurant')};
-delete from auth.users where id in (${uid('guest')}, ${SCREENS.map((n) => uid(`tablet ${n}`)).join(', ')});
+delete from auth.users where id in (${['guest', 'browser of fay', ...NEWCOMERS].map(uid).join(', ')}, ${SCREENS.map((n) => uid(`tablet ${n}`)).join(', ')});
 commit;`;
 
 /**
- * One call as an Orders screen, or as the guest. The transaction stays open a moment after it, so
- * every other call has started before the first one commits.
+ * One call as an Orders screen (its number), or as a guest (their name). The transaction stays open a
+ * moment after it, so every other call has started before the first one commits. `before` runs ahead
+ * of the call, in the same transaction.
  */
-const as = (who, call) => `
+const as = (who, call, before = '') => `
 begin;
-select set_config('request.jwt.claims', json_build_object('sub', ${uid(who === 'guest' ? who : `tablet ${who}`)}, 'role', 'authenticated', 'is_anonymous', ${who !== 'guest'})::text, true) \\g /dev/null
+${before}
+select set_config('request.jwt.claims', json_build_object('sub', ${uid(typeof who === 'number' ? `tablet ${who}` : who)}, 'role', 'authenticated', 'is_anonymous', ${typeof who === 'number'})::text, true) \\g /dev/null
 set local role authenticated;
 select ${call};
 select pg_sleep(0.4) \\g /dev/null
 commit;`;
 
 const answersOf = async (calls) =>
-  (await Promise.all(calls.map(([who, call]) => run(as(who, call))))).map((text) =>
-    JSON.parse(text),
-  );
+  (await Promise.all(calls.map((call) => run(as(...call))))).map((text) => JSON.parse(text));
 
 await run(setup);
 try {
@@ -181,6 +235,87 @@ try {
   );
   assert.deepEqual(await counts(`${bought}, ${points}`), [2, 49], 'and never go below zero');
   console.log('ok: two purchases at once, points for one');
+
+  const accept = (order) => `public.set_order_status(${uid(order)}, 'new', 'accepted')`;
+  const claim = (order) => `public.claim_order_perks(${uid(order)}, 'web_claim')`;
+  /** A guest's welcome gifts, their points, and the lines those came in. */
+  const has = (who) =>
+    counts(`(select count(*) from public.rewards where guest_id = ${uid(who)}),
+      (select coalesce(sum(delta), 0) from public.points_ledger where guest_id = ${uid(who)}),
+      (select count(*) from public.points_ledger where guest_id = ${uid(who)})`);
+  const allWent = (answers, message) =>
+    assert.deepEqual(
+      answers.map((answer) => answer.error ?? 'ok'),
+      answers.map(() => 'ok'),
+      message,
+    );
+
+  allWent(
+    await answersOf([
+      [1, accept('ann one')],
+      [2, accept('ann two')],
+    ]),
+    'the kitchen accepts both orders',
+  );
+  assert.deepEqual(await has('ann'), [1, 0, 0], 'and they bring one gift');
+  console.log('ok: two first orders accepted at once, one welcome gift');
+
+  allWent(
+    await answersOf([
+      [1, accept('bob one')],
+      ['bob', claim('bob one')],
+    ]),
+    'the order is accepted and claimed',
+  );
+  assert.deepEqual(await has('bob'), [1, 0, 0], 'and brings one gift');
+  console.log('ok: an order accepted while its guest signs up, one welcome gift');
+
+  allWent(
+    await answersOf(Array.from({ length: 4 }, () => ['cem', claim('cem one')])),
+    'each claim is answered',
+  );
+  assert.deepEqual(await has('cem'), [1, 250, 1], 'and the order gives everything once');
+  console.log('ok: an order claimed four times, one gift and its points once');
+
+  allWent(
+    await answersOf([
+      ['dee', claim('dee one')],
+      [4, `public.add_bill('${NEWCOMER_CODES.dee}', 4000, ${uid('bill of dee')})`],
+    ]),
+    'the order is claimed and its bill typed',
+  );
+  const [gifts, given] = await has('dee');
+  assert.deepEqual([gifts, given], [1, 400], 'one gift, and points for the bill of $40 only');
+  console.log('ok: an order claimed while its bill is typed, no meal counted twice');
+
+  // The screen that accepts has the order in hand first, and asks for the gift while the bill is
+  // being written.
+  const inHand = `select 1 from public.orders where id = ${uid('eve one')} for update \\g /dev/null
+select pg_sleep(0.3) \\g /dev/null`;
+  allWent(
+    await answersOf([
+      [1, accept('eve one'), inHand],
+      [5, `public.add_bill('${NEWCOMER_CODES.eve}', 4000, ${uid('bill of eve')})`],
+    ]),
+    'the order is accepted and the bill typed',
+  );
+  assert.deepEqual(await has('eve'), [1, 150, 1], 'one gift, and points for what the order left');
+  console.log('ok: a bill typed while the order is accepted, neither waits for the other');
+
+  // The screen has fay's bills in hand first, and asks for the gift while fay's order moves over.
+  const billsInHand = `select pg_advisory_xact_lock(hashtextextended('bill:' || ${uid('restaurant')} || ${uid('fay')}, 0)) \\g /dev/null
+select pg_sleep(0.3) \\g /dev/null`;
+  await answersOf([
+    ['fay', `public.redeem_merge_ticket('${TICKET}')`],
+    [6, `public.add_bill('${NEWCOMER_CODES.fay}', 4000, ${uid('bill of fay')})`, billsInHand],
+  ]);
+  assert.deepEqual(await has('fay'), [1, 400, 1], 'one gift, and points for the bill of $40 only');
+  assert.deepEqual(
+    await counts(`(select count(*) from public.orders where guest_id = ${uid('fay')})`),
+    [1],
+    'and the order is theirs',
+  );
+  console.log('ok: a bill typed while its guest signs in, neither waits for the other');
 } finally {
   await run(cleanUp);
 }

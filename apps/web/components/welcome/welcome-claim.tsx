@@ -2,7 +2,6 @@
 
 import { t, tPlural } from '@tekmadev/abar-shared/copy';
 import { formatNanp } from '@tekmadev/abar-shared/phone';
-import { useRouter } from 'next/navigation';
 import {
   type ReactNode,
   type RefObject,
@@ -11,6 +10,7 @@ import {
   useId,
   useRef,
   useState,
+  useTransition,
 } from 'react';
 
 import { Banner } from '@/components/ui/banner';
@@ -28,24 +28,20 @@ import { useResendWait } from '@/components/ui/use-resend-wait';
 import { track } from '@/lib/analytics/client';
 import type { AuthError } from '@/lib/auth/gotrue';
 import type { TextPart } from '@/lib/linked-text';
-import {
-  finishClaimAction,
-  sendCodeAction,
-  signOutAction,
-  verifyCodeAction,
-} from '@/lib/welcome/actions';
-import type { DetailsDefaults, FinishError, VerifyResult, WelcomeStart } from '@/lib/welcome/flow';
-
-/** What checking a code sent while linking Google says (flow.ts). */
-type VerifiedLink = NonNullable<Extract<VerifyResult, { ok: true }>['link']>;
+import { finishClaimAction, sendCodeAction, verifyCodeAction } from '@/lib/welcome/actions';
+import type { DetailsDefaults, SignUpWords, VerifyResult, WelcomeStart } from '@/lib/welcome/flow';
 
 type Step = 'phone' | 'add_phone' | 'code' | 'details';
+
+/** What an accepted code says, when there are details left to ask. */
+type Verified = Extract<VerifyResult, { ok: true }>;
 
 /** One step shows at a time, so its heading can have a fixed id. */
 const STEP_TITLE_ID = 'welcome-step-title';
 
 export interface WelcomeClaimProps {
-  restaurant: { slug: string; name: string };
+  /** The restaurant's slug and the order the guest placed there, which the last step claims. */
+  order: { restaurantSlug: string; orderId: string };
   start: WelcomeStart;
   /** `/auth/google?next=...`, or null while Google sign-in is off. */
   googleHref: string | null;
@@ -55,38 +51,32 @@ export interface WelcomeClaimProps {
   termsParts: TextPart[];
   /** The offers box's statement with the restaurant's name in it (`consent.promo`). */
   promoText: string;
+  /** What the steps say, read on the server (lib/orders/perks.ts). */
+  words: SignUpWords;
 }
 
 /** The words for a sign-in problem. `phone_exists` only happens when adding a number. */
-function authMessage(error: AuthError): string {
-  return error === 'phone_exists' ? t('welcome.numberHasAccount') : t(`signInError.${error}`);
-}
-
-function finishMessage(error: FinishError): string {
-  switch (error) {
-    case 'claimed_on_another_account':
-    case 'no_offer':
-      return t(`welcome.results.${error}`);
-    case 'unavailable_restaurant':
-      return t('welcome.results.unavailable');
-    case 'session_expired':
-      return t('signInError.session_expired');
-    case 'invalid':
-    case 'unavailable':
-      return t('errors.generic');
-  }
+function authMessage(error: AuthError, words: SignUpWords): string {
+  return error === 'phone_exists' ? words.numberHasAccount : t(`signInError.${error}`);
 }
 
 /**
- * A2: signing up for a restaurant's welcome gift. The mobile number and its texted code first
- * (or Google, then the number), then the account details and the two boxes, then the gift. Each
+ * A2: signing up for what an order gives. The mobile number and its texted code first (or Google,
+ * then the number), then the account's details and the two boxes. A guest whose name and email are
+ * known is done with the code. The last step's action claims the order and opens its page. Each
  * step's heading takes focus when it appears, so a screen reader follows along.
  */
-export function WelcomeClaim(props: WelcomeClaimProps) {
-  const { restaurant, start } = props;
-  const router = useRouter();
+export function WelcomeClaim({
+  order,
+  start,
+  googleHref,
+  googleFailed,
+  termsParts,
+  promoText,
+  words,
+}: WelcomeClaimProps) {
+  const restaurant = order.restaurantSlug;
   const [step, setStep] = useState<Step>(start.step);
-  const [signedInAs, setSignedInAs] = useState(start.signedInAs);
   const [defaults, setDefaults] = useState<DetailsDefaults>(start.defaults);
   const [addPhone, setAddPhone] = useState(start.step === 'add_phone');
   const [phone, setPhone] = useState<{ digits: string; e164?: string }>({ digits: '' });
@@ -94,6 +84,24 @@ export function WelcomeClaim(props: WelcomeClaimProps) {
   // After Google, the number had an account: its code signs in there and connects Google.
   const [linking, setLinking] = useState(false);
   const [linkResult, setLinkResult] = useState<boolean | null>(null);
+  // The boxes stay as they are from the number, where they are after Google, to the last step.
+  const [terms, setTerms] = useState(false);
+  const [promo, setPromo] = useState(false);
+  const boxes: Boxes = {
+    terms,
+    onTermsChange: setTerms,
+    termsParts,
+    promo,
+    onPromoChange: setPromo,
+    promoText,
+  };
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    track('welcome_claim_started', { restaurant, step: start.step });
+  }, [restaurant, start.step]);
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstStep = useRef(true);
@@ -107,61 +115,33 @@ export function WelcomeClaim(props: WelcomeClaimProps) {
     if (step !== 'code') headingRef.current?.focus();
   }, [step]);
 
-  const signOut = async () => {
-    await signOutAction();
-    setSignedInAs(null);
-    setDefaults({ firstName: '', email: '', birthday: null });
-    setAddPhone(false);
-    setPhone({ digits: '' });
-    setNotice(null);
-    setLinking(false);
-    setLinkResult(null);
-    setStep('phone');
-  };
-
-  const signedInLine =
-    signedInAs === null ? null : (
-      <p className="text-small text-muted">
-        {t('welcome.signedInAs', { name: signedInAs })}{' '}
-        <TextButton
-          onClick={() => {
-            void signOut();
-          }}
-        >
-          {t('welcome.notYou')} {t('welcome.signOut')}
-        </TextButton>
-      </p>
-    );
-
   return (
     <div className="flex flex-col gap-6">
       {step === 'phone' || step === 'add_phone' ? (
         <PhoneStep
           headingRef={headingRef}
-          title={step === 'phone' ? t('welcome.signUpTitle') : t('welcome.phoneTitle')}
-          body={step === 'phone' ? t('welcome.signUpBody') : t('welcome.phoneBody')}
-          googleHref={step === 'phone' ? props.googleHref : null}
-          googleFailed={step === 'phone' && props.googleFailed}
+          title={step === 'phone' ? words.title : t('welcome.phoneTitle')}
+          body={step === 'phone' ? words.body : words.phoneBody}
+          words={words}
+          googleHref={step === 'phone' ? googleHref : null}
+          googleFailed={step === 'phone' && googleFailed}
           notice={notice}
+          // After Google there is nothing else to ask, so the boxes are here.
+          boxes={step === 'add_phone' ? boxes : null}
           digits={phone.digits}
           onDigits={(digits, e164) => {
             setPhone({ digits, e164 });
           }}
           onSent={(linkingNow) => {
-            track('welcome_code_sent', {
-              restaurant: restaurant.slug,
-              add_phone: addPhone,
-              linking: linkingNow,
-            });
+            track('welcome_code_sent', { restaurant, add_phone: addPhone, linking: linkingNow });
             setLinking(linkingNow);
             setNotice(null);
             setStep('code');
           }}
           onFailed={(error) => {
-            track('welcome_failed', { restaurant: restaurant.slug, step: 'send_code', error });
+            track('welcome_failed', { restaurant, step: 'send_code', error });
           }}
           e164={phone.e164}
-          footer={signedInLine}
         />
       ) : null}
       {step === 'code' && phone.e164 !== undefined ? (
@@ -171,20 +151,15 @@ export function WelcomeClaim(props: WelcomeClaimProps) {
           digits={phone.digits}
           addPhone={addPhone}
           linking={linking}
-          restaurant={restaurant.slug}
+          order={order}
+          acceptTerms={terms}
+          promoConsent={promo}
+          words={words}
           onBack={() => {
             setStep(addPhone ? 'add_phone' : 'phone');
           }}
-          onVerified={(next, link) => {
-            track('welcome_code_verified', { restaurant: restaurant.slug, add_phone: addPhone });
-            if (link !== undefined) {
-              track('welcome_google_linked', {
-                restaurant: restaurant.slug,
-                linked: link.googleLinked,
-              });
-              setSignedInAs(link.signedInAs);
-              setLinkResult(link.googleLinked);
-            }
+          onVerified={({ defaults: next, googleLinked }) => {
+            setLinkResult(googleLinked);
             setDefaults(next);
             setStep('details');
           }}
@@ -194,9 +169,9 @@ export function WelcomeClaim(props: WelcomeClaimProps) {
         <DetailsStep
           headingRef={headingRef}
           defaults={defaults}
-          termsParts={props.termsParts}
-          promoText={props.promoText}
-          restaurant={restaurant.slug}
+          boxes={boxes}
+          order={order}
+          words={words}
           notice={
             linkResult === null ? null : (
               <Banner
@@ -205,12 +180,7 @@ export function WelcomeClaim(props: WelcomeClaimProps) {
               />
             )
           }
-          footer={signedInLine}
-          onDone={(path) => {
-            router.push(path);
-          }}
           onSignedOut={() => {
-            setSignedInAs(null);
             setAddPhone(false);
             setLinking(false);
             setLinkResult(null);
@@ -251,32 +221,36 @@ function PhoneStep({
   headingRef,
   title,
   body,
+  words,
   googleHref,
   googleFailed,
   notice,
+  boxes,
   digits,
   e164,
   onDigits,
   onSent,
   onFailed,
-  footer,
 }: {
   headingRef: RefObject<HTMLHeadingElement | null>;
   title: string;
   body: string;
+  words: SignUpWords;
   googleHref: string | null;
   googleFailed: boolean;
   notice: string | null;
+  /** The two boxes, when this is the last thing asked; else null. */
+  boxes: Boxes | null;
   digits: string;
   e164: string | undefined;
   onDigits: (digits: string, e164: string | undefined) => void;
   /** `linking`: the number has an account of its own, which the code signs in to. */
   onSent: (linking: boolean) => void;
   onFailed: (error: AuthError) => void;
-  footer: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  const [termsError, setTermsError] = useState<string | undefined>();
   // The form works only once the page's scripts run. Until then "Send code" waits, so an early
   // tap does not reload the page and lose the number; the number typed meanwhile is kept
   // (PhoneInput takes it over as the page goes live).
@@ -284,12 +258,12 @@ function PhoneStep({
 
   const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (e164 === undefined) {
-      setError(t('signInError.invalid_phone'));
-      return;
-    }
+    const numberError = e164 === undefined ? t('signInError.invalid_phone') : undefined;
+    const boxError = boxes?.terms === false ? t('welcome.termsRequired') : undefined;
+    setError(numberError);
+    setTermsError(boxError);
+    if (e164 === undefined || boxError !== undefined) return;
     setBusy(true);
-    setError(undefined);
     const result = await sendCodeAction({ phone: e164 });
     setBusy(false);
     if (result.ok) {
@@ -297,7 +271,7 @@ function PhoneStep({
       return;
     }
     onFailed(result.error);
-    setError(authMessage(result.error));
+    setError(authMessage(result.error, words));
   };
 
   return (
@@ -326,11 +300,18 @@ function PhoneStep({
           autoComplete="tel-national"
           required
         />
+        {boxes === null ? null : (
+          <>
+            {words.fromGoogle === null ? null : (
+              <p className="text-small wrap-anywhere text-muted">{words.fromGoogle}</p>
+            )}
+            <BoxFields {...boxes} termsError={termsError} />
+          </>
+        )}
         <Button type="submit" size="lg" fullWidth loading={busy} disabled={!live || busy}>
           {t('signIn.sendCode')}
         </Button>
       </form>
-      {footer}
     </section>
   );
 }
@@ -347,7 +328,10 @@ function CodeStep({
   digits,
   addPhone,
   linking = false,
-  restaurant,
+  order,
+  acceptTerms,
+  promoConsent,
+  words,
   onBack,
   onVerified,
   focusOnShow = true,
@@ -358,14 +342,18 @@ function CodeStep({
   addPhone: boolean;
   /** After Google, the number has an account: the code signs in to it and connects Google. */
   linking?: boolean;
-  restaurant: string;
+  order: WelcomeClaimProps['order'];
+  acceptTerms: boolean;
+  promoConsent: boolean;
+  words: SignUpWords;
   onBack: () => void;
-  onVerified: (defaults: DetailsDefaults, link?: VerifiedLink) => void;
+  onVerified: (verified: Verified) => void;
   /** Moves focus to the code as the step shows; off where it shows with the page (the gallery). */
   focusOnShow?: boolean;
 }) {
+  const { restaurantSlug: restaurant } = order;
   const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, startVerifying] = useTransition();
   const [error, setError] = useState<string | undefined>();
   const [status, setStatus] = useState('');
   const { secondsLeft, restart: restartWait } = useResendWait();
@@ -374,18 +362,29 @@ function CodeStep({
     if (focusOnShow) inputRef.current?.focus();
   }, [focusOnShow]);
 
-  const verify = async (value: string) => {
+  const verify = (value: string) => {
     if (busy || value.length < 6) return;
-    setBusy(true);
     setError(undefined);
-    const result = await verifyCodeAction({ phone, code: value });
-    if (result.ok) {
-      onVerified(result.defaults, result.link);
-      return;
-    }
-    setBusy(false);
-    track('welcome_failed', { restaurant, step: 'verify_code', error: result.error });
-    setError(authMessage(result.error));
+    // A transition, as the action may answer by opening the order's page.
+    startVerifying(async () => {
+      const result = await verifyCodeAction({
+        phone,
+        code: value,
+        order,
+        acceptTerms,
+        promoConsent,
+      });
+      if (result.ok) {
+        track('welcome_code_verified', { restaurant, add_phone: addPhone });
+        if (result.googleLinked !== null) {
+          track('welcome_google_linked', { restaurant, linked: result.googleLinked });
+        }
+        onVerified(result);
+        return;
+      }
+      track('welcome_failed', { restaurant, step: 'verify_code', error: result.error });
+      setError(authMessage(result.error, words));
+    });
   };
 
   const resend = async () => {
@@ -403,7 +402,7 @@ function CodeStep({
       return;
     }
     track('welcome_failed', { restaurant, step: 'send_code', error: result.error });
-    setError(authMessage(result.error));
+    setError(authMessage(result.error, words));
   };
 
   return (
@@ -421,7 +420,7 @@ function CodeStep({
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          void verify(code);
+          verify(code);
         }}
         className="flex flex-col gap-4"
       >
@@ -429,7 +428,7 @@ function CodeStep({
           ref={inputRef}
           value={code}
           onValueChange={setCode}
-          onComplete={(value) => void verify(value)}
+          onComplete={verify}
           error={error}
           // The heading and the line under it already say a code went to this number.
           hint={null}
@@ -467,49 +466,111 @@ const MONTHS = Array.from({ length: 12 }, (_, index) =>
   ),
 );
 const DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/** The two boxes, whose state the claim keeps from one step to the next. */
+interface Boxes {
+  terms: boolean;
+  onTermsChange: (checked: boolean) => void;
+  termsParts: TextPart[];
+  promo: boolean;
+  onPromoChange: (checked: boolean) => void;
+  promoText: string;
+}
+
+/** The terms, which are required, and the restaurant's offers, which start unticked. */
+function BoxFields({
+  terms,
+  onTermsChange,
+  termsParts,
+  promo,
+  onPromoChange,
+  promoText,
+  termsError,
+  withTerms = true,
+}: Boxes & {
+  termsError: string | undefined;
+  /** False for an account that accepted the terms before. */
+  withTerms?: boolean;
+}) {
+  const newTabId = useId();
+  const termsErrorId = useId();
+  return (
+    <>
+      {withTerms ? (
+        <div className="flex flex-col gap-1.5">
+          <Checkbox
+            card
+            checked={terms}
+            onCheckedChange={(checked) => {
+              onTermsChange(checked === true);
+            }}
+            aria-invalid={termsError === undefined ? undefined : true}
+            aria-describedby={termsError === undefined ? undefined : termsErrorId}
+            aria-required
+            label={<LinkedText parts={termsParts} describedBy={newTabId} />}
+          />
+          {termsError === undefined ? null : (
+            <FieldError id={termsErrorId}>{termsError}</FieldError>
+          )}
+          <span id={newTabId} className="sr-only">
+            {t('a11y.newTab')}
+          </span>
+        </div>
+      ) : null}
+      <Checkbox
+        card
+        checked={promo}
+        onCheckedChange={(checked) => {
+          onPromoChange(checked === true);
+        }}
+        label={promoText}
+      />
+    </>
+  );
+}
 
 type DetailsField = 'firstName' | 'email' | 'birthday' | 'acceptTerms';
+type DetailsErrors = Partial<Record<DetailsField, string>>;
+
+/** As the server checks it (`SaveMyEmailInput`), near enough to say so before sending. */
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 function DetailsStep({
   headingRef,
   defaults,
-  termsParts,
-  promoText,
-  restaurant,
+  boxes,
+  order,
+  words,
   notice = null,
-  footer,
-  onDone,
   onSignedOut,
 }: {
   headingRef: RefObject<HTMLHeadingElement | null>;
   defaults: DetailsDefaults;
-  termsParts: TextPart[];
-  promoText: string;
-  restaurant: string;
+  boxes: Boxes;
+  order: WelcomeClaimProps['order'];
+  words: SignUpWords;
   /** Shown under the heading: whether Google was connected, after linking. */
   notice?: ReactNode;
-  footer: ReactNode;
-  onDone: (path: string) => void;
   onSignedOut: () => void;
 }) {
+  const { restaurantSlug: restaurant } = order;
+  const { emailOnly } = defaults;
   const [firstName, setFirstName] = useState(defaults.firstName);
   const [email, setEmail] = useState(defaults.email);
   const [month, setMonth] = useState(defaults.birthday?.month.toString() ?? '');
   const [day, setDay] = useState(defaults.birthday?.day.toString() ?? '');
-  const [terms, setTerms] = useState(false);
-  const [promo, setPromo] = useState(false);
-  const [errors, setErrors] = useState<Partial<Record<DetailsField, string>>>({});
+  const [errors, setErrors] = useState<DetailsErrors>({});
   const [failure, setFailure] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, startFinishing] = useTransition();
   const birthdayId = useId();
-  const newTabId = useId();
-  const termsErrorId = useId();
 
-  const check = (): Partial<Record<DetailsField, string>> => {
-    const found: Partial<Record<DetailsField, string>> = {};
+  const check = (): DetailsErrors => {
+    const found: DetailsErrors = {};
+    if (!EMAIL.test(email.trim())) {
+      found.email = email.trim() === '' ? t('errors.required') : t('welcome.emailInvalid');
+    }
+    if (emailOnly) return found;
     if (firstName.trim() === '') found.firstName = t('errors.required');
-    if (!EMAIL.test(email.trim())) found.email = t('welcome.emailInvalid');
     if ((month === '') !== (day === '')) found.birthday = t('errors.required');
     else if (
       month !== '' &&
@@ -517,76 +578,73 @@ function DetailsStep({
     ) {
       found.birthday = t('welcome.birthdayInvalid');
     }
-    if (!terms) found.acceptTerms = t('welcome.termsRequired');
+    if (!boxes.terms) found.acceptTerms = t('welcome.termsRequired');
     return found;
   };
 
-  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const found = check();
     setErrors(found);
     setFailure(null);
-    if (Object.keys(found).length > 0) return;
-    setBusy(true);
-    const result = await finishClaimAction({
-      restaurantSlug: restaurant,
-      promoConsent: promo,
-      details: {
-        firstName: firstName.trim(),
-        email: email.trim(),
-        birthday: month === '' ? null : { month: Number(month), day: Number(day) },
-        acceptTerms: true,
-      },
-    });
-    if (result.ok) {
-      track('welcome_claimed', {
-        restaurant,
-        result: result.isNew ? 'claimed' : 'already_claimed',
-        promo,
+    if (busy || Object.keys(found).length > 0) return;
+    // A transition, as the action answers by opening the order's page.
+    startFinishing(async () => {
+      const result = await finishClaimAction({
+        order,
+        promoConsent: boxes.promo,
+        emailOnly,
+        details: emailOnly
+          ? { email: email.trim() }
+          : {
+              firstName: firstName.trim(),
+              email: email.trim(),
+              birthday: month === '' ? null : { month: Number(month), day: Number(day) },
+              acceptTerms: boxes.terms,
+            },
       });
-      onDone(result.rewardPath);
-      return;
-    }
-    setBusy(false);
-    track('welcome_failed', { restaurant, step: 'finish', error: result.error });
-    if (result.error === 'session_expired') {
-      onSignedOut();
-      return;
-    }
-    if (result.error === 'invalid') {
+      track('welcome_failed', { restaurant, step: 'finish', error: result.error });
+      if (result.error === 'session_expired') {
+        onSignedOut();
+        return;
+      }
       const fields = result.fields ?? [];
-      setErrors({
-        ...(fields.includes('firstName') ? { firstName: t('errors.required') } : {}),
-        ...(fields.includes('email') ? { email: t('welcome.emailInvalid') } : {}),
-        ...(fields.includes('birthday') ? { birthday: t('welcome.birthdayInvalid') } : {}),
-        ...(fields.includes('acceptTerms') ? { acceptTerms: t('welcome.termsRequired') } : {}),
-      });
-      if (fields.length > 0) return;
-    }
-    setFailure(finishMessage(result.error));
+      if (result.error === 'invalid' && fields.length > 0) {
+        setErrors({
+          ...(fields.includes('firstName') ? { firstName: t('errors.required') } : {}),
+          ...(fields.includes('email') ? { email: t('welcome.emailInvalid') } : {}),
+          ...(fields.includes('birthday') ? { birthday: t('welcome.birthdayInvalid') } : {}),
+          ...(fields.includes('acceptTerms') ? { acceptTerms: t('welcome.termsRequired') } : {}),
+        });
+        return;
+      }
+      setFailure(t('errors.generic'));
+    });
   };
 
   return (
     <section className="flex flex-col gap-5" aria-labelledby={STEP_TITLE_ID}>
       <StepHeading
         headingRef={headingRef}
-        title={t('welcome.detailsTitle')}
-        body={t('welcome.detailsBody')}
+        title={emailOnly ? words.emailTitle : t('welcome.detailsTitle')}
+        body={emailOnly ? words.emailBody : t('welcome.detailsBody')}
       />
       {notice}
       {failure === null ? null : <Banner tone="danger" title={failure} />}
-      <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
-        <TextInput
-          label={t('fields.firstName')}
-          value={firstName}
-          onChange={(event) => {
-            setFirstName(event.target.value);
-          }}
-          error={errors.firstName}
-          autoComplete="given-name"
-          maxLength={60}
-          required
-        />
+      <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+        {emailOnly ? null : (
+          <TextInput
+            label={t('fields.firstName')}
+            value={firstName}
+            onChange={(event) => {
+              setFirstName(event.target.value);
+            }}
+            error={errors.firstName}
+            autoComplete="given-name"
+            maxLength={60}
+            required
+          />
+        )}
         <TextInput
           label={t('welcome.email')}
           type="email"
@@ -601,96 +659,71 @@ function DetailsStep({
           maxLength={254}
           required
         />
-        <fieldset
-          className="flex flex-col gap-1.5"
-          aria-describedby={[
-            errors.birthday ? fieldIds(birthdayId).error : null,
-            fieldIds(birthdayId).hint,
-          ]
-            .filter(Boolean)
-            .join(' ')}
-        >
-          <legend className="pb-1.5 text-small font-semibold text-ink">
-            {t('welcome.birthday')}
-            <span className="font-normal text-muted"> ({t('common.optional')})</span>
-          </legend>
-          <div className="flex gap-3">
-            <label className="flex flex-1 flex-col gap-1 text-small text-muted">
-              {t('welcome.birthdayMonth')}
-              <NativeSelect
-                value={month}
-                onChange={(event) => {
-                  setMonth(event.target.value);
-                }}
-                aria-invalid={errors.birthday ? true : undefined}
-                autoComplete="bday-month"
-              >
-                <option value="" />
-                {MONTHS.map((name, index) => (
-                  <option key={name} value={index + 1}>
-                    {name}
-                  </option>
-                ))}
-              </NativeSelect>
-            </label>
-            <label className="flex w-28 flex-col gap-1 text-small text-muted">
-              {t('welcome.birthdayDay')}
-              <NativeSelect
-                value={day}
-                onChange={(event) => {
-                  setDay(event.target.value);
-                }}
-                aria-invalid={errors.birthday ? true : undefined}
-                autoComplete="bday-day"
-              >
-                <option value="" />
-                {DAYS.map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </NativeSelect>
-            </label>
-          </div>
-          {errors.birthday ? (
-            <FieldError id={fieldIds(birthdayId).error}>{errors.birthday}</FieldError>
-          ) : null}
-          <p id={fieldIds(birthdayId).hint} className="text-small text-muted">
-            {t('welcome.birthdayHint')}
-          </p>
-        </fieldset>
-        <div className="flex flex-col gap-1.5">
-          <Checkbox
-            card
-            checked={terms}
-            onCheckedChange={(checked) => {
-              setTerms(checked === true);
-            }}
-            aria-invalid={errors.acceptTerms ? true : undefined}
-            aria-describedby={errors.acceptTerms ? termsErrorId : undefined}
-            aria-required
-            label={<LinkedText parts={termsParts} describedBy={newTabId} />}
-          />
-          {errors.acceptTerms ? (
-            <FieldError id={termsErrorId}>{errors.acceptTerms}</FieldError>
-          ) : null}
-          <span id={newTabId} className="sr-only">
-            {t('a11y.newTab')}
-          </span>
-        </div>
-        <Checkbox
-          card
-          checked={promo}
-          onCheckedChange={(checked) => {
-            setPromo(checked === true);
-          }}
-          label={promoText}
-        />
+        {emailOnly ? null : (
+          <fieldset
+            className="flex flex-col gap-1.5"
+            aria-describedby={[
+              errors.birthday ? fieldIds(birthdayId).error : null,
+              fieldIds(birthdayId).hint,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          >
+            <legend className="pb-1.5 text-small font-semibold text-ink">
+              {t('welcome.birthday')}
+              <span className="font-normal text-muted"> ({t('common.optional')})</span>
+            </legend>
+            <div className="flex gap-3">
+              <label className="flex flex-1 flex-col gap-1 text-small text-muted">
+                {t('welcome.birthdayMonth')}
+                <NativeSelect
+                  value={month}
+                  onChange={(event) => {
+                    setMonth(event.target.value);
+                  }}
+                  aria-invalid={errors.birthday ? true : undefined}
+                  autoComplete="bday-month"
+                >
+                  <option value="" />
+                  {MONTHS.map((name, index) => (
+                    <option key={name} value={index + 1}>
+                      {name}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </label>
+              <label className="flex w-28 flex-col gap-1 text-small text-muted">
+                {t('welcome.birthdayDay')}
+                <NativeSelect
+                  value={day}
+                  onChange={(event) => {
+                    setDay(event.target.value);
+                  }}
+                  aria-invalid={errors.birthday ? true : undefined}
+                  autoComplete="bday-day"
+                >
+                  <option value="" />
+                  {DAYS.map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </label>
+            </div>
+            {errors.birthday ? (
+              <FieldError id={fieldIds(birthdayId).error}>{errors.birthday}</FieldError>
+            ) : null}
+            <p id={fieldIds(birthdayId).hint} className="text-small text-muted">
+              {t('welcome.birthdayHint')}
+            </p>
+          </fieldset>
+        )}
+        <BoxFields {...boxes} termsError={errors.acceptTerms} withTerms={!emailOnly} />
         <Button type="submit" size="lg" fullWidth loading={busy}>
-          {busy ? t('welcome.gettingReward') : t('welcome.getReward')}
+          {words.finish}
         </Button>
       </form>
-      {footer}
     </section>
   );
 }

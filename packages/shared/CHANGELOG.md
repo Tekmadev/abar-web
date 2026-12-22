@@ -3,6 +3,26 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.44 (the gift comes with a first order)
+
+Shajeed, 2026-12-22: the welcome gift comes right after a guest's first order, on the website or in the app, and is for their next visit. It goes to a guest who has signed up with a first name, a phone and an email. The order's page also offers the points of an order placed without an account, never twice with the bill staff type.
+
+- Database: `claim_welcome` is gone. The server gives the gift when the kitchen accepts the order: one per phone number per restaurant, and in a group round one to everybody who had something of it. A first bill that staff type after scanning the guest's code counts as a first order, so a restaurant that takes no orders through Abar can give a gift too. An order cancelled after that, or a bill taken back, takes an unused gift back (`void`), and another one of the guest's there gives it instead. For a guest without an email it waits, and comes the moment they have one (`complete_sign_up` or `save_my_email`).
+- `get_my_order_perks(p_order_id)` answers `OrderPerks` or null: `needs` (`sign_up`, `email`, `claim` or null), `gift` (`OrderGift`: `offered`, `coming`, `given` with its `reward_id`) and `points` (`OrderPoints`: `offered`, `coming`, `given`, `billed`). It works for the session that placed the order, signed in or not, and for everybody in a group round.
+- `claim_order_perks(p_order_id, p_source, p_promo_wording_versions?, p_qr_code?)` answers `ClaimOrderPerksResult`: it makes an order placed without an account the guest's, and gives what it earns. `ClaimOrderPerksInput`, `CLAIM_ORDER_PERKS_ERRORS`, `ORDER_CLAIM_HOURS` (how long an order can be claimed).
+- `save_my_email(p_email)` adds an email to a signed-up account, unconfirmed; `SaveMyEmailInput`. `complete_sign_up` also takes no email (null, or `''` where the generated types want text) and then keeps the one it has: `SignUpDetailsInput.email` may be null. Being signed up means the terms are accepted, so `claim_points_reward` no longer answers `sign_up_needed`, nor the group functions `sign_up_first`, because an email is missing.
+- Rewards: `starts_at` in `get_my_rewards`, `MyReward`, `RewardState` and `StaffReward`, null for at once. `checkRedeemable()` answers `not_valid_now` before it, as the database does; `startsLater(reward, now)`.
+- Copy: a new entry point, `@tekmadev/abar-shared/copy/order-perks` (`orderPerksEn`, `tOrderPerks()`, `tOrderPerksPlural()`), with the words for the menu, the order's page and the sign-up behind it. `reward.startsOn`. Gone from `en.welcome`: `badge`, `offerTitle`, `claim`, `validFor`, `menuBar`, `signUpTitle`, `signUpBody`, `getReward`, `gettingReward`, `phoneBody`, `numberHasAccount` and `results` (the app uses none of them); gone from `en.reward`: `alreadyTitle`.
+- Removed: `ClaimWelcomeInput`, `WelcomeClaimInput`, `ClaimWelcomeResult` and `CLAIM_WELCOME_RESULTS`. Nothing used them but the website.
+
+**App action:** once migrations `20270104090000` to `20270106090000` are on the database:
+
+1. On an order's screen, call `get_my_order_perks` and show what it says, with the words of `copy/order-perks`. While `needs` is `sign_up` or `email`, send the guest to finish that; after signing up, call `claim_order_perks` with `app_claim` (an order the guest placed signed in needs no claim, and answers the same).
+2. Ask for the email when a guest gets a gift, not before: the details step may leave it out (`email: null`, and `p_email: ''`), and a guest without one adds it with `save_my_email`. Treat a guest as signed up when they have accepted the terms, not when they have an email: guests from the website or an older account may have none.
+3. Show `starts_at` on a reward that is not usable yet (`startsLater()`, `reward.startsOn`), also offline.
+4. A gift that came with a bill has no order to show it on: it appears in `get_my_rewards`.
+5. A reward can now become `void`: show it as cancelled, or leave it out.
+
 ## 0.2.43 (the website's second design pass)
 
 - Theme: `hoverFill(fill, text)`, the color of a filled button under a pointer, always at least as readable as the button itself. `tokens.css`, `themeToCssVariables` and `pageToCssVariables` carry it as `--abar-primary-hover`, `--abar-success-hover`, `--abar-danger-hover` and `--abar-ink-hover`. A phone has no pointer, so the app needs none of it.

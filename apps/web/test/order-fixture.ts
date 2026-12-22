@@ -1,4 +1,4 @@
-import type { PlacedOrder } from '@tekmadev/abar-shared/schemas';
+import type { OrderPerks, PlacedOrder } from '@tekmadev/abar-shared/schemas';
 
 /** A fictional order at Bella Casa, as `place_order()` and `get_my_order()` return it. */
 export function fakeOrder(overrides: Partial<PlacedOrder> = {}): PlacedOrder {
@@ -56,3 +56,23 @@ export function fakeOrder(overrides: Partial<PlacedOrder> = {}): PlacedOrder {
 
 /** A made-up checkout attempt id, for `PlaceOrderInput.idempotencyKey`. */
 export const CHECKOUT_ATTEMPT = '8b9c0d1e-2f3a-4b4c-8d5e-6f7a8b9c0d1e';
+
+/** What a first order at Bella Casa gives a guest who ordered without an account. */
+export function fakeOrderPerks(overrides: Partial<OrderPerks> = {}): OrderPerks {
+  return {
+    needs: 'sign_up',
+    gift: {
+      state: 'offered',
+      title: 'Welcome to Bella Casa',
+      reward_description: 'A free tiramisu',
+      reward_id: null,
+    },
+    points: {
+      state: 'offered',
+      points: 460,
+      points_balance: 0,
+      reward: { title: 'Free espresso', points_price: 1000 },
+    },
+    ...overrides,
+  };
+}

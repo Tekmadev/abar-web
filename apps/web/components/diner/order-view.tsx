@@ -1,6 +1,10 @@
 import { t } from '@tekmadev/abar-shared/copy';
 import { type DinerOrderStep, dinerOrderStep, isActiveOrder } from '@tekmadev/abar-shared/rules';
-import type { PlacedOrder, RestaurantProfile } from '@tekmadev/abar-shared/schemas';
+import type {
+  OrderPerks as Perks,
+  PlacedOrder,
+  RestaurantProfile,
+} from '@tekmadev/abar-shared/schemas';
 import { CircleCheck, HandCoins, MapPin } from 'lucide-react';
 import Link from 'next/link';
 
@@ -9,9 +13,11 @@ import { StatusIcon, type Tone } from '@/components/ui/status-icon';
 import { Stepper } from '@/components/ui/stepper';
 import { Tag } from '@/components/ui/tag';
 import { menuPathFor, placedChoices } from '@/lib/orders/labels';
+import type { OrderPathNotes } from '@/lib/orders/paths';
 import { formatMoney } from '@/lib/restaurants/labels';
 
 import { OrderLive } from './order-live';
+import { OrderPerks } from './order-perks';
 
 /** The steps a diner follows, in order; `cancelled` stands apart. */
 const STEPS = ['received', 'preparing', 'ready', 'served'] as const;
@@ -27,16 +33,21 @@ const TONE: Record<DinerOrderStep, Tone> = {
 export interface OrderViewProps {
   order: PlacedOrder;
   profile: Pick<RestaurantProfile, 'slug' | 'name'>;
-  /** Right after placing it (`?new=1`). */
-  fresh: boolean;
+  /** What there is to say about what it gives, the welcome gift and points, or null. */
+  perks: Perks | null;
+  /** The restaurant gives a welcome gift now. */
+  giftOnOffer: boolean;
+  /** What just happened, from the page's address (`readOrderNotes`). */
+  notes?: OrderPathNotes;
 }
 
 /**
  * A7: one of the diner's orders, drawn on the server in the restaurant's colours. The number to
- * tell staff, where it has got to, what was ordered and what to pay at the table. While it is in
- * progress, `OrderLive` asks for the page again every few seconds.
+ * tell staff, where it has got to, what it gives, what was ordered and what to pay at the table.
+ * While it is in progress, `OrderLive` asks for the page again every few seconds.
  */
-export function OrderView({ order, profile, fresh }: OrderViewProps) {
+export function OrderView({ order, profile, perks, giftOnOffer, notes = {} }: OrderViewProps) {
+  const { fresh = false, claim = null, googleLinked = null } = notes;
   const step = dinerOrderStep(order.status);
   const cancelled = step === 'cancelled';
   // Served is the last step, done: every step shows a check.
@@ -45,7 +56,15 @@ export function OrderView({ order, profile, fresh }: OrderViewProps) {
 
   return (
     <main id="main" className="mx-auto flex w-full max-w-phone flex-col gap-6 px-screen pt-6 pb-12">
-      <OrderLive restaurant={profile.slug} status={order.status} fresh={fresh} live={live} />
+      <OrderLive
+        restaurant={profile.slug}
+        status={order.status}
+        fresh={fresh}
+        live={live}
+        claimed={claim === 'claimed'}
+        gift={perks?.gift?.state ?? 'none'}
+        points={perks?.points?.state ?? 'none'}
+      />
 
       <div className="flex flex-col gap-1">
         <h1 className="flex items-center gap-3 font-heading text-h1 text-balance">
@@ -108,6 +127,15 @@ export function OrderView({ order, profile, fresh }: OrderViewProps) {
         </div>
         {live ? <p className="text-caption text-muted">{t('order.liveHint')}</p> : null}
       </section>
+
+      <OrderPerks
+        perks={perks}
+        restaurant={profile.slug}
+        orderId={order.id}
+        giftOnOffer={giftOnOffer}
+        claim={claim}
+        googleLinked={googleLinked}
+      />
 
       <section aria-labelledby="order-lines" className="flex flex-col gap-4">
         <h2 id="order-lines" className="font-heading text-h3">

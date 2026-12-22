@@ -179,7 +179,17 @@ Supabase's free plan allows 200 Realtime connections and 100 messages a second f
 
 ## Left out for now
 
-- Pickup and delivery groups, and web guests (Shajeed, 2026-12-18).
+- Pickup and delivery groups (Shajeed, 2026-12-18). Web guests come later: below.
 - Push notifications for a nudge: the phones are at the table with the app open.
 - Splitting one dish between some of the group. A dish is one guest's or everyone's.
 - Rewards taken off the split. A guest uses a reward at the counter, as today.
+
+## Later: friends in the browser
+
+Shajeed, 2026-12-22 (`docs/OPEN_QUESTIONS.md`, Q132): once the app's group ordering is done and tried on two phones, a friend can join from the browser and add dishes, "but only if the app user is the only host". Nothing is built for it yet. What it changes here:
+
+- **Starting a group** stays in the app, and so does everything only a host does: letting people in, checking and sending a round, the split, closing.
+- **Joining from the browser** takes the same account as everywhere. A member has to remember where they are (`app` or `web`), and someone who opens the group in the app counts as `app` from then on, since it is the same account.
+- **Host leaves** (Rules, above): today the guest who joined first after them becomes host. With browser guests, it is the first of those in the app, and the others are passed over.
+- **Handing over** (`hand_over_group`): only to someone in the app. The others show in the list without the button.
+- **When nobody in the app is left** (proposed, for Shajeed to confirm before it is built): the group waits without a host. What was sent stays with the kitchen and on the table's bill, and staff see "No host" on the Groups tab, where they can close it as usual. Dishes not sent yet stay but cannot be sent. Each phone says so and offers two ways on: open the group in the app, where the first one to do so becomes the host, or order on their own from the menu, as anybody can. The 4 hours after which a quiet group closes keep running.

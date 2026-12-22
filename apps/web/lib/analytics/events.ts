@@ -55,8 +55,23 @@ export interface AnalyticsEvents {
    * failure's code; `issues`: the fixed codes `place_order` gave, never what was typed.
    */
   order_failed: { restaurant: string; error: string; issues: string[] };
-  /** The order page opened (A7). `status`: the order's status; `fresh`: right after placing it. */
-  order_viewed: { restaurant: string; status: string; fresh: boolean };
+  /**
+   * The order page opened (A7). `status`: the order's status; `fresh`: right after placing it;
+   * `gift` and `points`: what it says about the welcome gift (`OrderGiftState`) and the order's
+   * points (`OrderPointsState`), or `none`.
+   */
+  order_viewed: {
+    restaurant: string;
+    status: string;
+    fresh: boolean;
+    gift: string;
+    points: string;
+  };
+  /**
+   * What an order gives was claimed: signing up for it, or one tap. `gift` and `points` as in
+   * `order_viewed`, so `gift: none` also stands for a number that had the gift before.
+   */
+  order_perks_claimed: { restaurant: string; gift: string; points: string };
   /** A device became the restaurant's Orders screen (D1). `restaurant` is its slug. */
   orders_screen_paired: { restaurant: string };
   /** "Sign out this screen" on the Orders screen: the device is no longer the screen. */
@@ -161,14 +176,20 @@ export interface AnalyticsEvents {
   menu_dishes_checked: { restaurant: string; dishes: number; price: boolean };
   /** A live menu was taken down. */
   menu_taken_down: { restaurant: string };
-  /** "Claim my gift" on a restaurant's welcome offer (A1). `restaurant` is its slug. */
-  welcome_claim_started: { restaurant: string };
+  /**
+   * The sign-up for what an order gives opened (A2). `step`: where it starts, `phone`, `add_phone`
+   * (back from Google) or `details`. `restaurant` is its slug.
+   */
+  welcome_claim_started: { restaurant: string; step: 'phone' | 'add_phone' | 'details' };
   /**
    * A sign-up code was texted (A2). `add_phone`: to add a number after Google. `linking`: after
    * Google, to sign in to the number's own account and connect Google to it.
    */
   welcome_code_sent: { restaurant: string; add_phone: boolean; linking: boolean };
-  /** The texted code was accepted; the diner is signed in (A2). */
+  /**
+   * The texted code was accepted, and there are details left to ask (A2). Without any, the order is
+   * claimed in the same step (`order_perks_claimed`).
+   */
   welcome_code_verified: { restaurant: string; add_phone: boolean };
   /**
    * A code sent while `linking` was accepted: the diner is in the number's account. `linked`:
@@ -181,10 +202,8 @@ export interface AnalyticsEvents {
     step: 'send_code' | 'verify_code' | 'finish';
     error: string;
   };
-  /** The last step gave a gift. `result`: a new one, or the one the diner already had. */
-  welcome_claimed: { restaurant: string; result: 'claimed' | 'already_claimed'; promo: boolean };
-  /** A reward page opened (A3). `fresh`: right after claiming it. */
-  reward_viewed: { restaurant: string; status: string; fresh: boolean };
+  /** A reward page opened (A3). */
+  reward_viewed: { restaurant: string; status: string };
   /**
    * "Get" on the "Get the app" banner, "Save to the app" on a reward (A10), or "Get the app" on
    * the page of a group's link.

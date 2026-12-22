@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-import { isValidSlug } from '@/lib/slug';
+import { readOrderClaimPath } from '@/lib/orders/paths';
 
 /**
  * "Continue with Google" (behind ABAR_GOOGLE_SIGN_IN): the PKCE pair and the short-lived cookie
@@ -13,7 +13,7 @@ export const GOOGLE_FLOW_SECONDS = 10 * 60;
 
 export interface GoogleFlow {
   verifier: string;
-  /** The claim page to come back to (`/r/<slug>/welcome`). */
+  /** The page to come back to, where the guest signs up (`safeNext`). */
   next: string;
 }
 
@@ -26,16 +26,9 @@ export function codeChallenge(verifier: string): string {
   return createHash('sha256').update(verifier).digest('base64url');
 }
 
-/** The claim page of a restaurant. */
-export function claimPagePath(slug: string): string {
-  return `/r/${slug}/welcome`;
-}
-
-/** Only a claim page on this site, never another host: anything else is null. */
+/** Only the pages on this site where a guest signs up (`orderClaimPath`), else null. */
 export function safeNext(value: string | null | undefined): string | null {
-  const match = /^\/r\/([^/]+)\/welcome$/.exec(value ?? '');
-  const slug = match?.[1];
-  return slug !== undefined && isValidSlug(slug) ? claimPagePath(slug) : null;
+  return readOrderClaimPath(value ?? '');
 }
 
 export function encodeGoogleFlow(flow: GoogleFlow): string {

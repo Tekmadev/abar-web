@@ -8,11 +8,11 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(67);
+select plan(71);
 
 -- People for this file (fictional; 555-01xx numbers stored without the plus, like Supabase Auth).
 -- pia signed up with her phone. gus signed in with Google first, then confirmed his phone.
--- uma has a Google sign-in whose email Google did not verify.
+-- gil did the same. uma has a Google sign-in whose email Google did not verify.
 insert into auth.users (id, aud, role, email, email_confirmed_at, phone, phone_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -20,6 +20,8 @@ values
     '{"provider":"phone","providers":["phone"]}', '{}', now(), now()),
   (tests.uid('gus'), 'authenticated', 'authenticated', 'gus.google@example.test', now(),
     '14165550151', now(), '{"provider":"google","providers":["google","phone"]}', '{}', now(), now()),
+  (tests.uid('gil'), 'authenticated', 'authenticated', 'gil.google@example.test', now(),
+    '14165550154', now(), '{"provider":"google","providers":["google","phone"]}', '{}', now(), now()),
   (tests.uid('uma'), 'authenticated', 'authenticated', null, null, '14165550152', now(),
     '{"provider":"phone","providers":["phone"]}', '{}', now(), now());
 
@@ -33,6 +35,9 @@ values
     now(), now(), now()),
   (gen_random_uuid(), '14165550151', tests.uid('gus'),
     '{"sub":"14165550151","phone":"14165550151"}', 'phone', now(), now(), now()),
+  (gen_random_uuid(), 'google-sub-gil', tests.uid('gil'),
+    '{"sub":"google-sub-gil","email":"gil.google@example.test","email_verified":true}', 'google',
+    now(), now(), now()),
   (gen_random_uuid(), '14165550152', tests.uid('uma'),
     '{"sub":"14165550152","phone":"14165550152"}', 'phone', now(), now(), now());
 
@@ -92,6 +97,16 @@ select is(
   (select email || ' ' || (email_confirmed_at is not null) from public.guests where user_id = tests.uid('gus')),
   'gus.google@example.test true', 'his Google email is the account email, confirmed'
 );
+select tests.authenticate_as('gil');
+select lives_ok(
+  $$select public.complete_sign_up('Gil', null, 'terms-2026-12', 'privacy-2026-12', 'web_sign_up')$$,
+  'Gil, who came with Google too, is not asked for an email'
+);
+select tests.as_postgres();
+select is(
+  (select email || ' ' || (email_confirmed_at is not null) from public.guests where user_id = tests.uid('gil')),
+  'gil.google@example.test true', 'and has Google''s, confirmed'
+);
 
 select tests.authenticate_as('uma');
 select lives_ok($$select public.ensure_guest('Uma')$$, 'Uma makes her profile from her first name');
@@ -150,6 +165,13 @@ select tests.as_postgres();
 select is(
   (select email from public.guests where user_id = tests.uid('pia')), 'pia.new@example.test',
   'a typed email never replaces a confirmed one'
+);
+select tests.authenticate_as('pia');
+select lives_ok($$select public.save_my_email('pia@example.test')$$, 'nor does adding it later fail');
+select tests.as_postgres();
+select is(
+  (select email || ' ' || (email_confirmed_at is not null) from public.guests where user_id = tests.uid('pia')),
+  'pia.new@example.test true', 'and the confirmed one stays, confirmed'
 );
 
 -- A second change on an account whose email is already confirmed: Supabase Auth leaves

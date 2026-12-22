@@ -16,14 +16,6 @@ export const LINK_COOKIE = 'abar_link';
 /** As long as a merge ticket lives (`create_merge_ticket`). */
 export const LINK_SECONDS = 10 * 60;
 
-/**
- * What the last link gave (`1` connected, `0` not), for a minute: when the account the diner
- * signed in to already has this restaurant's gift, the claim page goes straight to it, and says
- * there whether Google was connected (`?google=`).
- */
-export const LINKED_COOKIE = 'abar_google_linked';
-export const LINKED_SECONDS = 60;
-
 export interface PendingLink {
   /** The merge ticket's token (64 hex digits). */
   token: string;

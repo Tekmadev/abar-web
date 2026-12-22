@@ -49,7 +49,7 @@ export function fakeReward(overrides: Partial<MyReward> = {}): MyReward {
       expiryDays: 14,
     },
     title: 'Welcome to Bella Casa',
-    reward_description: 'A free tiramisu with your first meal.',
+    reward_description: 'A free tiramisu',
     restaurant_slug: 'bella-casa',
     restaurant_name: 'Bella Casa',
     logo_path: null,

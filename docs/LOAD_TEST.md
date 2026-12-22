@@ -6,7 +6,7 @@ How much Abar's database carries, and how to find out again. `scripts/load.mjs` 
 
 - **50 restaurants**, each with 96 dishes, 15 tables and an Orders screen. Behind them a season: 20,000 guests, 60,000 rewards, 100,000 orders.
 - **500 people with a menu open**, who look at one again every half minute. 150 of them have an account, so their rewards are read too.
-- **2,000 orders an hour.** Each diner who ordered asks for their order every five seconds, and the kitchen moves it step by step. The Orders screens load their board on every change, and every half minute.
+- **2,000 orders an hour.** Each diner who ordered asks for their order and what it gives them every five seconds, those with an account claim it once, and the kitchen moves it step by step, which gives the welcome gifts and the points. The Orders screens load their board on every change, and every half minute.
 
 The database has two cores and 1 GB, like the smallest computer of Supabase's paid plan. Everything is made up and thrown away afterwards.
 
@@ -42,3 +42,5 @@ It refuses any address that is not this machine. The hosted project holds real l
 - **Read rules** look up who is asking once per query (`20270101090000_faster_reads`).
 - **Menu and board:** a menu reads its sizes, options and tags once instead of dish by dish, and the board no longer has Postgres plan the same query for every order. At five times the pace 1 in 10 calls still failed without this.
 - **What runs out next** is the menu: nine tenths of the database's time at five times the pace. When evenings get that busy, keep each menu on the web server for a few seconds, or take the next size of database.
+
+2026-12-22, with what an order gives on its page (`get_my_order_perks`, `claim_order_perks`). **It passes:** no call failed on the busy evening, and 95 of 100 answered within 30 ms, the menu the slowest and both new calls within 12 ms. At five times the pace 3 of some 28,000 calls failed, and a typical one took half a second to a second. The two new calls were about 1% of the database's time there; the menu, which did not change, was again most of it (86%), and slower than the first time already on the busy evening (30 ms, not 23), so that machine was slower too.

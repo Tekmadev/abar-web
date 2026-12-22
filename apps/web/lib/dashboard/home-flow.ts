@@ -6,6 +6,7 @@ import {
   type RestaurantNumbers,
 } from '@tekmadev/abar-shared/schemas';
 
+import { countText } from '@/lib/count';
 import { DINER_LOCALE, formatMoney } from '@/lib/restaurants/labels';
 
 /**
@@ -73,8 +74,6 @@ export interface FigureGroup {
   figures: Figure[];
 }
 
-const countFormat = new Intl.NumberFormat(DINER_LOCALE);
-const countText = (count: number) => countFormat.format(count);
 const shareText = (share: number) => `${countText(share)}%`;
 const starsText = (stars: number) => stars.toFixed(1);
 
