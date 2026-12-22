@@ -36,8 +36,10 @@ export function Stepper({ steps, current, later = [], label, className }: Steppe
   return (
     <ol aria-label={label} className={cn('flex w-full items-start gap-2', className)}>
       {steps.map((step, index) => {
-        const state =
-          index < current && later.includes(index) ? 'upcoming' : stepState(index, current);
+        const at = (step: number) =>
+          step < current && later.includes(step) ? 'upcoming' : stepState(step, current);
+        const state = at(index);
+        // A line takes the color of the step it leaves: it stops at one that was left for later.
         return (
           <li
             key={step}
@@ -49,7 +51,7 @@ export function Stepper({ steps, current, later = [], label, className }: Steppe
                 aria-hidden="true"
                 className={cn(
                   'h-0.5 flex-1 rounded-pill',
-                  index === 0 ? 'invisible' : index > current ? 'bg-line' : 'bg-primary',
+                  index === 0 ? 'invisible' : at(index - 1) === 'done' ? 'bg-primary' : 'bg-line',
                 )}
               />
               <span
@@ -69,7 +71,7 @@ export function Stepper({ steps, current, later = [], label, className }: Steppe
                   'h-0.5 flex-1 rounded-pill',
                   index === steps.length - 1
                     ? 'invisible'
-                    : index < current
+                    : state === 'done'
                       ? 'bg-primary'
                       : 'bg-line',
                 )}

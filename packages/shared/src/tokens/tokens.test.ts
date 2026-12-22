@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { contrastRatio, isHexColor } from '../theme/contrast';
+import { contrastRatio, hoverFill, isHexColor } from '../theme/contrast';
 import { pageColorIssues } from '../theme/page';
 import {
   abarPage,
@@ -147,7 +147,8 @@ describe('page colors', () => {
     expect(page).toBeDefined();
     if (!page) return;
     const vars = pageToCssVariables(page);
-    expect(Object.keys(vars)).toHaveLength(PAGE_COLOR_KEYS.length + STATUS_COLOR_KEYS.length);
+    // The three hover fills: success, danger and ink.
+    expect(Object.keys(vars)).toHaveLength(PAGE_COLOR_KEYS.length + STATUS_COLOR_KEYS.length + 3);
     expect(vars['--abar-bg']).toBe('#141210');
     expect(vars['--abar-primary-soft']).toBe('#3A3020');
     expect(vars['--abar-success']).toBe(pageStatusColors.dark.success);
@@ -253,7 +254,25 @@ describe('CSS output', () => {
       '--abar-primary-soft': '#F6EDD6',
       '--abar-header-bg': '#141210',
       '--abar-on-header': '#E9CF8E',
+      '--abar-primary-hover': hoverFill('#D4AF5A', '#1F1B16'),
     });
+  });
+
+  it.each(DEMO_THEME_IDS)('keeps the words on a button readable under a pointer in %s', (id) => {
+    const { onPrimary } = demoThemes[id].colors;
+    const { page } = demoThemes[id];
+    const status = pageStatusColors[page?.scheme ?? 'light'];
+    const vars = {
+      ...themeToCssVariables(demoThemes[id].colors),
+      ...pageToCssVariables(page ?? abarPage(demoThemes[id].colors.primarySoft)),
+    };
+    for (const [fill, text] of [
+      ['--abar-primary-hover', onPrimary],
+      ['--abar-success-hover', status.onSuccess],
+      ['--abar-danger-hover', status.onDanger],
+    ] as const) {
+      expect(contrastRatio(vars[fill] ?? '', text), fill).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('defines every fixed token as a variable', () => {

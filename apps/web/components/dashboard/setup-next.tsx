@@ -45,6 +45,7 @@ export function SetupNext({
       step="menu"
       later={opening === null ? [] : stepsLeft(setup, opening)}
       title={words.title}
+      intro={words.body}
       exit={
         <Button asChild variant="secondary" size="sm">
           <a href={hrefs.dashboard}>{tStaff('setup.exit')}</a>
@@ -53,7 +54,6 @@ export function SetupNext({
     >
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-10">
         <div className="flex max-w-md flex-col items-start gap-5">
-          <p className="text-body text-pretty text-muted">{words.body}</p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <Button asChild>
               {state === 'done' ? (

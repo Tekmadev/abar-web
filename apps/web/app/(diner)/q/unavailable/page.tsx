@@ -3,6 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
+import { MessagePage } from '@/components/errors/message-page';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { retryPath } from '@/lib/restaurants/qr';
@@ -18,10 +19,7 @@ export const metadata: Metadata = {
  */
 export default function QrUnavailablePage({ searchParams }: PageProps<'/q/unavailable'>) {
   return (
-    <main
-      id="main"
-      className="mx-auto flex min-h-dvh max-w-phone flex-col justify-center px-screen"
-    >
+    <MessagePage>
       <EmptyState
         headingLevel="h1"
         icon={<RefreshCw />}
@@ -32,7 +30,7 @@ export default function QrUnavailablePage({ searchParams }: PageProps<'/q/unavai
           </Suspense>
         }
       />
-    </main>
+    </MessagePage>
   );
 }
 

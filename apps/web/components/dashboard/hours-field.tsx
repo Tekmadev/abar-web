@@ -6,10 +6,10 @@ import { Plus, X } from 'lucide-react';
 import { type RefObject, useId } from 'react';
 
 import { IconButton } from '@/components/ui/button';
-import { controlClasses, FieldError } from '@/components/ui/field-base';
+import { FieldError } from '@/components/ui/field-base';
 import { TextButton } from '@/components/ui/text-button';
+import { TimeInput } from '@/components/ui/time-input';
 import { Toggle } from '@/components/ui/toggle';
-import { cn } from '@/lib/cn';
 import {
   addPeriod,
   canAddPeriod,
@@ -116,8 +116,7 @@ function DayRow({
             const words = index === 0 ? 'opens' : 'opensAgain';
             const closing = index === 0 ? 'closes' : 'closesAgain';
             const time = (key: 'open' | 'close', label: string) => (
-              <input
-                type="time"
+              <TimeInput
                 aria-label={label}
                 aria-invalid={error === undefined ? undefined : true}
                 aria-describedby={error === undefined ? undefined : errorId}
@@ -125,11 +124,7 @@ function DayRow({
                 onChange={(event) => {
                   onPeriod(index, { ...period, [key]: event.target.value });
                 }}
-                // Two fit side by side on a phone without the clock, which a tap does not need.
-                className={cn(
-                  controlClasses,
-                  'min-w-24 flex-1 px-3 tabular-nums max-sm:[&::-webkit-calendar-picker-indicator]:hidden',
-                )}
+                className="min-w-24 flex-1"
               />
             );
             return (

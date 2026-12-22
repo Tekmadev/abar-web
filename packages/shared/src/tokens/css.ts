@@ -1,3 +1,4 @@
+import { hoverFill } from '../theme/contrast';
 import { colors } from './colors';
 import { elevation, type ShadowLayer } from './elevation';
 import { layout, radius } from './layout';
@@ -56,7 +57,19 @@ export function themeToCssVariables(theme: ThemeColors): Record<`--abar-${string
   for (const key of THEME_COLOR_KEYS) {
     vars[cssVarName(key)] = theme[key];
   }
+  vars[cssVarName('primaryHover')] = hoverFill(theme.primary, theme.onPrimary);
   return vars;
+}
+
+/** The colors under a pointer of the filled buttons that are not the restaurant's own. */
+function hoverVariables(
+  on: Record<'success' | 'onSuccess' | 'danger' | 'onDanger' | 'ink' | 'surface', string>,
+): Record<`--abar-${string}`, string> {
+  return {
+    [cssVarName('successHover')]: hoverFill(on.success, on.onSuccess),
+    [cssVarName('dangerHover')]: hoverFill(on.danger, on.onDanger),
+    [cssVarName('inkHover')]: hoverFill(on.ink, on.surface),
+  };
 }
 
 /**
@@ -73,7 +86,7 @@ export function pageToCssVariables(page: PageColors): Record<`--abar-${string}`,
   for (const key of STATUS_COLOR_KEYS) {
     vars[cssVarName(key)] = status[key];
   }
-  return vars;
+  return Object.assign(vars, hoverVariables({ ...status, ...page }));
 }
 
 /** Text follows the size a person sets in their browser (16 px unless they change it). */
@@ -100,7 +113,7 @@ export function tokensToCssVariables(): Record<`--abar-${string}`, string> {
   for (const [name, value] of Object.entries(colors)) {
     vars[cssVarName(name)] = value;
   }
-  Object.assign(vars, themeToCssVariables(defaultTheme));
+  Object.assign(vars, hoverVariables(colors), themeToCssVariables(defaultTheme));
   for (const [name, value] of Object.entries(radius)) {
     vars[cssVarName(`radius-${name}`)] = `${String(value)}px`;
   }

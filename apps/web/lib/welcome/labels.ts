@@ -1,6 +1,6 @@
 import { t, tPlural } from '@tekmadev/abar-shared/copy';
 import { rewardRulesFromOffer, weekdayName } from '@tekmadev/abar-shared/rules';
-import type { RewardRules, WelcomeOffer } from '@tekmadev/abar-shared/schemas';
+import type { MyReward, RewardRules, WelcomeOffer } from '@tekmadev/abar-shared/schemas';
 
 import { DINER_LOCALE, formatMoney, timeOfDay } from '@/lib/restaurants/labels';
 
@@ -8,6 +8,21 @@ import { DINER_LOCALE, formatMoney, timeOfDay } from '@/lib/restaurants/labels';
  * The words of a welcome gift on the web: its conditions (from the offer before claiming, from
  * the reward's own copy of the rules after) and its dates.
  */
+
+/**
+ * What a reward is, then what to add. A gift is what its description says ("A free tiramisu with
+ * your first meal."), and its title is only where it is from ("Welcome to Bella Casa"); a reward
+ * bought with points is its title. The staff's screens say it the same way (`rewardWords`).
+ */
+export function rewardNames(
+  reward: Pick<MyReward, 'title' | 'reward_description' | 'points_spent'>,
+): { what: string; more: string } {
+  const { title, reward_description: description } = reward;
+  const bought = (reward.points_spent ?? null) !== null;
+  return bought || description === ''
+    ? { what: title, more: description }
+    : { what: description, more: title };
+}
 
 function minutesOf(time: string): number {
   const [hours = 0, minutes = 0] = time.split(':').map(Number);

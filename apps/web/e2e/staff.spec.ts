@@ -5,7 +5,7 @@ import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 
 import { encodeSession } from '../lib/auth/session';
-import { expectNoViolations } from './axe';
+import { checkPage } from './page-fit';
 import { MOCK_STAFF } from './redeem-mock';
 import { MOCK, SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
 import { expect, test } from './test';
@@ -81,15 +81,6 @@ const pinField = (page: Page) =>
 const save = (page: Page) =>
   form(page).getByRole('button', { name: tStaff('staffPage.form.save') });
 const row = (page: Page, name: string) => page.getByRole('row', { name: new RegExp(`^${name} `) });
-
-/**
- * Checks the page with axe, with the pointer off its buttons: a filled button under the pointer is
- * paler than WCAG asks, which is known and waits for a decision (OPEN_QUESTIONS 73).
- */
-async function checkPage(page: Page) {
-  await page.mouse.move(0, 0);
-  await expectNoViolations(page);
-}
 
 /** A person and PINs no other test uses. */
 const someone = () => ({

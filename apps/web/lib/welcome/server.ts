@@ -12,7 +12,7 @@ import { reportServerError } from '@/lib/report-server-error';
 
 import { APP_BANNER_COOKIE } from './cookies';
 import { rewardPath } from './flow';
-import { offerRulesLines } from './labels';
+import { offerRulesLines, rewardNames } from './labels';
 
 /** True when the diner closed the "Get the app" bar in the last 7 days. */
 export async function appBannerDismissed(): Promise<boolean> {
@@ -51,8 +51,7 @@ export function welcomeOfferView(
   const offer = profile.welcome_offer;
   if (offer === null || profile.status !== 'live') return null;
   return {
-    title: offer.title,
-    description: offer.reward_description,
+    gift: rewardNames({ ...offer, points_spent: null }).what,
     rules: offerRulesLines(offer, profile.currency),
     validFor: tPlural('welcome.validFor', offer.expiry_days),
     claimHref: claimPagePath(profile.slug),

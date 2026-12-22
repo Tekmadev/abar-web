@@ -1,12 +1,12 @@
 import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeManagedRestaurant } from '@/test/orders-board-fixture';
 
-import { DashboardFrame } from './dashboard-frame';
+import { DashboardFrame, DashboardLoading } from './dashboard-frame';
 import { DashboardSignIn, NoRestaurant } from './dashboard-sign-in';
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
@@ -75,6 +75,17 @@ describe('the dashboard', () => {
     );
     // In the place of the home page, which has nothing to show yet.
     expect(screen.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument();
+  });
+
+  it('keeps its frame while a page loads, with the page marked and nowhere to press yet', () => {
+    render(<DashboardLoading current="staff" title="Staff" />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Staff' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(t('a11y.loading'));
+    const menu = screen.getByRole('navigation', { name: tStaff('dashboard.nav.label') });
+    expect(within(menu).getByText('Staff').closest('[aria-current="page"]')).not.toBeNull();
+    expect(within(menu).getByText('Rewards').closest('[aria-current]')).toBeNull();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('switches between restaurants for someone who runs several', async () => {

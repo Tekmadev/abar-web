@@ -2,7 +2,7 @@ import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { BrandLoader } from '@/components/brand/brand-loader';
+import { DashboardLoading } from '@/components/dashboard/dashboard-frame';
 import { SettingsArea } from '@/components/dashboard/settings-area';
 
 export const metadata: Metadata = {
@@ -14,11 +14,7 @@ export const metadata: Metadata = {
 export default function SettingsPage({ searchParams }: PageProps<'/dashboard/settings'>) {
   return (
     <Suspense
-      fallback={
-        <main id="main" className="flex min-h-dvh items-center justify-center">
-          <BrandLoader />
-        </main>
-      }
+      fallback={<DashboardLoading current="settings" title={tStaff('settingsPage.title')} />}
     >
       <SettingsArea searchParams={searchParams} />
     </Suspense>

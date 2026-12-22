@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { TextButton } from '@/components/ui/text-button';
 import { mediaUrl } from '@/lib/restaurants/labels';
 import { signOutToMenuAction } from '@/lib/welcome/actions';
-import { rewardDate, rulesLines, timeLeft } from '@/lib/welcome/labels';
+import { rewardDate, rewardNames, rulesLines, timeLeft } from '@/lib/welcome/labels';
 import { appSoonText } from '@/lib/welcome/text';
 
 import { GiftTicket } from './gift-ticket';
@@ -50,11 +50,13 @@ export function RewardView({
   const logo = mediaUrl(reward.logo_path, 'logo');
   const left = active ? timeLeft(reward.expires_at, now) : null;
   const rules = rulesLines(reward.rules_snapshot, currency);
-  const title = !active
-    ? reward.title
-    : note === 'again'
-      ? t('reward.alreadyTitle')
-      : t('reward.readyTitle');
+  const { what, more } = rewardNames(reward);
+  const title =
+    status !== 'active'
+      ? t(`reward.ended.${status}`)
+      : note === 'again'
+        ? t('reward.alreadyTitle')
+        : t('reward.readyTitle');
   const ended =
     status === 'redeemed' && reward.redeemed_at !== null
       ? t('reward.redeemed', { date: rewardDate(reward.redeemed_at, timeZone) })
@@ -76,11 +78,11 @@ export function RewardView({
       )}
 
       <GiftTicket
-        label={reward.title}
+        label={what}
         restaurantName={reward.restaurant_name}
         logo={logo}
-        title={reward.title}
-        description={reward.reward_description}
+        title={what}
+        description={more}
         forLine={t('reward.forName', { name: reward.first_name })}
         stub={
           active ? (
@@ -89,7 +91,7 @@ export function RewardView({
               <p className="font-mono text-code-large text-ink">{formatRewardCode(reward.code)}</p>
               <RewardQr
                 code={reward.code}
-                label={t('qr.label', { label: reward.title })}
+                label={t('qr.label', { label: what })}
                 className="size-44 text-ink"
               />
               <p className="text-small text-balance text-muted">{t('reward.showServer')}</p>

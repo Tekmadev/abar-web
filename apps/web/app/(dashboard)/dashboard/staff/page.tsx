@@ -2,7 +2,7 @@ import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { BrandLoader } from '@/components/brand/brand-loader';
+import { DashboardLoading } from '@/components/dashboard/dashboard-frame';
 import { StaffArea } from '@/components/dashboard/staff-area';
 
 export const metadata: Metadata = {
@@ -13,13 +13,7 @@ export const metadata: Metadata = {
 /** C6: staff, their PINs and what they redeemed (dashboard.abar.food/staff). */
 export default function StaffPage({ searchParams }: PageProps<'/dashboard/staff'>) {
   return (
-    <Suspense
-      fallback={
-        <main id="main" className="flex min-h-dvh items-center justify-center">
-          <BrandLoader />
-        </main>
-      }
-    >
+    <Suspense fallback={<DashboardLoading current="staff" title={tStaff('staffPage.title')} />}>
       <StaffArea searchParams={searchParams} />
     </Suspense>
   );

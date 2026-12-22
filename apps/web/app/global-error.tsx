@@ -25,7 +25,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
           <h1 className="font-heading text-h1 text-ink">{t('errors.generic')}</h1>
           <button
             type="button"
-            className="relative inline-flex h-button items-center justify-center gap-2 rounded-pill bg-primary px-6 font-body text-body font-semibold whitespace-nowrap text-on-primary transition-[background-color,box-shadow,transform,opacity] duration-(--abar-duration-fast) ease-move select-none hover:opacity-90 focus-visible:focus-ring active:scale-98"
+            className="relative inline-flex h-button min-w-24 shrink-0 items-center justify-center gap-2 rounded-pill bg-primary px-6 font-body text-body font-semibold whitespace-nowrap text-on-primary transition-[background-color,box-shadow,transform,opacity] duration-(--abar-duration-fast) ease-move select-none hover:bg-primary-hover focus-visible:focus-ring active:scale-98 large-text:shrink"
             onClick={() => {
               retry();
             }}

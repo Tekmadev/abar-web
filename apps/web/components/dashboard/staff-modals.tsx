@@ -133,61 +133,62 @@ export function StaffPinModal({
       title={title}
       description={body}
       initialFocus={task.kind === 'add' ? nameRef : pinRef}
-    >
-      <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
-        {otherProblem === undefined ? null : (
-          <Banner tone="danger" title={problemMessage(otherProblem)} />
-        )}
-        {task.kind === 'add' ? (
-          <TextInput
-            ref={nameRef}
-            label={tStaff('staffPage.form.name')}
-            hint={tStaff('staffPage.form.nameHint')}
-            value={name}
-            maxLength={MAX_STAFF_NAME_LENGTH}
-            autoComplete="off"
-            error={nameProblem === undefined ? undefined : problemMessage(nameProblem)}
-            onChange={(event) => {
-              setName(event.target.value);
-              clear(nameProblem);
-            }}
-          />
-        ) : null}
-        <div className="flex flex-col items-start">
-          <TextInput
-            ref={pinRef}
-            label={tStaff('staffPage.form.pin')}
-            hint={tStaff('staffPage.form.pinHint')}
-            value={pin}
-            inputMode="numeric"
-            autoComplete="off"
-            className="w-full"
-            inputClassName="tabular-nums"
-            error={pinProblem === undefined ? undefined : problemMessage(pinProblem)}
-            onChange={(event) => {
-              setPin(event.target.value.replace(/\D/g, '').slice(0, STAFF_PIN_MAX_LENGTH));
-              clear(pinProblem);
-            }}
-          />
-          <TextButton
-            size="touch"
-            onClick={() => {
-              setPin(suggestPin());
-              clear(pinProblem);
-            }}
-          >
-            {tStaff('staffPage.form.suggest')}
-          </TextButton>
-        </div>
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      onSubmit={(event) => void submit(event)}
+      actions={
+        <>
           <Button variant="secondary" disabled={busy} onClick={onClose}>
             {tStaff('staffPage.form.cancel')}
           </Button>
           <Button type="submit" loading={busy} disabled={busy}>
             {tStaff('staffPage.form.save')}
           </Button>
-        </div>
-      </form>
+        </>
+      }
+    >
+      {otherProblem === undefined ? null : (
+        <Banner tone="danger" title={problemMessage(otherProblem)} />
+      )}
+      {task.kind === 'add' ? (
+        <TextInput
+          ref={nameRef}
+          label={tStaff('staffPage.form.name')}
+          hint={tStaff('staffPage.form.nameHint')}
+          value={name}
+          maxLength={MAX_STAFF_NAME_LENGTH}
+          autoComplete="off"
+          error={nameProblem === undefined ? undefined : problemMessage(nameProblem)}
+          onChange={(event) => {
+            setName(event.target.value);
+            clear(nameProblem);
+          }}
+        />
+      ) : null}
+      <div className="flex flex-col items-start">
+        <TextInput
+          ref={pinRef}
+          label={tStaff('staffPage.form.pin')}
+          hint={tStaff('staffPage.form.pinHint')}
+          value={pin}
+          inputMode="numeric"
+          autoComplete="off"
+          className="w-full"
+          inputClassName="tabular-nums"
+          error={pinProblem === undefined ? undefined : problemMessage(pinProblem)}
+          onChange={(event) => {
+            setPin(event.target.value.replace(/\D/g, '').slice(0, STAFF_PIN_MAX_LENGTH));
+            clear(pinProblem);
+          }}
+        />
+        <TextButton
+          size="touch"
+          onClick={() => {
+            setPin(suggestPin());
+            clear(pinProblem);
+          }}
+        >
+          {tStaff('staffPage.form.suggest')}
+        </TextButton>
+      </div>
     </Modal>
   );
 }

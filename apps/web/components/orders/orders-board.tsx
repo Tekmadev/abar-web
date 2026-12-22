@@ -315,9 +315,11 @@ export function OrdersBoardView({
   if (signedOut) return <ScreenSignedOut />;
 
   const { restaurant } = board;
+  // Wanted, but silent until the first tap on the page: then it is off, whatever was chosen.
+  const audible = sound.wanted && sound.ready;
   const status = [
     boardClock(now, restaurant.timezone),
-    sound.wanted ? tStaff('ordersScreen.soundOn') : tStaff('ordersScreen.soundOff'),
+    audible ? tStaff('ordersScreen.soundOn') : tStaff('ordersScreen.soundOff'),
   ].join(' · ');
   const orders = tab === 'active' ? board.active : tab === 'done' ? board.done : [];
   const count = tab === 'groups' ? groups.length : orders.length;
@@ -382,12 +384,10 @@ export function OrdersBoardView({
               </SegmentedTabsList>
               <IconButton
                 label={
-                  sound.wanted
-                    ? tStaff('ordersScreen.turnSoundOff')
-                    : tStaff('ordersScreen.turnSoundOn')
+                  audible ? tStaff('ordersScreen.turnSoundOff') : tStaff('ordersScreen.turnSoundOn')
                 }
-                icon={sound.wanted ? <Volume2 /> : <VolumeOff />}
-                onClick={sound.wanted ? sound.turnOff : sound.turnOn}
+                icon={audible ? <Volume2 /> : <VolumeOff />}
+                onClick={audible ? sound.turnOff : sound.turnOn}
                 className="hover:bg-on-header/10"
               />
             </div>

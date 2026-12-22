@@ -4,16 +4,21 @@ import type { ReactNode } from 'react';
 import { ThemeScope } from '@/components/theme/theme-scope';
 import { cn } from '@/lib/cn';
 
+/** A gift in more letters than this takes the smaller heading, so it stays three lines or so. */
+const LONG_TITLE = 60;
+
 export interface GiftTicketProps {
-  /** What the ticket is, for screen readers ("Welcome gift", or the reward's title). */
+  /** What the ticket is, for screen readers ("Welcome gift", or the reward itself). */
   label: string;
   restaurantName: string;
   /** The restaurant's logo (`mediaUrl(..., 'logo')`), or null for its first letter. */
   logo: string | null;
+  /** What the guest gets: the ticket's one big line. */
   title: string;
   /** The claim page's ticket is its main heading; the reward page has its own. */
   titleAs?: 'h1' | 'p';
-  description: string;
+  /** A second line under it: where a gift is from, or more about a reward. */
+  description?: string;
   /** "For Sam, on your next visit", once the gift is someone's. */
   forLine?: string;
   /** The tear-off part: the code to show, or what the gift asks before it is claimed. */
@@ -34,7 +39,7 @@ export function GiftTicket({
   logo,
   title,
   titleAs: Title = 'p',
-  description,
+  description = '',
   forLine,
   stub,
   className,
@@ -69,7 +74,14 @@ export function GiftTicket({
           </p>
         </div>
         <div className="flex flex-col gap-2">
-          <Title className="font-heading text-h1 text-balance wrap-anywhere">{title}</Title>
+          <Title
+            className={cn(
+              'font-heading text-balance wrap-anywhere',
+              title.length > LONG_TITLE ? 'text-h2' : 'text-h1',
+            )}
+          >
+            {title}
+          </Title>
           {description === '' ? null : <p className="text-body text-pretty">{description}</p>}
           {forLine === undefined ? null : <p className="text-small">{forLine}</p>}
         </div>

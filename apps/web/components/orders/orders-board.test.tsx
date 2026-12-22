@@ -1,10 +1,11 @@
 import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeBoardGroup, GROUP_GUESTS } from '@/test/board-group-fixture';
+import { FakeAudioContext } from '@/test/fake-audio-context';
 import { fakeOrder } from '@/test/order-fixture';
 import { fakeBoard } from '@/test/orders-board-fixture';
 
@@ -46,6 +47,8 @@ vi.mock('./use-orders-live', () => ({
 const REALTIME = { url: 'https://example.supabase.co', key: 'sb_publishable_test' };
 
 beforeEach(() => {
+  FakeAudioContext.made = [];
+  vi.stubGlobal('AudioContext', FakeAudioContext);
   live.state = 'live';
   live.options = null;
   actions.loadBoardAction.mockResolvedValue({ ok: true, board: fakeBoard() });
@@ -53,6 +56,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function renderBoard(board = fakeBoard()) {
@@ -71,6 +75,8 @@ const ticket = (table: string) => screen.getByRole('article', { name: `Table ${t
 describe('the Orders screen (D1)', () => {
   it('names the restaurant, the time there, the sound, and counts both lists', () => {
     renderBoard(fakeBoard({ done_count: 38 }));
+    fireEvent.pointerDown(window);
+    fireEvent.click(window);
     expect(
       screen.getByRole('heading', { level: 1, name: 'Bella Casa · Orders' }),
     ).toBeInTheDocument();
@@ -221,8 +227,21 @@ describe('the Orders screen (D1)', () => {
     expect(screen.getByText(tStaff('ordersScreen.emptyDone.title'))).toBeInTheDocument();
   });
 
-  it('turns the sound off and on', async () => {
+  it('says the sound is off until the browser can play it, then turns it off and on', async () => {
     renderBoard();
+    // Wanted, but silent before the first tap: the header and the prompt say the same.
+    expect(
+      screen.getByText(`Wednesday 8:16 p.m. · ${tStaff('ordersScreen.soundOff')}`),
+    ).toBeInTheDocument();
+    expect(screen.getByText(tStaff('ordersScreen.soundPrompt'))).toBeInTheDocument();
+    const [turnOn] = screen.getAllByRole('button', { name: tStaff('ordersScreen.turnSoundOn') });
+    if (turnOn === undefined) throw new Error('no button to turn the sound on');
+    await userEvent.click(turnOn);
+    expect(
+      screen.getByText(`Wednesday 8:16 p.m. · ${tStaff('ordersScreen.soundOn')}`),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(tStaff('ordersScreen.soundPrompt'))).not.toBeInTheDocument();
+
     await userEvent.click(
       screen.getByRole('button', { name: tStaff('ordersScreen.turnSoundOff') }),
     );

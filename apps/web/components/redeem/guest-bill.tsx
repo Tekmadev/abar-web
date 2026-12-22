@@ -150,7 +150,7 @@ export function GuestBill({
                     label={tStaff(`redeem.points.covers.${value}`, { name: guest.first_name })}
                     checked={chosen === value}
                     divider={value === 'table'}
-                    disabled={busy}
+                    waiting={busy}
                     onCheckedChange={() => {
                       setChosen(value);
                     }}

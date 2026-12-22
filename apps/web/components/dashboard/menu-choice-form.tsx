@@ -131,171 +131,170 @@ export function ChoiceFormModal({
         choice !== null && uses > 1 ? tStaffPlural('menuPage.choice.shared', uses) : undefined
       }
       initialFocus={nameRef}
-    >
-      <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
-        {problem === null ? null : <Banner tone="danger" title={problem} />}
-        <TextInput
-          ref={nameRef}
-          label={tStaff('menuPage.choice.name')}
-          hint={tStaff('menuPage.choice.nameHint')}
-          value={typed.name}
-          maxLength={MAX_CHOICE_NAME_LENGTH}
-          autoComplete="off"
-          error={errorFor('name')}
-          onChange={(event) => {
-            change({ name: event.target.value }, 'name');
-          }}
-        />
-        <fieldset className="flex flex-col">
-          <legend className="text-small font-semibold text-ink">
-            {tStaff('menuPage.choice.rule')}
-          </legend>
-          {CHOICE_RULES.map((rule) => (
-            <ChoiceRow
-              key={rule}
-              type="radio"
-              name={`${id}-rule`}
-              label={tStaff(`menuPage.choice.rules.${rule}`)}
-              checked={typed.rule === rule}
-              onCheckedChange={() => {
-                change({ rule }, 'range');
-              }}
-            />
-          ))}
-          {typed.rule === 'custom' ? (
-            <div className="flex flex-col gap-4 pt-2">
-              <div className="grid grid-cols-2 items-start gap-4">
-                <TextInput
-                  ref={minRef}
-                  label={tStaff('menuPage.choice.min')}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="0"
-                  value={typed.min}
-                  error={errorFor('range')}
-                  onChange={(event) => {
-                    change({ min: digits(event.target.value) }, 'range');
-                  }}
-                />
-                <TextInput
-                  label={tStaff('menuPage.choice.max')}
-                  hint={tStaff('menuPage.choice.maxHint')}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={typed.max}
-                  onChange={(event) => {
-                    change({ max: digits(event.target.value) }, 'range');
-                  }}
-                />
-              </div>
-              <TextInput
-                label={tStaff('menuPage.choice.free')}
-                hint={tStaff('menuPage.choice.freeHint')}
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder="0"
-                value={typed.free}
-                onChange={(event) => {
-                  change({ free: digits(event.target.value) }, 'range');
-                }}
-              />
-            </div>
-          ) : errorFor('range') === undefined ? null : (
-            <FieldError id={`${id}-range`}>{errorFor('range')}</FieldError>
-          )}
-        </fieldset>
-
-        <div
-          role="group"
-          aria-labelledby={`${id}-options`}
-          aria-describedby={`${id}-options-${optionsError === undefined ? 'hint' : 'error'}`}
-          className="flex flex-col gap-2"
-        >
-          <div className="flex items-baseline gap-2 text-small font-semibold text-ink">
-            <p id={`${id}-options`} className="flex-1">
-              {tStaff('menuPage.choice.options')}
-            </p>
-            {/* Over the prices; each field says its own name to screen readers. */}
-            <p aria-hidden="true" className="w-28 shrink-0">
-              {tStaff('menuPage.choice.extraPrice')}
-            </p>
-            <span className="w-10 shrink-0" />
-          </div>
-          <ul ref={optionsRef} className="flex flex-col gap-2">
-            {typed.options.map((option, index) => (
-              <OptionRow
-                key={option.id}
-                option={option}
-                number={index + 1}
-                currency={currency}
-                details={details}
-                wrong={optionsError !== undefined}
-                onChange={(next) => {
-                  changeOption(option.id, next);
-                }}
-                onRemove={
-                  typed.options.length === 1
-                    ? undefined
-                    : () => {
-                        change(
-                          { options: typed.options.filter((each) => each.id !== option.id) },
-                          'range',
-                        );
-                      }
-                }
-              />
-            ))}
-          </ul>
-          {optionsError === undefined ? (
-            <p id={`${id}-options-hint`} className="text-small text-muted">
-              {tStaff('menuPage.choice.extraHint')}
-            </p>
-          ) : (
-            <FieldError id={`${id}-options-error`}>{optionsError}</FieldError>
-          )}
-          <div className="flex flex-wrap items-center gap-x-5">
-            {typed.options.length >= MAX_OPTIONS_PER_CHOICE ? null : (
-              <Button
-                variant="secondary"
-                size="sm"
-                leadingIcon={<Plus className="size-5" />}
-                onClick={() => {
-                  change(
-                    { options: [...typed.options, emptyOption(crypto.randomUUID())] },
-                    'range',
-                  );
-                }}
-              >
-                {tStaff('menuPage.choice.addOption')}
-              </Button>
-            )}
-            {details ? null : (
-              <TextButton
-                size="touch"
-                onClick={() => {
-                  setDetails(true);
-                }}
-              >
-                {tStaff('menuPage.choice.details')}
-              </TextButton>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
-          {choice === null ? null : (
-            <TextButton size="touch" className="sm:mr-auto" disabled={busy} onClick={onDelete}>
-              {tStaff('menuPage.choice.delete')}
-            </TextButton>
-          )}
+      onSubmit={(event) => void submit(event)}
+      aside={
+        choice === null ? null : (
+          <TextButton size="touch" disabled={busy} onClick={onDelete}>
+            {tStaff('menuPage.choice.delete')}
+          </TextButton>
+        )
+      }
+      actions={
+        <>
           <Button variant="secondary" disabled={busy} onClick={onClose}>
             {tStaff('menuPage.cancel')}
           </Button>
           <Button type="submit" loading={busy}>
             {tStaff('menuPage.save')}
           </Button>
+        </>
+      }
+    >
+      {problem === null ? null : <Banner tone="danger" title={problem} />}
+      <TextInput
+        ref={nameRef}
+        label={tStaff('menuPage.choice.name')}
+        hint={tStaff('menuPage.choice.nameHint')}
+        value={typed.name}
+        maxLength={MAX_CHOICE_NAME_LENGTH}
+        autoComplete="off"
+        error={errorFor('name')}
+        onChange={(event) => {
+          change({ name: event.target.value }, 'name');
+        }}
+      />
+      <fieldset className="flex flex-col">
+        <legend className="text-small font-semibold text-ink">
+          {tStaff('menuPage.choice.rule')}
+        </legend>
+        {CHOICE_RULES.map((rule) => (
+          <ChoiceRow
+            key={rule}
+            type="radio"
+            name={`${id}-rule`}
+            label={tStaff(`menuPage.choice.rules.${rule}`)}
+            checked={typed.rule === rule}
+            onCheckedChange={() => {
+              change({ rule }, 'range');
+            }}
+          />
+        ))}
+        {typed.rule === 'custom' ? (
+          <div className="flex flex-col gap-4 pt-2">
+            <div className="grid grid-cols-2 items-start gap-4">
+              <TextInput
+                ref={minRef}
+                label={tStaff('menuPage.choice.min')}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="0"
+                value={typed.min}
+                error={errorFor('range')}
+                onChange={(event) => {
+                  change({ min: digits(event.target.value) }, 'range');
+                }}
+              />
+              <TextInput
+                label={tStaff('menuPage.choice.max')}
+                hint={tStaff('menuPage.choice.maxHint')}
+                inputMode="numeric"
+                autoComplete="off"
+                value={typed.max}
+                onChange={(event) => {
+                  change({ max: digits(event.target.value) }, 'range');
+                }}
+              />
+            </div>
+            <TextInput
+              label={tStaff('menuPage.choice.free')}
+              hint={tStaff('menuPage.choice.freeHint')}
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="0"
+              value={typed.free}
+              onChange={(event) => {
+                change({ free: digits(event.target.value) }, 'range');
+              }}
+            />
+          </div>
+        ) : errorFor('range') === undefined ? null : (
+          <FieldError id={`${id}-range`}>{errorFor('range')}</FieldError>
+        )}
+      </fieldset>
+
+      <div
+        role="group"
+        aria-labelledby={`${id}-options`}
+        aria-describedby={`${id}-options-${optionsError === undefined ? 'hint' : 'error'}`}
+        className="flex flex-col gap-2"
+      >
+        <div className="flex items-baseline gap-2 text-small font-semibold text-ink">
+          <p id={`${id}-options`} className="flex-1">
+            {tStaff('menuPage.choice.options')}
+          </p>
+          {/* Over the prices; each field says its own name to screen readers. */}
+          <p aria-hidden="true" className="w-28 shrink-0">
+            {tStaff('menuPage.choice.extraPrice')}
+          </p>
+          <span className="w-10 shrink-0" />
         </div>
-      </form>
+        <ul ref={optionsRef} className="flex flex-col gap-2">
+          {typed.options.map((option, index) => (
+            <OptionRow
+              key={option.id}
+              option={option}
+              number={index + 1}
+              currency={currency}
+              details={details}
+              wrong={optionsError !== undefined}
+              onChange={(next) => {
+                changeOption(option.id, next);
+              }}
+              onRemove={
+                typed.options.length === 1
+                  ? undefined
+                  : () => {
+                      change(
+                        { options: typed.options.filter((each) => each.id !== option.id) },
+                        'range',
+                      );
+                    }
+              }
+            />
+          ))}
+        </ul>
+        {optionsError === undefined ? (
+          <p id={`${id}-options-hint`} className="text-small text-muted">
+            {tStaff('menuPage.choice.extraHint')}
+          </p>
+        ) : (
+          <FieldError id={`${id}-options-error`}>{optionsError}</FieldError>
+        )}
+        <div className="flex flex-wrap items-center gap-x-5">
+          {typed.options.length >= MAX_OPTIONS_PER_CHOICE ? null : (
+            <Button
+              variant="secondary"
+              size="sm"
+              leadingIcon={<Plus className="size-5" />}
+              onClick={() => {
+                change({ options: [...typed.options, emptyOption(crypto.randomUUID())] }, 'range');
+              }}
+            >
+              {tStaff('menuPage.choice.addOption')}
+            </Button>
+          )}
+          {details ? null : (
+            <TextButton
+              size="touch"
+              onClick={() => {
+                setDetails(true);
+              }}
+            >
+              {tStaff('menuPage.choice.details')}
+            </TextButton>
+          )}
+        </div>
+      </div>
     </Modal>
   );
 }

@@ -173,137 +173,136 @@ export function RewardFormModal({
       title={tStaff(reward === null ? 'rewardsPage.form.addTitle' : 'rewardsPage.form.editTitle')}
       description={reward === null ? undefined : tStaff('rewardsPage.form.editBody')}
       initialFocus={titleRef}
-    >
-      <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
-        {otherProblem === undefined ? null : (
-          <Banner tone="danger" title={rewardProblemMessage(otherProblem, currency)} />
-        )}
-        <TextInput
-          ref={titleRef}
-          label={tStaff('rewardsPage.form.name')}
-          hint={tStaff('rewardsPage.form.nameHint')}
-          value={title}
-          maxLength={MAX_POINTS_REWARD_TITLE_LENGTH}
-          autoComplete="off"
-          error={errorFor('invalid_title')}
-          onChange={(event) => {
-            setTitle(event.target.value);
-            clear('invalid_title');
-          }}
-        />
-        <TextInput
-          ref={detailsRef}
-          optional
-          label={tStaff('rewardsPage.form.details')}
-          value={details}
-          maxLength={MAX_POINTS_REWARD_DETAILS_LENGTH}
-          autoComplete="off"
-          error={errorFor('invalid_details')}
-          onChange={(event) => {
-            setDetails(event.target.value);
-            clear('invalid_details');
-          }}
-        />
-        <div className="grid grid-cols-2 items-start gap-4">
-          <TextInput
-            ref={priceRef}
-            label={tStaff('rewardsPage.form.price')}
-            hint={
-              spend === null ? undefined : tStaff('rewardsPage.form.priceSpend', { amount: spend })
-            }
-            value={price}
-            inputMode="numeric"
-            autoComplete="off"
-            inputClassName="tabular-nums"
-            error={errorFor('invalid_price')}
-            onChange={(event) => {
-              setPrice(digits(event.target.value, MAX_POINTS_PRICE));
-              clear('invalid_price');
-            }}
-          />
-          <TextInput
-            ref={expiryRef}
-            label={tStaff('rewardsPage.form.expiry')}
-            hint={tStaff('rewardsPage.form.expiryHint')}
-            value={expiry}
-            inputMode="numeric"
-            autoComplete="off"
-            inputClassName="tabular-nums"
-            error={errorFor('invalid_expiry')}
-            onChange={(event) => {
-              setExpiry(digits(event.target.value, MAX_REWARD_EXPIRY_DAYS));
-              clear('invalid_expiry');
-            }}
-          />
-        </div>
-        <MoneyInput
-          ref={minSpendRef}
-          label={tStaff('rewardsPage.form.minSpend')}
-          hint={tStaff('rewardsPage.form.minSpendHint')}
-          currency={currency}
-          value={minSpend}
-          error={errorFor('invalid_min_spend')}
-          onValueChange={(value) => {
-            setMinSpend(value);
-            clear('invalid_min_spend');
-          }}
-        />
-        <div className="flex flex-col">
-          <Checkbox
-            label={tStaff('rewardsPage.form.dineIn')}
-            checked={dineIn}
-            onCheckedChange={(next) => {
-              setDineIn(next === true);
-            }}
-          />
-          <Checkbox
-            label={tStaff('rewardsPage.form.someDays')}
-            checked={someDays}
-            onCheckedChange={(next) => {
-              setSomeDays(next === true);
-              clear('invalid_days');
-            }}
-          />
-          {someDays ? (
-            <div
-              role="group"
-              aria-label={tStaff('rewardsPage.form.days')}
-              aria-describedby={daysProblem === undefined ? undefined : daysId}
-              className="flex flex-col gap-1.5 pt-1"
-            >
-              <div className="grid grid-cols-7 gap-1.5">
-                {WEEK.map((day) => (
-                  <Chip
-                    key={day}
-                    compact
-                    ref={day === 0 ? daysRef : undefined}
-                    selected={days.includes(day)}
-                    onClick={() => {
-                      setDays((last) =>
-                        last.includes(day) ? last.filter((each) => each !== day) : [...last, day],
-                      );
-                      clear('invalid_days');
-                    }}
-                  >
-                    {shortWeekday(day)}
-                  </Chip>
-                ))}
-              </div>
-              {daysProblem === undefined ? null : (
-                <FieldError id={daysId}>{daysProblem}</FieldError>
-              )}
-            </div>
-          ) : null}
-        </div>
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      onSubmit={(event) => void submit(event)}
+      actions={
+        <>
           <Button variant="secondary" disabled={busy} onClick={onClose}>
             {tStaff('rewardsPage.form.cancel')}
           </Button>
           <Button type="submit" loading={busy} disabled={busy}>
             {tStaff('rewardsPage.form.save')}
           </Button>
-        </div>
-      </form>
+        </>
+      }
+    >
+      {otherProblem === undefined ? null : (
+        <Banner tone="danger" title={rewardProblemMessage(otherProblem, currency)} />
+      )}
+      <TextInput
+        ref={titleRef}
+        label={tStaff('rewardsPage.form.name')}
+        hint={tStaff('rewardsPage.form.nameHint')}
+        value={title}
+        maxLength={MAX_POINTS_REWARD_TITLE_LENGTH}
+        autoComplete="off"
+        error={errorFor('invalid_title')}
+        onChange={(event) => {
+          setTitle(event.target.value);
+          clear('invalid_title');
+        }}
+      />
+      <TextInput
+        ref={detailsRef}
+        optional
+        label={tStaff('rewardsPage.form.details')}
+        value={details}
+        maxLength={MAX_POINTS_REWARD_DETAILS_LENGTH}
+        autoComplete="off"
+        error={errorFor('invalid_details')}
+        onChange={(event) => {
+          setDetails(event.target.value);
+          clear('invalid_details');
+        }}
+      />
+      <div className="grid grid-cols-2 items-start gap-4">
+        <TextInput
+          ref={priceRef}
+          label={tStaff('rewardsPage.form.price')}
+          hint={
+            spend === null ? undefined : tStaff('rewardsPage.form.priceSpend', { amount: spend })
+          }
+          value={price}
+          inputMode="numeric"
+          autoComplete="off"
+          inputClassName="tabular-nums"
+          error={errorFor('invalid_price')}
+          onChange={(event) => {
+            setPrice(digits(event.target.value, MAX_POINTS_PRICE));
+            clear('invalid_price');
+          }}
+        />
+        <TextInput
+          ref={expiryRef}
+          label={tStaff('rewardsPage.form.expiry')}
+          hint={tStaff('rewardsPage.form.expiryHint')}
+          value={expiry}
+          inputMode="numeric"
+          autoComplete="off"
+          inputClassName="tabular-nums"
+          error={errorFor('invalid_expiry')}
+          onChange={(event) => {
+            setExpiry(digits(event.target.value, MAX_REWARD_EXPIRY_DAYS));
+            clear('invalid_expiry');
+          }}
+        />
+      </div>
+      <MoneyInput
+        ref={minSpendRef}
+        label={tStaff('rewardsPage.form.minSpend')}
+        hint={tStaff('rewardsPage.form.minSpendHint')}
+        currency={currency}
+        value={minSpend}
+        error={errorFor('invalid_min_spend')}
+        onValueChange={(value) => {
+          setMinSpend(value);
+          clear('invalid_min_spend');
+        }}
+      />
+      <div className="flex flex-col">
+        <Checkbox
+          label={tStaff('rewardsPage.form.dineIn')}
+          checked={dineIn}
+          onCheckedChange={(next) => {
+            setDineIn(next === true);
+          }}
+        />
+        <Checkbox
+          label={tStaff('rewardsPage.form.someDays')}
+          checked={someDays}
+          onCheckedChange={(next) => {
+            setSomeDays(next === true);
+            clear('invalid_days');
+          }}
+        />
+        {someDays ? (
+          <div
+            role="group"
+            aria-label={tStaff('rewardsPage.form.days')}
+            aria-describedby={daysProblem === undefined ? undefined : daysId}
+            className="flex flex-col gap-1.5 pt-1"
+          >
+            <div className="grid grid-cols-7 gap-1.5">
+              {WEEK.map((day) => (
+                <Chip
+                  key={day}
+                  compact
+                  ref={day === 0 ? daysRef : undefined}
+                  selected={days.includes(day)}
+                  onClick={() => {
+                    setDays((last) =>
+                      last.includes(day) ? last.filter((each) => each !== day) : [...last, day],
+                    );
+                    clear('invalid_days');
+                  }}
+                >
+                  {shortWeekday(day)}
+                </Chip>
+              ))}
+            </div>
+            {daysProblem === undefined ? null : <FieldError id={daysId}>{daysProblem}</FieldError>}
+          </div>
+        ) : null}
+      </div>
     </Modal>
   );
 }

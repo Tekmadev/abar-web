@@ -3,7 +3,8 @@ import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 import { PDFDocument } from 'pdf-lib';
 import sharp from 'sharp';
 
-import { button, checkPage, heading, openMenus } from './menu-owner';
+import { button, heading, openMenus } from './menu-owner';
+import { checkPage } from './page-fit';
 import { expect, test } from './test';
 
 // Bringing in a menu (C2) at /dashboard/menu/import: the real reader, with the Supabase stand-in

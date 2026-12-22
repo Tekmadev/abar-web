@@ -2,7 +2,8 @@ import { type APIRequestContext, type Locator, type Page, type TestInfo } from '
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 import sharp from 'sharp';
 
-import { button, checkPage, heading, openMenus as openOwnMenus } from './menu-owner';
+import { button, heading, openMenus as openOwnMenus } from './menu-owner';
+import { checkPage } from './page-fit';
 import { expect, test } from './test';
 
 // The menu editor (W3) at /dashboard/menu, against the Supabase stand-in (menu-editor-mock.ts).

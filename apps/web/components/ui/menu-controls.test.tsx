@@ -116,5 +116,20 @@ describe('ChoiceRow', () => {
       />,
     );
     expect(screen.getByRole('checkbox', { name: 'Mushrooms' })).toBeDisabled();
+    expect(box.closest('label')).toHaveClass('opacity-40');
+
+    // Only for a moment: it holds still, and does not look unavailable.
+    rerender(
+      <ChoiceRow
+        type="checkbox"
+        name="toppings"
+        label="Mushrooms"
+        checked={false}
+        waiting
+        onCheckedChange={onCheckedChange}
+      />,
+    );
+    expect(screen.getByRole('checkbox', { name: 'Mushrooms' })).toBeDisabled();
+    expect(box.closest('label')).not.toHaveClass('opacity-40');
   });
 });

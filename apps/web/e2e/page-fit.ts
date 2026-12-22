@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 
+import { expectNoViolations } from './axe';
 import { expect } from './test';
 
 /** Guest pages that have to hold on a narrow screen and with large text. */
@@ -29,4 +30,10 @@ export async function sticksOut(page: Page): Promise<string[]> {
     }
     return found;
   });
+}
+
+/** What every page has to pass, in each of its states: axe, and everything fits. */
+export async function checkPage(page: Page) {
+  await expectNoViolations(page);
+  expect(await sticksOut(page), 'what does not fit').toEqual([]);
 }

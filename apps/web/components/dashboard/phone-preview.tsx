@@ -42,9 +42,9 @@ export function PhonePreview({ restaurant, theme, page }: PhonePreviewProps) {
                 <PhotoTile src={restaurant.logo} className="size-11 rounded-logo bg-surface" />
               )}
               <div className="flex min-w-0 flex-col">
-                <p className="truncate font-heading text-h3">{restaurant.name}</p>
+                <p className="font-heading text-h3 wrap-anywhere">{restaurant.name}</p>
                 {restaurant.subtitle === '' ? null : (
-                  <p className="truncate text-caption">{restaurant.subtitle}</p>
+                  <p className="text-caption text-pretty wrap-anywhere">{restaurant.subtitle}</p>
                 )}
               </div>
             </div>

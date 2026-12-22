@@ -59,31 +59,32 @@ export function MenuNameModal({
         current === null ? 'menuPage.nameForm.addTitle' : 'menuPage.nameForm.renameTitle',
       )}
       initialFocus={nameRef}
-    >
-      <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
-        {problem === null ? null : <Banner tone="danger" title={problem} />}
-        <TextInput
-          ref={nameRef}
-          label={tStaff('menuPage.nameForm.name')}
-          hint={tStaff('menuPage.nameForm.hint')}
-          value={name}
-          maxLength={MAX_MENU_NAME_LENGTH}
-          autoComplete="off"
-          error={missing ? tStaff('menuPage.errors.name') : undefined}
-          onChange={(event) => {
-            setName(event.target.value);
-            setMissing(false);
-          }}
-        />
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      onSubmit={(event) => void submit(event)}
+      actions={
+        <>
           <Button variant="secondary" disabled={busy} onClick={onClose}>
             {tStaff('menuPage.cancel')}
           </Button>
           <Button type="submit" loading={busy}>
             {tStaff(current === null ? 'menuPage.nameForm.add' : 'menuPage.save')}
           </Button>
-        </div>
-      </form>
+        </>
+      }
+    >
+      {problem === null ? null : <Banner tone="danger" title={problem} />}
+      <TextInput
+        ref={nameRef}
+        label={tStaff('menuPage.nameForm.name')}
+        hint={tStaff('menuPage.nameForm.hint')}
+        value={name}
+        maxLength={MAX_MENU_NAME_LENGTH}
+        autoComplete="off"
+        error={missing ? tStaff('menuPage.errors.name') : undefined}
+        onChange={(event) => {
+          setName(event.target.value);
+          setMissing(false);
+        }}
+      />
     </Modal>
   );
 }

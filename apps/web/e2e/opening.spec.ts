@@ -6,7 +6,8 @@ import jsQR from 'jsqr';
 import { PDFDocument } from 'pdf-lib';
 import sharp from 'sharp';
 
-import { button, checkPage, heading, openMenus } from './menu-owner';
+import { button, heading, openMenus } from './menu-owner';
+import { checkPage } from './page-fit';
 import { MOCK } from './supabase-mock';
 import { expect, test } from './test';
 

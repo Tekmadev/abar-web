@@ -3,7 +3,8 @@ import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 
 import { encodeSession } from '../lib/auth/session';
-import { button, checkPage, heading, openMenus, signInAsSeedOwner } from './menu-owner';
+import { button, heading, openMenus, signInAsSeedOwner } from './menu-owner';
+import { checkPage } from './page-fit';
 import { SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
 import { expect, test } from './test';
 

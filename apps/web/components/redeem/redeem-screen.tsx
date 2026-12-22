@@ -917,7 +917,7 @@ function RedeemHeader({
             className={cn(
               control,
               waitingOrders > 0
-                ? 'bg-on-header text-header-bg hover:opacity-90'
+                ? 'bg-on-header text-header-bg hover:shadow-float'
                 : 'ring-on-header-soft hover:bg-on-header/10',
             )}
           >

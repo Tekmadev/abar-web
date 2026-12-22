@@ -5,6 +5,7 @@ import {
   CONTRAST_AA_LARGE,
   CONTRAST_AA_TEXT,
   contrastRatio,
+  hoverFill,
   isHexColor,
   meetsContrast,
   parseHex,
@@ -79,6 +80,35 @@ describe('contrastRatio', () => {
         expect(ratio).toBeGreaterThanOrEqual(1);
         expect(ratio).toBeLessThanOrEqual(21.0000001);
         expect(contrastRatio(b, a)).toBeCloseTo(ratio, 10);
+      }),
+    );
+  });
+});
+
+describe('hoverFill', () => {
+  it('moves a brand fill away from the text on it', () => {
+    expect(hoverFill('#C93A17', '#FFFFFF')).toBe('#B13314');
+    // Dark words on a mid tone: lighter, not darker.
+    expect(relativeLuminance(hoverFill('#C9853A', '#1F1B16'))).toBeGreaterThan(
+      relativeLuminance('#C9853A'),
+    );
+  });
+
+  it('moves a fill that is nearly black or white towards its text, so it still shows', () => {
+    expect(relativeLuminance(hoverFill('#1F1B16', '#FFFFFF'))).toBeGreaterThan(
+      relativeLuminance('#1F1B16'),
+    );
+    expect(relativeLuminance(hoverFill('#FFFFFF', '#1F1B16'))).toBeLessThan(1);
+  });
+
+  it('never makes the text harder to read than AAA, or than it was', () => {
+    fc.assert(
+      fc.property(hexArb, hexArb, (fill, text) => {
+        const before = contrastRatio(fill, text);
+        // Rounding to whole channels costs a little.
+        expect(contrastRatio(hoverFill(fill, text), text)).toBeGreaterThanOrEqual(
+          Math.min(before, 7) - 0.1,
+        );
       }),
     );
   });

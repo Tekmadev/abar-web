@@ -19,7 +19,13 @@ export interface ChoiceRowProps {
   /** Shown under the label, such as why the choice is not available. */
   description?: string;
   checked: boolean;
+  /** Not available: it cannot be picked, and fades. */
   disabled?: boolean;
+  /**
+   * It cannot be picked for a moment, while the page starts or a choice is saved. It keeps its
+   * full color, like a loading button, so it does not look unavailable.
+   */
+  waiting?: boolean;
   onCheckedChange: (checked: boolean) => void;
   /** A line above the row, between choices of one group. */
   divider?: boolean;
@@ -39,6 +45,7 @@ export function ChoiceRow({
   description,
   checked,
   disabled = false,
+  waiting = false,
   onCheckedChange,
   divider = false,
   className,
@@ -55,7 +62,7 @@ export function ChoiceRow({
       className={cn(
         'flex min-h-touch items-center gap-3 py-2',
         divider && 'border-t border-line',
-        disabled ? 'opacity-40' : 'cursor-pointer',
+        disabled ? 'opacity-40' : !waiting && 'cursor-pointer',
         className,
       )}
     >
@@ -64,7 +71,7 @@ export function ChoiceRow({
         type={type}
         name={name}
         checked={checked}
-        disabled={disabled}
+        disabled={disabled || waiting}
         aria-labelledby={labelledBy}
         aria-describedby={descriptionId}
         onChange={(event: ChangeEvent<HTMLInputElement>) => {

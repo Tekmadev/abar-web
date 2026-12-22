@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { seedProfile } from '@/test/restaurant-fixture';
 
-import { offerRulesLines, rewardDate, rulesLines, timeLeft } from './labels';
+import { offerRulesLines, rewardDate, rewardNames, rulesLines, timeLeft } from './labels';
 
 describe("a gift's conditions", () => {
   it('lists each one in words', () => {
@@ -67,5 +67,34 @@ describe("a gift's dates", () => {
     expect(rewardDate('2026-12-30T03:00:00Z', 'America/Toronto')).toBe('December 29, 2026');
     expect(rewardDate('2026-12-30T03:00:00Z', 'America/Halifax')).toBe('December 29, 2026');
     expect(rewardDate('2026-12-30T05:00:00Z', 'America/Toronto')).toBe('December 30, 2026');
+  });
+});
+
+describe('rewardNames', () => {
+  const gift = { title: 'Welcome to Bella Casa', reward_description: 'A free tiramisu.' };
+
+  it('calls a gift what the guest gets, and says where it is from', () => {
+    expect(rewardNames({ ...gift, points_spent: null })).toEqual({
+      what: 'A free tiramisu.',
+      more: 'Welcome to Bella Casa',
+    });
+    // From a server that does not say what was paid yet.
+    expect(rewardNames(gift)).toEqual({
+      what: 'A free tiramisu.',
+      more: 'Welcome to Bella Casa',
+    });
+  });
+
+  it('calls a reward bought with points by its name', () => {
+    expect(
+      rewardNames({ title: 'Free coffee', reward_description: 'Any size.', points_spent: 1000 }),
+    ).toEqual({ what: 'Free coffee', more: 'Any size.' });
+  });
+
+  it('never leaves a reward without a name', () => {
+    expect(rewardNames({ title: 'Free coffee', reward_description: '' })).toEqual({
+      what: 'Free coffee',
+      more: '',
+    });
   });
 });

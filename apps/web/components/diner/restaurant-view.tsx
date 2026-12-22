@@ -509,7 +509,7 @@ function RestaurantHeader({
           )}
           <div className="flex min-w-32 flex-1 flex-col gap-1">
             <h1 className="font-heading text-h1">{profile.name}</h1>
-            {subtitle === '' ? null : <p className="text-small">{subtitle}</p>}
+            {subtitle === '' ? null : <p className="text-small text-pretty">{subtitle}</p>}
             {table === null ? null : (
               <Tag variant="primary" icon={<MapPin />} className="mt-1 self-start">
                 {t('app.restaurant.table', { table })}

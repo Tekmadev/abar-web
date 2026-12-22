@@ -7,13 +7,13 @@ import { type RefObject, type SubmitEvent, useId, useRef, useState } from 'react
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
-import { controlClasses, FieldError } from '@/components/ui/field-base';
+import { FieldError } from '@/components/ui/field-base';
 import { Modal } from '@/components/ui/modal';
 import { SelectInput } from '@/components/ui/select-input';
 import { TextArea } from '@/components/ui/text-area';
 import { TextButton } from '@/components/ui/text-button';
 import { TextInput } from '@/components/ui/text-input';
-import { cn } from '@/lib/cn';
+import { TimeInput } from '@/components/ui/time-input';
 import { saveSectionAction, saveServingWindowAction } from '@/lib/dashboard/menu-actions';
 import {
   checkTime,
@@ -128,91 +128,94 @@ export function SectionFormModal({
       }}
       title={tStaff(section === null ? 'menuPage.section.addTitle' : 'menuPage.section.editTitle')}
       initialFocus={nameRef}
-    >
-      <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
-        {problem === null ? null : <Banner tone="danger" title={problem} />}
-        <TextInput
-          ref={nameRef}
-          label={tStaff('menuPage.section.name')}
-          hint={tStaff('menuPage.section.nameHint')}
-          value={name}
-          maxLength={MAX_SECTION_NAME_LENGTH}
-          autoComplete="off"
-          error={wrong.includes('name') ? tStaff('menuPage.errors.name') : undefined}
-          onChange={(event) => {
-            setName(event.target.value);
-            solve('name');
-          }}
-        />
-        <TextArea
-          optional
-          rows={2}
-          label={tStaff('menuPage.section.description')}
-          value={description}
-          maxLength={MAX_SECTION_DESCRIPTION_LENGTH}
-          onChange={(event) => {
-            setDescription(event.target.value);
-          }}
-        />
-        <div className="flex flex-col items-start gap-1">
-          <SelectInput
-            label={tStaff('menuPage.section.served')}
-            className="flex w-full flex-col gap-1.5"
-            value={served}
-            onChange={(event) => {
-              const next = event.target.value;
-              setServed(next);
-              setTime(next === NEW_TIME ? emptyTime(newTimeId) : null);
-              solve('timeName', 'days', 'times');
-            }}
-          >
-            <option value={ALWAYS}>{tStaff('menuPage.section.always')}</option>
-            {windows.map((window) => (
-              <option key={window.id} value={window.id}>
-                {servedText(window)}
-              </option>
-            ))}
-            <option value={NEW_TIME}>{tStaff('menuPage.section.newTime')}</option>
-          </SelectInput>
-          {chosen === undefined || time !== null ? null : (
-            <TextButton
-              size="touch"
-              onClick={() => {
-                setTime(typedTime(chosen));
-              }}
-            >
-              {tStaff('menuPage.section.changeTime')}
-            </TextButton>
-          )}
-        </div>
-        {time === null ? null : (
-          <TimeFields
-            time={time}
-            isNew={served === NEW_TIME}
-            wrong={wrong}
-            nameRef={timeNameRef}
-            dayRef={firstDayRef}
-            startRef={startRef}
-            onChange={(change, solved) => {
-              changeTime(change);
-              solve(solved);
-            }}
-          />
-        )}
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
-          {section === null ? null : (
-            <TextButton size="touch" className="sm:mr-auto" disabled={busy} onClick={onDelete}>
-              {tStaff('menuPage.section.delete')}
-            </TextButton>
-          )}
+      onSubmit={(event) => void submit(event)}
+      aside={
+        section === null ? null : (
+          <TextButton size="touch" disabled={busy} onClick={onDelete}>
+            {tStaff('menuPage.section.delete')}
+          </TextButton>
+        )
+      }
+      actions={
+        <>
           <Button variant="secondary" disabled={busy} onClick={onClose}>
             {tStaff('menuPage.cancel')}
           </Button>
           <Button type="submit" loading={busy}>
             {tStaff('menuPage.save')}
           </Button>
-        </div>
-      </form>
+        </>
+      }
+    >
+      {problem === null ? null : <Banner tone="danger" title={problem} />}
+      <TextInput
+        ref={nameRef}
+        label={tStaff('menuPage.section.name')}
+        hint={tStaff('menuPage.section.nameHint')}
+        value={name}
+        maxLength={MAX_SECTION_NAME_LENGTH}
+        autoComplete="off"
+        error={wrong.includes('name') ? tStaff('menuPage.errors.name') : undefined}
+        onChange={(event) => {
+          setName(event.target.value);
+          solve('name');
+        }}
+      />
+      <TextArea
+        optional
+        rows={2}
+        label={tStaff('menuPage.section.description')}
+        value={description}
+        maxLength={MAX_SECTION_DESCRIPTION_LENGTH}
+        onChange={(event) => {
+          setDescription(event.target.value);
+        }}
+      />
+      <div className="flex flex-col items-start gap-1">
+        <SelectInput
+          label={tStaff('menuPage.section.served')}
+          className="flex w-full flex-col gap-1.5"
+          value={served}
+          onChange={(event) => {
+            const next = event.target.value;
+            setServed(next);
+            setTime(next === NEW_TIME ? emptyTime(newTimeId) : null);
+            solve('timeName', 'days', 'times');
+          }}
+        >
+          <option value={ALWAYS}>{tStaff('menuPage.section.always')}</option>
+          {windows.map((window) => (
+            <option key={window.id} value={window.id}>
+              {servedText(window)}
+            </option>
+          ))}
+          <option value={NEW_TIME}>{tStaff('menuPage.section.newTime')}</option>
+        </SelectInput>
+        {chosen === undefined || time !== null ? null : (
+          <TextButton
+            size="touch"
+            onClick={() => {
+              setTime(typedTime(chosen));
+            }}
+          >
+            {tStaff('menuPage.section.changeTime')}
+          </TextButton>
+        )}
+      </div>
+      {time === null ? null : (
+        <TimeFields
+          time={time}
+          isNew={served === NEW_TIME}
+          wrong={wrong}
+          nameRef={timeNameRef}
+          dayRef={firstDayRef}
+          startRef={startRef}
+          onChange={(change, solved) => {
+            changeTime(change);
+            solve(solved);
+          }}
+        />
+      )}
     </Modal>
   );
 }
@@ -240,16 +243,14 @@ function TimeFields({
   const hour = (key: 'start' | 'end', label: string) => (
     <label className="flex min-w-0 flex-1 flex-col gap-1.5">
       <span className="text-small font-semibold text-ink">{label}</span>
-      <input
+      <TimeInput
         ref={key === 'start' ? startRef : undefined}
-        type="time"
         value={time[key]}
         aria-invalid={timesWrong ? true : undefined}
         aria-describedby={timesWrong ? `${id}-times` : undefined}
         onChange={(event) => {
           onChange({ [key]: event.target.value }, 'times');
         }}
-        className={cn(controlClasses, 'tabular-nums')}
       />
     </label>
   );

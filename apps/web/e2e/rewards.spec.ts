@@ -5,7 +5,7 @@ import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 
 import { encodeSession } from '../lib/auth/session';
-import { expectNoViolations } from './axe';
+import { checkPage } from './page-fit';
 import { MOCK_STAFF } from './redeem-mock';
 import { MOCK, SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
 import { expect, test } from './test';
@@ -79,12 +79,6 @@ const field = (page: Page, key: 'name' | 'details' | 'price' | 'expiry' | 'minSp
 const save = (page: Page) =>
   form(page).getByRole('button', { name: tStaff('rewardsPage.form.save') });
 const row = (page: Page, reward: string) => page.getByRole('row', { name: new RegExp(reward) });
-
-/** Checks the page with axe, with the pointer off its buttons (OPEN_QUESTIONS 73). */
-async function checkPage(page: Page) {
-  await page.mouse.move(0, 0);
-  await expectNoViolations(page);
-}
 
 test('an owner opens the rewards from the menu and sees what each costs', async ({
   page,

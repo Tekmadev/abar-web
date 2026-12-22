@@ -59,6 +59,13 @@ export interface MockReward {
   guest: { firstName: string; joinedAt: Date; visits: number };
 }
 
+const rewardName = (reward: MockReward | undefined) =>
+  reward === undefined
+    ? null
+    : reward.pointsSpent === undefined
+      ? reward.description
+      : reward.title;
+
 /** A guest with an account code, at Bella Casa. */
 export interface MockGuest {
   code: string;
@@ -142,7 +149,8 @@ function log(
       code: about.code ?? null,
       staff_name: about.staff?.name ?? null,
       screen: screen.label,
-      reward: about.reward?.description ?? null,
+      // As the database: a gift is its description, a reward bought with points its title.
+      reward: rewardName(about.reward),
       guest_first_name: about.reward?.guest.firstName ?? null,
       points: null,
       amount_cents: null,

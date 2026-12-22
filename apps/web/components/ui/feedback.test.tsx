@@ -109,6 +109,9 @@ describe('Stepper', () => {
     expect(items[0]).toHaveTextContent('Restaurant, Step 1 of 3, done');
     expect(items[1]).toHaveTextContent('Brand, Step 2 of 3, not started');
     expect(items[2]).toHaveTextContent('Menu, Step 3 of 3, current step');
+    // The line leads from the first step to the second, and stops there.
+    const colored = items.map((item) => item.querySelectorAll('.h-0\\.5.bg-primary').length);
+    expect(colored).toEqual([1, 1, 0]);
   });
 
   it('computes step states', () => {
