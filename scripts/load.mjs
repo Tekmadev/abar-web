@@ -200,13 +200,21 @@ async function orderAndEat(diner) {
     return;
   }
   const order = answer.order.id;
+  // What it gives them: someone with an account may tap for it (the welcome gift, the points).
+  if (diner.account) {
+    await rpc('claim_order_perks', { p_order_id: order, p_source: 'app_claim' }, diner.token);
+  }
   await board(restaurant);
 
   let served = false;
   const watching = (async () => {
     while (!served) {
       await sleep(ORDER_POLL_MS);
-      await rpc('get_my_order', { p_order_id: order }, diner.token);
+      // The order's page asks for both each time (app/(diner)/r/[slug]/order/[id]/page.tsx).
+      await Promise.all([
+        rpc('get_my_order', { p_order_id: order }, diner.token),
+        rpc('get_my_order_perks', { p_order_id: order }, diner.token),
+      ]);
     }
   })();
   for (let step = 1; step < STEPS.length; step += 1) {

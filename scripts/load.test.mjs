@@ -78,7 +78,13 @@ test('ids are version 4 uuids, the same for the same name', () => {
 
 test('the world is fictional: only 555-01xx numbers', () => {
   const sql = seedWorld();
-  assert.match(sql, /\+1416555/);
+  // An area code, then 555-0100 to 555-0199: the numbers kept for stories.
+  assert.ok(
+    sql.includes(
+      `'+1' || (201 + (n - 1) / 100) || '555' || lpad((100 + (n - 1) % 100)::text, 4, '0')`,
+    ),
+  );
+  assert.equal(/\+\d{7,}/.test(sql), false);
   assert.equal(/@(?!example\.test)/.test(sql), false);
   assert.ok(WORLD.restaurants === 50 && WORLD.diners === 500);
 });
