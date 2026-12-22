@@ -58,6 +58,7 @@ import {
   RestaurantSettings,
   RestaurantTheme,
   RewardRules,
+  RobotCheckMessage,
   SaveMyEmailInput,
   SignUpDetailsInput,
   SubmitRatingInput,
@@ -1107,5 +1108,30 @@ describe('the account screen', () => {
         consents: { ...account.consents, restaurants: [{ restaurant_id: id(60) }] },
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('the check against robots for the app', () => {
+  it('reads what the page tells', () => {
+    for (const message of [
+      { robotCheck: 'token', token: 'a-token' },
+      { robotCheck: 'press' },
+      { robotCheck: 'failed' },
+    ]) {
+      expect(RobotCheckMessage.parse(message)).toEqual(message);
+    }
+  });
+
+  it('refuses anything else a page in the web view could send', () => {
+    for (const message of [
+      { robotCheck: 'token' },
+      { robotCheck: 'token', token: '' },
+      { robotCheck: 'token', token: 'x'.repeat(2049) },
+      { robotCheck: 'other' },
+      'a-token',
+      null,
+    ]) {
+      expect(RobotCheckMessage.safeParse(message).success).toBe(false);
+    }
   });
 });

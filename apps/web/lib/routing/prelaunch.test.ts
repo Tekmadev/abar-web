@@ -1,4 +1,5 @@
 /** @vitest-environment node */
+import { ROBOT_CHECK_PATH } from '@tekmadev/abar-shared/constants';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -48,6 +49,10 @@ describe('resolvePrelaunchRoute', () => {
       expect(route('abar.food', path)).toEqual({ kind: 'next' });
       expect(route('abar-web.vercel.app', path)).toEqual({ kind: 'next' });
     }
+  });
+
+  it("serves the app's check against robots, which the team's phones open before launch", () => {
+    expect(route('abar.food', ROBOT_CHECK_PATH)).toEqual({ kind: 'next' });
   });
 
   it('serves team access, where the team enters its code, on every host', () => {

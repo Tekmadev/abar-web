@@ -176,7 +176,8 @@ jobs:
     name: End-to-end and accessibility
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The tests take about 20 minutes, and three tries at the browsers can take 15 before them.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -187,7 +188,7 @@ jobs:
         run: |
           for try in 1 2 3; do
             timeout 300 pnpm --filter @abar/web exec playwright install --with-deps chromium webkit && exit 0
-            # What a try that ran out of time left behind would keep apt locked for the next one.
+            # A stalled apt-get runs on as root and holds the lock that the next try needs.
             sudo pkill -x apt-get || true
             sleep 5
             sudo dpkg --configure -a || true
@@ -198,6 +199,9 @@ jobs:
           ABAR_ENABLE_DEV_PAGES: '1'
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3199
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_e2e_mock
+          SUPABASE_SECRET_KEY: sb_secret_e2e_mock
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: e2e-site-key
+          TURNSTILE_SECRET_KEY: e2e-turnstile-secret
         run: pnpm turbo run build --filter=@abar/web
       - name: Playwright with axe (4 browsers and sizes)
         run: pnpm --filter @abar/web exec playwright test
@@ -224,6 +228,9 @@ jobs:
           ABAR_ENABLE_DEV_PAGES: '1'
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3199
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_e2e_mock
+          SUPABASE_SECRET_KEY: sb_secret_e2e_mock
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: e2e-site-key
+          TURNSTILE_SECRET_KEY: e2e-turnstile-secret
         run: pnpm turbo run build --filter=@abar/web
       - name: Lighthouse CI (performance, accessibility, JS budget)
         run: pnpm run lhci

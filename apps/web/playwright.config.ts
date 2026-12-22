@@ -8,6 +8,7 @@ import {
   SUPABASE_MOCK_SECRET_KEY,
   SUPABASE_MOCK_URL,
 } from './e2e/supabase-mock';
+import { TURNSTILE_MOCK } from './e2e/turnstile-mock';
 
 // End-to-end tests run against a production build (`pnpm build` first). Build with
 // ABAR_ENABLE_DEV_PAGES=1 so the dev pages (/dev/components, /dev/opening-soon) exist; CI does
@@ -16,7 +17,7 @@ import {
 // runs the same build as abar.food before launch, with team access (e2e/prelaunch-server.ts).
 // Restaurant pages read a stand-in for Supabase (e2e/supabase-mock.ts) with the seed's fictional
 // restaurants: build with NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY set to
-// its address and key, as CI does.
+// its address and key, as CI does, and the check against robots on (e2e/turnstile-mock.ts).
 const port = Number(process.env.PLAYWRIGHT_PORT ?? '3100');
 const externalBaseUrl = process.env.PLAYWRIGHT_BASE_URL;
 const baseURL = externalBaseUrl ?? `http://localhost:${String(port)}`;
@@ -71,8 +72,11 @@ export default defineConfig({
             ANTHROPIC_API_KEY: CLAUDE_MOCK_KEY,
             ANTHROPIC_BASE_URL: SUPABASE_MOCK_URL,
             ...supabaseMockEnv,
-            // Logos are stored with it (e2e/setup.spec.ts).
+            // Logos are stored with it (e2e/setup.spec.ts), and codes and sessions asked for.
             SUPABASE_SECRET_KEY: SUPABASE_MOCK_SECRET_KEY,
+            NEXT_PUBLIC_TURNSTILE_SITE_KEY: TURNSTILE_MOCK.siteKey,
+            TURNSTILE_SECRET_KEY: TURNSTILE_MOCK.secretKey,
+            ABAR_TURNSTILE_VERIFY_URL: `${SUPABASE_MOCK_URL}${TURNSTILE_MOCK.verifyPath}`,
           },
           url: `${baseURL}/api/health`,
           reuseExistingServer: !isCI,

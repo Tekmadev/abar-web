@@ -2,7 +2,6 @@
 
 import {
   DeviceLabel,
-  PhoneCodeRequestInput,
   PhoneCodeVerifyInput,
   SetGroupMemberPaidInput,
   SetOrderStatusInput,
@@ -12,6 +11,7 @@ import { headers } from 'next/headers';
 import { after } from 'next/server';
 import { z } from 'zod';
 
+import { CodeRequestInput } from '@/lib/auth/code-request';
 import {
   authCallOptions,
   checkCode,
@@ -73,10 +73,11 @@ function report(error: unknown): void {
 
 /** An owner or manager signing in on the screen: texts a code to their number. */
 export async function sendOwnerCodeAction(input: unknown): Promise<OwnerCodeResult> {
-  const parsed = PhoneCodeRequestInput.safeParse(input);
+  const parsed = CodeRequestInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'invalid_phone' };
   try {
-    const result = await sendCode(parsed.data.phone, null, await requestContext());
+    const { phone, robotToken } = parsed.data;
+    const result = await sendCode(phone, null, await requestContext(), robotToken);
     return result.ok ? { ok: true } : { ok: false, error: result.error };
   } catch (error) {
     report(error);

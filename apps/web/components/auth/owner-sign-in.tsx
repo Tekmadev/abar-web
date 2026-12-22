@@ -22,6 +22,8 @@ import { useResendWait } from '@/components/ui/use-resend-wait';
 import type { AuthError } from '@/lib/auth/gotrue';
 import { sendOwnerCodeAction, verifyOwnerCodeAction } from '@/lib/orders-screen/actions';
 
+import { useRobotCheck } from './robot-check';
+
 /** The id of the current step's heading, for the section it names. */
 export const STEP_TITLE_ID = 'owner-sign-in-step';
 
@@ -129,6 +131,7 @@ function PhoneStep({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const live = usePageLive();
+  const robot = useRobotCheck();
 
   const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -138,7 +141,7 @@ function PhoneStep({
     }
     setBusy(true);
     setError(undefined);
-    const result = await sendOwnerCodeAction({ phone: e164 });
+    const result = await sendOwnerCodeAction({ phone: e164, robotToken: await robot.ask() });
     setBusy(false);
     if (result.ok) {
       onSent(e164);
@@ -158,11 +161,13 @@ function PhoneStep({
         <PhoneInput
           value={digits}
           onValueChange={onDigits}
+          onFocus={robot.prepare}
           hint={t('fields.mobileNumberHint')}
           error={error}
           autoComplete="tel-national"
           required
         />
+        {robot.box}
         <Button type="submit" size="lg" fullWidth loading={busy} disabled={!live || busy}>
           {t('signIn.sendCode')}
         </Button>
@@ -189,6 +194,8 @@ function CodeStep({
   const [error, setError] = useState<string | undefined>();
   const [status, setStatus] = useState('');
   const { secondsLeft, restart } = useResendWait();
+  const [resending, setResending] = useState(false);
+  const robot = useRobotCheck();
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     inputRef.current?.focus();
@@ -208,9 +215,12 @@ function CodeStep({
   };
 
   const resend = async () => {
+    if (resending) return;
     setStatus('');
     setError(undefined);
-    const result = await sendOwnerCodeAction({ phone });
+    setResending(true);
+    const result = await sendOwnerCodeAction({ phone, robotToken: await robot.ask() });
+    setResending(false);
     if (result.ok) {
       restart();
       setStatus(t('signIn.codeResent'));
@@ -257,6 +267,7 @@ function CodeStep({
             {t('signIn.resend')}
           </TextButton>
         )}
+        {robot.box}
         <TextButton size="touch" onClick={onBack}>
           {t('signIn.changeNumber')}
         </TextButton>

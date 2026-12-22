@@ -28,6 +28,7 @@ const validSource = fc.record({
   NEXT_PUBLIC_POSTHOG_HOST: fc.oneof(blank, url),
   NEXT_PUBLIC_SUPABASE_URL: fc.oneof(blank, url),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: fc.oneof(blank, padded(token)),
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: fc.oneof(blank, padded(token)),
 });
 
 describe('readPublicEnv', () => {
@@ -48,6 +49,7 @@ describe('readPublicEnv', () => {
       NEXT_PUBLIC_POSTHOG_HOST: 'https://us.i.posthog.com',
       NEXT_PUBLIC_SUPABASE_URL: undefined,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: undefined,
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined,
     });
   });
 

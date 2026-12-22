@@ -91,6 +91,7 @@ describe('texting a code', () => {
   it.each([
     [{ error_code: 'over_sms_send_rate_limit' }, 429, 'too_many_attempts'],
     [{ error_code: 'sms_send_failed' }, 500, 'sms_failed'],
+    [{ error_code: 'captcha_failed' }, 400, 'robot_check'],
     [{ error_code: 'validation_failed' }, 400, 'invalid_phone'],
     [{ error_code: 'phone_provider_disabled' }, 400, 'unavailable'],
     [{}, 503, 'unavailable'],
