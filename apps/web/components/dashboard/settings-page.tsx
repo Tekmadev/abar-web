@@ -452,7 +452,7 @@ function Ordering({
           label={tStaff('settingsPage.ordering.abar')}
           description={tStaff('settingsPage.ordering.abarBody')}
           checked={typed.takesOrders}
-          disabled={!live || busy}
+          waiting={!live || busy}
           onCheckedChange={() => {
             choose(true);
           }}
@@ -464,7 +464,7 @@ function Ordering({
           label={tStaff('settingsPage.ordering.elsewhere')}
           description={tStaff('settingsPage.ordering.elsewhereBody')}
           checked={!typed.takesOrders}
-          disabled={!live || busy}
+          waiting={!live || busy}
           onCheckedChange={() => {
             choose(false);
           }}

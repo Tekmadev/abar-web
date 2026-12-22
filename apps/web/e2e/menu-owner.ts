@@ -2,7 +2,6 @@ import { type APIRequestContext, expect, type Page, type TestInfo } from '@playw
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 
 import { encodeSession } from '../lib/auth/session';
-import { expectNoViolations } from './axe';
 import { MOCK, SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
 
 /** What the tests of the dashboard share: an owner with a restaurant of their own, or of the seed's. */
@@ -90,14 +89,3 @@ export const heading = (page: Page, name: string, level = 1) =>
   page.getByRole('heading', { level, name, exact: true });
 export const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: true });
-
-/** axe, and nothing wider than the screen. */
-export async function checkPage(page: Page) {
-  // A filled button under the pointer is paler than WCAG asks (OPEN_QUESTIONS 73).
-  await page.mouse.move(0, 0);
-  await expectNoViolations(page);
-  const sideways = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(sideways, 'the page scrolls sideways').toBeLessThanOrEqual(0);
-}

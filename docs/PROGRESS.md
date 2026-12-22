@@ -2,6 +2,31 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W10 Hardening, fourth part: the second design pass (branch `design/impeccable-pass-2`)
+
+Every page and state of the website was looked at with Impeccable at 360, 390, 1024 and 1280 px, from the pictures the browser tests take on their way. Nothing got a new look: same colours, fonts and layout, with what did not hold put right. Shared 0.2.43.
+
+### Shipped
+
+- **A gift is named by what the guest gets** ("A free tiramisu with your first meal."), no longer by its title ("Welcome to Bella Casa"), on the menu, the ticket, the reward and its QR code. The gift card on the menu is about 40% shorter, so the menu itself starts on the first screen.
+- **Windows** (`Modal`): the title, the close button and the buttons stay in view while the fields between them scroll. Before, "Save" was out of sight in the long ones. A long label gets a row of its own on a phone.
+- **The dashboard between pages:** the frame stays, with the next page already marked and titled. Before, the screen went empty. On a phone its header is two rows instead of three.
+- **Buttons under a pointer** get easier to read, never harder (`hoverFill`, OPEN_QUESTIONS 73); a short word such as "Get" is still a pill, and a button is never narrower than its words.
+- **Pages that say one thing** (not found, did not load): Abar's logo on top and, where there is one, a way on (`MessagePage`).
+- **The Orders screen** says its sound is on only when the browser can play it.
+- **Smaller:** options that only wait keep their colour (settings flashed pale while loading), long restaurant names wrap in the dashboard and the setup preview, time fields fit side by side on the smallest phones (`TimeInput`), and the "Get the app" line fits one line.
+- **Tests:** one `checkPage` for every dashboard page and state: axe, and nothing sticks out or is cut off. It waits until the page's scripts run, and buttons are checked under the pointer too.
+
+### Measured
+
+- **Critique 36/40, audit 19/20**, no P0 or P1 left.
+- Scripts on `/r/bella-casa`: 197.6 of 200 KB (199.2 before). A `Link` on the "not found" page costs every page 3 KB, since Next.js loads that page's scripts everywhere: it has a plain link.
+
+### Known issues
+
+- P2: the first page of abar.food after launch has nothing to do on it yet. What it should be is Shajeed's choice.
+- P3: "Take down" stands alone on a second row on a phone when a menu has three actions; the settings' part titles and first lines do not line up on a desktop; the loading frame says "Home" where a restaurant that is not open yet has "Set up"; the order page does not carry the restaurant's header.
+
 ## W10 Hardening, third part: speed and the load test (branch `phase/W10c-speed`)
 
 A busy evening was played against the database for the first time, and it did not hold: 1 in 8 calls failed. Now it holds at five times the pace. Numbers: `docs/LOAD_TEST.md`.

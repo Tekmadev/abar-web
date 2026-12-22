@@ -4,8 +4,33 @@ import { expect, type Page } from '@playwright/test';
 // WCAG 2.2 AA (build plan section 14). Every page and every theme must be clean.
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
+/**
+ * Waits until the page's scripts run. Until then some controls wait, faded, as `usePageLive` says;
+ * axe would read their colours just before they come on, and judge them as controls that are on.
+ */
+async function untilLive(page: Page) {
+  // React leaves a mark on every element it has taken over.
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('button, input, select, textarea')]
+      .filter((control) => control.checkVisibility())
+      .every((control) => Object.keys(control).some((key) => key.startsWith('__react'))),
+  );
+  // What it changes once it has, such as switching them on, is drawn a frame later.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            resolve();
+          });
+        });
+      }),
+  );
+}
+
 /** Runs axe on the page as it is once its animations have finished, and expects nothing. */
 export async function expectNoViolations(page: Page) {
+  await untilLive(page);
   // Colours that change while axe reads the page (an order arriving from another test) would be
   // caught half-way: with reduced motion they change at once, as for people who ask for that.
   const reduced = await page.evaluate(

@@ -19,7 +19,16 @@ const kebab = (keys: readonly string[]): string[] => keys.map((key) => toKebabCa
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      color: [...kebab(Object.keys(colors)), ...kebab(THEME_COLOR_KEYS), 'transparent', 'current'],
+      color: [
+        ...kebab(Object.keys(colors)),
+        ...kebab(THEME_COLOR_KEYS),
+        'primary-hover',
+        'success-hover',
+        'danger-hover',
+        'ink-hover',
+        'transparent',
+        'current',
+      ],
       text: kebab(Object.keys(typography)),
       font: ['heading', 'body', 'mono'],
       radius: kebab(Object.keys(radius)).filter((name) => !['button', 'chip'].includes(name)),

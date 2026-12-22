@@ -13,6 +13,12 @@
  */
 @custom-variant large-text (@media (width < 20rem));
 
+/*
+ * A window too low to keep both ends of something in view while its middle scrolls: a phone on its
+ * side, a page zoomed in to 400%, or large text.
+ */
+@custom-variant short (@media (height < 30rem));
+
 @theme inline {
   --color-*: initial;
   --color-transparent: transparent;
@@ -21,24 +27,28 @@
   --color-surface: var(--abar-surface);
   --color-sunken: var(--abar-sunken);
   --color-ink: var(--abar-ink);
+  --color-ink-hover: var(--abar-ink-hover);
   --color-muted: var(--abar-muted);
   --color-line: var(--abar-line);
   --color-brand: var(--abar-brand);
   --color-brand-soft: var(--abar-brand-soft);
   --color-on-brand: var(--abar-on-brand);
   --color-success: var(--abar-success);
+  --color-success-hover: var(--abar-success-hover);
   --color-success-soft: var(--abar-success-soft);
   --color-on-success: var(--abar-on-success);
   --color-reward: var(--abar-reward);
   --color-reward-soft: var(--abar-reward-soft);
   --color-on-reward: var(--abar-on-reward);
   --color-danger: var(--abar-danger);
+  --color-danger-hover: var(--abar-danger-hover);
   --color-danger-soft: var(--abar-danger-soft);
   --color-on-danger: var(--abar-on-danger);
   --color-focus: var(--abar-focus);
   --color-scrim: var(--abar-scrim);
   /* Per-restaurant theme colors: these change inside [data-abar-theme]. */
   --color-primary: var(--abar-primary);
+  --color-primary-hover: var(--abar-primary-hover);
   --color-on-primary: var(--abar-on-primary);
   --color-primary-soft: var(--abar-primary-soft);
   --color-header-bg: var(--abar-header-bg);

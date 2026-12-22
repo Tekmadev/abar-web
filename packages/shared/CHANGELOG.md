@@ -3,6 +3,13 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.43 (the website's second design pass)
+
+- Theme: `hoverFill(fill, text)`, the color of a filled button under a pointer, always at least as readable as the button itself. `tokens.css`, `themeToCssVariables` and `pageToCssVariables` carry it as `--abar-primary-hover`, `--abar-success-hover`, `--abar-danger-hover` and `--abar-ink-hover`. A phone has no pointer, so the app needs none of it.
+- Copy: `welcome.menuBar` takes `{gift}` (what the guest gets) in place of `{offer}`; `reward.ended.*`, the heading of a gift that was used, expired or was cancelled; `errors.toStart`.
+
+**App action:** none needed. The website now names a gift by what the guest gets (`reward_description`, "A free tiramisu with your first meal.") and shows the title ("Welcome to Bella Casa") as the small line under it; a reward bought with points is still its title. The app's reward screens read best the same way.
+
 ## 0.2.42 (ordered before)
 
 - Schemas: `OrderedBefore` and `OrderedBeforeDish`, the answer of `get_my_ordered_before(p_restaurant_id)`: the dishes the signed-in guest (an app session too) ordered on 2 visits or more at that restaurant, most visits first, then the latest, at most 10 (`ORDERED_BEFORE_CANDIDATES`). A visit is an order the kitchen took (`ORDERED_BEFORE_STATUSES`), or all of a group's rounds, where only the dishes the guest added count.

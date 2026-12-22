@@ -7,6 +7,7 @@ import { Suspense } from 'react';
 
 import { MenuLoadError } from '@/components/diner/menu-load-error';
 import { OrderView } from '@/components/diner/order-view';
+import { MessagePage } from '@/components/errors/message-page';
 import { ThemeScope } from '@/components/theme/theme-scope';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -86,10 +87,7 @@ async function load(accessToken: string, slug: string, id: string) {
 /** Signed out, someone else's order, or no such order: the page says the same for each. */
 function OrderNotFound({ slug }: { slug: string | null }) {
   return (
-    <main
-      id="main"
-      className="mx-auto flex min-h-dvh max-w-phone flex-col justify-center px-screen"
-    >
+    <MessagePage>
       <EmptyState
         headingLevel="h1"
         icon={<ReceiptText />}
@@ -105,7 +103,7 @@ function OrderNotFound({ slug }: { slug: string | null }) {
           )
         }
       />
-    </main>
+    </MessagePage>
   );
 }
 

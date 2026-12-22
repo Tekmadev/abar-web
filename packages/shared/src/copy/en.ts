@@ -39,6 +39,7 @@ export const en = {
     generic: 'Something went wrong on our side. Please try again.',
     notFound: "We couldn't find that page.",
     notFoundHint: 'Check the link, or scan the QR code on your table again.',
+    toStart: 'Go to the first page',
     offline: "You're offline. We'll reconnect when you're back.",
     required: 'Please fill this in.',
   },
@@ -48,7 +49,7 @@ export const en = {
     backOnline: "You're back online",
   },
   appBanner: {
-    text: 'Get the Abar app for rewards and offers',
+    text: 'Get rewards in the Abar app',
     cta: 'Get',
     dismiss: 'Dismiss for 7 days',
   },
@@ -389,6 +390,12 @@ export const en = {
       days: 'On {days}',
       hours: 'From {start} to {end}',
     },
+    /** The page's heading once the gift cannot be used; the ticket says when. */
+    ended: {
+      redeemed: 'You used this gift',
+      expired: 'This gift has expired',
+      void: 'This gift was cancelled',
+    },
     redeemed: 'You used this gift on {date}.',
     expired: 'This gift expired on {date}.',
     void: 'This gift is no longer valid.',
@@ -412,8 +419,8 @@ export const en = {
       one: 'Use it within {count} day of claiming it.',
       other: 'Use it within {count} days of claiming it.',
     },
-    /** The bar on the menu that opens the offer again. `{offer}` is the offer's title. */
-    menuBar: 'Your welcome gift: {offer}',
+    /** The bar on the menu that opens the offer again. `{gift}` is what the guest gets. */
+    menuBar: 'Your welcome gift: {gift}',
     signUpTitle: 'Claim your gift',
     signUpBody: 'Sign up with your mobile number. One gift per person.',
     google: 'Continue with Google',

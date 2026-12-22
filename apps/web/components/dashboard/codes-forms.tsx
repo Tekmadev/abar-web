@@ -64,29 +64,30 @@ export function AddTablesModal({
       }}
       title={tStaff('codesPage.add.title')}
       initialFocus={namesRef}
-    >
-      <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
-        <TextInput
-          ref={namesRef}
-          label={tStaff('codesPage.add.names')}
-          hint={tStaff('codesPage.add.namesHint')}
-          value={names}
-          autoComplete="off"
-          error={problem ?? undefined}
-          onChange={(event) => {
-            setNames(event.target.value);
-            setProblem(null);
-          }}
-        />
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      onSubmit={(event) => void submit(event)}
+      actions={
+        <>
           <Button variant="secondary" disabled={busy} onClick={onClose}>
             {tStaff('codesPage.add.cancel')}
           </Button>
           <Button type="submit" loading={busy}>
             {tStaff('codesPage.add.save')}
           </Button>
-        </div>
-      </form>
+        </>
+      }
+    >
+      <TextInput
+        ref={namesRef}
+        label={tStaff('codesPage.add.names')}
+        hint={tStaff('codesPage.add.namesHint')}
+        value={names}
+        autoComplete="off"
+        error={problem ?? undefined}
+        onChange={(event) => {
+          setNames(event.target.value);
+          setProblem(null);
+        }}
+      />
     </Modal>
   );
 }
@@ -189,59 +190,60 @@ export function EditTableModal({
       }}
       title={tStaff('codesPage.editForm.title', { table: shown })}
       initialFocus={nameRef}
-    >
-      <form noValidate onSubmit={(event) => void save(event)} className="flex flex-col gap-5">
-        <TextInput
-          ref={nameRef}
-          label={tStaff('codesPage.editForm.name')}
-          hint={tStaff('codesPage.editForm.hint')}
-          value={name}
-          maxLength={MAX_TABLE_LABEL_LENGTH}
-          autoComplete="off"
-          error={
-            problem === null
-              ? undefined
-              : problem === 'missing'
-                ? tStaff('codesPage.errors.name')
-                : tablesProblem(problem)
-          }
-          onChange={(event) => {
-            setName(event.target.value);
-            setProblem(null);
-          }}
-        />
-        <div className="flex flex-wrap items-center justify-between gap-x-6 border-t border-line pt-2">
-          {pictureHref === null ? null : (
-            <a
-              href={pictureHref}
-              download
-              className={textButtonVariants({ size: 'touch', className: 'gap-2' })}
-            >
-              <Download aria-hidden="true" className="size-5" />
-              {tStaff('codesPage.list.picture')}
-            </a>
-          )}
-          <TextButton
-            size="touch"
-            className="text-danger"
-            disabled={busy}
-            onClick={() => {
-              setProblem(null);
-              setRemoving(true);
-            }}
-          >
-            {tStaff('codesPage.editForm.remove')}
-          </TextButton>
-        </div>
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      onSubmit={(event) => void save(event)}
+      actions={
+        <>
           <Button variant="secondary" disabled={busy} onClick={close}>
             {tStaff('codesPage.editForm.cancel')}
           </Button>
           <Button type="submit" loading={busy}>
             {tStaff('codesPage.editForm.save')}
           </Button>
-        </div>
-      </form>
+        </>
+      }
+    >
+      <TextInput
+        ref={nameRef}
+        label={tStaff('codesPage.editForm.name')}
+        hint={tStaff('codesPage.editForm.hint')}
+        value={name}
+        maxLength={MAX_TABLE_LABEL_LENGTH}
+        autoComplete="off"
+        error={
+          problem === null
+            ? undefined
+            : problem === 'missing'
+              ? tStaff('codesPage.errors.name')
+              : tablesProblem(problem)
+        }
+        onChange={(event) => {
+          setName(event.target.value);
+          setProblem(null);
+        }}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-x-6 border-t border-line pt-2">
+        {pictureHref === null ? null : (
+          <a
+            href={pictureHref}
+            download
+            className={textButtonVariants({ size: 'touch', className: 'gap-2' })}
+          >
+            <Download aria-hidden="true" className="size-5" />
+            {tStaff('codesPage.list.picture')}
+          </a>
+        )}
+        <TextButton
+          size="touch"
+          className="text-danger"
+          disabled={busy}
+          onClick={() => {
+            setProblem(null);
+            setRemoving(true);
+          }}
+        >
+          {tStaff('codesPage.editForm.remove')}
+        </TextButton>
+      </div>
     </Modal>
   );
 }

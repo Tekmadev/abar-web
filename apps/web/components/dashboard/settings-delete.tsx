@@ -4,7 +4,7 @@ import { MAX_RESTAURANT_NAME_LENGTH } from '@tekmadev/abar-shared/constants';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { ManagedRestaurant, SettingsPage } from '@tekmadev/abar-shared/schemas';
 import { useRouter } from 'next/navigation';
-import { startTransition, type SubmitEvent, useId, useRef, useState } from 'react';
+import { startTransition, type SubmitEvent, useRef, useState } from 'react';
 
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -38,7 +38,6 @@ export function DeleteRestaurantModal({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const formId = useId();
   const [typed, setTyped] = useState('');
   const [problem, setProblem] = useState<SettingsProblem | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,42 +77,37 @@ export function DeleteRestaurantModal({
       }}
       title={tStaff('settingsPage.remove.question.title', { restaurant: restaurant.name })}
       description={[loss, tStaff('settingsPage.remove.question.body')].filter(Boolean).join(' ')}
+      initialFocus={nameRef}
+      onSubmit={(event) => void submit(event)}
       actions={
         <>
           <Button variant="secondary" disabled={busy} onClick={onClose}>
             {tStaff('menuPage.cancel')}
           </Button>
-          <Button type="submit" form={formId} variant="destructive" loading={busy}>
+          <Button type="submit" variant="destructive" loading={busy}>
             {tStaff('settingsPage.remove.question.confirm')}
           </Button>
         </>
       }
     >
-      <form
-        id={formId}
-        noValidate
-        className="flex flex-col gap-4"
-        onSubmit={(event: SubmitEvent<HTMLFormElement>) => void submit(event)}
-      >
-        {problem === null || problem === 'wrong_name' ? null : (
-          <Banner tone="danger" title={settingsProblem(problem, restaurant.name)} />
-        )}
-        <TextInput
-          ref={nameRef}
-          label={tStaff('settingsPage.remove.question.field')}
-          placeholder={restaurant.name}
-          value={typed}
-          maxLength={MAX_RESTAURANT_NAME_LENGTH}
-          autoComplete="off"
-          error={
-            problem === 'wrong_name' ? settingsProblem('wrong_name', restaurant.name) : undefined
-          }
-          onChange={(event) => {
-            setTyped(event.target.value);
-            if (problem === 'wrong_name') setProblem(null);
-          }}
-        />
-      </form>
+      {problem === null || problem === 'wrong_name' ? null : (
+        <Banner tone="danger" title={settingsProblem(problem, restaurant.name)} />
+      )}
+      <TextInput
+        ref={nameRef}
+        label={tStaff('settingsPage.remove.question.field')}
+        placeholder={restaurant.name}
+        value={typed}
+        maxLength={MAX_RESTAURANT_NAME_LENGTH}
+        autoComplete="off"
+        error={
+          problem === 'wrong_name' ? settingsProblem('wrong_name', restaurant.name) : undefined
+        }
+        onChange={(event) => {
+          setTyped(event.target.value);
+          if (problem === 'wrong_name') setProblem(null);
+        }}
+      />
     </Modal>
   );
 }

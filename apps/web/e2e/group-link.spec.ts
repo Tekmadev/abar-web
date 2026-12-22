@@ -25,9 +25,6 @@ test('"Get the app" says that it is coming, and what to do today', async ({ page
   await page.getByRole('button', { name: t('groupLink.cta') }).click();
   const sheet = page.getByRole('dialog', { name: t('appSoon.title') });
   await expect(sheet).toContainText(t('groupLink.soon'));
-  // The button behind the sheet is still under the pointer, where a filled button is paler than
-  // WCAG asks (OPEN_QUESTIONS 73).
-  await page.mouse.move(0, 0);
   await expectNoViolations(page);
   await sheet.getByRole('button', { name: t('common.done') }).click();
   await expect(sheet).toHaveCount(0);

@@ -135,9 +135,8 @@ async function Welcome({
               label={t('welcome.badge')}
               restaurantName={profile.name}
               logo={mediaUrl(profile.logo_path, 'logo')}
-              title={offer.title}
+              title={offer.gift}
               titleAs="h1"
-              description={offer.description}
               stub={
                 <ul className="flex flex-col gap-1 text-small text-muted">
                   {[...offer.rules, offer.validFor].map((line) => (

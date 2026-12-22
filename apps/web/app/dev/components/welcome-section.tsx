@@ -26,8 +26,7 @@ import { EXAMPLE_NOW, EXAMPLE_REWARD } from '../example-reward';
 const RESTAURANT = { slug: 'bella-casa', name: 'Bella Casa' };
 
 const OFFER: WelcomeOfferView = {
-  title: 'Welcome to Bella Casa',
-  description: 'A free tiramisu with your first meal.',
+  gift: 'A free tiramisu with your first meal.',
   rules: ['When you spend $20 or more', 'Dine-in only'],
   validFor: tPlural('welcome.validFor', 14),
   claimHref: '/r/bella-casa/welcome',

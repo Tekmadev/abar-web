@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Tag } from '@/components/ui/tag';
 import { TextButton, textButtonVariants } from '@/components/ui/text-button';
 import { track } from '@/lib/analytics/client';
+import { cn } from '@/lib/cn';
 import type { RecentImport } from '@/lib/dashboard/import-flow';
 import {
   createMenuAction,
@@ -378,7 +379,13 @@ function MenuLine({
           </p>
         ) : null}
       </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-x-5 gap-y-1',
+          // Four actions on a phone: two rows of two, not one left over.
+          changed && 'max-sm:grid max-sm:grid-cols-2 max-sm:justify-items-start',
+        )}
+      >
         <Button
           size="sm"
           loading={opening}

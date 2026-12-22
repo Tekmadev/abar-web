@@ -1,7 +1,8 @@
 import { type Page } from '@playwright/test';
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 
-import { checkPage, heading, openMenus, signInAsSeedOwner } from './menu-owner';
+import { heading, openMenus, signInAsSeedOwner } from './menu-owner';
+import { checkPage } from './page-fit';
 import { expect, test } from './test';
 
 // The dashboard's home (W9, C3) against the Supabase stand-in (numbers-mock.ts). What it says right

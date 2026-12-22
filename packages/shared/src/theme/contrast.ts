@@ -62,6 +62,33 @@ export function contrastRatio(a: string | Rgb, b: string | Rgb): number {
 export const CONTRAST_AA_TEXT = 4.5;
 export const CONTRAST_AA_LARGE = 3;
 
+/** How far a filled button moves when a pointer is over it. */
+const HOVER_SHIFT = 0.12;
+/** Contrast a fill keeps when it moves towards its own text: AAA, so it is never close. */
+const HOVER_ROOM = 7;
+
+function mixHex(color: string, towards: string, amount: number): string {
+  const from = parseHex(color);
+  const to = parseHex(towards);
+  const channel = (key: keyof Rgb) =>
+    Math.round(from[key] + (to[key] - from[key]) * amount)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${channel('r')}${channel('g')}${channel('b')}`.toUpperCase();
+}
+
+/**
+ * A filled button's color while a pointer is over it. It moves away from the text on it, so the
+ * words are never harder to read than before; only a fill so far from its text that this would
+ * not show (near black, near white) moves the other way.
+ */
+export function hoverFill(fill: string, text: string): string {
+  const towardsText = mixHex(fill, text, HOVER_SHIFT);
+  if (contrastRatio(towardsText, text) >= HOVER_ROOM) return towardsText;
+  const darkText = relativeLuminance(text) < relativeLuminance(fill);
+  return mixHex(fill, darkText ? '#FFFFFF' : '#000000', HOVER_SHIFT);
+}
+
 export function meetsContrast(
   foreground: string | Rgb,
   background: string | Rgb,

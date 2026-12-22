@@ -52,6 +52,7 @@ import { Tag } from '@/components/ui/tag';
 import { TextArea } from '@/components/ui/text-area';
 import { TextButton } from '@/components/ui/text-button';
 import { TextInput } from '@/components/ui/text-input';
+import { TimeInput } from '@/components/ui/time-input';
 import { useToast } from '@/components/ui/toast';
 import { Toggle } from '@/components/ui/toggle';
 import { track } from '@/lib/analytics/client';
@@ -292,6 +293,16 @@ function InputsSection() {
             {tStaff('setup.basics.pickRegion')}
           </option>
         </SelectInput>
+        <div className="flex gap-2">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-small text-muted">
+            {tStaff('menuPage.section.from')}
+            <TimeInput defaultValue="16:00" />
+          </label>
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-small text-muted">
+            {tStaff('menuPage.section.to')}
+            <TimeInput defaultValue="" aria-invalid />
+          </label>
+        </div>
         <SearchInput label={t('fields.searchMenu')} />
         <SearchInput label={t('fields.searchMenu')} defaultValue="gluten free" />
       </div>

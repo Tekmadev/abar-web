@@ -21,6 +21,7 @@ export {
   CONTRAST_AA_LARGE,
   CONTRAST_AA_TEXT,
   contrastRatio,
+  hoverFill,
   isHexColor,
   meetsContrast,
   parseHex,

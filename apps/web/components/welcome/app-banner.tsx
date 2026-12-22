@@ -38,7 +38,7 @@ export function AppBanner({ text }: { text: AppBannerText }) {
               track('app_banner_opened', { place: 'banner' });
               soon.open();
             }}
-            className={`${buttonVariants({ size: 'sm' })} shrink-0`}
+            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
           >
             {text.cta}
           </button>

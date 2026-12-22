@@ -44,6 +44,7 @@ export function SetupLive({
       wide
       step={null}
       title={tStaff('setup.live.title', { restaurant: name })}
+      intro={tStaff('setup.live.body')}
       titleRef={titleRef}
       art={<TableSunArt className="w-44 sm:w-56 lg:w-80" />}
       exit={
@@ -53,7 +54,6 @@ export function SetupLive({
       }
     >
       <div className="flex max-w-xl flex-col items-start gap-7">
-        <p className="text-body text-pretty text-muted">{tStaff('setup.live.body')}</p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <Button asChild>
             <a href={hrefs.codes}>{tStaff('setup.live.print')}</a>

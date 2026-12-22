@@ -2,8 +2,8 @@ import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { BrandLoader } from '@/components/brand/brand-loader';
 import { SetupArea } from '@/components/dashboard/setup-area';
+import { SetupLoading } from '@/components/dashboard/setup-frame';
 
 export const metadata: Metadata = {
   title: tStaff('setup.titleNew'),
@@ -13,13 +13,7 @@ export const metadata: Metadata = {
 /** C1: a new restaurant's details, logo and colors (dashboard.abar.food/setup). */
 export default function SetupPage({ searchParams }: PageProps<'/dashboard/setup'>) {
   return (
-    <Suspense
-      fallback={
-        <main id="main" className="flex min-h-dvh items-center justify-center">
-          <BrandLoader />
-        </main>
-      }
-    >
+    <Suspense fallback={<SetupLoading />}>
       <SetupArea searchParams={searchParams} />
     </Suspense>
   );

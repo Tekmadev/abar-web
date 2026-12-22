@@ -64,50 +64,9 @@ export function CancelOrderModal({ order, busy, onClose, onConfirm }: CancelOrde
         order === null ? '' : tStaff('ordersScreen.cancel.title', { number: order.daily_number })
       }
       description={tStaff('ordersScreen.cancel.body')}
-    >
-      <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-        <fieldset className="flex flex-col">
-          <legend className="mb-1 text-small font-semibold text-ink">
-            {tStaff('ordersScreen.cancel.reasonsLabel')}
-          </legend>
-          {CANCEL_REASONS.map((reason, index) => (
-            <ChoiceRow
-              key={reason}
-              type="radio"
-              name={name}
-              label={tStaff(`ordersScreen.cancel.reasons.${reason}`)}
-              checked={key === reason}
-              divider={index > 0}
-              onCheckedChange={() => {
-                setKey(reason);
-                setError(undefined);
-              }}
-            />
-          ))}
-          <ChoiceRow
-            type="radio"
-            name={name}
-            label={tStaff('ordersScreen.cancel.otherReason')}
-            checked={key === 'other'}
-            divider
-            onCheckedChange={() => {
-              setKey('other');
-            }}
-          />
-        </fieldset>
-        {key === 'other' ? (
-          <TextInput
-            label={tStaff('ordersScreen.cancel.otherReasonLabel')}
-            value={other}
-            maxLength={MAX_CANCEL_REASON_LENGTH}
-            error={error}
-            onChange={(event) => {
-              setOther(event.target.value);
-              setError(undefined);
-            }}
-          />
-        ) : null}
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      onSubmit={submit}
+      actions={
+        <>
           <Button
             variant="secondary"
             disabled={busy}
@@ -121,8 +80,50 @@ export function CancelOrderModal({ order, busy, onClose, onConfirm }: CancelOrde
           <Button type="submit" variant="destructive" loading={busy} disabled={busy}>
             {tStaff('ordersScreen.cancel.confirm')}
           </Button>
-        </div>
-      </form>
+        </>
+      }
+    >
+      <fieldset className="flex flex-col">
+        <legend className="mb-1 text-small font-semibold text-ink">
+          {tStaff('ordersScreen.cancel.reasonsLabel')}
+        </legend>
+        {CANCEL_REASONS.map((reason, index) => (
+          <ChoiceRow
+            key={reason}
+            type="radio"
+            name={name}
+            label={tStaff(`ordersScreen.cancel.reasons.${reason}`)}
+            checked={key === reason}
+            divider={index > 0}
+            onCheckedChange={() => {
+              setKey(reason);
+              setError(undefined);
+            }}
+          />
+        ))}
+        <ChoiceRow
+          type="radio"
+          name={name}
+          label={tStaff('ordersScreen.cancel.otherReason')}
+          checked={key === 'other'}
+          divider
+          onCheckedChange={() => {
+            setKey('other');
+          }}
+        />
+      </fieldset>
+      {key === 'other' ? (
+        <TextInput
+          label={tStaff('ordersScreen.cancel.otherReasonLabel')}
+          value={other}
+          maxLength={MAX_CANCEL_REASON_LENGTH}
+          error={error}
+          onChange={(event) => {
+            setOther(event.target.value);
+            setError(undefined);
+          }}
+        />
+      ) : null}
     </Modal>
   );
 }

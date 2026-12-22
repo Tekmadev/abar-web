@@ -23,7 +23,10 @@ export function NativeSelect({
 }: NativeSelectProps) {
   return (
     <span className={cn('relative flex', wrapperClassName)}>
-      <select className={cn(controlClasses, 'appearance-none pr-11', className)} {...props}>
+      <select
+        className={cn(controlClasses, 'appearance-none pr-11 text-ellipsis', className)}
+        {...props}
+      >
         {children}
       </select>
       <ChevronDown

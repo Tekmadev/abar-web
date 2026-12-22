@@ -6,6 +6,7 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 
 import { MenuLoadError } from '@/components/diner/menu-load-error';
+import { MessagePage } from '@/components/errors/message-page';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton, SkeletonGroup } from '@/components/ui/skeleton';
 import { RewardScreen } from '@/components/welcome/reward-screen';
@@ -79,17 +80,14 @@ const DEFAULT_CURRENCY = 'CAD';
 /** Signed out, someone else's reward, or no such reward: the page says the same for each. */
 function RewardNotFound() {
   return (
-    <main
-      id="main"
-      className="mx-auto flex min-h-dvh max-w-phone flex-col justify-center px-screen"
-    >
+    <MessagePage>
       <EmptyState
         headingLevel="h1"
         icon={<TicketX />}
         title={t('reward.notFoundTitle')}
         body={t('reward.notFoundBody')}
       />
-    </main>
+    </MessagePage>
   );
 }
 

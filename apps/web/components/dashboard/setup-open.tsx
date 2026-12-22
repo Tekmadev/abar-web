@@ -90,6 +90,7 @@ export function SetupOpen({
       step="open"
       later={stepsLeft(setup, opening)}
       title={tStaff('setup.open.title', { restaurant: setup.name })}
+      intro={[ready ? tStaff('setup.open.ready') : '', tStaff('setup.open.body')].join(' ').trim()}
       titleRef={titleRef}
       exit={
         <Button asChild variant="secondary" size="sm">
@@ -99,10 +100,6 @@ export function SetupOpen({
     >
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-10">
         <div className="flex flex-col gap-5">
-          <p className="max-w-xl text-body text-pretty text-muted">
-            {ready ? `${tStaff('setup.open.ready')} ` : ''}
-            {tStaff('setup.open.body')}
-          </p>
           {failed === null ? null : (
             <div ref={failedRef} tabIndex={-1} className="focus-visible:outline-none">
               <Banner tone="danger" title={openingProblem(failed)} />

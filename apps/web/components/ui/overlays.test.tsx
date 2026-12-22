@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Modal, ModalClose } from './modal';
@@ -28,6 +28,38 @@ describe('Modal', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
+  });
+
+  it('is a form with its fields and buttons in it, the main action last', async () => {
+    const onSubmit = vi.fn((event: SubmitEvent) => {
+      event.preventDefault();
+    });
+    render(
+      <Modal
+        defaultOpen
+        title="Edit section"
+        onSubmit={onSubmit}
+        aside={<button type="button">Delete section</button>}
+        actions={
+          <>
+            <button type="button">Cancel</button>
+            <button type="submit">Save</button>
+          </>
+        }
+      >
+        <input aria-label="Name" />
+      </Modal>,
+    );
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      '',
+      'Delete section',
+      'Cancel',
+      'Save',
+    ]);
+    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Starters{Enter}');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledTimes(2);
   });
 });
 

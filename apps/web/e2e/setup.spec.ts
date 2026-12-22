@@ -4,7 +4,7 @@ import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import { colors } from '@tekmadev/abar-shared/tokens';
 import sharp from 'sharp';
 
-import { expectNoViolations } from './axe';
+import { checkPage } from './page-fit';
 import { MOCK } from './supabase-mock';
 import { expect, test } from './test';
 
@@ -50,16 +50,6 @@ const headerColor = (page: Page, restaurant: string) =>
     });
 const rgb = (hex: string) =>
   `rgb(${[1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
-
-async function checkPage(page: Page) {
-  // A filled button under the pointer is paler than WCAG asks (OPEN_QUESTIONS 73).
-  await page.mouse.move(0, 0);
-  await expectNoViolations(page);
-  const sideways = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(sideways, 'the page scrolls sideways').toBeLessThanOrEqual(0);
-}
 
 /** A round logo of one color, cut out of its background. */
 const drawnLogo = (color: string) =>

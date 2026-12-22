@@ -2,7 +2,7 @@ import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { BrandLoader } from '@/components/brand/brand-loader';
+import { DashboardLoading } from '@/components/dashboard/dashboard-frame';
 import { RewardsArea } from '@/components/dashboard/rewards-area';
 
 export const metadata: Metadata = {
@@ -13,13 +13,7 @@ export const metadata: Metadata = {
 /** C5, its first part: what guests can get for their points (dashboard.abar.food/rewards). */
 export default function RewardsPage({ searchParams }: PageProps<'/dashboard/rewards'>) {
   return (
-    <Suspense
-      fallback={
-        <main id="main" className="flex min-h-dvh items-center justify-center">
-          <BrandLoader />
-        </main>
-      }
-    >
+    <Suspense fallback={<DashboardLoading current="rewards" title={tStaff('rewardsPage.title')} />}>
       <RewardsArea searchParams={searchParams} />
     </Suspense>
   );

@@ -30,8 +30,7 @@ afterEach(() => {
 });
 
 const offer: WelcomeOfferView = {
-  title: 'Welcome to Bella Casa',
-  description: 'A free tiramisu with your first meal.',
+  gift: 'A free tiramisu with your first meal.',
   rules: ['When you spend $20 or more', 'Dine-in only'],
   validFor: 'Use it within 14 days of claiming it.',
   claimHref: '/r/bella-casa/welcome',
@@ -42,9 +41,8 @@ describe('the welcome offer on the menu (A1)', () => {
   it('shows the gift and its conditions, and leads to the claim', async () => {
     render(<WelcomeOffer offer={offer} restaurant="bella-casa" />);
     const card = screen.getByRole('region', { name: t('welcome.offerTitle') });
-    for (const text of [offer.title, offer.description, ...offer.rules, offer.validFor]) {
-      expect(within(card).getByText(text)).toBeInTheDocument();
-    }
+    expect(within(card).getByText(offer.gift)).toBeInTheDocument();
+    for (const text of [...offer.rules, offer.validFor]) expect(card).toHaveTextContent(text);
     const claim = screen.getByRole('link', { name: t('welcome.claim') });
     expect(claim).toHaveAttribute('href', '/r/bella-casa/welcome');
     // jsdom cannot open another page: stay here, the click is what counts.
@@ -60,7 +58,7 @@ describe('the welcome offer on the menu (A1)', () => {
     await userEvent.click(screen.getByRole('button', { name: t('common.maybeLater') }));
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: t('welcome.menuBar', { offer: offer.title }) }),
+      screen.getByRole('link', { name: t('welcome.menuBar', { gift: offer.gift }) }),
     ).toHaveAttribute('href', '/r/bella-casa/welcome');
   });
 
@@ -284,7 +282,9 @@ describe('the reward (A3)', () => {
     expect(screen.getByRole('heading', { name: t('reward.readyTitle') })).toBeInTheDocument();
     expect(screen.getByText('K7M-3QP')).toHaveClass('font-mono');
     expect(
-      screen.getByRole('img', { name: t('qr.label', { label: 'Welcome to Bella Casa' }) }),
+      screen.getByRole('img', {
+        name: t('qr.label', { label: 'A free tiramisu with your first meal.' }),
+      }),
     ).toBeInTheDocument();
     expect(screen.getByText('14 days left')).toBeInTheDocument();
     expect(screen.getByText('Expires December 29, 2026')).toBeInTheDocument();
@@ -314,6 +314,9 @@ describe('the reward (A3)', () => {
     );
     expect(
       screen.getByText(t('reward.redeemed', { date: 'December 20, 2026' })),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: t('reward.ended.redeemed') }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.queryByText('K7M-3QP')).not.toBeInTheDocument();

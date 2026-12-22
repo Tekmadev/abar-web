@@ -61,8 +61,8 @@ test.describe('welcome gift', () => {
     // A1: the table's code opens the menu, with the offer at the top.
     await page.goto(`/q/${MOCK.tableCode}`);
     await expect(page).toHaveURL(/\/r\/bella-casa\?t=12$/);
-    await expect(offerCard(page)).toContainText('Welcome to Bella Casa');
     await expect(offerCard(page)).toContainText('A free tiramisu with your first meal.');
+    await expect(offerCard(page)).toContainText('When you spend $20 or more');
     await expectNoViolations(page);
     await offerCard(page)
       .getByRole('link', { name: t('welcome.claim') })
@@ -96,7 +96,9 @@ test.describe('welcome gift', () => {
     await expect(rewardCode(page)).toHaveText(/^[2-9A-HJ-NP-TV-Z]{3}-[2-9A-HJ-NP-TV-Z]{3}$/);
     const code = await rewardCode(page).textContent();
     await expect(
-      page.getByRole('img', { name: t('qr.label', { label: 'Welcome to Bella Casa' }) }),
+      page.getByRole('img', {
+        name: t('qr.label', { label: 'A free tiramisu with your first meal.' }),
+      }),
     ).toBeVisible();
     await expect(shown(page, '14 days left')).toBeVisible();
     await expect(shown(page, 'When you spend $20 or more')).toBeVisible();
