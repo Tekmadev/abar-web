@@ -155,7 +155,7 @@ test.describe('welcome gift', () => {
     await expect(rewardCode(page)).toHaveText(/^[2-9A-HJ-NP-TV-Z]{3}-[2-9A-HJ-NP-TV-Z]{3}$/);
     await expect(page.getByRole('img', { name: t('qr.label', { label: GIFT }) })).toBeVisible();
     await expect(
-      page.getByText(/^You can use it from \w+ \d+, \d{4}\.$/).filter({ visible: true }),
+      page.getByText(/^Use it from \w+ \d+, \d{4}$/).filter({ visible: true }),
     ).toBeVisible();
     await expect(shown(page, 'When you spend $20 or more')).toBeVisible();
     await expect(shown(page, t('reward.forName', { name: 'Sam' }))).toBeVisible();

@@ -383,7 +383,7 @@ export const en = {
     seeMenu: 'See the menu',
     saveToApp: 'Save to the app',
     /** On a gift for the next visit, until then, with the day it starts (`starts_at`). */
-    startsOn: 'You can use it from {date}.',
+    startsOn: 'Use it from {date}',
     /** The reward's conditions, from its rules. `{days}` is a list of weekday names. */
     rules: {
       minSpend: 'When you spend {amount} or more',

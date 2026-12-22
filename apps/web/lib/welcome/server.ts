@@ -57,8 +57,11 @@ export function openWelcomeOffer(profile: RestaurantProfile): OfferedGift | null
   return profile.status === 'live' ? profile.welcome_offer : null;
 }
 
-/** The dot between two facts stays with the one before it, so no line starts with a dot. */
-const inOneLine = (facts: string[]) => facts.join('\u00a0· ');
+/** No line starts with a dot, and the last fact, a short one, never leaves half of it alone. */
+const inOneLine = (facts: string[]) =>
+  [...facts.slice(0, -1), ...facts.slice(-1).map((last) => last.replaceAll(' ', '\u00a0'))].join(
+    '\u00a0· ',
+  );
 
 /**
  * A1 on the menu: the restaurant's welcome gift, or the way to it for a diner who has it. Null when
