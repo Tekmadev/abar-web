@@ -12,8 +12,10 @@ import { CodeInput } from './code-input';
 import { MoneyInput } from './money-input';
 import { PhoneInput } from './phone-input';
 import { SearchInput } from './search-input';
+import { SelectInput } from './select-input';
 import { TextArea } from './text-area';
 import { TextInput } from './text-input';
+import { TimeInput } from './time-input';
 import { usePageLive } from './typed-before-hydration';
 
 describe('MoneyInput', () => {
@@ -277,6 +279,60 @@ describe('text typed before the page is live', () => {
     expect(onValueChange).toHaveBeenCalledWith('4165550123', '+14165550123');
     expect(input).toHaveValue('(416) 555-0123');
     cleanup();
+  });
+
+  it('reaches the state of a list, and stays picked', async () => {
+    const onPick = vi.fn();
+    function Province() {
+      const [province, setProvince] = useState('ON');
+      return (
+        <SelectInput
+          label="Province"
+          value={province}
+          hint={province === 'QC' ? 'No orders yet' : undefined}
+          onChange={(event) => {
+            onPick(event.target.value);
+            setProvince(event.target.value);
+          }}
+        >
+          <option value="ON">Ontario</option>
+          <option value="QC">Quebec</option>
+        </SelectInput>
+      );
+    }
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(<Province />);
+    document.body.append(container);
+    const select = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Province' });
+    select.value = 'QC';
+    let root: Root | undefined;
+    await act(async () => {
+      root = hydrateRoot(container, <Province />);
+      await Promise.resolve();
+    });
+    expect(onPick).toHaveBeenCalledExactlyOnceWith('QC');
+    expect(select).toHaveValue('QC');
+    expect(select).toHaveAccessibleDescription('No orders yet');
+    act(() => root?.unmount());
+    container.remove();
+  });
+
+  it('says nothing for a list nobody touched', () => {
+    const onChange = vi.fn();
+    render(
+      <SelectInput label="Province" value="QC" onChange={onChange}>
+        <option value="ON">Ontario</option>
+        <option value="QC">Quebec</option>
+      </SelectInput>,
+    );
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('cannot be a time yet: the field waits for the page', () => {
+    const time = <TimeInput aria-label="Opens" value="11:00" onChange={vi.fn()} />;
+    expect(renderToString(time)).toMatch(/readonly/i);
+    render(time);
+    expect(screen.getByLabelText('Opens')).not.toHaveAttribute('readonly');
   });
 
   it('is not live on the server, and is live once React takes over', async () => {

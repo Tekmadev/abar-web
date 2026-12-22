@@ -1,9 +1,12 @@
+'use client';
+
 import { ChevronDown } from 'lucide-react';
-import type { ComponentPropsWithRef } from 'react';
+import { type ComponentPropsWithRef, useRef } from 'react';
 
 import { cn } from '@/lib/cn';
 
 import { controlClasses } from './field-base';
+import { usePickedBeforeHydration } from './typed-before-hydration';
 
 export type NativeSelectProps = ComponentPropsWithRef<'select'> & {
   /** Classes for the box around the select and its chevron (its width, for one). */
@@ -21,8 +24,10 @@ export function NativeSelect({
   children,
   ...props
 }: NativeSelectProps) {
+  const boxRef = useRef<HTMLSpanElement>(null);
+  usePickedBeforeHydration(boxRef);
   return (
-    <span className={cn('relative flex', wrapperClassName)}>
+    <span ref={boxRef} className={cn('relative flex', wrapperClassName)}>
       <select
         className={cn(controlClasses, 'appearance-none pr-11 text-ellipsis', className)}
         {...props}
