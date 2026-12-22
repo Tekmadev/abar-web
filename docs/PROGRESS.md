@@ -6,21 +6,20 @@ Newest phase first. Each entry says what shipped, what changed from the plan, an
 
 Guests already tell Abar their birthday "for a birthday surprise". Now there can be one.
 
+### Before the first pilot: no ordering in Quebec yet (branch `feat/quebec-no-ordering`)
+
+Shajeed decided on 2026-12-22 that Abar takes no orders in Quebec until Revenu Québec has said what applies to them (OPEN_QUESTIONS 36).
+
 ### Shipped
 
-- **A birthday gift an owner sets** on the Rewards page: what the guest gets, a minimum bill, how many days after the birthday it lasts, and whether only when they eat there.
-- **Given by itself, a week before the birthday,** to guests who have been at the restaurant, once a year (`docs/DATA_MODEL.md`, "Birthday gifts"). It is a reward like any other, so the app and the staff's screen need nothing new.
-- **The phone tells them:** "A treat for your birthday", under the rules that hold for reminders.
-- **A switch for reminders** on the same page. The welcome gift, the birthday gift and the switch are one list, "Gifts and reminders".
-
-### Changed from the plan
-
-- The plan has a page of its own for automations, with a preview of each message. Two of them fit on the Rewards page, where the welcome gift is already; the page can come with the ones that write to guests.
+- **The database holds it** (migration `20270109090000`): a restaurant in Quebec opens with its menu, its rewards and its points, and no order starts there, from the website, the app or a group.
+- **The owner reads it where they pick the province**, and again under Ordering in the settings, where the choice was. A link to where the restaurant does take orders is optional there.
+- **The words fit a restaurant without orders:** the printed cards, the QR codes page, the gift and the last step of setup no longer speak of ordering. That was already wrong for restaurants that chose "Menu and rewards only".
 
 ### Known issues
 
-- Nobody gets a gift until the migration `20270110090000` is on the database.
-- A guest without the app gets the gift too, but hears of it only when they open their rewards. Texts and emails come later in W8.
+- It goes by the province the owner picks. Nothing compares it with the postal code.
+- A restaurant in Quebec still gets an Orders screen: staff need it to redeem rewards and to give points.
 
 ## W8, first part: reminders of rewards (branch `feat/reward-reminders`)
 
@@ -45,20 +44,58 @@ The first of the automations, and the one that needs nothing new: guests with th
 - Guests without the app hear nothing yet: texts and emails are the next parts.
 - Whether a notification reached the phone is not written on the message: the receipts only turn off phones that lost the app.
 
-## Before the first pilot: no ordering in Quebec yet (branch `feat/quebec-no-ordering`)
+## Before the first pilot, fifth item: a first reward that fits the place (branch `feat/first-reward`)
 
-Shajeed decided on 2026-12-22 that Abar takes no orders in Quebec until Revenu Québec has said what applies to them (OPEN_QUESTIONS 36).
+Shajeed decided on 2026-12-22 that a restaurant's first reward is suggested at 500 points for a café and 1,000 for a sit-down place (OPEN_QUESTIONS 5).
 
 ### Shipped
 
-- **The database holds it** (migration `20270109090000`): a restaurant in Quebec opens with its menu, its rewards and its points, and no order starts there, from the website, the app or a group.
-- **The owner reads it where they pick the province**, and again under Ordering in the settings, where the choice was. A link to where the restaurant does take orders is optional there.
-- **The words fit a restaurant without orders:** the printed cards, the QR codes page, the gift and the last step of setup no longer speak of ordering. That was already wrong for restaurants that chose "Menu and rewards only".
+- **The form for a first reward** asks "Your kind of place" and fills in the price, which stays the owner's to change. Under it, as before, what a guest spends to get there.
+- **The last page of setup** leads to it: guests earn points from the first day, so there should be something to save up for.
+
+### Changed from the plan
+
+- The kind of place is not kept anywhere. "Type of food" in setup is free text, and a question of its own there would be one more thing to answer before opening.
 
 ### Known issues
 
-- It goes by the province the owner picks. Nothing compares it with the postal code.
-- A restaurant in Quebec still gets an Orders screen: staff need it to redeem rewards and to give points.
+- None.
+
+## The team's panel, step 1: its database part (branch `claude/project-thread-2e9h6h`)
+
+Shajeed asked on 2026-12-22 for a panel for the people who build Abar. It is a project of its own (https://github.com/Tekmadev/abar-admin); this is what it needs from the database.
+
+### Shipped
+
+- **Who gets in:** team members only, with a password and an authenticator app's code, on a device that stays in for thirty days when trusted. Risky actions ask for a new code. The database checks all of it on every call, so the panel needs no secret key and its code can be public.
+- **Functions** for its first pages: the week's numbers, sign-ups with a status, notes and logged contact details, restaurants (close, open, points rate, bring back), the team with its devices, and a log that is only ever added to.
+- **Tests:** `380_team_panel.test.sql` tries every function as each kind of person who should be turned away.
+
+### Known issues
+
+- No email goes out when somebody signs in on a new device. The Team page lists the devices, and the log has each sign-in.
+- Closing a restaurant from the panel is the owner's own switch, so the owner can open it again. A switch only Abar can turn comes with step 5.
+
+## Before the first pilot, third part: a check against robots (branch `feat/robot-check`)
+
+Shajeed decided on 2026-12-22 that a check against robots comes before the first pilot (OPEN_QUESTIONS 61). Shared 0.2.45. Off until its keys are set (RUNBOOK, "Check against robots").
+
+### Shipped
+
+- **Cloudflare Turnstile before every texted code** on the website: a guest's sign-up and an owner's sign-in, also when they ask for another code. Most people see nothing. When Cloudflare is not sure, one box to press shows above the button.
+- **The server decides.** It asks Cloudflare what the page's token is worth before it counts or texts anything. Without an answer there is no code.
+- **Ready for Supabase's own check,** which closes the way around the site: the site's server then asks for codes and sessions with its secret key, and the browser tests run with that check on.
+- **A page for the app** (`/robot-check`), which opens it in a web view and gets a token from it (`RobotCheckMessage`).
+- Nothing loads from Cloudflare until somebody starts on the number, and the page policy names it only while the check is on.
+
+### Changed from the plan
+
+- Nothing.
+
+### Known issues
+
+- Supabase does not check a signed-in session that asks for a code to add or change its number (OPEN_QUESTIONS 61).
+- Once Supabase's check is on, previews can no longer text codes or take orders without an account.
 
 ## Before the first pilot, second part: the open seat (branch `feat/open-seat-logo`)
 

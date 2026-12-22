@@ -20,7 +20,7 @@ export function SetupLive({
   name: string;
   /** The restaurant's own address, to give to guests. */
   link: string;
-  hrefs: { codes: string; guest: string; exit: string };
+  hrefs: { codes: string; guest: string; rewards: string; exit: string };
 }) {
   const [copied, setCopied] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -93,6 +93,12 @@ export function SetupLive({
           <p role="status" className="sr-only">
             {copied ? tStaff('setup.live.copied') : ''}
           </p>
+        </div>
+        <div className="flex flex-col items-start">
+          <p className="text-body text-pretty text-muted">{tStaff('setup.live.rewards')}</p>
+          <a href={hrefs.rewards} className={textButtonVariants({ size: 'touch' })}>
+            {tStaff('setup.live.addReward')}
+          </a>
         </div>
       </div>
     </SetupFrame>

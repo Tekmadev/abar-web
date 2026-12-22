@@ -206,11 +206,16 @@ describe('an open restaurant', () => {
     <SetupLive
       name="Bella Casa"
       link="https://abar.food/r/bella-casa"
-      hrefs={{ codes: '/codes', guest: 'https://abar.food/r/bella-casa', exit: '/dashboard' }}
+      hrefs={{
+        codes: '/codes',
+        guest: 'https://abar.food/r/bella-casa',
+        rewards: '/dashboard/rewards',
+        exit: '/dashboard',
+      }}
     />
   );
 
-  it('says so, and leads to the codes, its page and the dashboard', () => {
+  it('says so, and leads to the codes, its page, the rewards and the dashboard', () => {
     render(live);
     expect(screen.getByRole('heading', { level: 1, name: 'Bella Casa is open' })).toHaveFocus();
     expect(screen.getByRole('link', { name: tStaff('setup.live.print') })).toHaveAttribute(
@@ -220,6 +225,10 @@ describe('an open restaurant', () => {
     expect(
       screen.getByRole('link', { name: new RegExp(`^${tStaff('setup.live.see')}`) }),
     ).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: tStaff('setup.live.addReward') })).toHaveAttribute(
+      'href',
+      '/dashboard/rewards',
+    );
     expect(screen.getByText('abar.food/r/bella-casa')).toBeInTheDocument();
   });
 

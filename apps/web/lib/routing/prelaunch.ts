@@ -1,3 +1,5 @@
+import { ROBOT_CHECK_PATH } from '@tekmadev/abar-shared/constants';
+
 import {
   areaForHost,
   normalizeHost,
@@ -39,15 +41,17 @@ export const REMINDERS_PATH = '/api/cron/reminders';
 
 /**
  * Paths the opening-soon page itself needs: the page, the privacy notice, the terms of use and
- * error reporting, plus team access and the daily jobs. proxy.ts never sees `/api/` (its
- * matcher), nor the page's logo, icons and images (files with an extension); the jobs are listed
- * anyway, so a change to the matcher cannot silently redirect them.
+ * error reporting, plus team access, the app's check against robots (the team uses the app before
+ * launch) and the daily jobs. proxy.ts never sees `/api/` (its matcher), nor the page's logo,
+ * icons and images (files with an extension); the jobs are listed anyway, so a change to the
+ * matcher cannot silently redirect them.
  */
 const OPEN_PATHS = [
   OPENING_SOON_PATH,
   PRIVACY_PATH,
   TERMS_PATH,
   ACCESS_PATH,
+  ROBOT_CHECK_PATH,
   '/sentry-tunnel',
   KEEP_ALIVE_PATH,
   REMINDERS_PATH,
