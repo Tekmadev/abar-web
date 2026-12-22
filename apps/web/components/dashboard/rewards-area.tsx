@@ -1,34 +1,37 @@
 import { UserApiError } from '@/lib/auth/user-api';
 import { getPointsRewards } from '@/lib/dashboard/api';
+import { getAutomations } from '@/lib/dashboard/automations-api';
 import { getOpening } from '@/lib/dashboard/opening-api';
 import { giftOnCard } from '@/lib/dashboard/opening-flow';
 
 import { DashboardArea, type DashboardSearchParams } from './dashboard-area';
 import { RewardsPageView } from './rewards-page';
 
-/** C5, its first part: the rewards guests can get with points, or signing in to the page. */
+/**
+ * C5: the rewards guests can get with points, and the gifts and reminders that go out by
+ * themselves; or signing in to the page.
+ */
 export function RewardsArea({ searchParams }: { searchParams: DashboardSearchParams }) {
   return (
     <DashboardArea
       current="rewards"
       searchParams={searchParams}
       load={async (accessToken, restaurantId) => {
-        const [rewards, opening] = await Promise.all([
+        const [rewards, opening, automations] = await Promise.all([
           getPointsRewards(accessToken, restaurantId),
-          // The rewards are what the page is for: they show without the gift too.
-          getOpening(accessToken, restaurantId).catch((error: unknown) => {
-            if (error instanceof UserApiError && error.failure === 'unavailable') return null;
-            throw error;
-          }),
+          // The rewards are what the page is for: they show without the rest too.
+          getOpening(accessToken, restaurantId).catch(nothingWhenOut),
+          getAutomations(accessToken, restaurantId).catch(nothingWhenOut),
         ]);
-        return { rewards, opening };
+        return { rewards, opening, automations };
       }}
-      render={({ restaurant, page: { rewards, opening }, setup }) => (
+      render={({ restaurant, page: { rewards, opening, automations }, setup }) => (
         // Another restaurant starts the page afresh; a change to this one's rewards does not.
         <RewardsPageView
           key={restaurant.id}
           restaurant={restaurant}
           page={rewards}
+          automations={automations ?? undefined}
           welcome={
             opening === null
               ? undefined
@@ -42,4 +45,10 @@ export function RewardsArea({ searchParams }: { searchParams: DashboardSearchPar
       )}
     />
   );
+}
+
+/** Null for a part the database did not answer about. A sign-in that ended is no such thing. */
+function nothingWhenOut(error: unknown): null {
+  if (error instanceof UserApiError && error.failure === 'unavailable') return null;
+  throw error;
 }

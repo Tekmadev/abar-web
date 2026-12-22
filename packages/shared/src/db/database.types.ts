@@ -2841,6 +2841,7 @@ export type Database = {
         Returns: undefined;
       };
       forget_menu_import_files: { Args: { p_import_ids: string[] }; Returns: undefined };
+      get_automations: { Args: { p_restaurant_id: string }; Returns: Json };
       get_draft_menu: { Args: { p_menu_id: string }; Returns: Json };
       get_due_push_tickets: { Args: Record<PropertyKey, never>; Returns: string[] };
       get_group_order: { Args: { p_group_id: string }; Returns: Json };
@@ -2964,6 +2965,7 @@ export type Database = {
       };
       get_restaurant_settings: { Args: { p_restaurant_id: string }; Returns: Json };
       get_staff: { Args: { p_restaurant_id: string }; Returns: Json };
+      give_birthday_gifts: { Args: { p_limit?: number }; Returns: number };
       hand_over_group: { Args: { p_group_id: string; p_member_id: string }; Returns: Json };
       hold_menu_import: { Args: { p_import_id: string }; Returns: boolean };
       join_group_order: { Args: { p_code: string }; Returns: Json };
@@ -3019,6 +3021,7 @@ export type Database = {
         }[];
       };
       retry_menu_import: { Args: { p_import_id: string }; Returns: Json };
+      save_birthday_gift: { Args: { p_gift: Json; p_restaurant_id: string }; Returns: Json };
       save_group_line: {
         Args: { p_for_everyone?: boolean; p_group_id: string; p_line: Json; p_line_id: string };
         Returns: Json;
@@ -3076,6 +3079,7 @@ export type Database = {
         Returns: Json;
       };
       set_points_reward_active: { Args: { p_active: boolean; p_reward_id: string }; Returns: Json };
+      set_reminders: { Args: { p_enabled: boolean; p_restaurant_id: string }; Returns: Json };
       set_restaurant_paused: {
         Args: { p_paused: boolean; p_restaurant_id: string };
         Returns: Json;

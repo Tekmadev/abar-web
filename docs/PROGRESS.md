@@ -2,6 +2,26 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W8, second part: a gift for guests' birthdays (branch `feat/birthday-gift`)
+
+Guests already tell Abar their birthday "for a birthday surprise". Now there can be one.
+
+### Shipped
+
+- **A birthday gift an owner sets** on the Rewards page: what the guest gets, a minimum bill, how many days after the birthday it lasts, and whether only when they eat there.
+- **Given by itself, a week before the birthday,** to guests who have been at the restaurant, once a year (`docs/DATA_MODEL.md`, "Birthday gifts"). It is a reward like any other, so the app and the staff's screen need nothing new.
+- **The phone tells them:** "A treat for your birthday", under the rules that hold for reminders.
+- **A switch for reminders** on the same page. The welcome gift, the birthday gift and the switch are one list, "Gifts and reminders".
+
+### Changed from the plan
+
+- The plan has a page of its own for automations, with a preview of each message. Two of them fit on the Rewards page, where the welcome gift is already; the page can come with the ones that write to guests.
+
+### Known issues
+
+- Nobody gets a gift until the migration `20270110090000` is on the database.
+- A guest without the app gets the gift too, but hears of it only when they open their rewards. Texts and emails come later in W8.
+
 ## Before the first pilot: no ordering in Quebec yet (branch `feat/quebec-no-ordering`)
 
 Shajeed decided on 2026-12-22 that Abar takes no orders in Quebec until Revenu Québec has said what applies to them (OPEN_QUESTIONS 36).
@@ -32,7 +52,7 @@ The first of the automations, and the one that needs nothing new: guests with th
 ### Changed from the plan
 
 - The plan has a jobs worker that runs all day. Vercel's free plan allows one run a day per job, which is enough for reminders counted in days. The rating request an hour after a meal needs the worker (or Vercel Pro).
-- Reminders are on for every restaurant from the start, without a setting on the dashboard: they only speak of what a guest already has. The page for automations comes with the others.
+- Reminders are on for every restaurant from the start: they only speak of what a guest already has. The switch for owners came with the second part.
 
 ### Known issues
 

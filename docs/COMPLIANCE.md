@@ -21,10 +21,11 @@ Records of consent, from the app sign-in support step (push for now; SMS follows
 
 Reminders on phones with the app (W8b, `docs/DATA_MODEL.md`, "Reminders"):
 
-- They go only to guests whose latest answer to the push statement (`push-2026-12`) is yes. It names what is sent: "when a reward is ready, before one expires". A restaurant's offers are not in it, so nothing of the kind is sent by push until there is a statement for it, with a version of its own.
+- They go only to guests whose latest answer to the push statement (`push-2026-12`) is yes. It names what is sent: "when a reward is ready, before one expires, and on your birthday". A restaurant's offers are not in it, so nothing of the kind is sent by push until there is a statement for it, with a version of its own.
 - Turning notifications off, in the app's Profile or on the phone, stops them: the first is a new row in `consents`, the second ends the phone's registration when Expo says so.
 - Never between 9 in the evening and 9 in the morning at the restaurant. At most one every three days from a restaurant, and one a day from all of them together. Each reminder goes out once.
-- Every notification names the restaurant. It never shows the reward's code, or anything about the guest.
+- Every notification names the restaurant. It never shows the reward's code, or anything about the guest. The one about a birthday gift says that it is a treat for their birthday, not when that is.
+- A guest's birthday is asked "for a birthday surprise", as a month and a day, and never required. It is used for that alone (`docs/DATA_MODEL.md`, "Birthday gifts"). No restaurant can read it: the owner sets the gift, and Abar works out who gets it. What a restaurant can see is that a guest got a birthday gift and when, as with every reward.
 - Each one sent is a row in `messages`: who, which restaurant, which reward and when, without its text or a phone number. The restaurant's members can read the rows of their own restaurant.
 - Still to come: texts (they need consent of their own, "Reply STOP to opt out" and the sender's name), and emails.
 

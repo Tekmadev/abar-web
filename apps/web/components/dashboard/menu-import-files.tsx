@@ -9,6 +9,7 @@ import { Banner } from '@/components/ui/banner';
 import { Button, IconButton } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field-base';
 import { Progress } from '@/components/ui/progress';
+import { usePageLive } from '@/components/ui/typed-before-hydration';
 import { cn } from '@/lib/cn';
 import {
   type ChosenFile,
@@ -60,6 +61,7 @@ export function ImportFiles({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const chooseRef = useRef<HTMLButtonElement>(null);
+  const live = usePageLive();
   const [over, setOver] = useState(false);
   const busy = sending !== null;
   const none = files.length === 0;
@@ -81,7 +83,7 @@ export function ImportFiles({
     <Button
       ref={chooseRef}
       variant={none ? 'primary' : 'secondary'}
-      disabled={busy || files.length >= MAX_IMPORT_FILES}
+      disabled={!live || busy || files.length >= MAX_IMPORT_FILES}
       onClick={() => inputRef.current?.click()}
     >
       {tStaff(none ? 'menuImport.choose.action' : 'menuImport.choose.more')}

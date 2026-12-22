@@ -164,13 +164,13 @@ The guest's phone gets a notification when the restaurant accepts their order, m
 
 ### Reminders of rewards on guests' phones
 
-Once a day, between 17:00 and 18:00 UTC (from noon in Toronto in winter, from one in summer), `GET /api/cron/reminders` tells guests with the app that a gift can be used, or that a reward is about to end (DATA_MODEL, "Reminders"). It works once migration `20270108090000` is approved, where `CRON_SECRET` and `SUPABASE_SECRET_KEY` are set, which is Vercel production.
+Once a day, between 17:00 and 18:00 UTC (from noon in Toronto in winter, from one in summer), `GET /api/cron/reminders` gives the birthday gifts that are due (DATA_MODEL, "Birthday gifts") and tells guests with the app of them, that a gift can be used, or that a reward is about to end (DATA_MODEL, "Reminders"). Reminders work once migration `20270108090000` is approved, birthday gifts once `20270110090000` is, where `CRON_SECRET` and `SUPABASE_SECRET_KEY` are set, which is Vercel production.
 
 **Did it run?** In Vercel, open the project's **Schedules** page, then the **Cron Jobs** tab, and **View Logs** beside `/api/cron/reminders`. 200 is a normal day, also when nobody was to be told; `not_ready` in the answer means the migration still waits. 500: look in Sentry, area `reward-reminders`. What was not sent is tried the next day. `vercel crons run /api/cron/reminders` runs it at once, and sends to real guests whatever is due.
 
 **Trying it.** On a phone with the app, allow notifications and have a reward that ends within a week and was given for two weeks or more. The notification comes with the next run, once.
 
-- **Off for one restaurant:** a row in `automations` with kind `expiry_reminder` and `enabled` false. **Off for all of them:** `insert into private.feature_switches (feature, enabled) values ('automations', false);` in the SQL editor. Deleting that row turns them on again.
+- **Off for one restaurant:** its owner switches reminders off, or stops the birthday gift, on the dashboard's Rewards page. **Off for all of them, gifts too:** `insert into private.feature_switches (feature, enabled) values ('automations', false);` in the SQL editor. Deleting that row turns them on again.
 - **How many went out:** `select template_key, status, count(*) from public.messages where scheduled_for > now() - interval '7 days' group by 1, 2;`
 
 ### Staff PINs, redeeming rewards and giving points

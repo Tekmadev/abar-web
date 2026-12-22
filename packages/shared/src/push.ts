@@ -61,9 +61,13 @@ function versionParts(version: string | null): number[] | null {
 export const REWARD_REMINDERS = ['ready', 'expiring'] as const;
 export type RewardReminderKind = (typeof REWARD_REMINDERS)[number];
 
-/** What a reminder about a reward says. `days` left counts calendar days: 0 is today. */
+/** What a guest hears about a reward: the reminders, and that a birthday gift is there. */
+export const REWARD_NEWS = [...REWARD_REMINDERS, 'birthday'] as const;
+export type RewardNews = (typeof REWARD_NEWS)[number];
+
+/** What a notification about a reward says. `days` left counts calendar days: 0 is today. */
 export function rewardReminderText(
-  kind: RewardReminderKind,
+  kind: RewardNews,
   about: {
     /** What the guest gets, such as "A free tiramisu". */
     readonly reward: string;
@@ -74,8 +78,8 @@ export function rewardReminderText(
   },
 ): { title: string; body: string } {
   const { reward, restaurant, days, date } = about;
-  if (kind === 'ready') {
-    const { title, body } = pushEn.reward.ready;
+  if (kind !== 'expiring') {
+    const { title, body } = pushEn.reward[kind];
     return { title, body: formatCopy(body, { reward, restaurant, date }) };
   }
   const { today, tomorrow, later, body } = pushEn.reward.expiring;

@@ -3,7 +3,7 @@ import 'server-only';
 import {
   ORDER_ALERT_STATUSES,
   type OrderAlertStatus,
-  REWARD_REMINDERS,
+  REWARD_NEWS,
 } from '@tekmadev/abar-shared/push';
 import { PUSH_PLATFORMS, Uuid } from '@tekmadev/abar-shared/schemas';
 import { z } from 'zod';
@@ -104,7 +104,7 @@ export function beginOrderAlert(
 
 const RewardReminder = z.object({
   id: Uuid,
-  kind: z.enum(REWARD_REMINDERS),
+  kind: z.enum(REWARD_NEWS),
   reward_id: Uuid,
   title: z.string().min(1),
   reward_description: z.string(),
@@ -118,8 +118,16 @@ const RewardReminder = z.object({
   phones: z.array(z.object({ id: Uuid, token: z.string().min(1) })).min(1),
 });
 
-/** One reminder about a reward, for every phone of its guest. */
+/** One thing to tell about a reward, for every phone of its guest. */
 export type RewardReminder = z.infer<typeof RewardReminder>;
+
+/**
+ * Gives the birthday gifts that are due, `limit` at most, and says how many: fewer than asked when
+ * none are left.
+ */
+export function giveBirthdayGifts(limit: number): Promise<number> {
+  return call('give_birthday_gifts', { p_limit: limit }, z.int().min(0));
+}
 
 /** The next reminders to send, each answered once; empty when none are left. */
 export function beginRewardReminders(limit: number): Promise<RewardReminder[]> {

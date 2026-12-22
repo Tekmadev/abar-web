@@ -28,6 +28,11 @@ export const pushEn = {
       title: 'Your gift is ready',
       body: '{reward} at {restaurant}. Use it by {date}.',
     },
+    /** A week before the guest's birthday, which they agreed to hear about. */
+    birthday: {
+      title: 'A treat for your birthday',
+      body: '{reward} at {restaurant}. Use it by {date}.',
+    },
     expiring: {
       today: 'Your reward ends today',
       tomorrow: 'Your reward ends tomorrow',

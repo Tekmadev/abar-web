@@ -37,9 +37,11 @@ const right = (page: Page, dish: string) =>
 const isRead = (page: Page) =>
   expect(heading(page, tStaff('menuImport.done.title'))).toBeVisible({ timeout: 30_000 });
 
-async function openImport(page: Page) {
-  await link(page, tStaff('menuPage.imports.action')).click();
+async function openImport(page: Page, from: 'action' | 'add' = 'action') {
+  await link(page, tStaff(`menuPage.imports.${from}`)).click();
   await expect(heading(page, tStaff('menuImport.title'))).toBeVisible();
+  // Files given to the page before its scripts run would be lost.
+  await expect(button(page, tStaff('menuImport.choose.action'))).toBeEnabled();
 }
 
 test('a menu goes from files to checked and published', async ({ page, request }, testInfo) => {
@@ -177,8 +179,7 @@ test('a busy moment passes, and the owner can leave meanwhile', async ({
 }, testInfo) => {
   test.slow();
   const menus = await openMenus(page, request, testInfo, owner(3));
-  await link(page, tStaff('menuPage.imports.add')).click();
-  await expect(heading(page, tStaff('menuImport.title'))).toBeVisible();
+  await openImport(page, 'add');
   const { project, retry } = testInfo;
   await files(page).setInputFiles(await pdf(`busy ${project.name} ${String(retry)}.pdf`));
   await start(page).click();

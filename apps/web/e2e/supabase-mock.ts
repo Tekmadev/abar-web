@@ -57,7 +57,8 @@
  *
  * And opening a restaurant (W9, opening-mock.ts), for the same ones: its tables and their codes, the
  * welcome gift, and the step after which guests find it here. And how a restaurant is doing
- * (numbers-mock.ts), and its settings (settings-mock.ts).
+ * (numbers-mock.ts), its settings (settings-mock.ts), and its birthday gift and reminders
+ * (automations-mock.ts).
  *
  * Run it with `node e2e/supabase-mock.ts` (from apps/web), then build and start the site with
  * NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3199 and
@@ -78,6 +79,7 @@ import {
   type RewardRules,
 } from '@tekmadev/abar-shared/schemas';
 
+import { answerAutomations, type AutomationsState } from './automations-mock.ts';
 // With their extensions: Node runs this file as it is (type stripping), without a bundler.
 import { answerMenuChat } from './chat-mock.ts';
 import { answerGroup, groupsOnBoard, makeGroup, type MockGroup } from './group-mock.ts';
@@ -324,6 +326,7 @@ interface DinerState {
   madeRewards: MockReward[];
   /** The rewards for points on the owner's Rewards page. */
   pointsRewards: MockPointsReward[];
+  automations: AutomationsState;
   /** Restaurants made in the setup pages, and their logos. */
   setup: SetupState;
   /** Their menus. */
@@ -356,6 +359,7 @@ function newState(): DinerState {
     redeem: newRedeemState(),
     madeRewards: [],
     pointsRewards: newPointsRewards(),
+    automations: new Map(),
     setup: newSetupState(),
     menuEditor: newMenuEditorState(),
     opening: newOpeningState(),
@@ -623,7 +627,7 @@ async function answerDiner(
     importing ??
     opening ??
     settings ??
-    /^\/rest\/v1\/(guests|legal_acceptances|restaurants|rpc\/(?:create_restaurant|complete_sign_up|save_my_email|get_my_order_perks|claim_order_perks|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open|get_restaurant_numbers))$/.exec(
+    /^\/rest\/v1\/(guests|legal_acceptances|restaurants|rpc\/(?:create_restaurant|complete_sign_up|save_my_email|get_my_order_perks|claim_order_perks|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|get_automations|save_birthday_gift|set_reminders|record_restaurant_open|get_restaurant_numbers))$/.exec(
       url.pathname,
     )?.[1];
   if (name === undefined) return false;
@@ -867,7 +871,10 @@ async function answerDiner(
     case 'rpc/remove_staff':
     case 'rpc/get_points_rewards':
     case 'rpc/save_points_reward':
-    case 'rpc/set_points_reward_active': {
+    case 'rpc/set_points_reward_active':
+    case 'rpc/get_automations':
+    case 'rpc/save_birthday_gift':
+    case 'rpc/set_reminders': {
       const managed = new Map(
         managedRestaurants(seed, diner).map(({ profile }) => [
           String(profile.id),
@@ -883,7 +890,9 @@ async function answerDiner(
       }
       const [status, body] = name.includes('points_reward')
         ? answerPointsRewards(state.pointsRewards, name, args, managed)
-        : answerStaff(state.redeem, name, args, managed);
+        : name.includes('staff')
+          ? answerStaff(state.redeem, name, args, managed)
+          : answerAutomations(state.automations, name, args, managed);
       send(response, status, body);
       return true;
     }

@@ -3,6 +3,18 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.47 (birthday gifts)
+
+An owner can set a gift for guests' birthdays. The database gives it a week before the birthday to guests who have been at the restaurant and told Abar their birthday, once a year, and their phone hears of it.
+
+- The gift is a reward like any other in `get_my_rewards`: `rules.kind` is `birthday`, it can be used at once, and its days count from the birthday.
+- `REWARD_NEWS`, `RewardNews` (`/push`): the reminders and `birthday`, for `rewardReminderText()`. The notification carries `RewardPushData` with `reminder` `ready`, so the app needs nothing new to open it.
+- `RestaurantAutomations` (`/schemas`) and the staff words of the dashboard's Rewards page (`rewardsPage.birthday`, `rewardsPage.reminders`).
+- Database types: `give_birthday_gifts` for the server alone; `get_automations`, `save_birthday_gift` and `set_reminders` for a restaurant's owner.
+- For the dashboard alone: `REGIONS_WITHOUT_ORDERS` (`/constants`) and `can_take_orders`. Abar takes no orders in Quebec yet, so a restaurant there is `loyalty_only`, which the app already knows.
+
+**App action:** none.
+
 ## 0.2.46 (reminders of rewards)
 
 Once a day the website reminds guests with the app of the rewards they have: a gift for the next visit can be used from today, or a reward is about to end. Only guests who agreed to notifications (`push-2026-12`), never at night, each reminder once.

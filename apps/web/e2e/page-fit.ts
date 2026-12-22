@@ -12,10 +12,19 @@ export const GUEST_PAGES = [
   '/terms',
 ];
 
+/**
+ * Waits for a page's own content. A waiting page has its title already, and what comes in the place
+ * of its grey blocks would be missed, or be read while it is still being drawn.
+ */
+async function drawn(page: Page) {
+  await expect(page.locator('.animate-shimmer').filter({ visible: true })).toHaveCount(0);
+}
+
 /** What sticks out of the page at the side, and the controls and lines whose words do not fit. */
 export async function sticksOut(page: Page): Promise<string[]> {
   // By its tag: an open sheet takes the rest of the page away from assistive technology.
   await expect(page.locator('h1').filter({ visible: true }).first()).toBeVisible();
+  await drawn(page);
   return page.evaluate(() => {
     const found: string[] = [];
     const root = document.documentElement;
@@ -27,7 +36,15 @@ export async function sticksOut(page: Page): Promise<string[]> {
       // is the area a finger may touch, such as a switch's.
       if (control.closest('.sr-only') !== null) continue;
       const words = control.innerText.trim();
-      if (words !== '' && control.scrollWidth > control.clientWidth + 1) found.push(words);
+      if (words === '' || control.scrollWidth <= control.clientWidth + 1) continue;
+      if (control.getAttribute('role') === 'switch') {
+        // Its touch area is wider than it is, also beside "On": what counts is what is in it.
+        const inside = document.createRange();
+        inside.selectNodeContents(control);
+        const [box, content] = [control.getBoundingClientRect(), inside.getBoundingClientRect()];
+        if (content.left >= box.left - 1 && content.right <= box.right + 1) continue;
+      }
+      found.push(words);
     }
     return found;
   });
@@ -35,9 +52,7 @@ export async function sticksOut(page: Page): Promise<string[]> {
 
 /** What every page has to pass, in each of its states: axe, and everything fits. */
 export async function checkPage(page: Page) {
-  // A waiting page has its title already. What comes in the place of its grey blocks would be read
-  // while it is still being drawn.
-  await expect(page.locator('.animate-shimmer').filter({ visible: true })).toHaveCount(0);
+  await drawn(page);
   await expectNoViolations(page);
   expect(await sticksOut(page), 'what does not fit').toEqual([]);
 }

@@ -161,7 +161,7 @@ select is(
     'close_group_from_screen', 'close_group_order', 'complete_device_pairing', 'complete_sign_up',
     'create_menu', 'create_merge_ticket', 'create_restaurant', 'delete_menu_choice',
     'delete_restaurant', 'edit_menu', 'ensure_guest', 'find_guest', 'find_table_groups',
-    'get_draft_menu', 'get_group_order', 'get_latest_app_release', 'get_managed_menus',
+    'get_automations', 'get_draft_menu', 'get_group_order', 'get_latest_app_release', 'get_managed_menus',
     'get_managed_restaurants', 'get_menu_import', 'get_menu_preview', 'get_my_account',
     'get_my_account_code', 'get_my_group_order', 'get_my_order', 'get_my_order_perks',
     'get_my_ordered_before', 'get_my_orders', 'get_my_points',
@@ -172,11 +172,11 @@ select is(
     'lock_group_order', 'lock_redeem', 'mark_dishes_reviewed', 'nudge_group', 'open_restaurant',
     'place_order', 'publish_menu', 'record_restaurant_open', 'redeem_merge_ticket', 'redeem_reward',
     'register_push_token', 'remove_group_line', 'remove_group_member', 'remove_staff',
-    'remove_table', 'rename_table', 'resolve_qr_code', 'retry_menu_import', 'save_group_line',
+    'remove_table', 'rename_table', 'resolve_qr_code', 'retry_menu_import', 'save_birthday_gift', 'save_group_line',
     'save_menu_choice', 'save_menu_item', 'save_menu_section', 'save_my_email', 'save_ordering',
     'save_points_reward', 'save_welcome_gift', 'send_group_order', 'set_dish_availability',
     'set_group_member_paid', 'set_group_ready', 'set_group_split', 'set_order_status',
-    'set_points_reward_active', 'set_restaurant_paused', 'set_staff_pin', 'sign_out_screen',
+    'set_points_reward_active', 'set_reminders', 'set_restaurant_paused', 'set_staff_pin', 'sign_out_screen',
     'sort_menu', 'start_device_pairing', 'start_group_order', 'start_menu_import', 'take_down_menu',
     'team_add_lead_note', 'team_add_member', 'team_changes', 'team_delete_lead',
     'team_delete_lead_note', 'team_end_session', 'team_home', 'team_lead', 'team_leads', 'team_me',
@@ -196,12 +196,12 @@ select is(
   array[
     'begin_menu_chat', 'begin_order_alert', 'begin_reward_reminders', 'fail_menu_import',
     'finish_menu_chat', 'finish_menu_import', 'finish_push_tickets', 'finish_reward_reminders',
-    'forget_menu_import_files', 'get_due_push_tickets', 'get_published_menu', 'get_restaurant_profile', 'hold_menu_import', 'lead_keep_alive',
+    'forget_menu_import_files', 'get_due_push_tickets', 'get_published_menu', 'get_restaurant_profile', 'give_birthday_gifts', 'hold_menu_import', 'lead_keep_alive',
     'lease_menu_import', 'mark_restaurant_lead_notified', 'menu_chat_upkeep',
     'old_menu_import_files', 'record_push_tickets', 'release_menu_import', 'save_menu_import_parts',
     'submit_restaurant_lead'
   ],
-  'the service role can call the diner read functions and the restaurant lead, menu chat, menu import and notification functions, never the ones that act for the signed-in caller'
+  'the service role can call the diner read functions and the restaurant lead, menu chat, menu import, notification and birthday gift functions, never the ones that act for the signed-in caller'
 );
 
 select is(
@@ -212,11 +212,11 @@ select is(
   array[
     'begin_menu_chat', 'begin_order_alert', 'begin_reward_reminders', 'fail_menu_import',
     'finish_menu_chat', 'finish_menu_import', 'finish_push_tickets', 'finish_reward_reminders',
-    'forget_menu_import_files', 'get_due_push_tickets', 'hold_menu_import', 'lead_keep_alive', 'lease_menu_import', 'mark_restaurant_lead_notified',
+    'forget_menu_import_files', 'get_due_push_tickets', 'give_birthday_gifts', 'hold_menu_import', 'lead_keep_alive', 'lease_menu_import', 'mark_restaurant_lead_notified',
     'menu_chat_upkeep', 'old_menu_import_files', 'record_push_tickets', 'release_menu_import',
     'save_menu_import_parts', 'submit_restaurant_lead'
   ],
-  'only the restaurant lead, menu chat, menu import and notification functions are reserved for server code'
+  'only the restaurant lead, menu chat, menu import, notification and birthday gift functions are reserved for server code'
 );
 
 select is(

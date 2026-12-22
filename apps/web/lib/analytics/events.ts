@@ -120,6 +120,11 @@ export interface AnalyticsEvents {
   points_reward_changed: { restaurant: string; points_price: number };
   points_reward_stopped: { restaurant: string; points_price: number };
   points_reward_offered: { restaurant: string; points_price: number };
+  /** The birthday gift was set or changed, or stopped (C5). Never what it is. */
+  birthday_gift_saved: { restaurant: string };
+  birthday_gift_stopped: { restaurant: string };
+  /** A restaurant's reminders of rewards were switched on or off. */
+  reminders_switched: { restaurant: string; on: boolean };
   /** A new restaurant was made in the setup pages (C1). Its name stays out of here. */
   restaurant_created: Record<string, never>;
   /** "Continue" saved a step of the setup pages. */
