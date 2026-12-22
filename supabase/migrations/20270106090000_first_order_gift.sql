@@ -307,6 +307,14 @@ as $$
 declare
   v_guest_id uuid;
 begin
+  -- An order that becomes a guest's also counts what their bills gave (orders_got_guest, which fires
+  -- after this). A bill takes their bills' lock before the gift's, so this does too: else a guest
+  -- signing in while staff type their bill would wait for it, and it for them.
+  if old.guest_id is null and new.guest_id is not null then
+    perform pg_advisory_xact_lock(
+      hashtextextended('bill:' || new.restaurant_id || new.guest_id, 0)
+    );
+  end if;
   for v_guest_id in
     select new.guest_id where new.group_id is null and new.guest_id is not null
     union

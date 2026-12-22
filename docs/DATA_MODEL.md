@@ -365,7 +365,7 @@ A guest's first order at a restaurant brings its welcome gift, for the next visi
 
 - `get_my_order_perks(order_id)` answers for the session that placed the order, signed in or not, and for everybody who had something in a group's round: `gift` (`offered`, `coming` until the kitchen accepts, `given` with the reward's id) and `points` (`offered`, `coming` until it is served, `given`, or `billed`), each null when there is nothing to say, and `needs`: `sign_up`, `email`, `claim` (nothing but the call below), or null.
 - `claim_order_perks` makes the order the caller's and answers with the same. Sent again, it gives nothing more. It records the visit's QR code, and one `consents` row per wording of a ticked offers box (`promo-sms-2026-12` and `promo-email-2026-12`, the same statement for texts and emails), with the source `web_claim` or `app_claim`.
-- **At the same moment.** Whoever may give a gift, points or a bill takes the same locks in the same order: the guest's bills at the restaurant, then the orders, then the number's gift. `bills_hold_orders` is there for that alone. `pnpm test:race` plays orders accepted, claimed and billed at once.
+- **At the same moment.** Whoever may give a gift, points or a bill takes the same locks in the same order: the guest's bills at the restaurant, then the orders, then the number's gift. `bills_hold_orders`, and the lock at the start of `private.order_earns_gift`, are there for that alone. `pnpm test:race` plays orders accepted, claimed and billed at once, and a guest who signs in while staff type their bill.
 
 ## Creating a restaurant (W2)
 
