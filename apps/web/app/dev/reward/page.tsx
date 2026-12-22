@@ -20,6 +20,7 @@ export default function RewardPreviewPage() {
       timeZone="America/Toronto"
       currency="CAD"
       note="new"
+      hasEmail={false}
       bannerHidden={false}
     />
   );

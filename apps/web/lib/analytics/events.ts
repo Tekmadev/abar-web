@@ -183,6 +183,8 @@ export interface AnalyticsEvents {
   };
   /** The last step gave a gift. `result`: a new one, or the one the diner already had. */
   welcome_claimed: { restaurant: string; result: 'claimed' | 'already_claimed'; promo: boolean };
+  /** An email was left on a new gift's page, where it is optional. Never the address. */
+  welcome_email_saved: { restaurant: string };
   /** A reward page opened (A3). `fresh`: right after claiming it. */
   reward_viewed: { restaurant: string; status: string; fresh: boolean };
   /**

@@ -16,8 +16,7 @@ values (tests.uid('tablet_1'), 'authenticated', 'authenticated', true, '{"provid
 insert into public.devices (id, restaurant_id, label, auth_user_id) values
   (tests.uid('screen_1'), tests.uid('rest_a'), 'Counter', tests.uid('tablet_1'));
 
--- Gita has finished signing up (terms in the helpers, an email here). Hari has no email yet.
-update public.guests set email = 'gita@example.test' where id = tests.uid('guest_g');
+-- Gita and Hari have signed up (the helpers accept the terms for them), neither with an email.
 -- 10 points from the helpers, and 1490 more: 1500 at A.
 insert into public.points_ledger (guest_id, restaurant_id, delta, reason)
 values (tests.uid('guest_g'), tests.uid('rest_a'), 1490, 'adjustment');
@@ -202,8 +201,11 @@ select throws_ok('select public.get_my_points()', '42501', null, 'someone signed
 select throws_ok($$ select tests.claim('coffee', 1000, 'buy_1') $$, '42501', null, 'someone signed out gets none');
 select tests.authenticate_as('stranger');
 select is(tests.claim('coffee', 1000, 'buy_1') ->> 'error', 'sign_up_needed', 'nor does an account without a guest profile');
-select tests.authenticate_as('guest_h');
-select is(tests.claim('coffee', 1000, 'buy_1') ->> 'error', 'sign_up_needed', 'nor a guest who has not finished signing up');
+select tests.as_postgres();
+insert into public.guests (id, user_id, first_name, phone_e164)
+values (tests.uid('stranger'), tests.uid('stranger'), 'Stan', '+14165550177');
+select tests.authenticate_as('stranger');
+select is(tests.claim('coffee', 1000, 'buy_1') ->> 'error', 'sign_up_needed', 'nor a guest who has not accepted the terms');
 select tests.authenticate_as('guest_g');
 select is(
   tests.claim('cake', 1600, 'buy_1'),
@@ -253,8 +255,6 @@ select throws_ok(
 );
 
 -- Another guest cannot use Gita's request id to see her reward.
-select tests.as_postgres();
-update public.guests set email = 'hari@example.test' where id = tests.uid('guest_h');
 select tests.authenticate_as('guest_h');
 select is(tests.claim('coffee', 1000, 'buy_1') ->> 'error', 'not_enough_points', 'a request id is the guest''s own');
 

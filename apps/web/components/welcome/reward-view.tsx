@@ -12,8 +12,9 @@ import { TextButton } from '@/components/ui/text-button';
 import { mediaUrl } from '@/lib/restaurants/labels';
 import { signOutToMenuAction } from '@/lib/welcome/actions';
 import { rewardDate, rewardNames, rulesLines, timeLeft } from '@/lib/welcome/labels';
-import { appSoonText } from '@/lib/welcome/text';
+import { appSoonText, emailAskText } from '@/lib/welcome/text';
 
+import { EmailAsk } from './email-ask';
 import { GiftTicket } from './gift-ticket';
 import { RewardQr } from './reward-qr';
 import { RewardViewed } from './reward-viewed';
@@ -29,6 +30,11 @@ export interface RewardViewProps {
   note: 'new' | 'again' | null;
   /** Right after connecting Google to this account: whether it worked; else null. */
   googleLinked?: boolean | null;
+  /**
+   * Whether the diner's account has an email. A new gift's page asks for one when it has none;
+   * leave it out when that is not known, and nothing is asked.
+   */
+  hasEmail?: boolean;
 }
 
 /**
@@ -44,6 +50,7 @@ export function RewardView({
   currency,
   note,
   googleLinked = null,
+  hasEmail,
 }: RewardViewProps) {
   const status = effectiveRewardStatus(reward, now);
   const active = status === 'active';
@@ -129,6 +136,10 @@ export function RewardView({
         </Button>
         {active ? <SaveToApp label={t('reward.saveToApp')} soon={appSoonText()} /> : null}
       </div>
+
+      {note === 'new' && hasEmail !== undefined ? (
+        <EmailAsk text={emailAskText()} known={hasEmail} restaurant={reward.restaurant_slug} />
+      ) : null}
 
       <form action={signOutToMenuAction} className="text-small text-muted">
         <input type="hidden" name="restaurant" value={reward.restaurant_slug} />

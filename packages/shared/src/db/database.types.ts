@@ -3000,6 +3000,7 @@ export type Database = {
       save_menu_import_parts: { Args: { p_import_id: string; p_parts: Json }; Returns: undefined };
       save_menu_item: { Args: { p_item: Json; p_menu_id: string }; Returns: Json };
       save_menu_section: { Args: { p_menu_id: string; p_section: Json }; Returns: Json };
+      save_my_email: { Args: { p_email: string }; Returns: undefined };
       save_ordering: {
         Args: { p_order_url: string; p_restaurant_id: string; p_takes_orders: boolean };
         Returns: Json;

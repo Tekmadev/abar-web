@@ -110,7 +110,7 @@ export function WelcomeClaim(props: WelcomeClaimProps) {
   const signOut = async () => {
     await signOutAction();
     setSignedInAs(null);
-    setDefaults({ firstName: '', email: '', birthday: null });
+    setDefaults({ firstName: '', birthday: null });
     setAddPhone(false);
     setPhone({ digits: '' });
     setNotice(null);
@@ -467,9 +467,8 @@ const MONTHS = Array.from({ length: 12 }, (_, index) =>
   ),
 );
 const DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-type DetailsField = 'firstName' | 'email' | 'birthday' | 'acceptTerms';
+type DetailsField = 'firstName' | 'birthday' | 'acceptTerms';
 
 function DetailsStep({
   headingRef,
@@ -494,7 +493,6 @@ function DetailsStep({
   onSignedOut: () => void;
 }) {
   const [firstName, setFirstName] = useState(defaults.firstName);
-  const [email, setEmail] = useState(defaults.email);
   const [month, setMonth] = useState(defaults.birthday?.month.toString() ?? '');
   const [day, setDay] = useState(defaults.birthday?.day.toString() ?? '');
   const [terms, setTerms] = useState(false);
@@ -509,7 +507,6 @@ function DetailsStep({
   const check = (): Partial<Record<DetailsField, string>> => {
     const found: Partial<Record<DetailsField, string>> = {};
     if (firstName.trim() === '') found.firstName = t('errors.required');
-    if (!EMAIL.test(email.trim())) found.email = t('welcome.emailInvalid');
     if ((month === '') !== (day === '')) found.birthday = t('errors.required');
     else if (
       month !== '' &&
@@ -533,7 +530,6 @@ function DetailsStep({
       promoConsent: promo,
       details: {
         firstName: firstName.trim(),
-        email: email.trim(),
         birthday: month === '' ? null : { month: Number(month), day: Number(day) },
         acceptTerms: true,
       },
@@ -557,7 +553,6 @@ function DetailsStep({
       const fields = result.fields ?? [];
       setErrors({
         ...(fields.includes('firstName') ? { firstName: t('errors.required') } : {}),
-        ...(fields.includes('email') ? { email: t('welcome.emailInvalid') } : {}),
         ...(fields.includes('birthday') ? { birthday: t('welcome.birthdayInvalid') } : {}),
         ...(fields.includes('acceptTerms') ? { acceptTerms: t('welcome.termsRequired') } : {}),
       });
@@ -585,20 +580,6 @@ function DetailsStep({
           error={errors.firstName}
           autoComplete="given-name"
           maxLength={60}
-          required
-        />
-        <TextInput
-          label={t('welcome.email')}
-          type="email"
-          inputMode="email"
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-          }}
-          hint={t('welcome.emailHint')}
-          error={errors.email}
-          autoComplete="email"
-          maxLength={254}
           required
         />
         <fieldset

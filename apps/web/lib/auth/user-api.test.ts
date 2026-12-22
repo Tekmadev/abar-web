@@ -15,6 +15,7 @@ import {
   recordRestaurantOpen,
   redeemMergeTicket,
   request,
+  saveMyEmail,
   UserApiError,
 } from './user-api';
 
@@ -117,9 +118,36 @@ describe('the profile', () => {
       signedUp: true,
     });
   });
+
+  it('needs the accepted terms, not an email', async () => {
+    const guest = { first_name: 'Sam', email: null, birthday_month: null, birthday_day: null };
+    const answers = (acceptances: unknown[]) => {
+      fetchMock.mockImplementation((url) =>
+        Promise.resolve(answer(urlOf(url).includes('/guests?') ? [guest] : acceptances)),
+      );
+    };
+    answers([{ id: 'acceptance' }]);
+    await expect(getMyProfile('t')).resolves.toMatchObject({ email: null, signedUp: true });
+    answers([]);
+    await expect(getMyProfile('t')).resolves.toMatchObject({ signedUp: false });
+  });
 });
 
 describe('signing up and claiming', () => {
+  it('leaves out an email that was not given, and saves one later', async () => {
+    respond(null);
+    await completeSignUp('t', {
+      firstName: 'Sam',
+      email: null,
+      birthday: null,
+      acceptTerms: true,
+    });
+    expect(call().body).toMatchObject({ p_email: null });
+    await saveMyEmail('t', 'sam@example.com');
+    expect(call().url).toBe('http://127.0.0.1:3199/rest/v1/rpc/save_my_email');
+    expect(call().body).toEqual({ p_email: 'sam@example.com' });
+  });
+
   it('records the published terms and privacy versions from the web', async () => {
     respond(null);
     await completeSignUp('t', {

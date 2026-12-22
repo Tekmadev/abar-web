@@ -3,6 +3,7 @@ import { t } from '@tekmadev/abar-shared/copy';
 import { formatNanp } from '@tekmadev/abar-shared/phone';
 
 import { expectNoViolations } from './axe';
+import { checkPage } from './page-fit';
 import { MOCK, SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
 import { expect, test } from './test';
 
@@ -46,6 +47,9 @@ const termsBox = (page: Page) =>
 const rewardCode = (page: Page) => page.locator('p.font-mono').filter({ visible: true });
 const shown = (page: Page, text: string) => page.getByText(text).filter({ visible: true });
 
+const emailField = (page: Page) =>
+  page.getByRole('textbox', { name: t('reward.email.label'), exact: true });
+
 test.describe('welcome gift', () => {
   test.skip(
     ({ isMobile }) => !isMobile,
@@ -79,9 +83,6 @@ test.describe('welcome gift', () => {
     await expect(page.getByRole('checkbox', { name: /may send me/ })).not.toBeChecked();
     await expectNoViolations(page);
     await page.getByRole('textbox', { name: t('fields.firstName'), exact: true }).fill('Sam');
-    await page
-      .getByRole('textbox', { name: t('welcome.email'), exact: true })
-      .fill('sam@example.com');
     await page.getByRole('button', { name: t('welcome.getReward') }).click();
     await expect(shown(page, t('welcome.termsRequired'))).toBeVisible();
     await termsBox(page).check();
@@ -103,7 +104,23 @@ test.describe('welcome gift', () => {
     await expect(shown(page, '14 days left')).toBeVisible();
     await expect(shown(page, 'When you spend $20 or more')).toBeVisible();
     await expect(shown(page, t('reward.forName', { name: 'Sam' }))).toBeVisible();
-    await expectNoViolations(page);
+    await checkPage(page);
+
+    // Only now an email, for those who like. One that is not an address is put right first.
+    await emailField(page).fill('sam@example');
+    await page.getByRole('button', { name: t('common.save'), exact: true }).click();
+    await expect(shown(page, t('welcome.emailInvalid'))).toBeVisible();
+    await expect(emailField(page)).toHaveValue('sam@example');
+    await checkPage(page);
+    await emailField(page).fill('sam@example.com');
+    await page.getByRole('button', { name: t('common.save'), exact: true }).click();
+    await expect(shown(page, t('reward.email.saved', { email: 'sam@example.com' }))).toBeVisible();
+    await expect(emailField(page)).toHaveCount(0);
+    await checkPage(page);
+    // It is on the account: opened again, the page has nothing to ask.
+    await page.reload();
+    await expect(rewardCode(page)).toHaveText(code ?? '');
+    await expect(emailField(page)).toHaveCount(0);
 
     // "Save to the app" says the app is coming.
     await page.getByRole('button', { name: t('reward.saveToApp') }).click();
@@ -179,9 +196,6 @@ test.describe('welcome gift', () => {
     await page.goto('/r/bella-casa/welcome');
     await signIn(page, number);
     await page.getByRole('textbox', { name: t('fields.firstName'), exact: true }).fill('Sam');
-    await page
-      .getByRole('textbox', { name: t('welcome.email'), exact: true })
-      .fill('sam@example.com');
     await termsBox(page).check();
     await page.getByRole('button', { name: t('welcome.getReward') }).click();
     await expect(page).toHaveURL(/\/rewards\/[0-9a-f-]{36}\?new=1$/);
@@ -243,12 +257,12 @@ test.describe('welcome gift', () => {
     await expect(shown(page, t('welcome.googleLinked'))).toBeVisible();
     await expectNoViolations(page);
     await page.getByRole('textbox', { name: t('fields.firstName'), exact: true }).fill('Sam');
-    await page
-      .getByRole('textbox', { name: t('welcome.email'), exact: true })
-      .fill('sam@example.com');
     await termsBox(page).check();
     await page.getByRole('button', { name: t('welcome.getReward') }).click();
     await expect(page).toHaveURL(/\/rewards\/[0-9a-f-]{36}\?new=1$/);
+    // Google gave an email, so the page does not ask for one.
+    await expect(rewardCode(page)).toBeVisible();
+    await expect(emailField(page)).toHaveCount(0);
   });
 
   test('a reward that is not yours, or no longer there, is not found', async ({ page }) => {

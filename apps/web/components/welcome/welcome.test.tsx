@@ -22,6 +22,7 @@ const actions = vi.hoisted(() => ({
   finishClaimAction: vi.fn(),
   signOutAction: vi.fn(() => Promise.resolve()),
   signOutToMenuAction: vi.fn(),
+  saveEmailAction: vi.fn(),
 }));
 vi.mock('@/lib/welcome/actions', () => actions);
 
@@ -107,7 +108,7 @@ function claimProps(overrides: Partial<WelcomeClaimProps> = {}): WelcomeClaimPro
     restaurant: { slug: 'bella-casa', name: 'Bella Casa' },
     start: {
       step: 'phone',
-      defaults: { firstName: '', email: '', birthday: null },
+      defaults: { firstName: '', birthday: null },
       signedInAs: null,
     },
     googleHref: null,
@@ -130,7 +131,7 @@ describe('signing up for the gift (A2)', () => {
     actions.sendCodeAction.mockResolvedValue({ ok: true });
     actions.verifyCodeAction.mockResolvedValue({
       ok: true,
-      defaults: { firstName: 'Sam', email: '', birthday: null },
+      defaults: { firstName: 'Sam', birthday: null },
     });
     actions.finishClaimAction.mockResolvedValue({
       ok: true,
@@ -157,7 +158,8 @@ describe('signing up for the gift (A2)', () => {
     expect(screen.getByLabelText(t('fields.firstName'))).toHaveValue('Sam');
     const promo = screen.getByRole('checkbox', { name: 'Bella Casa may send me offers and news.' });
     expect(promo).not.toBeChecked();
-    await user.type(screen.getByLabelText(t('welcome.email')), 'sam@example.com');
+    // The gift needs no email: that is asked for once it is there.
+    expect(screen.queryByLabelText(t('welcome.email'))).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText(t('welcome.birthdayMonth')), '3');
     await user.selectOptions(screen.getByLabelText(t('welcome.birthdayDay')), '9');
     await user.click(screen.getByRole('checkbox', { name: /I agree to the/ }));
@@ -168,7 +170,6 @@ describe('signing up for the gift (A2)', () => {
       promoConsent: false,
       details: {
         firstName: 'Sam',
-        email: 'sam@example.com',
         birthday: { month: 3, day: 9 },
         acceptTerms: true,
       },
@@ -202,16 +203,16 @@ describe('signing up for the gift (A2)', () => {
     expect(actions.sendCodeAction).not.toHaveBeenCalled();
   });
 
-  it('needs the terms box and a real email', async () => {
+  it('needs the terms box and a first name', async () => {
     const start = {
       step: 'details' as const,
-      defaults: { firstName: 'Sam', email: 'sam', birthday: null },
+      defaults: { firstName: '', birthday: null },
       signedInAs: 'Sam',
     };
     render(<WelcomeClaim {...claimProps({ start })} />);
     await userEvent.click(screen.getByRole('button', { name: t('welcome.getReward') }));
     expect(screen.getByText(t('welcome.termsRequired'))).toBeInTheDocument();
-    expect(screen.getByText(t('welcome.emailInvalid'))).toBeInTheDocument();
+    expect(screen.getByText(t('errors.required'))).toBeInTheDocument();
     expect(actions.finishClaimAction).not.toHaveBeenCalled();
   });
 
@@ -222,7 +223,7 @@ describe('signing up for the gift (A2)', () => {
     });
     const start = {
       step: 'details' as const,
-      defaults: { firstName: 'Sam', email: 'sam@example.com', birthday: null },
+      defaults: { firstName: 'Sam', birthday: null },
       signedInAs: 'Sam',
     };
     render(<WelcomeClaim {...claimProps({ start })} />);
@@ -249,7 +250,7 @@ describe('signing up for the gift (A2)', () => {
 
     const start = {
       step: 'add_phone' as const,
-      defaults: { firstName: 'Sam', email: 'sam@example.com', birthday: null },
+      defaults: { firstName: 'Sam', birthday: null },
       signedInAs: 'Sam',
     };
     render(<WelcomeClaim {...claimProps({ start, googleHref: '/auth/google?next=x' })} />);
@@ -266,7 +267,7 @@ describe('signing up for the gift (A2)', () => {
 
 describe('the reward (A3)', () => {
   const now = new Date('2026-12-15T16:00:00Z');
-  const view = (reward = fakeReward(), note: 'new' | 'again' | null = 'new') =>
+  const view = (reward = fakeReward(), note: 'new' | 'again' | null = 'new', hasEmail?: boolean) =>
     render(
       <RewardView
         reward={reward}
@@ -274,6 +275,7 @@ describe('the reward (A3)', () => {
         timeZone="America/Toronto"
         currency="CAD"
         note={note}
+        hasEmail={hasEmail}
       />,
     );
 
@@ -300,6 +302,50 @@ describe('the reward (A3)', () => {
       status: 'active',
       fresh: true,
     });
+  });
+
+  const emailField = () => screen.queryByLabelText(t('reward.email.label'));
+
+  it('asks for an email under a new gift, and saves the one given', async () => {
+    const user = userEvent.setup();
+    view(fakeReward(), 'new', false);
+    expect(emailField()).toHaveAccessibleDescription(t('welcome.emailHint'));
+
+    actions.saveEmailAction.mockResolvedValueOnce({
+      status: 'failed',
+      error: 'invalid',
+      email: 'sam@example',
+    });
+    await user.type(screen.getByLabelText(t('reward.email.label')), 'sam@example');
+    await user.click(screen.getByRole('button', { name: t('common.save') }));
+    expect(await screen.findByText(t('welcome.emailInvalid'))).toBeInTheDocument();
+    // What was typed stays, and the field is ready to be put right.
+    expect(emailField()).toHaveValue('sam@example');
+    expect(emailField()).toHaveFocus();
+    expect(emailField()).toBeInvalid();
+
+    actions.saveEmailAction.mockResolvedValueOnce({ status: 'saved', email: 'sam@example.com' });
+    await user.type(screen.getByLabelText(t('reward.email.label')), '.com');
+    await user.click(screen.getByRole('button', { name: t('common.save') }));
+    const saved = await screen.findByText(t('reward.email.saved', { email: 'sam@example.com' }));
+    expect(saved.closest('[role="status"]')).toHaveFocus();
+    expect(emailField()).not.toBeInTheDocument();
+    const sent = actions.saveEmailAction.mock.lastCall?.[1] as FormData;
+    expect(sent.get('email')).toBe('sam@example.com');
+    expect(track).toHaveBeenCalledWith('welcome_email_saved', { restaurant: 'bella-casa' });
+  });
+
+  it('asks nothing when the account has an email, or it is not known', () => {
+    for (const [note, hasEmail] of [
+      ['new', true],
+      ['new', undefined],
+      ['again', false],
+      [null, false],
+    ] as const) {
+      const { unmount } = view(fakeReward(), note, hasEmail);
+      expect(emailField()).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it('says when the diner already had it', () => {

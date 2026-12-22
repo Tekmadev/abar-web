@@ -114,8 +114,8 @@ export const WelcomeClaimInput = z.strictObject({
 export type WelcomeClaimInput = z.infer<typeof WelcomeClaimInput>;
 
 /**
- * Not used since 0.2.7: the first draft of the claim, before sign-up needed an email and the
- * terms; nothing sends it. Use `SignUpDetailsInput`, then `WelcomeClaimInput`. Goes in 0.3.0.
+ * Not used since 0.2.7: the first draft of the claim, before sign-up needed the terms accepted;
+ * nothing sends it. Use `SignUpDetailsInput`, then `WelcomeClaimInput`. Goes in 0.3.0.
  */
 export const ClaimWelcomeInput = z.strictObject({
   restaurantSlug: Slug,
@@ -157,18 +157,22 @@ export type BirthdayMonthDay = z.infer<typeof BirthdayMonthDay>;
 export const LEGAL_ACCEPTANCE_SOURCES = ['web_sign_up', 'app_sign_up'] as const;
 
 /**
- * Finishing sign-up, right after the phone is confirmed: `complete_sign_up()`. The email is
- * required, the birthday optional, and the terms box must be ticked. The client sends the
- * versions of the terms and privacy notice it showed (`LEGAL_VERSIONS`); the database checks
- * that they were published.
+ * Finishing sign-up, right after the phone is confirmed: `complete_sign_up()`. The email and the
+ * birthday are optional (null; one saved before stays), and the terms box must be ticked. The
+ * client sends the versions of the terms and privacy notice it showed (`LEGAL_VERSIONS`); the
+ * database checks that they were published.
  */
 export const SignUpDetailsInput = z.strictObject({
   firstName: FirstName,
-  email: z.email().max(254),
+  email: z.email().max(254).nullable(),
   birthday: BirthdayMonthDay.nullable(),
   acceptTerms: z.literal(true, { error: 'The terms must be accepted.' }),
 });
 export type SignUpDetailsInput = z.infer<typeof SignUpDetailsInput>;
+
+/** Leaving an email once signed up, such as under a gift just claimed: `save_my_email()`. */
+export const SaveMyEmailInput = z.strictObject({ email: z.email().max(254) });
+export type SaveMyEmailInput = z.infer<typeof SaveMyEmailInput>;
 
 /** What a consent covers (the `consent_channel` enum). */
 export const CONSENT_CHANNELS = ['sms', 'push', 'email'] as const;

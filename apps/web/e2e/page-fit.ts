@@ -7,6 +7,7 @@ import { expect } from './test';
 export const GUEST_PAGES = [
   '/r/bella-casa?t=12',
   '/r/bella-casa/welcome',
+  '/dev/reward',
   '/opening-soon',
   '/terms',
 ];

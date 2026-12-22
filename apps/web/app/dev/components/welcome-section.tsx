@@ -10,6 +10,7 @@ import type { MyReward } from '@tekmadev/abar-shared/schemas';
 import { type ReactNode, useRef } from 'react';
 
 import { AppBanner } from '@/components/welcome/app-banner';
+import { EmailAskView } from '@/components/welcome/email-ask';
 import { RewardView } from '@/components/welcome/reward-view';
 import {
   WelcomeClaim,
@@ -19,7 +20,8 @@ import {
 import { WelcomeOffer, type WelcomeOfferView } from '@/components/welcome/welcome-offer';
 import { withLinks } from '@/lib/linked-text';
 import { PRIVACY_PATH, TERMS_PATH } from '@/lib/routing/prelaunch';
-import { appBannerText } from '@/lib/welcome/text';
+import type { EmailState } from '@/lib/welcome/flow';
+import { appBannerText, emailAskText } from '@/lib/welcome/text';
 
 import { EXAMPLE_NOW, EXAMPLE_REWARD } from '../example-reward';
 
@@ -80,6 +82,22 @@ const REWARD_STATES: {
   { id: 'void', label: 'Cancelled', reward: { ...REWARD, status: 'void' }, note: null },
 ];
 
+const EMAIL_STATES: { id: string; label: string; state: EmailState; pending?: boolean }[] = [
+  { id: 'idle', label: 'asked', state: { status: 'idle' } },
+  { id: 'saving', label: 'saving', state: { status: 'idle' }, pending: true },
+  {
+    id: 'invalid',
+    label: 'not an email address',
+    state: { status: 'failed', error: 'invalid', email: 'sam@example' },
+  },
+  {
+    id: 'unavailable',
+    label: 'could not be saved',
+    state: { status: 'failed', error: 'unavailable', email: 'sam@example.com' },
+  },
+  { id: 'saved', label: 'saved', state: { status: 'saved', email: 'sam@example.com' } },
+];
+
 function claimProps(start: WelcomeClaimProps['start']): WelcomeClaimProps {
   return {
     restaurant: RESTAURANT,
@@ -94,7 +112,7 @@ function claimProps(start: WelcomeClaimProps['start']): WelcomeClaimProps {
   };
 }
 
-const SIGNED_OUT = { firstName: '', email: '', birthday: null };
+const SIGNED_OUT = { firstName: '', birthday: null };
 
 function State({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
@@ -156,7 +174,7 @@ export function WelcomeSection({
         <WelcomeClaim
           {...claimProps({
             step: 'add_phone',
-            defaults: { firstName: 'Sam', email: 'sam@example.com', birthday: null },
+            defaults: { firstName: 'Sam', birthday: null },
             signedInAs: 'Sam',
           })}
         />
@@ -174,11 +192,16 @@ export function WelcomeSection({
         <WelcomeClaim
           {...claimProps({
             step: 'details',
-            defaults: { firstName: 'Sam', email: '', birthday: null },
+            defaults: { firstName: 'Sam', birthday: null },
             signedInAs: 'Sam',
           })}
         />
       </State>
+      {EMAIL_STATES.map(({ id, label, state, pending }) => (
+        <State key={id} id={`email-${id}`} label={`Email under a new gift: ${label}`}>
+          <EmailAskView text={emailAskText()} state={state} pending={pending} />
+        </State>
+      ))}
       {REWARD_STATES.map(({ id, label, reward, note, googleLinked }) => (
         <State key={id} id={`reward-${id}`} label={`Reward: ${label}`}>
           <RewardView

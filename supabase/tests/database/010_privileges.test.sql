@@ -173,7 +173,7 @@ select is(
     'place_order', 'publish_menu', 'record_restaurant_open', 'redeem_merge_ticket', 'redeem_reward',
     'register_push_token', 'remove_group_line', 'remove_group_member', 'remove_staff',
     'remove_table', 'rename_table', 'resolve_qr_code', 'retry_menu_import', 'save_group_line',
-    'save_menu_choice', 'save_menu_item', 'save_menu_section', 'save_ordering',
+    'save_menu_choice', 'save_menu_item', 'save_menu_section', 'save_my_email', 'save_ordering',
     'save_points_reward', 'save_welcome_gift', 'send_group_order', 'set_dish_availability',
     'set_group_member_paid', 'set_group_ready', 'set_group_split', 'set_order_status',
     'set_points_reward_active', 'set_restaurant_paused', 'set_staff_pin', 'sign_out_screen',

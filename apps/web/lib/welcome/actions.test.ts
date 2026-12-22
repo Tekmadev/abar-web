@@ -55,6 +55,7 @@ const mocks = vi.hoisted(() => ({
   getMyProfile: vi.fn(),
   createMergeTicket: vi.fn(),
   redeemMergeTicket: vi.fn(),
+  saveMyEmail: vi.fn(),
   mergeAnonymousOrders: vi.fn(() => Promise.resolve('skipped')),
   reportServerError: vi.fn(() => Promise.resolve()),
   env: {
@@ -88,18 +89,23 @@ vi.mock('@/lib/auth/user-api', async (original) => ({
   getMyProfile: mocks.getMyProfile,
   createMergeTicket: mocks.createMergeTicket,
   redeemMergeTicket: mocks.redeemMergeTicket,
+  saveMyEmail: mocks.saveMyEmail,
 }));
 vi.mock('@/lib/env/auth', () => ({ readAuthEnv: () => mocks.env }));
 vi.mock('@/lib/report-server-error', () => ({ reportServerError: mocks.reportServerError }));
 vi.mock('@/lib/orders/anonymous', () => ({ mergeAnonymousOrders: mocks.mergeAnonymousOrders }));
 
-const { finishClaimAction, sendCodeAction, signOutToMenuAction, verifyCodeAction } =
-  await import('./actions');
+const {
+  finishClaimAction,
+  saveEmailAction,
+  sendCodeAction,
+  signOutToMenuAction,
+  verifyCodeAction,
+} = await import('./actions');
 
 const rewardId = '7d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6';
 const details = {
   firstName: 'Sam',
-  email: 'sam@example.com',
   birthday: { month: 2, day: 29 },
   acceptTerms: true,
 };
@@ -180,12 +186,12 @@ describe('checking a code', () => {
   });
 
   it('saves the session and fills in what the account knows', async () => {
-    const session = fakeSession({ email: 'sam@example.com' });
+    const session = fakeSession({ user_metadata: { full_name: 'Sam Example' } });
     mocks.checkCode.mockResolvedValue({ ok: true, value: session });
     mocks.getMyProfile.mockResolvedValue(null);
     await expect(verifyCodeAction({ phone: DINER_PHONE, code: '123456' })).resolves.toEqual({
       ok: true,
-      defaults: { firstName: '', email: 'sam@example.com', birthday: null },
+      defaults: { firstName: 'Sam', birthday: null },
     });
     expect(mocks.checkCode).toHaveBeenCalledWith(DINER_PHONE, '123456', false, expect.anything());
     expect(mocks.writeSession).toHaveBeenCalledWith(session);
@@ -313,7 +319,7 @@ describe('connecting Google to the account a number already has', () => {
     });
     await expect(verifyCodeAction({ phone: DINER_PHONE, code: '123456' })).resolves.toEqual({
       ok: true,
-      defaults: { firstName: 'Sam', email: 'sam@example.com', birthday: null },
+      defaults: { firstName: 'Sam', birthday: null },
       link: { googleLinked: true, signedInAs: 'Sam' },
     });
     // A sign-in code (`sms`), not one that adds the number to the Google account.
@@ -397,11 +403,11 @@ describe('finishing the claim', () => {
   const input = { restaurantSlug: 'bella-casa', details, promoConsent: true };
 
   it('names the fields to fix', async () => {
-    const bad = { ...input, details: { ...details, email: 'sam', acceptTerms: false } };
+    const bad = { ...input, details: { ...details, firstName: ' ', acceptTerms: false } };
     await expect(finishClaimAction(bad)).resolves.toEqual({
       ok: false,
       error: 'invalid',
-      fields: ['email', 'acceptTerms'],
+      fields: ['firstName', 'acceptTerms'],
     });
     const badDay = { ...input, details: { ...details, birthday: { month: 2, day: 30 } } };
     await expect(finishClaimAction(badDay)).resolves.toMatchObject({ fields: ['birthday'] });
@@ -424,7 +430,11 @@ describe('finishing the claim', () => {
       rewardPath: `/rewards/${rewardId}?new=1`,
       isNew: true,
     });
-    expect(mocks.completeSignUp).toHaveBeenCalledWith(session.accessToken, details);
+    // The email is asked for on the gift's page instead; one saved before stays.
+    expect(mocks.completeSignUp).toHaveBeenCalledWith(session.accessToken, {
+      ...details,
+      email: null,
+    });
     expect(mocks.claimWelcome).toHaveBeenCalledWith(
       session.accessToken,
       { restaurantSlug: 'bella-casa', promoConsent: true, qrCode: '7KQ2MXPA' },
@@ -458,10 +468,64 @@ describe('finishing the claim', () => {
     await expect(finishClaimAction(input)).resolves.toEqual({
       ok: false,
       error: 'invalid',
-      fields: ['email'],
+      fields: ['firstName'],
     });
     mocks.completeSignUp.mockRejectedValue(new UserApiError('unavailable', 'down'));
     await expect(finishClaimAction(input)).resolves.toEqual({ ok: false, error: 'unavailable' });
+  });
+});
+
+describe('leaving an email under a new gift', () => {
+  const idle = { status: 'idle' } as const;
+  const form = (email?: string) => {
+    const data = new FormData();
+    if (email !== undefined) data.set('email', email);
+    return data;
+  };
+
+  it('saves it to the account', async () => {
+    const session = fakeSession();
+    mocks.currentSession.mockResolvedValue(session);
+    await expect(saveEmailAction(idle, form(' sam@example.com '))).resolves.toEqual({
+      status: 'saved',
+      email: 'sam@example.com',
+    });
+    expect(mocks.saveMyEmail).toHaveBeenCalledWith(session.accessToken, 'sam@example.com');
+  });
+
+  it('gives back what is not an email address, without asking the database', async () => {
+    mocks.currentSession.mockResolvedValue(fakeSession());
+    for (const typed of ['', 'sam', 'sam@example', `${'s'.repeat(250)}@example.com`]) {
+      await expect(saveEmailAction(idle, form(typed))).resolves.toEqual({
+        status: 'failed',
+        error: 'invalid',
+        email: typed,
+      });
+    }
+    await expect(saveEmailAction(idle, form())).resolves.toMatchObject({ error: 'invalid' });
+    expect(mocks.saveMyEmail).not.toHaveBeenCalled();
+  });
+
+  it('says when it could not be saved, and reports only what is not expected', async () => {
+    const typed = form('sam@example.com');
+    const failed = { status: 'failed', email: 'sam@example.com' };
+    await expect(saveEmailAction(idle, typed)).resolves.toEqual({
+      ...failed,
+      error: 'unavailable',
+    });
+
+    mocks.currentSession.mockResolvedValue(fakeSession());
+    mocks.saveMyEmail.mockRejectedValue(new UserApiError('refused', 'bad email'));
+    await expect(saveEmailAction(idle, typed)).resolves.toEqual({ ...failed, error: 'invalid' });
+    expect(scheduled).toHaveLength(0);
+
+    mocks.saveMyEmail.mockRejectedValue(new UserApiError('unavailable', 'down'));
+    await expect(saveEmailAction(idle, typed)).resolves.toEqual({
+      ...failed,
+      error: 'unavailable',
+    });
+    await Promise.all(scheduled.map((task) => task()));
+    expect(mocks.reportServerError).toHaveBeenCalledTimes(1);
   });
 });
 

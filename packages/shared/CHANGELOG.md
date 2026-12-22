@@ -3,6 +3,16 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.44 (the email is optional)
+
+Shajeed, 2026-12-22: a first name and the code texted to a phone are enough for the welcome gift, rewards for points and group orders. The email is asked for afterwards, and is optional.
+
+- Schemas: `SignUpDetailsInput.email` may be null, as `birthday` may. `SaveMyEmailInput`, what `save_my_email` takes.
+- Database: `complete_sign_up` takes no email (null, or `''` where the generated types want text) and then keeps the one it has. Being signed up means the terms are accepted, so `claim_welcome` and `claim_points_reward` no longer answer `sign_up_needed`, nor the group functions `sign_up_first`, because an email is missing. `save_my_email(p_email)` adds one later, unconfirmed.
+- Copy: `reward.email.label` and `reward.email.saved`, for the row on the website that asks for one under a new gift.
+
+**App action:** once migration `20270104090000_email_optional` is on the database, drop the email from the details step, or mark it optional: pass `email: null` to `SignUpDetailsInput` and `p_email: ''` to `complete_sign_up`. Treat a guest as signed up when they have accepted the terms, not when they have an email: guests who claim on the website now often have none, and the app would ask them for their details at each start. The account screen is where they add one. Until the app is updated, its details step keeps working as it is.
+
 ## 0.2.43 (the website's second design pass)
 
 - Theme: `hoverFill(fill, text)`, the color of a filled button under a pointer, always at least as readable as the button itself. `tokens.css`, `themeToCssVariables` and `pageToCssVariables` carry it as `--abar-primary-hover`, `--abar-success-hover`, `--abar-danger-hover` and `--abar-ink-hover`. A phone has no pointer, so the app needs none of it.

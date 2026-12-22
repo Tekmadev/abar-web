@@ -58,6 +58,7 @@ import {
   RestaurantSettings,
   RestaurantTheme,
   RewardRules,
+  SaveMyEmailInput,
   SignUpDetailsInput,
   SubmitRatingInput,
   text,
@@ -520,7 +521,7 @@ describe('inputs', () => {
     expect(PhoneCodeVerifyInput.safeParse({ ...verify, code: '12345a' }).success).toBe(false);
   });
 
-  it('SignUpDetailsInput needs a name, an email and the terms box; the birthday is optional', () => {
+  it('SignUpDetailsInput needs a name and the terms box; email and birthday are optional', () => {
     const details = {
       firstName: ' Priya ',
       email: 'priya@example.test',
@@ -528,6 +529,7 @@ describe('inputs', () => {
       acceptTerms: true,
     };
     expect(SignUpDetailsInput.parse(details).firstName).toBe('Priya');
+    expect(SignUpDetailsInput.parse({ ...details, email: null }).email).toBeNull();
     expect(SignUpDetailsInput.safeParse({ ...details, email: '' }).success).toBe(false);
     expect(SignUpDetailsInput.safeParse({ ...details, email: 'priya' }).success).toBe(false);
     expect(SignUpDetailsInput.safeParse({ ...details, acceptTerms: false }).success).toBe(false);
@@ -543,6 +545,13 @@ describe('inputs', () => {
         .success,
     ).toBe(false);
     expect(LEGAL_ACCEPTANCE_SOURCES).toEqual(['web_sign_up', 'app_sign_up']);
+  });
+
+  it('SaveMyEmailInput needs an email address', () => {
+    expect(SaveMyEmailInput.safeParse({ email: 'priya@example.test' }).success).toBe(true);
+    for (const email of ['', 'priya', `${'p'.repeat(250)}@example.test`, null]) {
+      expect(SaveMyEmailInput.safeParse({ email }).success).toBe(false);
+    }
   });
 
   it('ClaimWelcomeResult has a reward id exactly when there is a reward', () => {

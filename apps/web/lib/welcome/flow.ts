@@ -10,8 +10,8 @@ import type { MyProfile } from '@/lib/auth/user-api';
  * 1. `phone`: the diner types a mobile number (or chooses Google), and gets a texted code.
  * 2. `code`: the code signs them in, or up; after Google it adds the number to that account, or,
  *    when the number already has an account, signs in to it and connects Google to it.
- * 3. `details`: first name, email (required), birthday (optional), the terms box (required) and
- *    the offers box (optional), then the gift.
+ * 3. `details`: first name, birthday (optional), the terms box (required) and the offers box
+ *    (optional), then the gift. Its page asks for an email, which is optional (`EmailState`).
  *
  * A diner who is already signed in starts at `details`, or at `add_phone` after Google.
  */
@@ -20,7 +20,6 @@ export type WelcomeStep = 'phone' | 'add_phone' | 'details';
 /** What the details step starts with: what the account already knows. */
 export interface DetailsDefaults {
   firstName: string;
-  email: string;
   birthday: { month: number; day: number } | null;
 }
 
@@ -38,7 +37,6 @@ export function detailsDefaults(
 ): DetailsDefaults {
   return {
     firstName: profile?.firstName ?? firstNameFrom(claims?.providerName ?? null),
-    email: profile?.email ?? claims?.email ?? '',
     birthday: profile?.birthday ?? null,
   };
 }
@@ -117,6 +115,12 @@ export function rewardPath(
   ];
   return `/rewards/${rewardId}${query.length === 0 ? '' : `?${query.join('&')}`}`;
 }
+
+/** Where the email form on a new gift's page is. `email` is what the diner typed. */
+export type EmailState =
+  | { status: 'idle' }
+  | { status: 'saved'; email: string }
+  | { status: 'failed'; error: 'invalid' | 'unavailable'; email: string };
 
 /** What a `claim_welcome` answer means for the screen. */
 export function finishFromClaim(claim: ClaimWelcomeResult): FinishResult {

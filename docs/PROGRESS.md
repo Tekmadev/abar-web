@@ -2,6 +2,21 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Before the first pilot, first part: the gift without an email (branch `feat/gift-without-email`)
+
+Shajeed decided on 2026-12-22 that a first name and the code texted to a phone are enough for the welcome gift, with the email asked for afterwards and optional (OPEN_QUESTIONS 131). Shared 0.2.44.
+
+### Shipped
+
+- **The last step before the gift** asks for a first name and the terms; the birthday and the offers box stay optional. One field less, and no typing after the name.
+- **The gift's page** then asks for an email in one row under the buttons: "Add your email, if you like". Only right after claiming, and only when the account has none: Google has given one already.
+- **Database** (migration `20270104090000_email_optional`): `complete_sign_up` takes no email and keeps the one saved before; being signed up means the terms are accepted, for gifts, rewards for points and group orders alike; `save_my_email` adds an email later and never replaces a confirmed one. pgTAP for allowed and denied cases.
+- **Tests:** the whole claim in the browser without an email, then one that is not an address, then one that is saved; Google's email, which leaves nothing to ask; the form without the page's scripts.
+
+### Known issues
+
+- The app still asks for an email until it takes shared 0.2.44. Its older versions keep working.
+
 ## W10 Hardening, fourth part: the second design pass (branch `design/impeccable-pass-2`)
 
 Every page and state of the website was looked at with Impeccable at 360, 390, 1024 and 1280 px, from the pictures the browser tests take on their way. Nothing got a new look: same colours, fonts and layout, with what did not hold put right. Shared 0.2.43.

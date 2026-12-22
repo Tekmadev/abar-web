@@ -11,7 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton, SkeletonGroup } from '@/components/ui/skeleton';
 import { RewardScreen } from '@/components/welcome/reward-screen';
 import { readSession } from '@/lib/auth/server';
-import { getMyRewards, UserApiError } from '@/lib/auth/user-api';
+import { getMyProfile, getMyRewards, UserApiError } from '@/lib/auth/user-api';
 import { reportServerError } from '@/lib/report-server-error';
 import { getRestaurantProfile } from '@/lib/restaurants/api';
 import { appBannerDismissed } from '@/lib/welcome/server';
@@ -58,6 +58,8 @@ async function Reward({
   const profile = await getRestaurantProfile(reward.restaurant_slug).catch(() => null);
   const query = await searchParams;
   const note = query.new === '1' ? 'new' : query.again === '1' ? 'again' : null;
+  // A gift just claimed is the moment to ask for an email, if the account has none.
+  const account = note === 'new' ? await getMyProfile(session.accessToken).catch(() => null) : null;
   const google = query.google === 'linked' ? true : query.google === 'not_linked' ? false : null;
 
   return (
@@ -68,6 +70,7 @@ async function Reward({
       currency={profile?.currency ?? DEFAULT_CURRENCY}
       note={note}
       googleLinked={google}
+      hasEmail={account === null ? undefined : account.email !== null}
       bannerHidden={await appBannerDismissed()}
     />
   );

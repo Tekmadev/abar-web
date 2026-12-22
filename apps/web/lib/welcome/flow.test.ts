@@ -25,7 +25,7 @@ describe('where the claim starts', () => {
   it('asks a signed-out or anonymous diner for their number', () => {
     expect(welcomeStart(null, null)).toEqual({
       step: 'phone',
-      defaults: { firstName: '', email: '', birthday: null },
+      defaults: { firstName: '', birthday: null },
       signedInAs: null,
     });
     expect(welcomeStart(claims({ isAnonymous: true }), null).step).toBe('phone');
@@ -34,7 +34,7 @@ describe('where the claim starts', () => {
   it('goes to the details for a diner signed in with their number', () => {
     expect(welcomeStart(claims(), profile)).toEqual({
       step: 'details',
-      defaults: { firstName: 'Sam', email: 'sam@example.com', birthday: { month: 3, day: 9 } },
+      defaults: { firstName: 'Sam', birthday: { month: 3, day: 9 } },
       signedInAs: 'Sam',
     });
   });
@@ -43,7 +43,7 @@ describe('where the claim starts', () => {
     const google = claims({ phone: null, email: 'sam@example.com', providerName: 'Sam Example' });
     expect(welcomeStart(google, null)).toEqual({
       step: 'add_phone',
-      defaults: { firstName: 'Sam', email: 'sam@example.com', birthday: null },
+      defaults: { firstName: 'Sam', birthday: null },
       signedInAs: 'Sam',
     });
   });
@@ -51,7 +51,7 @@ describe('where the claim starts', () => {
   it('prefers the saved profile to what Google gave', () => {
     expect(
       detailsDefaults(profile, claims({ email: 'other@example.com', providerName: 'Alex' })),
-    ).toEqual({ firstName: 'Sam', email: 'sam@example.com', birthday: { month: 3, day: 9 } });
+    ).toEqual({ firstName: 'Sam', birthday: { month: 3, day: 9 } });
   });
 });
 

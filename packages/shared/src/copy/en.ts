@@ -383,6 +383,11 @@ export const en = {
     showServer: 'Show this code to your server when you order.',
     seeMenu: 'See the menu',
     saveToApp: 'Save to the app',
+    /** Under a gift just claimed, for a guest without an email (`welcome.emailHint` is its hint). */
+    email: {
+      label: 'Add your email, if you like',
+      saved: '{email} is saved to your account.',
+    },
     /** The reward's conditions, from its rules. `{days}` is a list of weekday names. */
     rules: {
       minSpend: 'When you spend {amount} or more',
@@ -406,9 +411,9 @@ export const en = {
   /**
    * The welcome gift on the web: the offer (A1), signing up to claim it (A2). A diner confirms a
    * mobile number with a texted code (the `signIn` steps), or signs in with Google and then
-   * confirms the number. The last step asks for the first name, an email (required), a birthday
-   * (optional), the terms box (required) and the offers box (`consent.promo`, optional, starts
-   * unticked).
+   * confirms the number. The last step asks for the first name, a birthday (optional), the terms
+   * box (required) and the offers box (`consent.promo`, optional, starts unticked). The email is
+   * asked for once the gift is there, and is optional (`reward.email`).
    */
   welcome: {
     badge: 'Welcome gift',

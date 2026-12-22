@@ -129,7 +129,7 @@ export interface MyProfile {
   firstName: string;
   email: string | null;
   birthday: { month: number; day: number } | null;
-  /** Has an email and accepted the terms: `claim_welcome` will not ask for sign-up. */
+  /** Accepted the terms: `claim_welcome` will not ask for sign-up. */
   signedUp: boolean;
 }
 
@@ -152,7 +152,7 @@ export async function getMyProfile(accessToken: string): Promise<MyProfile | nul
       row.birthday_month === null || row.birthday_day === null
         ? null
         : { month: row.birthday_month, day: row.birthday_day },
-    signedUp: row.email !== null && accepted,
+    signedUp: accepted,
   };
 }
 
@@ -173,6 +173,15 @@ export async function completeSignUp(
       p_birthday_day: details.birthday?.day ?? null,
     },
   });
+}
+
+/**
+ * Adds an email to the diner's account, once they have signed up (`save_my_email` in
+ * docs/DATA_MODEL.md). One the database does not take is `refused`; an account with a confirmed
+ * email keeps that one.
+ */
+export async function saveMyEmail(accessToken: string, email: string): Promise<void> {
+  await request('rpc/save_my_email', accessToken, { method: 'POST', body: { p_email: email } });
 }
 
 /** Claims the restaurant's welcome gift (see `claim_welcome` in docs/DATA_MODEL.md). */

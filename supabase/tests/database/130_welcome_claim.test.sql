@@ -8,7 +8,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(104);
+select plan(119);
 
 -- More people for this file (fictional 555-01xx numbers, stored without the plus like Supabase
 -- Auth does): two new diners with confirmed phones, a Google account with no phone yet, and an
@@ -134,10 +134,6 @@ select throws_ok(
   '22023', 'First name must be 1 to 60 characters', 'a first name with a line break is refused'
 );
 select throws_ok(
-  $$select public.complete_sign_up('Nora', null, 'terms-2026-12', 'privacy-2026-12', 'web_sign_up')$$,
-  '22023', 'A valid email address is required', 'the email is required'
-);
-select throws_ok(
   $$select public.complete_sign_up('Nora', 'nora at example', 'terms-2026-12', 'privacy-2026-12', 'web_sign_up')$$,
   '22023', 'A valid email address is required', 'an email without @ and a domain is refused'
 );
@@ -211,11 +207,16 @@ select is(
   'a confirmed phone without a guest profile must sign up first'
 );
 
-select tests.authenticate_as('guest_h');
+select tests.authenticate_as('milo');
+select lives_ok($$select public.ensure_guest('Milo')$$, 'Milo gives his first name in the app');
 select is(
   (select result from public.claim_welcome('test-b', 'web_claim')),
   'sign_up_needed',
-  'a guest with no email (the app''s first-name step) must finish signing up first'
+  'a guest who has not accepted the terms (the app''s first-name step) must finish signing up first'
+);
+select throws_ok(
+  $$select public.save_my_email('milo@example.test')$$,
+  '42501', 'Sign-up is not finished', 'nor can he leave an email before that'
 );
 
 -- ---------------------------------------------------------------------------------------------
@@ -520,8 +521,8 @@ update public.restaurants set status = 'paused' where id = tests.uid('rest_b');
 
 select tests.authenticate_as('milo');
 select lives_ok(
-  $$select public.complete_sign_up('Milo', 'milo@example.test', 'terms-2026-12', 'privacy-2026-12', 'web_sign_up')$$,
-  'Milo signs up'
+  $$select public.complete_sign_up('Milo', null, 'terms-2026-12', 'privacy-2026-12', 'web_sign_up')$$,
+  'Milo signs up without an email'
 );
 select is(
   (select result from public.claim_welcome('test-b', 'web_claim')),
@@ -611,6 +612,75 @@ select is(
   (select count(distinct code)::int from public.rewards where restaurant_id = tests.uid('rest_b') and status = 'active'),
   (select count(*)::int from public.rewards where restaurant_id = tests.uid('rest_b') and status = 'active'),
   'active codes stay unique within a restaurant'
+);
+
+-- ---------------------------------------------------------------------------------------------
+-- save_my_email: an email once the gift is there, if the guest likes
+-- ---------------------------------------------------------------------------------------------
+
+select is(
+  (select email from public.guests where user_id = tests.uid('milo')), null,
+  'Milo has his gift, and no email'
+);
+
+select tests.as_anon();
+select throws_ok(
+  $$select public.save_my_email('milo@example.test')$$, '42501', null, 'anon has no email to save'
+);
+select tests.as_service();
+select throws_ok(
+  $$select public.save_my_email('milo@example.test')$$,
+  '42501', null, 'the service role cannot save one for someone'
+);
+select tests.authenticate_as_anonymous('anon_x');
+select throws_ok(
+  $$select public.save_my_email('milo@example.test')$$,
+  '42501', 'Not available to an anonymous session', 'an anonymous session cannot save one'
+);
+select tests.authenticate_as('google_only');
+select throws_ok(
+  $$select public.save_my_email('gail@example.test')$$,
+  '42501', 'Sign-up is not finished', 'nor can an account without a guest profile'
+);
+
+select tests.authenticate_as('milo');
+select throws_ok(
+  $$select public.save_my_email('milo at example')$$,
+  '22023', 'A valid email address is required', 'an email without @ and a domain is refused'
+);
+select throws_ok(
+  $$select public.save_my_email(repeat('m', 250) || '@example.test')$$,
+  '22023', 'A valid email address is required', 'and one over 254 characters'
+);
+select throws_ok(
+  $$select public.save_my_email('  ')$$,
+  '22023', 'A valid email address is required', 'and an empty one'
+);
+select throws_ok(
+  $$select public.save_my_email(null)$$,
+  '22023', 'A valid email address is required', 'and none at all'
+);
+select lives_ok($$select public.save_my_email(' Milo@Example.TEST ')$$, 'Milo adds his email');
+select tests.as_postgres();
+select is(
+  (select email || ' ' || (email_confirmed_at is null) from public.guests where user_id = tests.uid('milo')),
+  'milo@example.test true', 'it is kept in lower case, unconfirmed'
+);
+select is(
+  (select email from public.guests where id = (select value::uuid from kept where name = 'nora_guest')),
+  'nora.b@example.test', 'and nobody else''s email changes'
+);
+
+-- The next restaurant's gift goes through sign-up again, with no email asked for.
+select tests.authenticate_as('milo');
+select lives_ok(
+  $$select public.complete_sign_up('Milo', '', 'terms-2026-12', 'privacy-2026-12', 'web_sign_up')$$,
+  'Milo signs up again and leaves the email out'
+);
+select tests.as_postgres();
+select is(
+  (select email from public.guests where user_id = tests.uid('milo')), 'milo@example.test',
+  'the email he gave stays'
 );
 
 -- ---------------------------------------------------------------------------------------------

@@ -6,9 +6,9 @@
  *
  * It also stands in for the parts of Supabase Auth and the diner's own data that the welcome
  * gift uses (W4): texting a code (always MOCK.smsCode, nothing is sent), checking it, sessions,
- * the profile reads, `complete_sign_up`, `claim_welcome` and `get_my_rewards`. It keeps what
- * diners do in memory until it stops, with the database's rule of one welcome gift per phone
- * number per restaurant. Tests use fictional 555-01xx numbers.
+ * the profile reads, `complete_sign_up`, `save_my_email`, `claim_welcome` and `get_my_rewards`.
+ * It keeps what diners do in memory until it stops, with the database's rule of one welcome gift
+ * per phone number per restaurant. Tests use fictional 555-01xx numbers.
  *
  * And Google, played by the stand-in itself: its authorize page signs in at once as the Google
  * account named in its `MOCK.googleCookie` cookie (the test sets it, as a diner picks an account
@@ -238,6 +238,11 @@ const QR_CODES: Record<string, Record<string, unknown>> = {
     kind: 'counter',
   },
 };
+
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/** The email the profile takes from a Google sign-in, before any typed one; null without one. */
+const googleEmail = (diner: Diner) => (diner.google === null ? null : diner.authEmail);
 
 function send(response: ServerResponse, status: number, body: unknown): void {
   response.writeHead(status, { 'content-type': 'application/json' });
@@ -607,7 +612,7 @@ async function answerDiner(
     importing ??
     opening ??
     settings ??
-    /^\/rest\/v1\/(guests|legal_acceptances|restaurants|rpc\/(?:create_restaurant|complete_sign_up|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open|get_restaurant_numbers))$/.exec(
+    /^\/rest\/v1\/(guests|legal_acceptances|restaurants|rpc\/(?:create_restaurant|complete_sign_up|save_my_email|claim_welcome|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|record_restaurant_open|get_restaurant_numbers))$/.exec(
       url.pathname,
     )?.[1];
   if (name === undefined) return false;
@@ -706,9 +711,10 @@ async function answerDiner(
       return true;
     }
     case 'rpc/complete_sign_up': {
+      // Optional: one left out keeps the one saved. Google's email comes before a typed one.
       const email = typeof args.p_email === 'string' ? args.p_email.trim() : '';
       const firstName = typeof args.p_first_name === 'string' ? args.p_first_name.trim() : '';
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || firstName === '') {
+      if ((email !== '' && !EMAIL.test(email)) || firstName === '') {
         send(response, 400, { code: '22023', message: 'Invalid sign-up details' });
         return true;
       }
@@ -716,11 +722,23 @@ async function answerDiner(
       const day = typeof args.p_birthday_day === 'number' ? args.p_birthday_day : null;
       Object.assign(diner, {
         firstName,
-        email,
+        email: googleEmail(diner) ?? (email === '' ? diner.email : email),
         birthday: month !== null && day !== null ? { month, day } : null,
         signedUp: true,
       });
       send(response, 200, diner.id);
+      return true;
+    }
+    case 'rpc/save_my_email': {
+      const email = typeof args.p_email === 'string' ? args.p_email.trim().toLowerCase() : '';
+      if (!EMAIL.test(email)) {
+        send(response, 400, { code: '22023', message: 'A valid email address is required' });
+      } else if (!diner.signedUp) {
+        send(response, 403, { code: '42501', message: 'Sign-up is not finished' });
+      } else {
+        diner.email = googleEmail(diner) ?? email;
+        response.writeHead(204).end();
+      }
       return true;
     }
     case 'rpc/create_merge_ticket': {
@@ -774,6 +792,7 @@ async function answerDiner(
       const google = from.google;
       if (google !== null && diner.google === null) {
         Object.assign(diner, { google, authEmail: diner.authEmail ?? from.authEmail });
+        if (diner.firstName !== null) diner.email = googleEmail(diner);
         state.dinerByGoogle.set(google, diner.id);
         state.diners.delete(from.id);
         forgetSessions(state, from.id);

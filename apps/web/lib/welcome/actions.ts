@@ -5,6 +5,7 @@ import {
   PhoneCodeRequestInput,
   PhoneCodeVerifyInput,
   QrCode,
+  SaveMyEmailInput,
   SignUpDetailsInput,
   Slug,
 } from '@tekmadev/abar-shared/schemas';
@@ -39,6 +40,7 @@ import {
   createMergeTicket,
   getMyProfile,
   redeemMergeTicket,
+  saveMyEmail,
   UserApiError,
 } from '@/lib/auth/user-api';
 import { readAuthEnv } from '@/lib/env/auth';
@@ -49,6 +51,7 @@ import { QR_SOURCE_COOKIE } from './cookies';
 import {
   type CodeResult,
   detailsDefaults,
+  type EmailState,
   finishFromClaim,
   type FinishResult,
   signedInName,
@@ -185,11 +188,12 @@ export async function verifyCodeAction(input: unknown): Promise<VerifyResult> {
 
 const FinishInput = z.strictObject({
   restaurantSlug: Slug,
-  details: SignUpDetailsInput,
+  // The email is asked for later, on the gift's page (saveEmailAction).
+  details: SignUpDetailsInput.omit({ email: true }),
   promoConsent: z.boolean(),
 });
 
-const FIELDS = ['firstName', 'email', 'birthday', 'acceptTerms'] as const;
+const FIELDS = ['firstName', 'birthday', 'acceptTerms'] as const;
 
 /** The last step: save the details, record the boxes, and claim the gift. */
 export async function finishClaimAction(input: unknown): Promise<FinishResult> {
@@ -204,7 +208,7 @@ export async function finishClaimAction(input: unknown): Promise<FinishResult> {
   try {
     const session = await currentSession();
     if (session === null) return { ok: false, error: 'session_expired' };
-    await completeSignUp(session.accessToken, details);
+    await completeSignUp(session.accessToken, { ...details, email: null });
     const scanned = QrCode.safeParse((await cookies()).get(QR_SOURCE_COOKIE)?.value);
     const claim = await claimWelcome(
       session.accessToken,
@@ -215,11 +219,39 @@ export async function finishClaimAction(input: unknown): Promise<FinishResult> {
   } catch (error) {
     if (error instanceof UserApiError) {
       if (error.failure === 'signed_out') return { ok: false, error: 'session_expired' };
-      // The database refused a detail the shared schema let through (an email it rejects).
-      if (error.failure === 'refused') return { ok: false, error: 'invalid', fields: ['email'] };
+      // The database refused a detail the shared schema let through (a name it rejects).
+      if (error.failure === 'refused') {
+        return { ok: false, error: 'invalid', fields: ['firstName'] };
+      }
     }
     after(() => reportServerError(error, AREA));
     return { ok: false, error: 'unavailable' };
+  }
+}
+
+/**
+ * The email form on a new gift's page (`useActionState`), which also works before the page's
+ * scripts have loaded. A diner whose session ended reads that it could not be saved.
+ */
+export async function saveEmailAction(
+  _previous: EmailState,
+  formData: FormData,
+): Promise<EmailState> {
+  const typed = formData.get('email');
+  const email = typeof typed === 'string' ? typed.trim() : '';
+  const parsed = SaveMyEmailInput.safeParse({ email });
+  if (!parsed.success) return { status: 'failed', error: 'invalid', email };
+  try {
+    const session = await currentSession();
+    if (session === null) return { status: 'failed', error: 'unavailable', email };
+    await saveMyEmail(session.accessToken, parsed.data.email);
+    return { status: 'saved', email };
+  } catch (error) {
+    if (error instanceof UserApiError && error.failure === 'refused') {
+      return { status: 'failed', error: 'invalid', email };
+    }
+    after(() => reportServerError(error, AREA));
+    return { status: 'failed', error: 'unavailable', email };
   }
 }
 
