@@ -72,7 +72,7 @@ values (${uid(who)}, 'authenticated', 'authenticated', false, '{}', '{}', now(),
 insert into public.guests (id, user_id, first_name, phone_e164, email)
 values (${uid(who)}, ${uid(who)}, '${who}', '${PHONES[at]}', '${who}@example.test');
 insert into public.legal_acceptances (guest_id, terms_version, privacy_version, source)
-values (${uid(who)}, 'terms-2026-12', 'privacy-2026-12', 'web_claim');
+values (${uid(who)}, 'terms-2026-12', 'privacy-2026-12', 'app_sign_up');
 insert into private.account_codes (guest_id, code) values (${uid(who)}, '${NEWCOMER_CODES[who]}');`,
 ).join('')}
 insert into public.orders (id, restaurant_id, user_id, guest_id, channel, subtotal_cents, currency, idempotency_key)
