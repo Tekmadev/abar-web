@@ -69,6 +69,12 @@ describe('copy catalog', () => {
     }
   });
 
+  it('holds only English letters, and no other language, in what every page loads', () => {
+    const words = JSON.stringify(en);
+    expect(words).not.toMatch(/[^\p{Script=Latin}\p{Script=Common}]/u);
+    expect(words).not.toMatch(/bengali|bangla/i);
+  });
+
   it('only English exists so far', () => {
     expect(LOCALES).toEqual(['en']);
   });

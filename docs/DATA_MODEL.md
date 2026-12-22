@@ -432,6 +432,19 @@ What the dashboard's settings page shows and changes (migration `20261230090000_
 - **Deleting.** `delete_restaurant` is for an owner who types the name, and waits while an order or a group's bill is open. It hides the restaurant: the status goes back to `draft` with `deleted_at`, its members and screens go, and a menu being read is not read to its end. A check keeps a deleted restaurant a draft. Its rows stay, because consents, orders, points and the audit log are records. The audit log keeps who ran it, its status and its address, which is what bringing it back takes (RUNBOOK, "A deleted restaurant"). An address guests know is never given to another restaurant; the address of a draft that never opened is free again.
 - **The audit log** gets `restaurant.ordering_changed`, `restaurant.paused`, `restaurant.resumed`, `restaurant.deleted` and `device.signed_out`.
 
+## The team's panel
+
+The Abar team's own panel (Tekmadev/abar-admin, for the people who build Abar, never for restaurants) reads and changes everything through the `team_*` functions of migration `20270107090000_team_panel`. It holds no secret key: each call carries the token of the person signed in, and the database decides. Anyone may call the functions; `private.team_guard` answers all but the team with 42501 and a message the panel acts on.
+
+- **Getting in** takes all of this, checked on every call: a row in `private.team_members` that was not removed (else `team_none`), a session that still exists in `auth.sessions` (else `team_none`, so signing a device out works at once and not when its token runs out), and an authenticator app's code, read from the token's `aal` and `amr` (else `team_code`).
+- **How long a code lasts:** twelve hours, or thirty days on a device its person chose to trust (`team_start_session`, which itself needs a code from the last ten minutes). The trust belongs to the session: signing out ends it.
+- **Owners and viewers.** A viewer looks at lists and numbers, never at anyone's contact details, and changes nothing (`team_owner_only`).
+- **Risky actions** need a code typed in the last ten minutes, on trusted devices too (`team_fresh_code`): erasing a sign-up, closing or opening a restaurant, its points rate, bringing a deleted one back, and adding or removing somebody.
+- **Joining the team.** `team_add_member` takes only an account made for the panel and never signed in with: signing up is open on this project, so an account that is already in use could belong to anyone who typed that email. Nobody removes themselves, so an owner always stays. The first owner is added by hand (RUNBOOK, "The team's panel").
+- **The log** (`private.team_log`) is only ever added to, which a trigger holds. It names the team member and the id of what they touched, never a guest's or a sign-up's details, so erasing a sign-up leaves none behind. A change to a restaurant is also in that restaurant's own `audit_log`, with `by: abar`.
+- **Sign-ups** (`restaurant_leads`) stay as they were sent. The team's status, star and notes are apart, in `private.lead_work` and `private.lead_notes`, and go with the sign-up. Lists show the restaurant only; `team_open_lead_contact` gives the person's name, email and phone, and logs it. Only an owner finds a sign-up by its email.
+- **Restaurants.** `team_set_restaurant_paused` does what the owner's own switch does, so the owner can switch it back. `team_restore_restaurant` brings back one that `delete_restaurant` hid, closed, with the people who still have an account; it refuses when no owner is left (`no_owner`).
+
 ## Placing an order (W6)
 
 Migration `20261216070000_place_order` lets a diner place an order at the table and follow it live, from the web and the app. Signed-in accounts and anonymous sessions can both order; nobody needs to sign up first.
@@ -487,16 +500,39 @@ Migration `20261216090000_orders_screen` turns a tablet into a restaurant's Orde
 
 ## Order alerts (W8a)
 
-Migration `20261222090000_order_alerts`. When an Orders screen accepts an order, marks it ready or cancels it, the guest's phone gets a notification. The web server sends it (`apps/web/lib/push`), once the screen has its answer, through Expo's push service. The service role alone may call these functions; they are the only way a push token leaves the database.
+Migration `20261222090000_order_alerts`. When an Orders screen accepts an order, marks it ready or cancels it, the guest's phone gets a notification. The web server sends it (`apps/web/lib/push`), once the screen has its answer, through Expo's push service. The service role alone may call these functions; with `begin_reward_reminders` (Reminders, below) they are the only way a push token leaves the database.
 
 1. `begin_order_alert(order_id, status)` returns what the notification says (`daily_number`, `restaurant_name`) and the phones to tell: those registered to the account that ordered, on the web or in the app, ten at most. For a group's round they are the phones of everyone who was there when it was sent and is still in the group, four each, and `pager` is true only for the host's, the ones that ring when it is ready. It returns null for any other step, when the order is no longer at that step, when there is no phone, and when the alert was begun before. `private.order_alerts` has one row per order and step, so a guest is told once, also when two servers try.
 2. `record_push_tickets(tickets, unregistered)` keeps Expo's ticket numbers in `private.push_tickets` and sets `disabled_at` on phones Expo refused because the app is gone.
-3. `get_due_push_tickets()` returns tickets sent at least 15 minutes ago, when Expo has their receipts, and deletes those older than 25 hours, when it no longer does. The server reads the receipts after sending the next alert, so no job is needed.
+3. `get_due_push_tickets()` returns tickets sent at least 15 minutes ago, when Expo has their receipts, and deletes those older than 25 hours, when it no longer does. The server reads the receipts after sending the next alert, and once a day in the keep-alive job, for the ones no alert came after.
 4. `finish_push_tickets(checked, unregistered)` deletes tickets whose receipts were read and disables phones that no longer have the app, unless the app was opened on that phone after the notification was sent.
 
 **What a notification holds.** The restaurant's name, the order's number and `data` for the app to open the order, with `rings` true on a phone that should ring (shared `OrderPushData`). Never the dishes, the price or the reason an order was cancelled: staff type the reason, and a locked phone shows notifications to anyone near it.
 
 **If sending fails,** it is tried three times within a few seconds, then reported to Sentry (area `order-alerts`) and not sent later: an old "ready" is worse than none. The app's order screen shows the step live in any case.
+
+## Reminders (W8b)
+
+Migration `20270108090000_reward_reminders`. Once a day the website reminds guests of the rewards they have, on phones with the app. Two kinds: a gift for the next visit can be used from now on (`ready`), and a reward is about to end (`expiring`). `apps/web/lib/push/reward-reminders.ts` sends them; the database decides everything else, so no copy of the server can get it wrong. The service role alone may call these functions.
+
+1. `begin_reward_reminders(limit)` finds what is due, writes each as a row in `messages` (`push_only`, `sending`, template `reward_ready` or `reward_expiring`, `payload` the reward's id) and returns it with the phones to tell, ten at most, and what the notification says. The server asks again until the list is empty.
+2. `finish_reward_reminders(sent, failed)` says which ones Expo took for at least one phone. A `sent` one is never sent again. A `failed` one is tried again the next day while it still counts, as the same row. One the server never spoke of (it stopped half-way) stays `sending` and is not sent again: better one reminder too few than the same one twice.
+
+**Who is reminded.** All of this has to hold:
+
+- The reward is active, can be used now and has not ended, at a restaurant that is `live` (one that closed for a while sends none).
+- `expiring`: seven days before the end by the restaurant's calendar, or as many as the restaurant's `expiry_reminder` automation says (`daysBefore`), but never earlier than half-way through the time the guest has. `ready`: only for a reward that had to wait (`starts_at`), in the first two days.
+- The guest's latest answer to Abar's own push statement (`push-2026-12`, no restaurant) is yes, and they have a phone that still has the app.
+- It is between 9 in the morning and 9 in the evening at the restaurant.
+- The guest had no message from this restaurant in the last three days, and none from any restaurant in the last 20 hours. Of several rewards the one that ends first goes first.
+
+**Switching them off.** A restaurant without an `automations` row for `expiry_reminder` has reminders on; a row with `enabled = false` switches both kinds off. For every restaurant at once: `automations` in `private.feature_switches`.
+
+**What a notification holds.** What the guest gets, the restaurant's name, the days left or the last day, and `data` for the app to open the reward (shared `RewardPushData`). Not the reward's code: a locked phone shows notifications to anyone near it.
+
+**When.** `/api/cron/reminders` runs between 17:00 and 18:00 UTC (`apps/web/vercel.json`), which is daytime in every Canadian time zone, summer and winter. Vercel's free plan allows a job once a day at most.
+
+`390_reward_reminders.test.sql` plays the days one after the other with `private.reward_reminders(now, limit)`, the same function with the moment as a parameter.
 
 ## Staff and redeeming
 
@@ -532,7 +568,7 @@ Guests read their own bills and members their restaurant's (RLS); only these fun
 
 ### Rewards for points
 
-Each restaurant offers several rewards, each with its own price in points, 1,000 to start with; the guest picks one (Shajeed, 2026-12-18). Nothing is given by itself when a balance reaches a price.
+Each restaurant offers several rewards, each with its own price in points; the guest picks one (Shajeed, 2026-12-18). The form for the first one suggests 500 points for a café and 1,000 for a sit-down place (`FIRST_REWARD_POINTS`), and any later one starts at 1,000; the database knows only the price that is saved. Nothing is given by itself when a balance reaches a price.
 
 1. **An offer with a price.** A reward for points is an `offers` row of the kind `custom` with a `points_price` (1 to 100,000). Its title says what the guest gets; its description may be empty. Clients cannot write the price: owners and managers go through `save_points_reward` and `set_points_reward_active`, up to 20 on offer at a time. `active` is the "on offer" switch, and nothing is deleted.
 2. `get_my_points(slug)` gives a guest their balance at each restaurant with what they can get there, cheapest first, the ones they cannot afford yet too. Shared `nextPointsReward` picks the one their progress counts toward. A paused restaurant keeps the points and lists nothing.
@@ -638,6 +674,7 @@ These are designed but not built in W1, because they belong to the feature that 
 - `270_menu_drafts` covers who may open, change and publish a menu, retries, that nothing reaches guests before it is published, that published dishes, sizes and options keep their ids, each refusal, and "sold out today".
 - `330_faster_reads` fails when a table gets two policies for the same role and command, or a read policy that calls a helper once per row, and covers someone who is both a guest and a manager.
 - `340_menu_in_one_go` holds the menu as it was put together before, dish by dish, and fails when `menu_sections_json()` gives anything else on a menu full of odd cases. A change to what a menu carries goes in both.
+- `380_team_panel` tries every function of the team's panel as someone outside the team, without a code, as a viewer and with an old code, and fails when a new `team_*` function is not on its list. It covers trusted devices, sessions that ended, who may join, and that no list or log holds a person's details.
 - `pnpm db:types` regenerates `packages/shared/src/db/database.types.ts`; CI fails when it is out of date. Without Docker, point `ABAR_TYPES_DB_URL` at a local Postgres that has every migration.
 - `packages/shared/src/db/schema-sync.test.ts` fails when the shared constants (tag codes, badges, code alphabet, features, order transitions, enum lists, the order issue codes and rate limit) drift from the migrations.
 

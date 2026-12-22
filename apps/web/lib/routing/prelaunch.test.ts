@@ -1,4 +1,5 @@
 /** @vitest-environment node */
+import { ROBOT_CHECK_PATH } from '@tekmadev/abar-shared/constants';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -9,6 +10,7 @@ import {
   KEEP_ALIVE_PATH,
   OPENING_SOON_PATH,
   PRIVACY_PATH,
+  REMINDERS_PATH,
   resolvePrelaunchRoute,
   resolveTeamAccessRoute,
   TERMS_PATH,
@@ -50,6 +52,10 @@ describe('resolvePrelaunchRoute', () => {
     }
   });
 
+  it("serves the app's check against robots, which the team's phones open before launch", () => {
+    expect(route('abar.food', ROBOT_CHECK_PATH)).toEqual({ kind: 'next' });
+  });
+
   it('serves team access, where the team enters its code, on every host', () => {
     expect(ACCESS_PATH).toBe('/access');
     for (const host of [
@@ -69,10 +75,12 @@ describe('resolvePrelaunchRoute', () => {
     }
   });
 
-  it('lets the keep-alive cron job through, which never follows a redirect', () => {
+  it('lets the daily cron jobs through, which never follow a redirect', () => {
     expect(KEEP_ALIVE_PATH).toBe('/api/cron/keep-alive');
+    expect(REMINDERS_PATH).toBe('/api/cron/reminders');
     for (const host of ['abar.food', 'abar-web.vercel.app']) {
       expect(route(host, KEEP_ALIVE_PATH)).toEqual({ kind: 'next' });
+      expect(route(host, REMINDERS_PATH)).toEqual({ kind: 'next' });
     }
     expect(route('abar.food', '/api/cron/other')).toEqual({
       kind: 'redirect',

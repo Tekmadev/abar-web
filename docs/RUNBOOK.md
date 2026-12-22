@@ -91,6 +91,36 @@ The lines it prints are where `abar-dev` differs from the copy. The phone provid
 
 **Never run `supabase config push` with the repo config.** It sends every setting in the file to the hosted project, so it could turn the phone provider off and overwrite the Twilio Verify credentials, along with other hosted auth settings. Change hosted auth settings in the dashboard.
 
+### Check against robots
+
+Every texted code costs money, and a script that asks for thousands can run up a bill. Cloudflare Turnstile checks that a person is asking. Most people never see it; when Cloudflare is not sure, a box shows that they press once. Off until its keys are set.
+
+Three things together stop a script, and each has its own switch:
+
+| What                                             | Stops                                                                           | Where                                   |
+| ------------------------------------------------ | ------------------------------------------------------------------------------- | --------------------------------------- |
+| Twilio's list of countries, and its fraud guard  | Texts to expensive numbers abroad, whoever asks                                 | Twilio console                          |
+| The site's own check (`lib/auth/robot-check.ts`) | A script that plays the sign-in forms on abar.food                              | Two keys in Vercel                      |
+| Supabase's check ("CAPTCHA protection")          | A script that asks Supabase itself, with the public key any page or app carries | Supabase dashboard, with the secret key |
+
+Shajeed does all of it; a build session never sees the secret key. In this order:
+
+1. **Twilio, now.** Countries: at https://console.twilio.com/us1/develop/verify/settings/geopermissions allow only Canada and the United States, since the site and the app text only +1 numbers. Fraud Guard: in Verify, Services, open Abar's service and check on its fraud settings (the SMS tab in the older console) that Fraud Guard is enabled; it is set per service.
+2. **The widget.** At https://dash.cloudflare.com/?to=/:account/turnstile choose Add widget. Name: Abar. Hostname: `abar.food`, which covers `dashboard.abar.food` and `orders.abar.food`. Mode: Managed. If it asks for a region, keep the worldwide one: it cannot be changed later. Cloudflare then shows a site key and a secret key.
+3. **The site.** In Vercel, project abar-web, Settings, Environment Variables, for **Production only**: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (the site key) and `TURNSTILE_SECRET_KEY` (the secret key, marked sensitive). Redeploy. The build stops if one is missing.
+4. **Try it at once:** sign in at https://abar.food/dashboard with a real number. The code should come as before. If it does not, delete both variables and redeploy.
+5. **The app.** Wait until everybody who tests has the app version that sends a token (shared 0.2.45, "App action"). An older one asks Supabase without a token, and after step 6 nobody can sign in or order with it.
+6. **Supabase:** https://supabase.com/dashboard/project/iycyawpuhjfhrjacftup/auth/protection, Bot and Abuse Protection, "Enable CAPTCHA protection", provider Cloudflare Turnstile, the same secret key, Save.
+7. **Try all four at once:** a code on the website, an order on the website without an account, a code in the app, an order in the app without an account. If any fails, switch step 6 off again: it counts right away, without a deploy.
+
+After step 6:
+
+- The site asks Supabase with its secret key, which Supabase lets through without a second check. A token counts once, so it could not be checked twice.
+- **Previews can no longer text codes or take orders without an account,** because they have no secret key. Look at those flows on abar.food with team access, or on a local stack.
+- One way stays open: a signed-in session, also one without an account, can ask for a code to add or change its number (`PUT /user`), which Supabase does not check. Getting such a session takes a token or the site's own limits, and each session waits 60 seconds between codes.
+
+When Cloudflare is down, the site texts no codes, and the page asks to try again later. People who are signed in notice nothing. If it lasts, delete the two variables, redeploy and switch step 6 off.
+
 ### Diner sign-up on the web
 
 The sign-up behind an order's page (`/r/<slug>/order/<id>/claim`) signs diners in on the server: the site calls Supabase Auth itself and keeps the session in an httpOnly cookie (`abar_session`, 30 days, refreshed by `proxy.ts`). It uses the phone settings above; nothing else is needed for texted codes.
@@ -132,6 +162,17 @@ The guest's phone gets a notification when the restaurant accepts their order, m
 - **Nothing in Sentry either:** see whether the account has a phone, without reading its token: `select platform, app_version, last_seen_at, disabled_at from public.push_tokens where user_id = '<account id>'`.
 - **It arrives but does not ring:** the app is older than 0.6.0, or the guest changed the sound of "Order ready" in the phone's settings. An iPhone with its silent switch on does not ring.
 
+### Reminders of rewards on guests' phones
+
+Once a day, between 17:00 and 18:00 UTC (from noon in Toronto in winter, from one in summer), `GET /api/cron/reminders` tells guests with the app that a gift can be used, or that a reward is about to end (DATA_MODEL, "Reminders"). It works once migration `20270108090000` is approved, where `CRON_SECRET` and `SUPABASE_SECRET_KEY` are set, which is Vercel production.
+
+**Did it run?** In Vercel, open the project's **Schedules** page, then the **Cron Jobs** tab, and **View Logs** beside `/api/cron/reminders`. 200 is a normal day, also when nobody was to be told; `not_ready` in the answer means the migration still waits. 500: look in Sentry, area `reward-reminders`. What was not sent is tried the next day. `vercel crons run /api/cron/reminders` runs it at once, and sends to real guests whatever is due.
+
+**Trying it.** On a phone with the app, allow notifications and have a reward that ends within a week and was given for two weeks or more. The notification comes with the next run, once.
+
+- **Off for one restaurant:** a row in `automations` with kind `expiry_reminder` and `enabled` false. **Off for all of them:** `insert into private.feature_switches (feature, enabled) values ('automations', false);` in the SQL editor. Deleting that row turns them on again.
+- **How many went out:** `select template_key, status, count(*) from public.messages where scheduled_for > now() - interval '7 days' group by 1, 2;`
+
 ### Staff PINs, redeeming rewards and giving points
 
 1. An owner or manager opens the Staff page (`dashboard.abar.food`, or `/dashboard/staff` on previews and with team access) and signs in with their mobile number and the texted code.
@@ -144,7 +185,7 @@ The guest's phone gets a notification when the restaurant accepts their order, m
 - **A wrong amount or the wrong guest:** **Undo** right after giving the points takes them back, for up to 10 minutes and while the guest has not used them.
 - **"This visit already has a bill":** someone gave this guest points in the last 4 hours. **This is another bill** gives points for a second one.
 - **Who gave which points:** the Staff page's activity shows every bill, its points and who typed it, also the ones taken back.
-- **A restaurant that gives no points:** set `centsPerPoint` to 0 in the restaurant's `settings`; **Give points** disappears from its screen. There is no page for this yet (W2).
+- **A restaurant that gives no points:** set `centsPerPoint` to 0 in the restaurant's `settings`; **Give points** disappears from its screen. The team's panel sets it, on the restaurant's page.
 - **Someone left:** Staff page, **Remove**. Their PIN stops at once and what they did keeps their name. **Bring back** gives them a new PIN.
 - **A forgotten PIN:** **New PIN** on the Staff page.
 
@@ -159,6 +200,29 @@ The guest's phone gets a notification when the restaurant accepts their order, m
 - **"A restaurant can offer 20 rewards":** stop offering one first.
 - **How many points a guest earns:** `centsPerPoint` in the restaurant's `settings` (10 when not set: $1 is 10 points). There is no page for this yet (W2).
 - **A guest picked the wrong reward:** points cannot be given back from a page yet (Q87).
+
+### The team's panel
+
+The panel for the people who build Abar is its own project, https://github.com/Tekmadev/abar-admin, on its own address. How it is kept safe: DATA_MODEL, "The team's panel". It never needs the secret key.
+
+**The first owner, once,** after the migration has run. Shajeed does this in the Supabase dashboard; it never goes through a build session, and the email never goes in a repo, an issue or a chat.
+
+1. Authentication, Sign In / Providers, Multi-Factor: the authenticator app (TOTP) is **enabled**.
+2. Authentication, Users, **Add user**, Create new user: an email used only for this, not one that signs in to Abar as a guest or a restaurant, a long password from a password manager, and **Auto Confirm User** on.
+3. SQL Editor, with that email and the name to show:
+
+```sql
+insert into private.team_members (user_id, role, name)
+select id, 'owner', 'Your name' from auth.users where lower(email) = lower('you@example.com');
+```
+
+It must say that one row was added. Then sign in to the panel, scan its code with an authenticator app, and add a second authenticator on another device: Supabase has no recovery codes.
+
+**Somebody else:** make their account as in step 2, then add them on the panel's Team page before they sign in.
+
+**A lost phone:** sign in with the second authenticator, sign the lost device out on the Team page and remove its authenticator. With no authenticator left, Shajeed removes it in the SQL Editor (`delete from auth.mfa_factors where user_id = (select id from auth.users where lower(email) = lower('you@example.com'));`), and the next sign-in sets up a new one: change the password first.
+
+**Withdrawals and erasing** on the panel change the row only. The other copies of a sign-up are still done by hand ("Withdrawals and deletion").
 
 ### Closing for a while, and deleting a restaurant
 

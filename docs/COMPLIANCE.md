@@ -19,6 +19,15 @@ Records of consent, from the app sign-in support step (push for now; SMS follows
 - The source says where the choice was made. Clients may send `app_push_primer` (the primer screen before the phone asks for notification permission), `app_settings` (Profile in the app) and `web_settings` (the web settings page). The other sources (`web_claim`, `app_claim`, `sms_stop`, `sms_start`, `admin`) are written only by server code.
 - A changed statement gets a new version and is never edited in place, so every consent keeps pointing at the exact text the diner saw. The wording is a placeholder until the legal review (open questions 3 and 41).
 
+Reminders on phones with the app (W8b, `docs/DATA_MODEL.md`, "Reminders"):
+
+- They go only to guests whose latest answer to the push statement (`push-2026-12`) is yes. It names what is sent: "when a reward is ready, before one expires". A restaurant's offers are not in it, so nothing of the kind is sent by push until there is a statement for it, with a version of its own.
+- Turning notifications off, in the app's Profile or on the phone, stops them: the first is a new row in `consents`, the second ends the phone's registration when Expo says so.
+- Never between 9 in the evening and 9 in the morning at the restaurant. At most one every three days from a restaurant, and one a day from all of them together. Each reminder goes out once.
+- Every notification names the restaurant. It never shows the reward's code, or anything about the guest.
+- Each one sent is a row in `messages`: who, which restaurant, which reward and when, without its text or a phone number. The restaurant's members can read the rows of their own restaurant.
+- Still to come: texts (they need consent of their own, "Reply STOP to opt out" and the sender's name), and emails.
+
 Restaurant pre-sign-up form (live on abar.food since 2026-12-12):
 
 - The form sits behind an "I'm interested" button on the opening-soon page and opens without JavaScript (a native `<details>`). It is open whenever the server sends back a result.

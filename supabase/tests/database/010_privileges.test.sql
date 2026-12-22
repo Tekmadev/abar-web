@@ -178,6 +178,12 @@ select is(
     'set_group_member_paid', 'set_group_ready', 'set_group_split', 'set_order_status',
     'set_points_reward_active', 'set_restaurant_paused', 'set_staff_pin', 'sign_out_screen',
     'sort_menu', 'start_device_pairing', 'start_group_order', 'start_menu_import', 'take_down_menu',
+    'team_add_lead_note', 'team_add_member', 'team_changes', 'team_delete_lead',
+    'team_delete_lead_note', 'team_end_session', 'team_home', 'team_lead', 'team_leads', 'team_me',
+    'team_members', 'team_open_lead_contact', 'team_open_restaurant_contact',
+    'team_remove_member', 'team_restaurant', 'team_restaurants', 'team_restore_restaurant',
+    'team_set_points_rate', 'team_set_restaurant_paused', 'team_start_session', 'team_update_lead',
+    'team_withdraw_lead',
     'undo_bill', 'unlock_group_order', 'unlock_redeem', 'unregister_push_token', 'update_consent'
   ],
   'signed-in users (anonymous sessions included) can call exactly these public functions'
@@ -188,9 +194,9 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('service_role', p.oid, 'execute')),
   array[
-    'begin_menu_chat', 'begin_order_alert', 'fail_menu_import', 'finish_menu_chat',
-    'finish_menu_import', 'finish_push_tickets', 'forget_menu_import_files', 'get_due_push_tickets',
-    'get_published_menu', 'get_restaurant_profile', 'hold_menu_import', 'lead_keep_alive',
+    'begin_menu_chat', 'begin_order_alert', 'begin_reward_reminders', 'fail_menu_import',
+    'finish_menu_chat', 'finish_menu_import', 'finish_push_tickets', 'finish_reward_reminders',
+    'forget_menu_import_files', 'get_due_push_tickets', 'get_published_menu', 'get_restaurant_profile', 'hold_menu_import', 'lead_keep_alive',
     'lease_menu_import', 'mark_restaurant_lead_notified', 'menu_chat_upkeep',
     'old_menu_import_files', 'record_push_tickets', 'release_menu_import', 'save_menu_import_parts',
     'submit_restaurant_lead'
@@ -204,9 +210,9 @@ select is(
    where n.nspname = 'public' and has_function_privilege('service_role', p.oid, 'execute')
      and not has_function_privilege('authenticated', p.oid, 'execute')),
   array[
-    'begin_menu_chat', 'begin_order_alert', 'fail_menu_import', 'finish_menu_chat',
-    'finish_menu_import', 'finish_push_tickets', 'forget_menu_import_files', 'get_due_push_tickets',
-    'hold_menu_import', 'lead_keep_alive', 'lease_menu_import', 'mark_restaurant_lead_notified',
+    'begin_menu_chat', 'begin_order_alert', 'begin_reward_reminders', 'fail_menu_import',
+    'finish_menu_chat', 'finish_menu_import', 'finish_push_tickets', 'finish_reward_reminders',
+    'forget_menu_import_files', 'get_due_push_tickets', 'hold_menu_import', 'lead_keep_alive', 'lease_menu_import', 'mark_restaurant_lead_notified',
     'menu_chat_upkeep', 'old_menu_import_files', 'record_push_tickets', 'release_menu_import',
     'save_menu_import_parts', 'submit_restaurant_lead'
   ],

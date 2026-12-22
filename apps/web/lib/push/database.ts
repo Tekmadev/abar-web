@@ -1,6 +1,10 @@
 import 'server-only';
 
-import { ORDER_ALERT_STATUSES, type OrderAlertStatus } from '@tekmadev/abar-shared/push';
+import {
+  ORDER_ALERT_STATUSES,
+  type OrderAlertStatus,
+  REWARD_REMINDERS,
+} from '@tekmadev/abar-shared/push';
 import { PUSH_PLATFORMS, Uuid } from '@tekmadev/abar-shared/schemas';
 import { z } from 'zod';
 
@@ -8,10 +12,10 @@ import { publicEnv } from '@/lib/env/public';
 import { serverEnv } from '@/lib/env/server';
 
 /**
- * The database's side of notifications (docs/DATA_MODEL.md, "Order alerts"): functions only
- * server code may call, with the secret key, which travels in the `apikey` header alone (as
- * lib/leads/store.ts explains). Errors carry the function and a status, never what it answered:
- * push tokens are in there.
+ * The database's side of notifications (docs/DATA_MODEL.md, "Order alerts" and
+ * "Reminders"): functions only server code may call, with the secret key, which travels in the
+ * `apikey` header alone (as lib/leads/store.ts explains). Errors carry the function and a status,
+ * never what it answered: push tokens are in there.
  */
 
 const TIMEOUT_MS = 10_000;
@@ -96,6 +100,38 @@ export function beginOrderAlert(
     { p_order_id: orderId, p_status: status },
     OrderAlert.nullable(),
   );
+}
+
+const RewardReminder = z.object({
+  id: Uuid,
+  kind: z.enum(REWARD_REMINDERS),
+  reward_id: Uuid,
+  title: z.string().min(1),
+  reward_description: z.string(),
+  /** Null for a gift, which is named by its description. */
+  points_spent: z.int().nullable(),
+  restaurant_name: z.string().min(1),
+  timezone: z.string().min(1),
+  expires_at: z.string().min(1),
+  /** Calendar days where the restaurant is. 0 is today. */
+  days_left: z.int().min(0),
+  phones: z.array(z.object({ id: Uuid, token: z.string().min(1) })).min(1),
+});
+
+/** One reminder about a reward, for every phone of its guest. */
+export type RewardReminder = z.infer<typeof RewardReminder>;
+
+/** The next reminders to send, each answered once; empty when none are left. */
+export function beginRewardReminders(limit: number): Promise<RewardReminder[]> {
+  return call('begin_reward_reminders', { p_limit: limit }, z.array(RewardReminder));
+}
+
+/** Which reminders (by `id`) Expo took for a phone at least, and which for none. */
+export async function finishRewardReminders(
+  sent: readonly string[],
+  failed: readonly string[],
+): Promise<void> {
+  await call('finish_reward_reminders', { p_sent: sent, p_failed: failed }, z.null());
 }
 
 /** Keeps the tickets to read the receipts of, and stops sending to phones without the app. */

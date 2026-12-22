@@ -1,7 +1,8 @@
 /**
  * What the server that sends notifications (apps/web/lib/push) and the app that shows them have
  * to agree on: the Android channels, the sound of an order that is ready, and the words.
- * `OrderPushData` in `./schemas` is what a notification carries for the app to open.
+ * `OrderPushData` and `RewardPushData` in `./schemas` are what a notification carries for the app to
+ * open.
  */
 
 import { formatCopy } from './copy/core';
@@ -54,6 +55,32 @@ export function hasOrderReadyPager(appVersion: string | null): boolean {
 function versionParts(version: string | null): number[] | null {
   const match = /^(\d+)\.(\d+)\.(\d+)/.exec(version ?? '');
   return match === null ? null : match.slice(1).map(Number);
+}
+
+/** What a guest is reminded of about a reward they have (`begin_reward_reminders`). */
+export const REWARD_REMINDERS = ['ready', 'expiring'] as const;
+export type RewardReminderKind = (typeof REWARD_REMINDERS)[number];
+
+/** What a reminder about a reward says. `days` left counts calendar days: 0 is today. */
+export function rewardReminderText(
+  kind: RewardReminderKind,
+  about: {
+    /** What the guest gets, such as "A free tiramisu". */
+    readonly reward: string;
+    readonly restaurant: string;
+    readonly days: number;
+    /** The last day it can be used, in words. */
+    readonly date: string;
+  },
+): { title: string; body: string } {
+  const { reward, restaurant, days, date } = about;
+  if (kind === 'ready') {
+    const { title, body } = pushEn.reward.ready;
+    return { title, body: formatCopy(body, { reward, restaurant, date }) };
+  }
+  const { today, tomorrow, later, body } = pushEn.reward.expiring;
+  const title = days <= 0 ? today : days === 1 ? tomorrow : formatCopy(later, { days });
+  return { title, body: formatCopy(body, { reward, restaurant }) };
 }
 
 /** What a notification about an order says. */

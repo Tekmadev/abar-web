@@ -207,6 +207,17 @@ test('the last steps ask for what is missing, and then let guests in', async ({
   await expect(guest.getByText(tStaff('setup.gift.ideas.dessert'))).toBeVisible();
   await expect(guest.getByText(/\$25/)).toBeVisible();
 
+  // Something for guests to save up for, at a price that fits a café.
+  await link(page, tStaff('setup.live.addReward')).click();
+  await expect(heading(page, tStaff('rewardsPage.title'))).toBeVisible();
+  await button(page, tStaff('rewardsPage.add')).click();
+  await button(page, tStaff('rewardsPage.form.places.cafe')).click();
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: /points/ })).toHaveValue(
+    '500',
+  );
+  await checkPage(page);
+  await page.goto(`${setup}&step=live`);
+
   // The dashboard's home takes it from there: one thing at a time, and numbers once guests come.
   await link(page, tStaff('setup.live.dashboard')).click();
   await expect(heading(page, tStaff('homePage.title'))).toBeVisible();

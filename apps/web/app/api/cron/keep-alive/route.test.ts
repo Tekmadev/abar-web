@@ -38,6 +38,7 @@ let fetchSpy: MockInstance<typeof fetch>;
 let databaseAnswer: () => Promise<Response>;
 let upkeepAnswer: () => Promise<Response>;
 let oldFilesAnswer: () => Promise<Response>;
+let ticketsAnswer: () => Promise<Response>;
 
 const RPC = `${publicVars.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc`;
 
@@ -46,9 +47,11 @@ beforeEach(() => {
   upkeepAnswer = () => Promise.resolve(Response.json({ conversations_deleted: 0, usage: [] }));
   // The import is off, and its migration is not in the database yet.
   oldFilesAnswer = () => Promise.resolve(new Response('', { status: 404 }));
+  ticketsAnswer = () => Promise.resolve(Response.json([]));
   fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     if (url === `${RPC}/menu_chat_upkeep`) return upkeepAnswer();
     if (url === `${RPC}/old_menu_import_files`) return oldFilesAnswer();
+    if (url === `${RPC}/get_due_push_tickets`) return ticketsAnswer();
     if (url === `${RPC}/forget_menu_import_files`) {
       return Promise.resolve(new Response(null, { status: 204 }));
     }
@@ -96,7 +99,7 @@ describe('GET /api/cron/keep-alive', () => {
     expect(reportServerError).not.toHaveBeenCalled();
   });
 
-  it("runs the menu chat's upkeep after it, also with the form off and the chat on", async () => {
+  it('runs the upkeep after it, also with the form off and the chat on', async () => {
     serverVars.ABAR_LEAD_FORM = false;
     serverVars.ABAR_MENU_CHAT = true;
     expect((await call(`Bearer ${SECRET}`)).status).toBe(200);
@@ -104,6 +107,7 @@ describe('GET /api/cron/keep-alive', () => {
       'https://exampleprodref.supabase.co/rest/v1/rpc/lead_keep_alive',
       'https://exampleprodref.supabase.co/rest/v1/rpc/menu_chat_upkeep',
       'https://exampleprodref.supabase.co/rest/v1/rpc/old_menu_import_files',
+      'https://exampleprodref.supabase.co/rest/v1/rpc/get_due_push_tickets',
     ]);
   });
 
@@ -120,6 +124,7 @@ describe('GET /api/cron/keep-alive', () => {
     expect(fetchSpy.mock.calls.slice(3).map(([url]) => url)).toEqual([
       'https://exampleprodref.supabase.co/storage/v1/object/menu-imports',
       `${RPC}/forget_menu_import_files`,
+      `${RPC}/get_due_push_tickets`,
     ]);
     expect(reportServerError).not.toHaveBeenCalled();
   });
@@ -139,6 +144,15 @@ describe('GET /api/cron/keep-alive', () => {
     expect(reportServerError).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ message: 'menu_chat_upkeep answered 500' }),
       'menu-chat-upkeep',
+    );
+  });
+
+  it('answers 200 and reports it when the receipts of notifications cannot be read', async () => {
+    ticketsAnswer = () => Promise.resolve(new Response('', { status: 500 }));
+    expect((await call(`Bearer ${SECRET}`)).status).toBe(200);
+    expect(reportServerError).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ message: 'get_due_push_tickets answered 500' }),
+      'push-upkeep',
     );
   });
 

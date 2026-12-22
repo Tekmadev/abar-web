@@ -12,7 +12,6 @@ export const en = {
   brand: {
     name: 'Abar',
     domain: 'abar.food',
-    meaning: 'Abar means "again" in Bengali.',
     tagline: 'Every first visit becomes a reason to come back.',
     poweredBy: 'Powered by Abar',
   },
@@ -84,6 +83,7 @@ export const en = {
     resendReady: 'You can get a new code now.',
     codeResent: 'We sent you a new code.',
     verify: 'Confirm',
+    robotCheck: "Checking that you're a person",
     rewardsFound: {
       one: 'Welcome back. You have {count} reward waiting.',
       other: 'Welcome back. You have {count} rewards waiting.',
@@ -97,6 +97,7 @@ export const en = {
     invalid_code: "That code didn't work. Check it, or get a new one.",
     too_many_attempts: 'Too many tries. Please wait a few minutes and try again.',
     sms_failed: "We couldn't text that number. Check it and try again.",
+    robot_check: "We couldn't check that you're a person. Please try again.",
     network: "We couldn't reach Abar. Check your connection and try again.",
     session_expired: "You've been signed out. Please sign in again.",
     unavailable: "Sign-in isn't available right now. Please try again later.",

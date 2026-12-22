@@ -7,8 +7,10 @@ import {
   ORDER_READY_MIN_APP_VERSION,
   ORDER_READY_SOUND,
   orderAlertText,
+  REWARD_REMINDERS,
+  rewardReminderText,
 } from './push';
-import { ORDER_STATUSES, OrderPushData } from './schemas';
+import { ORDER_STATUSES, OrderPushData, RewardPushData } from './schemas';
 
 describe('the steps a guest is told about', () => {
   it('are accepted, ready and cancelled', () => {
@@ -80,5 +82,64 @@ describe('OrderPushData', () => {
     expect(OrderPushData.safeParse({ ...data, type: 'reward' }).success).toBe(false);
     expect(OrderPushData.safeParse({ ...data, order_id: '12' }).success).toBe(false);
     expect(OrderPushData.safeParse({ ...data, status: 'served' }).success).toBe(false);
+  });
+});
+
+describe('reminders about a reward', () => {
+  const about = {
+    reward: 'A free tiramisu',
+    restaurant: 'Bella Casa',
+    days: 7,
+    date: 'January 20, 2027',
+  };
+
+  it('say that a gift can be used, and until when', () => {
+    expect(rewardReminderText('ready', about)).toEqual({
+      title: 'Your gift is ready',
+      body: 'A free tiramisu at Bella Casa. Use it by January 20, 2027.',
+    });
+  });
+
+  it.each([
+    [7, 'Your reward ends in 7 days'],
+    [2, 'Your reward ends in 2 days'],
+    [1, 'Your reward ends tomorrow'],
+    [0, 'Your reward ends today'],
+  ])('say that a reward ends, with %i days left', (days, title) => {
+    expect(rewardReminderText('expiring', { ...about, days })).toEqual({
+      title,
+      body: 'A free tiramisu at Bella Casa',
+    });
+  });
+
+  it('leave a name that looks like a placeholder alone', () => {
+    expect(rewardReminderText('expiring', { ...about, reward: '{restaurant}' }).body).toBe(
+      '{restaurant} at Bella Casa',
+    );
+  });
+
+  it('fit a title on a locked phone', () => {
+    for (const kind of REWARD_REMINDERS) {
+      expect(rewardReminderText(kind, { ...about, days: 30 }).title.length).toBeLessThan(40);
+    }
+  });
+});
+
+describe('RewardPushData', () => {
+  const data = {
+    type: 'reward',
+    reward_id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f',
+    reminder: 'expiring',
+  };
+
+  it('reads what the server sends, and lets later additions through', () => {
+    expect(RewardPushData.parse(data)).toEqual(data);
+    expect(RewardPushData.safeParse({ ...data, later: 1 }).success).toBe(true);
+  });
+
+  it('refuses anything else', () => {
+    expect(RewardPushData.safeParse({ ...data, type: 'order' }).success).toBe(false);
+    expect(RewardPushData.safeParse({ ...data, reward_id: '12' }).success).toBe(false);
+    expect(RewardPushData.safeParse({ ...data, reminder: 'birthday' }).success).toBe(false);
   });
 });

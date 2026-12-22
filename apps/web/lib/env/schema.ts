@@ -47,6 +47,12 @@ export const publicEnvSchema = z.object({
   ),
   NEXT_PUBLIC_SUPABASE_URL: optionalUrl,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: optionalString,
+  /**
+   * Site key of the Cloudflare Turnstile widget that checks for robots before a code is texted.
+   * Goes with TURNSTILE_SECRET_KEY; both unset turns the check off (docs/RUNBOOK.md, "Check
+   * against robots").
+   */
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: optionalString,
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
@@ -147,6 +153,20 @@ export const serverEnvSchema = z.object({
    */
   ABAR_AUTH_FORWARD_IP: flag,
   /**
+   * Secret key of the Cloudflare Turnstile widget (lib/auth/robot-check.ts). Server only. Needs
+   * NEXT_PUBLIC_TURNSTILE_SITE_KEY, and SUPABASE_SECRET_KEY: once Supabase checks for robots too,
+   * it lets the site's own server through by that key, since the site has checked already.
+   */
+  TURNSTILE_SECRET_KEY: optionalString,
+  /** The browser tests' stand-in for Cloudflare. Only an address on this computer is accepted. */
+  ABAR_TURNSTILE_VERIFY_URL: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .regex(/^http:\/\/127\.0\.0\.1:\d+\//, 'Must be an address on this computer (127.0.0.1)')
+      .optional(),
+  ),
+  /**
    * "Ask about the menu" on a restaurant's page (lib/chat). Off unless `1` or `true`. Turn it on
    * only once the `menu-chat` Edge Function is deployed and has its Claude API key
    * (docs/RUNBOOK.md, "Menu chat"). On Vercel it needs SUPABASE_SECRET_KEY and CRON_SECRET
@@ -186,9 +206,9 @@ export const serverEnvSchema = z.object({
     z.string().min(32, 'Must be at least 32 characters').optional(),
   ),
   /**
-   * Vercel sends it as `Authorization: Bearer <CRON_SECRET>` when it calls the daily keep-alive
-   * cron job (app/api/cron/keep-alive). Not trimmed: Vercel sends the value exactly as stored, so
-   * a pasted space or line break is refused here instead of failing every call with a 401.
+   * Vercel sends it as `Authorization: Bearer <CRON_SECRET>` when it calls the daily cron jobs
+   * (app/api/cron). Not trimmed: Vercel sends the value exactly as stored, so a pasted space or
+   * line break is refused here instead of failing every call with a 401.
    */
   CRON_SECRET: z.preprocess(
     blankToUndefined,

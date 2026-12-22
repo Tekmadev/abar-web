@@ -33,7 +33,7 @@ Decided by Shajeed on 2026-12-22, after an outside review of the product. These 
 
 1. **The welcome gift comes with the first order,** on the website or in the app, and is for the next visit. A first bill staff type for a guest counts as one too. Getting it takes a sign-up with a first name, a phone (checked with a texted code) and an email; after Google, only the phone is asked (`docs/OPEN_QUESTIONS.md`, Q131).
 2. **An account from the order page.** Someone who ordered on the web without one is offered the gift and the points of that order while they wait, and gets each once (Q82).
-3. **A check against robots** before a code is texted (Q61).
+3. **A check against robots** before a code is texted, on the website, in the app and at Supabase itself (Q61; RUNBOOK, "Check against robots").
 4. **Reminders** (W8), ahead of other new features.
 5. **A first reward that fits the place:** setup suggests 500 points for a café and 1,000 for a sit-down restaurant (Q5).
 

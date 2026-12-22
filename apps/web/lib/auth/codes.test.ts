@@ -27,6 +27,9 @@ const gotrue = vi.hoisted(() => ({
 }));
 vi.mock('./gotrue', () => gotrue);
 
+const robot = vi.hoisted(() => ({ isPerson: vi.fn(() => Promise.resolve(true)) }));
+vi.mock('./robot-check', () => robot);
+
 const off: AuthEnv = {
   ABAR_GOOGLE_SIGN_IN: false,
   ABAR_AUTH_FORWARD_IP: false,
@@ -89,6 +92,26 @@ describe('texting a code', () => {
   });
 });
 
+describe('the check against robots before a text', () => {
+  it("hands on what the page got, with the request's address", async () => {
+    await sendCode(DINER_PHONE, null, context, 'a-token');
+    expect(robot.isPerson).toHaveBeenCalledWith('a-token', context);
+  });
+
+  it('texts nothing to a robot, and does not count its request', async () => {
+    robot.isPerson.mockResolvedValue(false);
+    for (let i = 0; i < SEND_CODE_LIMITS.perPhone.perKey.max * 2; i += 1) {
+      await expect(sendCode(DINER_PHONE, null, context)).resolves.toEqual({
+        ok: false,
+        error: 'robot_check',
+      });
+    }
+    expect(gotrue.sendPhoneCode).not.toHaveBeenCalled();
+    robot.isPerson.mockResolvedValue(true);
+    expect((await sendCode(DINER_PHONE, null, context)).ok).toBe(true);
+  });
+});
+
 describe('a sign-in code after adding the number found its account', () => {
   it('texts a sign-in code without counting the request again', async () => {
     for (let i = 0; i < SEND_CODE_LIMITS.perPhone.perKey.max; i += 1) {
@@ -141,5 +164,17 @@ describe("passing the diner's address to Supabase", () => {
       authCallOptions({ env: { ...on, SUPABASE_SECRET_KEY: undefined }, ip: '203.0.113.7' }),
     ).toEqual({});
     expect(authCallOptions({ env: on, ip: undefined })).toEqual({});
+  });
+
+  it('uses the secret key while the site checks for robots, so Supabase does not ask again', () => {
+    const checks = { ...on, TURNSTILE_SECRET_KEY: 'test-secret' };
+    expect(authCallOptions({ env: checks, ip: undefined })).toEqual({ apiKey: 'sb_secret_test' });
+    expect(
+      authCallOptions({ env: { ...checks, ABAR_AUTH_FORWARD_IP: false }, ip: '203.0.113.7' }),
+    ).toEqual({ apiKey: 'sb_secret_test' });
+    expect(authCallOptions({ env: checks, ip: '203.0.113.7' })).toEqual({
+      apiKey: 'sb_secret_test',
+      forwardedFor: '203.0.113.7',
+    });
   });
 });
