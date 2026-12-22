@@ -183,7 +183,12 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Install Playwright browsers
-        run: pnpm --filter @abar/web exec playwright install --with-deps chromium webkit
+        # The download can hang until the job's time is up, so each try gets five minutes.
+        run: |
+          for try in 1 2 3; do
+            timeout 300 pnpm --filter @abar/web exec playwright install --with-deps chromium webkit && exit 0
+          done
+          exit 1
       - name: Build (dev pages on, for the component gallery; restaurants from the Supabase stand-in)
         env:
           ABAR_ENABLE_DEV_PAGES: '1'
