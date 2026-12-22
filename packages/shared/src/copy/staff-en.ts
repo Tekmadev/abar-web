@@ -1433,7 +1433,7 @@ export const staffEn = {
       bodyFrom: 'Guests get it a week before their birthday, to use on a bill of {amount} or more.',
       none: 'Guests get nothing for their birthday.',
       add: 'Add a gift',
-      addNamed: 'Add a birthday gift',
+      addNamed: 'Add a gift for birthdays',
       change: 'Change',
       changeNamed: 'Change the birthday gift',
       stop: 'Stop',
@@ -1442,7 +1442,7 @@ export const staffEn = {
       name: 'Happy birthday from {restaurant}',
       nameHint: 'Like "A free dessert".',
       /** Over the form: who gets it. */
-      form: 'For guests who have been here before and told Abar their birthday. They get it once a year, a week ahead.',
+      form: 'For guests who have been here before and told Abar their birthday. They get it once a year, a week ahead, and the Abar app tells them.',
       expiryHint: 'After their birthday.',
       saved: 'Guests get "{gift}" for their birthday now.',
       stopped: 'The birthday gift has stopped. Guests who already have one can still use it.',

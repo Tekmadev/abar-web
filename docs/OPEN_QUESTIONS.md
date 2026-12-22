@@ -219,8 +219,10 @@ Shajeed decided these on 2026-12-22, after an outside review of the product. The
 
 ### Reminders (W8)
 
-134. **What counts as a yes to reminders.** A guest who allowed notifications in the app agreed to hear "when a reward is ready, before one expires, and on your birthday". Safe option chosen: only the first two are sent, to those guests alone. "We miss you" with an offer is a restaurant's advertising, which that statement does not cover, so it needs a statement of its own (and the lawyer's eye, Q31) before it goes out by push.
+134. **What counts as a yes to reminders.** A guest who allowed notifications in the app agreed to hear "when a reward is ready, before one expires, and on your birthday". Safe option chosen: exactly those three are sent, to those guests alone (the birthday one since the birthday gift, question 136). "We miss you" with an offer is a restaurant's advertising, which that statement does not cover, so it needs a statement of its own (and the lawyer's eye, Q31) before it goes out by push.
 135. **How often.** Safe option chosen: one message every three days from a restaurant, the promise next to the box for its offers, and one a day from all restaurants together. A guest with rewards at six places who gets close to the limit loses the later reminders of a day to the next day. Look again when the first restaurants have a month of numbers.
+136. **Who gets a birthday gift, and when.** The plan says "birthday (7 days before)". Safe options chosen, each a small change later: only guests who have been at the restaurant (someone who only looked at the menu gets none), once a year, usable from the day it is given, and its days count from the birthday. A restaurant gives none until its owner sets one. A guest who tells their birthday late, up to the day itself, still gets it that day. For the lawyer (question 31): the guests' privacy notice has to say what the birthday is for.
+137. **Does the reminders switch stop the birthday news?** Safe option chosen: no. The switch stops "your gift is ready" and "your reward ends in 7 days"; hearing of a birthday gift is part of the gift, and stops when the owner stops the gift. The guest's own choice in the app stops all of them.
 
 ### Accounts and settings
 

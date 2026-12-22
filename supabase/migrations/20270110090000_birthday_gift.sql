@@ -270,7 +270,8 @@ begin
       status, scheduled_for, dedupe_key
     )
     select c.guest_id, c.restaurant_id,
-      case when c.template_key <> 'reward_birthday' then c.automation_id end, 'push_only', 'push', c.template_key,
+      case when c.template_key <> 'reward_birthday' then c.automation_id end,
+      'push_only', 'push', c.template_key,
       jsonb_build_object('reward_id', c.reward_id), 'sending', p_now,
       c.template_key || ':' || c.reward_id
     from chosen c
@@ -336,7 +337,7 @@ comment on function public.begin_reward_reminders(integer) is
   'Service role only. The next reminders to send about rewards that are ready or about to end, and about birthday gifts, each with the phones to tell; an empty list when there are none (left). Each is answered once, so a guest is never told twice; one that finish_reward_reminders() called failed comes back a day later.';
 
 -- ---------------------------------------------------------------------------------------------
--- The owner's side (Automations in packages/shared)
+-- The owner's side (RestaurantAutomations in packages/shared)
 -- ---------------------------------------------------------------------------------------------
 
 create function private.automations_json(p_restaurant_id uuid)

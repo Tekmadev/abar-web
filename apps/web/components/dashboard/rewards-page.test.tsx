@@ -133,7 +133,7 @@ describe('the Rewards page', () => {
       });
       render(given(null));
       expect(screen.getByText(say('none'))).toBeInTheDocument();
-      await user.click(button('Add a birthday gift'));
+      await user.click(button('Add a gift for birthdays'));
       expect(dialog()).toHaveAccessibleDescription(/been here before/);
       await user.click(save());
       expect(automationsActions.saveBirthdayGiftAction).not.toHaveBeenCalled();
@@ -173,7 +173,7 @@ describe('the Rewards page', () => {
       expect(await screen.findByText(say('stopped'))).toBeInTheDocument();
       expect(track).toHaveBeenCalledWith('birthday_gift_stopped', { restaurant: BELLA.slug });
       rerender(given(null));
-      await user.click(button('Add a birthday gift'));
+      await user.click(button('Add a gift for birthdays'));
       expect(field('name')).toHaveValue('A free cake');
     });
 

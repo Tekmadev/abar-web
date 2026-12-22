@@ -27,7 +27,15 @@ export async function sticksOut(page: Page): Promise<string[]> {
       // is the area a finger may touch, such as a switch's.
       if (control.closest('.sr-only') !== null) continue;
       const words = control.innerText.trim();
-      if (words !== '' && control.scrollWidth > control.clientWidth + 1) found.push(words);
+      if (words === '' || control.scrollWidth <= control.clientWidth + 1) continue;
+      if (control.getAttribute('role') === 'switch') {
+        // Its touch area is wider than it is, also beside "On": what counts is what is in it.
+        const inside = document.createRange();
+        inside.selectNodeContents(control);
+        const [box, content] = [control.getBoundingClientRect(), inside.getBoundingClientRect()];
+        if (content.left >= box.left - 1 && content.right <= box.right + 1) continue;
+      }
+      found.push(words);
     }
     return found;
   });

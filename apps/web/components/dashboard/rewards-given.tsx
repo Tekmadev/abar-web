@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { TextButton, textButtonVariants } from '@/components/ui/text-button';
 import { Toggle } from '@/components/ui/toggle';
 import { usePageLive } from '@/components/ui/typed-before-hydration';
+import { cn } from '@/lib/cn';
 import type { CardRestaurant } from '@/lib/dashboard/opening-flow';
 import { formatMoney } from '@/lib/restaurants/labels';
 
@@ -108,7 +109,7 @@ export function RewardsGiven({
               label={tStaff('rewardsPage.reminders.title')}
               description={tStaff('rewardsPage.reminders.body')}
               checked={automations.reminders}
-              disabled={!live || busy}
+              disabled={!live}
               onCheckedChange={onReminders}
             />
           </li>
@@ -145,8 +146,14 @@ function GiftRow({
 }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 py-3">
-      <div className="flex min-w-28 flex-1 flex-col gap-0.5">
-        <h3 className="text-body font-medium text-ink">{title}</h3>
+      <div
+        className={cn(
+          'flex min-w-28 flex-1 flex-col gap-0.5',
+          // On a phone the words of a gift get the whole row, and the actions go under them.
+          what !== undefined && 'max-sm:basis-full',
+        )}
+      >
+        <h3 className="font-body text-body font-medium text-ink">{title}</h3>
         {what === undefined ? null : <p className="text-body wrap-anywhere text-ink">{what}</p>}
         <p className="text-small text-pretty text-muted">{detail}</p>
       </div>

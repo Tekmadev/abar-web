@@ -500,26 +500,43 @@ Migration `20261222090000_order_alerts`. When an Orders screen accepts an order,
 
 ## Reminders (W8b)
 
-Migration `20270108090000_reward_reminders`. Once a day the website reminds guests of the rewards they have, on phones with the app. Two kinds: a gift for the next visit can be used from now on (`ready`), and a reward is about to end (`expiring`). `apps/web/lib/push/reward-reminders.ts` sends them; the database decides everything else, so no copy of the server can get it wrong. The service role alone may call these functions.
+Migration `20270108090000_reward_reminders`. Once a day the website reminds guests of the rewards they have, on phones with the app. Three kinds: a gift for the next visit can be used from now on (`ready`), a reward is about to end (`expiring`), and a birthday gift is there (`birthday`, migration `20270110090000_birthday_gift`). `apps/web/lib/push/reward-reminders.ts` sends them; the database decides everything else, so no copy of the server can get it wrong. The service role alone may call these functions.
 
-1. `begin_reward_reminders(limit)` finds what is due, writes each as a row in `messages` (`push_only`, `sending`, template `reward_ready` or `reward_expiring`, `payload` the reward's id) and returns it with the phones to tell, ten at most, and what the notification says. The server asks again until the list is empty.
+1. `begin_reward_reminders(limit)` finds what is due, writes each as a row in `messages` (`push_only`, `sending`, template `reward_ready`, `reward_expiring` or `reward_birthday`, `payload` the reward's id) and returns it with the phones to tell, ten at most, and what the notification says. The server asks again until the list is empty.
 2. `finish_reward_reminders(sent, failed)` says which ones Expo took for at least one phone. A `sent` one is never sent again. A `failed` one is tried again the next day while it still counts, as the same row. One the server never spoke of (it stopped half-way) stays `sending` and is not sent again: better one reminder too few than the same one twice.
 
 **Who is reminded.** All of this has to hold:
 
 - The reward is active, can be used now and has not ended, at a restaurant that is `live` (one that closed for a while sends none).
-- `expiring`: seven days before the end by the restaurant's calendar, or as many as the restaurant's `expiry_reminder` automation says (`daysBefore`), but never earlier than half-way through the time the guest has. `ready`: only for a reward that had to wait (`starts_at`), in the first two days.
+- `expiring`: seven days before the end by the restaurant's calendar, or as many as the restaurant's `expiry_reminder` automation says (`daysBefore`), but never earlier than half-way through the time the guest has. `ready`: only for a reward that had to wait (`starts_at`), in the first two days. `birthday`: until the birthday, seven days.
 - The guest's latest answer to Abar's own push statement (`push-2026-12`, no restaurant) is yes, and they have a phone that still has the app.
 - It is between 9 in the morning and 9 in the evening at the restaurant.
 - The guest had no message from this restaurant in the last three days, and none from any restaurant in the last 20 hours. Of several rewards the one that ends first goes first.
 
-**Switching them off.** A restaurant without an `automations` row for `expiry_reminder` has reminders on; a row with `enabled = false` switches both kinds off. For every restaurant at once: `automations` in `private.feature_switches`.
+**Switching them off.** A restaurant without an `automations` row for `expiry_reminder` has reminders on; a row with `enabled = false` switches `ready` and `expiring` off. The owner has a switch for it on the Rewards page (`set_reminders`). News of a birthday gift is part of the gift and stops with it. For every restaurant at once, the gifts too: `automations` in `private.feature_switches`.
 
 **What a notification holds.** What the guest gets, the restaurant's name, the days left or the last day, and `data` for the app to open the reward (shared `RewardPushData`). Not the reward's code: a locked phone shows notifications to anyone near it.
 
 **When.** `/api/cron/reminders` runs between 17:00 and 18:00 UTC (`apps/web/vercel.json`), which is daytime in every Canadian time zone, summer and winter. Vercel's free plan allows a job once a day at most.
 
 `390_reward_reminders.test.sql` plays the days one after the other with `private.reward_reminders(now, limit)`, the same function with the moment as a parameter.
+
+## Birthday gifts (W8c)
+
+Migration `20270110090000_birthday_gift`. An owner can set a gift for guests' birthdays on the Rewards page. It is an offer of kind `birthday`, one active at a time in a restaurant (`offers_one_active_birthday`), and without one nobody gets anything.
+
+**Who gets it.** `give_birthday_gifts(limit)`, for the service role alone, runs in the same daily job as the reminders and before them. A guest gets the gift when all of this holds:
+
+- They told Abar their birthday (its month and day; a year is not looked at), and it is within seven days by the restaurant's calendar. Someone born on February 29 has it on the 28th in other years (`private.next_birthday`).
+- They have been at the restaurant: `visit_count` is above 0, so an order the kitchen took or a bill.
+- The restaurant is `live`.
+- They had no birthday gift from this restaurant in the last 300 days. That is once a year, and changing the birthday on the account brings no second one.
+
+**What they get** is an ordinary reward with the offer's rules (`private.offer_rules`). It can be used at once, and its days count from the birthday: with 14 days, until the end of the 14th day after it. Changing or stopping the gift leaves the ones already given as they are.
+
+**The owner's side.** `get_automations(restaurant)` answers `{ birthday_gift, reminders }` (shared `RestaurantAutomations`), and so do `save_birthday_gift(restaurant, gift)`, where null stops it, and `set_reminders(restaurant, enabled)`. All three are for the restaurant's own members. Starting a stopped gift again uses the same offer.
+
+`410_birthday_gift.test.sql` plays the days with `private.give_birthday_gifts(now, limit)`.
 
 ## Staff and redeeming
 
@@ -1408,7 +1425,7 @@ Policies:
 | `updated_at`         | timestamp with time zone | no   | `now()`             |
 | `points_price`       | integer                  | yes  |                     |
 
-Indexes: `offers_id_restaurant_id_key`, `offers_one_active_welcome`, `offers_pkey`, `offers_points_idx`, `offers_restaurant_idx`, `offers_reward_item_idx`
+Indexes: `offers_id_restaurant_id_key`, `offers_one_active_birthday`, `offers_one_active_welcome`, `offers_pkey`, `offers_points_idx`, `offers_restaurant_idx`, `offers_reward_item_idx`
 
 Triggers: `offers_audit`, `offers_set_updated_at`
 
@@ -1789,7 +1806,7 @@ One row per restaurant. Diners see live and paused restaurants only, through get
 
 Indexes: `restaurants_create_request_once`, `restaurants_pkey`, `restaurants_slug_key`, `restaurants_status_idx`
 
-Triggers: `restaurants_set_updated_at`
+Triggers: `hold_ordering`, `restaurants_set_updated_at`
 
 Policies:
 

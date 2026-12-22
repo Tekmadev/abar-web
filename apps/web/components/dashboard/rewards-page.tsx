@@ -9,7 +9,7 @@ import type {
   WelcomeGift,
 } from '@tekmadev/abar-shared/schemas';
 import { Gift, Plus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useOptimistic, useRef, useState } from 'react';
 
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -70,6 +70,8 @@ export function RewardsPageView({ restaurant, page, welcome, automations }: Rewa
   } | null>(null);
   /** The birthday gift is being stopped, or the reminders switched. */
   const [changing, setChanging] = useState(false);
+  /** The switch moves at once, and back when the change failed. */
+  const [reminders, showReminders] = useOptimistic(automations?.reminders ?? true);
   const noticeRef = useRef<HTMLDivElement>(null);
 
   const open = (reward: ManagedPointsReward | null) => {
@@ -122,17 +124,17 @@ export function RewardsPageView({ restaurant, page, welcome, automations }: Rewa
     track('birthday_gift_stopped', { restaurant: restaurant.slug });
     setNotice({ kind: 'birthdayStopped' });
   };
-  const switchReminders = async (on: boolean) => {
+  const switchReminders = (on: boolean) => {
     if (changing) return;
     setChanging(true);
     setNotice(null);
-    const result = await automationsAnswer(setRemindersAction(restaurant.id, on));
-    setChanging(false);
-    if (!result.ok) {
-      setNotice({ kind: 'failed', problem: 'unavailable' });
-      return;
-    }
-    track('reminders_switched', { restaurant: restaurant.slug, on });
+    startTransition(async () => {
+      showReminders(on);
+      const result = await automationsAnswer(setRemindersAction(restaurant.id, on));
+      setChanging(false);
+      if (result.ok) track('reminders_switched', { restaurant: restaurant.slug, on });
+      else setNotice({ kind: 'failed', problem: 'unavailable' });
+    });
   };
 
   const { currency, cents_per_point: centsPerPoint } = page;
@@ -195,7 +197,7 @@ export function RewardsPageView({ restaurant, page, welcome, automations }: Rewa
 
       <RewardsGiven
         welcome={welcome}
-        automations={automations}
+        automations={automations === undefined ? undefined : { ...automations, reminders }}
         currency={currency}
         busy={changing}
         onBirthday={() => {
@@ -207,7 +209,7 @@ export function RewardsPageView({ restaurant, page, welcome, automations }: Rewa
           }));
         }}
         onStopBirthday={() => void stopBirthday()}
-        onReminders={(on) => void switchReminders(on)}
+        onReminders={switchReminders}
       />
 
       {former.length === 0 ? null : (
