@@ -64,7 +64,6 @@ export const orderPerksEn = {
   getGift: 'Get my gift',
   getPoints: 'Get my points',
   addPoints: 'Add my points',
-  finishing: 'Adding it to your account...',
   failed: "We couldn't add this to your account. Try again.",
   /** The sign-up behind the order's page. */
   signUp: {
@@ -72,7 +71,12 @@ export const orderPerksEn = {
     title: 'Sign up to get it',
     body: "Enter your mobile number and we'll text you a code.",
     /** After Google, which gives a name and an email but no number. */
-    phoneBody: 'The last step. We text you a code to check it.',
+    phoneBody: "We'll text you a code to check it.",
+    /** Under it, the name and email the account gets: "From Google: Sam, sam@example.com". */
+    fromGoogle: 'From Google: {details}',
+    /** For a guest whose account only lacks an email. */
+    emailTitle: 'Add your email',
+    emailBody: 'It goes on your Abar account.',
     numberHasAccount:
       'This number already has an Abar account. Go back to your order and sign in with the number.',
   },

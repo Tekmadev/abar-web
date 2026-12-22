@@ -9,7 +9,7 @@ describe('teamReturnPath', () => {
       '/g/K7M3QP2AK7M3QP2A',
       '/r/bella-casa',
       '/r/bella-casa?t=12',
-      '/r/bella-casa/welcome',
+      '/r/bella-casa/order/3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f/claim',
       '/rewards/0b6c5f1e-8a8f-4a52-9a8e-2c9c5f0c1d2e',
       '/orders',
       '/orders/redeem?code=ABC',

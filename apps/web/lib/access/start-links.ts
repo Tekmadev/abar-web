@@ -5,7 +5,6 @@ import { OPENING_SOON_PATH } from '@/lib/routing/prelaunch';
 export type TeamStartLinkKey =
   | 'restaurant'
   | 'table'
-  | 'welcome'
   | 'setup'
   | 'home'
   | 'menu'
@@ -54,8 +53,8 @@ export function teamStartOrigin(host: string, rootDomain: string): string {
 }
 
 /**
- * The /access page's start list once team access is on: the test restaurant's page and welcome
- * gift (when ABAR_TEAM_RESTAURANT_SLUG is set), a table's QR code link (`/q/<code>`, when
+ * The /access page's start list once team access is on: the test restaurant's page
+ * (when ABAR_TEAM_RESTAURANT_SLUG is set), a table's QR code link (`/q/<code>`, when
  * ABAR_TEAM_TABLE_CODE is set: the menu with the table set, as after a scan), setting up a new
  * restaurant, its dashboard's Home, Menu and QR codes pages, the Orders screen, the Staff, Rewards and Settings pages, staff
  * redeem, and the opening-soon page as everyone else sees it.
@@ -74,14 +73,9 @@ export function teamStartLinks({
       : [{ key: 'restaurant', href: `${origin}/r/${restaurantSlug}` }];
   const table: TeamStartLink[] =
     tableCode === undefined ? [] : [{ key: 'table', href: `${origin}/q/${tableCode}` }];
-  const welcome: TeamStartLink[] =
-    restaurantSlug === undefined
-      ? []
-      : [{ key: 'welcome', href: `${origin}/r/${restaurantSlug}/welcome` }];
   return [
     ...page,
     ...table,
-    ...welcome,
     { key: 'setup', href: `${origin}/dashboard/setup` },
     { key: 'home', href: `${origin}/dashboard` },
     { key: 'menu', href: `${origin}/dashboard/menu` },

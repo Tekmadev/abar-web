@@ -162,7 +162,7 @@ select is(
   'an order still being made gives its points when it is served'
 );
 select is(tests.points('first') ->> 'state', 'coming', 'as its page says');
-select is(tests.balance('nora', 'rest_a'), null, 'and until then none');
+select is(tests.balance('nora', 'rest_a'), 0, 'and until then none');
 select tests.serve('first');
 select is(tests.points('first') ->> 'state', 'given', 'served, they are given');
 select is(tests.points('first') ->> 'points', '245', 'all of them');

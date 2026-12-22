@@ -1,8 +1,8 @@
 /**
  * Staff redeem and the owner's Staff page in the Supabase stand-in (supabase-mock.ts): staff and
  * their PINs, unlocking a screen, checking and redeeming a code, points for a guest's bill, and
- * what happened, with the database's rules (docs/DATA_MODEL.md, "Staff and redeeming") from the shared package. It leaves
- * out what no test needs: the limits' windows never end, and a visit always earns a point.
+ * what happened, with the database's rules (docs/DATA_MODEL.md, "Staff and redeeming") from the
+ * shared package. It leaves out what no test needs: the limits' windows never end, and a visit always earns a point.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -53,6 +53,10 @@ export interface MockReward {
   /** What the guest paid in points; missing for a gift. */
   pointsSpent?: number;
   rules: RewardRules;
+  /** The order that brought it, for a welcome gift. */
+  orderId?: string;
+  /** For the guest's next visit: not before. */
+  startsAt?: Date;
   expiresAt: Date;
   redeemedAt: Date | null;
   redeemedBy: string | null;
@@ -186,6 +190,7 @@ function staffReward(reward: MockReward): StaffReward {
     title: reward.title,
     description: reward.description,
     points_spent: reward.pointsSpent ?? null,
+    starts_at: reward.startsAt?.toISOString() ?? null,
     rules: { minSpendCents, dineInOnly, validDays, validTime },
     expires_at: reward.expiresAt.toISOString(),
     redeemed_at: reward.redeemedAt?.toISOString() ?? null,
@@ -396,6 +401,7 @@ export function answerRedeem(
       const check = checkRedeemable(
         {
           status: reward.redeemedAt === null ? 'active' : 'redeemed',
+          starts_at: reward.startsAt?.toISOString() ?? null,
           expires_at: reward.expiresAt.toISOString(),
           rules_snapshot: reward.rules,
         },

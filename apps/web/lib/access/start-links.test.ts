@@ -40,7 +40,6 @@ describe('teamStartLinks', () => {
     ).toEqual([
       { key: 'restaurant', href: 'https://abar.food/r/bella-casa' },
       { key: 'table', href: 'https://abar.food/q/7KQ2MXPA' },
-      { key: 'welcome', href: 'https://abar.food/r/bella-casa/welcome' },
       { key: 'setup', href: 'https://abar.food/dashboard/setup' },
       { key: 'home', href: 'https://abar.food/dashboard' },
       { key: 'menu', href: 'https://abar.food/dashboard/menu' },
@@ -86,7 +85,6 @@ describe('teamStartLinks', () => {
       }).map(({ key }) => key),
     ).toEqual([
       'restaurant',
-      'welcome',
       'setup',
       'home',
       'menu',

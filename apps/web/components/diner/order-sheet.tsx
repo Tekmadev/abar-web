@@ -142,7 +142,7 @@ export function OrderSheet({
           table: typed === '' ? 'none' : typed === table ? 'qr' : 'typed',
           has_notes: note !== '',
         });
-        router.push(orderPath(restaurantSlug, result.orderId, true));
+        router.push(orderPath(restaurantSlug, result.orderId, { fresh: true }));
         return;
       }
       if (result !== null && 'issues' in result) {

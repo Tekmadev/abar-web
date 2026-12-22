@@ -1,8 +1,10 @@
+import { promoConsentText } from '@tekmadev/abar-shared/consent-wordings';
 import { t } from '@tekmadev/abar-shared/copy';
 
 import type { AppBannerText } from '@/components/welcome/app-banner';
 import type { AppSoonText } from '@/components/welcome/app-soon';
-import type { EmailAskText } from '@/components/welcome/email-ask';
+import { type TextPart, withLinks } from '@/lib/linked-text';
+import { PRIVACY_PATH, TERMS_PATH } from '@/lib/routing/prelaunch';
 
 /** The "coming soon" sheet's words, read on the server. */
 export function appSoonText(): AppSoonText {
@@ -14,16 +16,14 @@ export function groupAppSoonText(): AppSoonText {
   return { ...appSoonText(), body: t('groupLink.soon') };
 }
 
-/** The words of the email form on a new gift's page, read on the server. */
-export function emailAskText(): EmailAskText {
+/** What the sign-up's two boxes say: the terms with their links, and the restaurant's offers. */
+export function signUpBoxes(restaurantName: string): { termsParts: TextPart[]; promoText: string } {
   return {
-    label: t('reward.email.label'),
-    hint: t('welcome.emailHint'),
-    save: t('common.save'),
-    saving: t('common.saving'),
-    saved: t('reward.email.saved', { email: '{email}' }),
-    invalid: t('welcome.emailInvalid'),
-    failed: t('errors.generic'),
+    termsParts: withLinks((marks) => t('welcome.acceptTerms.label', marks), {
+      terms: { text: t('welcome.acceptTerms.terms'), href: TERMS_PATH },
+      privacy: { text: t('welcome.acceptTerms.privacy'), href: PRIVACY_PATH },
+    }),
+    promoText: promoConsentText(restaurantName),
   };
 }
 

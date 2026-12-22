@@ -1,4 +1,4 @@
-import type { MyReward } from '@tekmadev/abar-shared/schemas';
+import type { MyReward, OrderPerks } from '@tekmadev/abar-shared/schemas';
 import { demoThemes } from '@tekmadev/abar-shared/theme';
 
 /** Fixed, so the time left reads the same on every visit. */
@@ -24,7 +24,7 @@ export const EXAMPLE_REWARD: MyReward = {
     expiryDays: 14,
   },
   title: 'Welcome to Bella Casa',
-  reward_description: 'A free tiramisu with your first meal.',
+  reward_description: 'A free tiramisu',
   restaurant_slug: 'bella-casa',
   restaurant_name: 'Bella Casa',
   logo_path: null,
@@ -33,4 +33,21 @@ export const EXAMPLE_REWARD: MyReward = {
   first_name: 'Sam',
   currency: 'CAD',
   timezone: 'America/Toronto',
+};
+
+/** What a first order at Bella Casa gives a guest who ordered without an account. */
+export const EXAMPLE_ORDER_PERKS: OrderPerks = {
+  needs: 'sign_up',
+  gift: {
+    state: 'offered',
+    title: EXAMPLE_REWARD.title,
+    reward_description: EXAMPLE_REWARD.reward_description,
+    reward_id: null,
+  },
+  points: {
+    state: 'offered',
+    points: 245,
+    points_balance: 0,
+    reward: { title: 'Free tiramisu', points_price: 1000 },
+  },
 };

@@ -1,20 +1,16 @@
 import { t } from '@tekmadev/abar-shared/copy';
-import { effectiveRewardStatus, formatRewardCode } from '@tekmadev/abar-shared/rules';
+import { effectiveRewardStatus, formatRewardCode, startsLater } from '@tekmadev/abar-shared/rules';
 import type { MyReward } from '@tekmadev/abar-shared/schemas';
 import { Clock } from 'lucide-react';
 import Link from 'next/link';
 
-// The server-drawn banner: the kit's Banner is a client component that brings the copy
-// catalogue, which this page's script budget has no room for.
-import { BannerBase } from '@/components/ui/banner-base';
 import { Button } from '@/components/ui/button';
 import { TextButton } from '@/components/ui/text-button';
 import { mediaUrl } from '@/lib/restaurants/labels';
 import { signOutToMenuAction } from '@/lib/welcome/actions';
 import { rewardDate, rewardNames, rulesLines, timeLeft } from '@/lib/welcome/labels';
-import { appSoonText, emailAskText } from '@/lib/welcome/text';
+import { appSoonText } from '@/lib/welcome/text';
 
-import { EmailAsk } from './email-ask';
 import { GiftTicket } from './gift-ticket';
 import { RewardQr } from './reward-qr';
 import { RewardViewed } from './reward-viewed';
@@ -26,44 +22,27 @@ export interface RewardViewProps {
   /** The restaurant's time zone and currency, for dates and amounts. */
   timeZone: string;
   currency: string;
-  /** How the diner got here (lib/welcome/flow.ts, `rewardPath`). */
-  note: 'new' | 'again' | null;
-  /** Right after connecting Google to this account: whether it worked; else null. */
-  googleLinked?: boolean | null;
-  /**
-   * Whether the diner's account has an email. A new gift's page asks for one when it has none;
-   * leave it out when that is not known, and nothing is asked.
-   */
-  hasEmail?: boolean;
 }
 
 /**
  * A3: a reward, drawn on the server, as a ticket (`GiftTicket`): the restaurant's colours on top,
  * and a stub on Abar's light paper with the code and its QR, because scanners need dark on light.
- * An active reward shows its code, QR and time left; a used, expired or cancelled one says so
- * and hides them.
+ * An active reward shows its code, QR and time left, and a gift for the next visit from when it can
+ * be used; a used, expired or cancelled one says so and hides them.
  */
-export function RewardView({
-  reward,
-  now,
-  timeZone,
-  currency,
-  note,
-  googleLinked = null,
-  hasEmail,
-}: RewardViewProps) {
+export function RewardView({ reward, now, timeZone, currency }: RewardViewProps) {
   const status = effectiveRewardStatus(reward, now);
   const active = status === 'active';
   const logo = mediaUrl(reward.logo_path, 'logo');
-  const left = active ? timeLeft(reward.expires_at, now) : null;
+  const later = active && startsLater(reward, now) ? (reward.starts_at ?? null) : null;
+  const left = !active
+    ? null
+    : later === null
+      ? timeLeft(reward.expires_at, now)
+      : t('reward.startsOn', { date: rewardDate(later, timeZone) });
   const rules = rulesLines(reward.rules_snapshot, currency);
   const { what, more } = rewardNames(reward);
-  const title =
-    status !== 'active'
-      ? t(`reward.ended.${status}`)
-      : note === 'again'
-        ? t('reward.alreadyTitle')
-        : t('reward.readyTitle');
+  const title = status === 'active' ? t('reward.readyTitle') : t(`reward.ended.${status}`);
   const ended =
     status === 'redeemed' && reward.redeemed_at !== null
       ? t('reward.redeemed', { date: rewardDate(reward.redeemed_at, timeZone) })
@@ -75,14 +54,8 @@ export function RewardView({
 
   return (
     <main id="main" className="mx-auto flex w-full max-w-phone flex-col gap-6 px-screen pt-6 pb-12">
-      <RewardViewed restaurant={reward.restaurant_slug} status={status} fresh={note === 'new'} />
+      <RewardViewed restaurant={reward.restaurant_slug} status={status} />
       <h1 className="font-heading text-h1">{title}</h1>
-      {googleLinked === null ? null : (
-        <BannerBase
-          tone={googleLinked ? 'success' : 'info'}
-          title={googleLinked ? t('welcome.googleLinked') : t('welcome.googleNotLinked')}
-        />
-      )}
 
       <GiftTicket
         label={what}
@@ -136,10 +109,6 @@ export function RewardView({
         </Button>
         {active ? <SaveToApp label={t('reward.saveToApp')} soon={appSoonText()} /> : null}
       </div>
-
-      {note === 'new' && hasEmail !== undefined ? (
-        <EmailAsk text={emailAskText()} known={hasEmail} restaurant={reward.restaurant_slug} />
-      ) : null}
 
       <form action={signOutToMenuAction} className="text-small text-muted">
         <input type="hidden" name="restaurant" value={reward.restaurant_slug} />

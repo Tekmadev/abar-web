@@ -1,17 +1,21 @@
 import { t } from '@tekmadev/abar-shared/copy';
+import { tOrderPerks } from '@tekmadev/abar-shared/copy/order-perks';
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fakeOrder } from '@/test/order-fixture';
+import { fakeOrder, fakeOrderPerks } from '@/test/order-fixture';
 
 import { ORDER_POLL_MS, OrderLive } from './order-live';
-import { OrderView } from './order-view';
+import { OrderView, type OrderViewProps } from './order-view';
 
 const mocks = vi.hoisted(() => ({ refresh: vi.fn(), track: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
 vi.mock('@/lib/analytics/client', () => ({ track: mocks.track }));
+vi.mock('@/lib/welcome/actions', () => ({ claimOrderAction: vi.fn() }));
 
 const profile = { slug: 'bella-casa', name: 'Bella Casa' };
+const view = (props: Pick<OrderViewProps, 'order'> & Partial<OrderViewProps>) =>
+  render(<OrderView profile={profile} perks={null} giftOnOffer={false} {...props} />);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -22,7 +26,7 @@ afterEach(() => {
 
 describe('OrderView (A7)', () => {
   it('shows a new order: its number, table, progress and lines', () => {
-    render(<OrderView order={fakeOrder({ notes: 'No onions' })} profile={profile} fresh />);
+    view({ order: fakeOrder({ notes: 'No onions' }), notes: { fresh: true } });
     expect(
       screen.getByRole('heading', { level: 1, name: t('order.placedTitle') }),
     ).toBeInTheDocument();
@@ -56,13 +60,7 @@ describe('OrderView (A7)', () => {
   });
 
   it('names the restaurant when opened again later, and follows the kitchen', () => {
-    render(
-      <OrderView
-        order={fakeOrder({ status: 'ready', table_label: null })}
-        profile={profile}
-        fresh={false}
-      />,
-    );
+    view({ order: fakeOrder({ status: 'ready', table_label: null }) });
     expect(
       screen.getByRole('heading', {
         level: 1,
@@ -82,7 +80,7 @@ describe('OrderView (A7)', () => {
   });
 
   it('stops saying it updates once served', () => {
-    render(<OrderView order={fakeOrder({ status: 'served' })} profile={profile} fresh={false} />);
+    view({ order: fakeOrder({ status: 'served' }) });
     expect(screen.getByText(t('order.statusDetail.served'))).toBeInTheDocument();
     expect(screen.queryByText(t('order.liveHint'))).not.toBeInTheDocument();
     for (const item of within(screen.getByRole('list', { name: t('order.progress') })).getAllByRole(
@@ -93,29 +91,49 @@ describe('OrderView (A7)', () => {
   });
 
   it('says a cancelled order was cancelled, with the reason, and asks for nothing', () => {
-    render(
-      <OrderView
-        order={fakeOrder({ status: 'cancelled', cancel_reason: 'Kitchen closed early' })}
-        profile={profile}
-        fresh={false}
-      />,
-    );
+    view({ order: fakeOrder({ status: 'cancelled', cancel_reason: 'Kitchen closed early' }) });
     expect(screen.getByText(t('order.statusDetail.cancelled'))).toBeInTheDocument();
     expect(screen.getByText('Kitchen closed early')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: t('order.progress') })).not.toBeInTheDocument();
     expect(screen.queryByText(t('cart.payAtTable'))).not.toBeInTheDocument();
     expect(screen.queryByText(t('order.liveHint'))).not.toBeInTheDocument();
   });
+
+  it('says what the order gives, between its progress and what was ordered', () => {
+    view({
+      order: fakeOrder(),
+      perks: fakeOrderPerks(),
+      giftOnOffer: true,
+      notes: { claim: 'claimed' },
+    });
+    const gift = screen.getByRole('region', { name: tOrderPerks('gift.offered') });
+    const progress = screen.getByRole('list', { name: t('order.progress') });
+    expect(gift.compareDocumentPosition(progress)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+    expect(gift.compareDocumentPosition(screen.getByText('Margherita'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    const states = { restaurant: 'bella-casa', gift: 'offered', points: 'offered' };
+    expect(mocks.track).toHaveBeenCalledWith('order_viewed', {
+      ...states,
+      status: 'new',
+      fresh: false,
+    });
+    expect(mocks.track).toHaveBeenCalledWith('order_perks_claimed', states);
+  });
 });
+
+const live = { restaurant: 'bella-casa', claimed: false, gift: 'none', points: 'none' };
 
 describe('OrderLive', () => {
   it('asks for the page again every few seconds while it is on screen', () => {
     vi.useFakeTimers();
-    render(<OrderLive restaurant="bella-casa" status="new" fresh live />);
+    render(<OrderLive {...live} status="new" fresh live />);
     expect(mocks.track).toHaveBeenCalledWith('order_viewed', {
       restaurant: 'bella-casa',
       status: 'new',
       fresh: true,
+      gift: 'none',
+      points: 'none',
     });
     act(() => {
       vi.advanceTimersByTime(ORDER_POLL_MS * 2);
@@ -138,10 +156,8 @@ describe('OrderLive', () => {
 
   it('stops asking once nothing more will change', () => {
     vi.useFakeTimers();
-    const { rerender } = render(
-      <OrderLive restaurant="bella-casa" status="ready" fresh={false} live />,
-    );
-    rerender(<OrderLive restaurant="bella-casa" status="served" fresh={false} live={false} />);
+    const { rerender } = render(<OrderLive {...live} status="ready" fresh={false} live />);
+    rerender(<OrderLive {...live} status="served" fresh={false} live={false} />);
     act(() => {
       vi.advanceTimersByTime(ORDER_POLL_MS * 3);
     });

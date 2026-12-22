@@ -45,7 +45,7 @@ describe('the Staff page', () => {
     expect(within(ana).getByRole('cell', { name: 'Today, 8:14 p.m.' })).toBeInTheDocument();
     const leo = screen.getByRole('row', { name: /Leo/ });
     expect(within(leo).getByRole('cell', { name: 'Not yet' })).toBeInTheDocument();
-    expect(screen.getByText('A free tiramisu with your first meal.')).toBeInTheDocument();
+    expect(screen.getByText('A free tiramisu')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: tStaff('staffPage.openRedeem') })).toHaveAttribute(
       'href',
       '/orders/redeem',

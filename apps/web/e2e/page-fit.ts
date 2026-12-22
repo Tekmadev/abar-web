@@ -6,7 +6,7 @@ import { expect } from './test';
 /** Guest pages that have to hold on a narrow screen and with large text. */
 export const GUEST_PAGES = [
   '/r/bella-casa?t=12',
-  '/r/bella-casa/welcome',
+  '/dev/claim',
   '/dev/reward',
   '/opening-soon',
   '/terms',

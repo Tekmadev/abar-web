@@ -2,13 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeReward } from '@/test/auth-fixture';
-import { CHECKOUT_ATTEMPT, fakeOrder } from '@/test/order-fixture';
+import { CHECKOUT_ATTEMPT, fakeOrder, fakeOrderPerks } from '@/test/order-fixture';
 
 import {
-  claimWelcome,
+  claimOrderPerks,
   completeSignUp,
   createMergeTicket,
   getMyOrder,
+  getMyOrderPerks,
   getMyProfile,
   getMyRewards,
   placeOrder,
@@ -168,21 +169,30 @@ describe('signing up and claiming', () => {
     });
   });
 
+  it('reads what an order gives, or that it gives nothing', async () => {
+    respond(fakeOrderPerks());
+    await expect(getMyOrderPerks('t', fakeOrder().id)).resolves.toEqual(fakeOrderPerks());
+    expect(call().url).toBe('http://127.0.0.1:3199/rest/v1/rpc/get_my_order_perks');
+    expect(call().body).toEqual({ p_order_id: fakeOrder().id });
+    respond(null);
+    await expect(getMyOrderPerks('t', fakeOrder().id)).resolves.toBeNull();
+  });
+
   it('sends the offers box as wording versions, and none when unticked', async () => {
-    const reward = fakeReward();
-    respond([{ result: 'claimed', reward_id: reward.id }]);
-    const claim = { restaurantSlug: 'bella-casa', promoConsent: true, qrCode: null };
-    await expect(claimWelcome('t', claim, ['promo-sms', 'promo-email'])).resolves.toEqual({
-      result: 'claimed',
-      reward_id: reward.id,
+    respond({ ok: true, perks: null });
+    const claim = { orderId: fakeOrder().id, promoConsent: true, qrCode: null };
+    await expect(claimOrderPerks('t', claim, ['promo-sms', 'promo-email'])).resolves.toEqual({
+      ok: true,
+      perks: null,
     });
+    expect(call().url).toBe('http://127.0.0.1:3199/rest/v1/rpc/claim_order_perks');
     expect(call().body).toEqual({
-      p_slug: 'bella-casa',
+      p_order_id: fakeOrder().id,
       p_source: 'web_claim',
       p_promo_wording_versions: ['promo-sms', 'promo-email'],
       p_qr_code: null,
     });
-    await claimWelcome('t', { ...claim, promoConsent: false }, ['promo-sms']);
+    await claimOrderPerks('t', { ...claim, promoConsent: false }, ['promo-sms']);
     expect(call().body).toMatchObject({ p_promo_wording_versions: [] });
   });
 });

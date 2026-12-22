@@ -1,14 +1,18 @@
 /** @vitest-environment node */
 import { describe, expect, it } from 'vitest';
 
+import { orderClaimPath } from '@/lib/orders/paths';
+
 import {
-  claimPagePath,
   codeChallenge,
   decodeGoogleFlow,
   encodeGoogleFlow,
   newCodeVerifier,
   safeNext,
 } from './google';
+
+const ORDER_ID = '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f';
+const CLAIM_PAGE = `/r/bella-casa/order/${ORDER_ID}/claim`;
 
 describe('PKCE', () => {
   it('derives the challenge as RFC 7636 does', () => {
@@ -27,25 +31,27 @@ describe('PKCE', () => {
 
 describe('where Google returns to', () => {
   it('is only a claim page on this site', () => {
-    expect(safeNext('/r/bella-casa/welcome')).toBe('/r/bella-casa/welcome');
-    expect(claimPagePath('bella-casa')).toBe('/r/bella-casa/welcome');
+    expect(safeNext(CLAIM_PAGE)).toBe(CLAIM_PAGE);
+    expect(orderClaimPath('bella-casa', ORDER_ID)).toBe(CLAIM_PAGE);
     for (const value of [
       null,
       undefined,
       '',
       '/r/bella-casa',
-      'https://evil.example/r/bella-casa/welcome',
-      '//evil.example/r/x/welcome',
-      '/r/Bella/welcome',
-      '/r/../welcome',
-      '/r/bella-casa/welcome?x=1',
+      `https://evil.example${CLAIM_PAGE}`,
+      `//evil.example${CLAIM_PAGE}`,
+      `/r/Bella/order/${ORDER_ID}/claim`,
+      `/r/../order/${ORDER_ID}/claim`,
+      '/r/bella-casa/order/12/claim',
+      `/r/bella-casa/order/${ORDER_ID}`,
+      `${CLAIM_PAGE}?x=1`,
     ]) {
       expect(safeNext(value)).toBeNull();
     }
   });
 
   it('carries the verifier and the page in its cookie', () => {
-    const flow = { verifier: newCodeVerifier(), next: '/r/bella-casa/welcome' };
+    const flow = { verifier: newCodeVerifier(), next: CLAIM_PAGE };
     expect(decodeGoogleFlow(encodeGoogleFlow(flow))).toEqual(flow);
   });
 
@@ -53,7 +59,7 @@ describe('where Google returns to', () => {
     const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
     expect(decodeGoogleFlow(undefined)).toBeNull();
     expect(decodeGoogleFlow('nope')).toBeNull();
-    expect(decodeGoogleFlow(encode(['short', '/r/bella-casa/welcome']))).toBeNull();
+    expect(decodeGoogleFlow(encode(['short', CLAIM_PAGE]))).toBeNull();
     expect(decodeGoogleFlow(encode([newCodeVerifier(), 'https://evil.example']))).toBeNull();
     expect(decodeGoogleFlow('x'.repeat(2000))).toBeNull();
   });

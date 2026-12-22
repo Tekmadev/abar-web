@@ -18,12 +18,20 @@ export function OrderLive({
   status,
   fresh,
   live,
+  claimed,
+  gift,
+  points,
 }: {
   restaurant: string;
   status: string;
   fresh: boolean;
   /** False once the order is served or cancelled: nothing more will change. */
   live: boolean;
+  /** Right after claiming what the order gives (`order_perks_claimed`). */
+  claimed: boolean;
+  /** What the page says about its gift and its points when it opens, or `none`. */
+  gift: string;
+  points: string;
 }) {
   const router = useRouter();
 
@@ -31,8 +39,9 @@ export function OrderLive({
   useEffect(() => {
     if (viewed.current) return;
     viewed.current = true;
-    track('order_viewed', { restaurant, status, fresh });
-  }, [restaurant, status, fresh]);
+    track('order_viewed', { restaurant, status, fresh, gift, points });
+    if (claimed) track('order_perks_claimed', { restaurant, gift, points });
+  }, [restaurant, status, fresh, claimed, gift, points]);
 
   useEffect(() => {
     if (!live) return;

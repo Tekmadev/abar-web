@@ -144,9 +144,9 @@ export const LEGAL_ACCEPTANCE_SOURCES = ['web_sign_up', 'app_sign_up'] as const;
 
 /**
  * Finishing sign-up, right after the phone is confirmed: `complete_sign_up()`. The birthday is
- * optional, and an account can do without an email (null; one saved before stays), but a welcome gift
- * asks for one. The terms box must be ticked. The client sends the versions of the terms and privacy notice it showed (`LEGAL_VERSIONS`); the
- * database checks that they were published.
+ * optional, and an account can do without an email (null; one saved before stays), but a welcome
+ * gift asks for one. The terms box must be ticked. The client sends the versions of the terms and
+ * privacy notice it showed (`LEGAL_VERSIONS`); the database checks that they were published.
  */
 export const SignUpDetailsInput = z.strictObject({
   firstName: FirstName,

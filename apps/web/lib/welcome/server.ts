@@ -1,36 +1,45 @@
 import 'server-only';
 
-import { tPlural } from '@tekmadev/abar-shared/copy';
-import type { MyReward, RestaurantProfile } from '@tekmadev/abar-shared/schemas';
+import { tOrderPerks } from '@tekmadev/abar-shared/copy/order-perks';
+import { effectiveRewardStatus } from '@tekmadev/abar-shared/rules';
+import type {
+  MyReward,
+  RestaurantProfile,
+  WelcomeOffer as OfferedGift,
+} from '@tekmadev/abar-shared/schemas';
 import { cookies } from 'next/headers';
 
 import type { WelcomeOfferView } from '@/components/welcome/welcome-offer';
-import { claimPagePath } from '@/lib/auth/google';
 import { readSession } from '@/lib/auth/server';
 import { getMyRewards } from '@/lib/auth/user-api';
+import { giftConditions } from '@/lib/orders/perks';
 import { reportServerError } from '@/lib/report-server-error';
 
 import { APP_BANNER_COOKIE } from './cookies';
 import { rewardPath } from './flow';
-import { offerRulesLines, rewardNames } from './labels';
+import { rewardNames } from './labels';
 
 /** True when the diner closed the "Get the app" bar in the last 7 days. */
 export async function appBannerDismissed(): Promise<boolean> {
   return (await cookies()).get(APP_BANNER_COOKIE)?.value === '1';
 }
 
-/** The diner's welcome reward at this restaurant, whatever its state, from their rewards. */
+/** The diner's welcome gift at this restaurant, whatever became of it, from their rewards. */
 export function findWelcomeReward(rewards: readonly MyReward[], slug: string): MyReward | null {
   return (
     rewards.find(
-      (reward) => reward.restaurant_slug === slug && reward.rules_snapshot.kind === 'welcome',
+      (reward) =>
+        reward.restaurant_slug === slug &&
+        reward.rules_snapshot.kind === 'welcome' &&
+        // Taken back with the order it came from: the next order brings another.
+        reward.status !== 'void',
     ) ?? null
   );
 }
 
 /**
  * The signed-in diner's rewards, or none when signed out. A failure is reported and read as
- * none: the pages then offer the claim, and claiming finds the reward the diner has.
+ * none: the menu then shows the gift as to a new diner, and an order finds the one they have.
  */
 export async function signedInRewards(): Promise<MyReward[]> {
   const session = await readSession();
@@ -43,18 +52,39 @@ export async function signedInRewards(): Promise<MyReward[]> {
   }
 }
 
-/** A1 on the menu: the restaurant's welcome offer, or null when it has none to give now. */
+/** The gift a first order here comes with, while the restaurant gives one. */
+export function openWelcomeOffer(profile: RestaurantProfile): OfferedGift | null {
+  return profile.status === 'live' ? profile.welcome_offer : null;
+}
+
+/**
+ * A1 on the menu: the restaurant's welcome gift, or the way to it for a diner who has it. Null when
+ * the restaurant gives none now, or the diner has used theirs or let it expire.
+ */
 export function welcomeOfferView(
   profile: RestaurantProfile,
   reward: MyReward | null,
+  now: Date,
 ): WelcomeOfferView | null {
-  const offer = profile.welcome_offer;
-  if (offer === null || profile.status !== 'live') return null;
+  if (reward !== null) {
+    if (effectiveRewardStatus(reward, now) !== 'active') return null;
+    const gift = rewardNames(reward).what;
+    return {
+      kind: 'held',
+      text: tOrderPerks('gift.menuBar', { gift }),
+      href: rewardPath(reward.id),
+    };
+  }
+  const offer = openWelcomeOffer(profile);
+  if (offer === null) return null;
+  const takesOrders = profile.ordering_mode !== 'loyalty_only';
+  const [nextVisit, ...conditions] = giftConditions(offer, profile.currency);
   return {
+    kind: 'offer',
+    title: takesOrders ? tOrderPerks('gift.menu') : tOrderPerks('gift.menuNoOrders'),
     gift: rewardNames({ ...offer, points_spent: null }).what,
-    rules: offerRulesLines(offer, profile.currency),
-    validFor: tPlural('welcome.validFor', offer.expiry_days),
-    claimHref: claimPagePath(profile.slug),
-    rewardHref: reward === null ? null : rewardPath(reward.id, null),
+    about: takesOrders
+      ? [[nextVisit, ...conditions].join(' · ')]
+      : [tOrderPerks('gift.noOrdersBody'), conditions.join(' · ')],
   };
 }

@@ -1,4 +1,5 @@
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
+import { startsLater } from '@tekmadev/abar-shared/rules';
 import type { BillReceipt, RewardRefusal, StaffReward } from '@tekmadev/abar-shared/schemas';
 import { Check, X } from 'lucide-react';
 import type { Ref } from 'react';
@@ -150,6 +151,10 @@ export function refusalLines(
     case 'void':
       return [tStaff('redeem.refused.void.body')];
     case 'not_valid_now':
+      if (startsLater(reward, now) && reward.starts_at !== null) {
+        const date = rewardDate(reward.starts_at, timeZone);
+        return [tStaff('redeem.refused.not_valid_now.nextVisit', { date })];
+      }
       return [tStaff('redeem.refused.not_valid_now.body'), ...whenLines(reward.rules)];
   }
 }

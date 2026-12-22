@@ -45,10 +45,7 @@ const line = (item: Parameters<typeof activityLine>[0]) => {
 
 describe('activityLine', () => {
   it('says what was given, by whom and for whom', () => {
-    expect(line(fakeActivity())).toEqual([
-      'A free tiramisu with your first meal.',
-      'Redeemed by Ana · For Sam',
-    ]);
+    expect(line(fakeActivity())).toEqual(['A free tiramisu', 'Redeemed by Ana · For Sam']);
   });
 
   it('says why a code was refused, and which code when no guest is known', () => {

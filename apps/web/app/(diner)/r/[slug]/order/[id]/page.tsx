@@ -14,14 +14,13 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton, SkeletonGroup } from '@/components/ui/skeleton';
 import { AppBanner } from '@/components/welcome/app-banner';
 import { readSession } from '@/lib/auth/server';
-import { getMyOrder, UserApiError } from '@/lib/auth/user-api';
+import { getMyOrder, getMyOrderPerks, UserApiError } from '@/lib/auth/user-api';
+import { isOrderId, readOrderNotes } from '@/lib/orders/paths';
 import { reportServerError } from '@/lib/report-server-error';
 import { getRestaurantProfile } from '@/lib/restaurants/api';
 import { isValidSlug } from '@/lib/slug';
-import { appBannerDismissed } from '@/lib/welcome/server';
+import { appBannerDismissed, openWelcomeOffer } from '@/lib/welcome/server';
 import { appBannerText } from '@/lib/welcome/text';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** An order is the diner's own: never in search results, never cached. */
 export const metadata: Metadata = {
@@ -45,7 +44,7 @@ async function Order({
   const { slug, id } = await params;
   if (!isValidSlug(slug)) return <OrderNotFound slug={null} />;
   const session = await readSession();
-  if (!UUID.test(id) || session === null) return <OrderNotFound slug={slug} />;
+  if (!isOrderId(id) || session === null) return <OrderNotFound slug={slug} />;
 
   let found: Awaited<ReturnType<typeof load>>;
   try {
@@ -57,12 +56,11 @@ async function Order({
     await reportServerError(error, 'order-page');
     return <MenuLoadError title={t('order.loadError')} />;
   }
-  const { order, profile } = found;
+  const { order, profile, perks } = found;
   // Someone else's order, or this restaurant's address with another restaurant's order.
   if (order === null || order.restaurant_id !== profile?.id) {
     return <OrderNotFound slug={profile === null ? null : slug} />;
   }
-  const fresh = (await searchParams).new === '1';
 
   return (
     <ThemeScope
@@ -71,17 +69,30 @@ async function Order({
       className="min-h-dvh bg-bg"
     >
       {(await appBannerDismissed()) ? null : <AppBanner text={appBannerText()} />}
-      <OrderView order={order} profile={profile} fresh={fresh} />
+      <OrderView
+        order={order}
+        profile={profile}
+        perks={perks}
+        giftOnOffer={openWelcomeOffer(profile) !== null}
+        notes={readOrderNotes(await searchParams)}
+      />
     </ThemeScope>
   );
 }
 
 async function load(accessToken: string, slug: string, id: string) {
-  const [order, profile] = await Promise.all([
+  const [order, profile, perks] = await Promise.all([
     getMyOrder(accessToken, id),
     getRestaurantProfile(slug),
+    // The order matters more: without what it gives the page still shows it.
+    getMyOrderPerks(accessToken, id).catch(async (error: unknown) => {
+      if (!(error instanceof UserApiError && error.failure === 'signed_out')) {
+        await reportServerError(error, 'order-page');
+      }
+      return null;
+    }),
   ]);
-  return { order, profile };
+  return { order, profile, perks };
 }
 
 /** Signed out, someone else's order, or no such order: the page says the same for each. */

@@ -34,16 +34,12 @@ export const staffEn = {
       title: 'What to test',
       restaurant: {
         title: 'Restaurant page',
-        body: 'The menu and ordering, as diners see them.',
+        body: 'The menu and ordering, as diners see them. The page of an order offers the welcome gift.',
       },
       /** A table's QR code link (`/q/<code>`), shown while ABAR_TEAM_TABLE_CODE is set. */
       table: {
         title: 'Table QR code',
         body: 'What a diner sees after scanning the code on a table, with the table number filled in.',
-      },
-      welcome: {
-        title: 'Welcome gift',
-        body: 'Order something, then sign up for the gift on the order page.',
       },
       setup: {
         title: 'Set up a restaurant',

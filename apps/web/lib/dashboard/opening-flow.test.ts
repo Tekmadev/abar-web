@@ -162,7 +162,7 @@ describe('what is on a card', () => {
       url: 'https://abar.food/q/ABCD2345',
       headline: tStaff('codesPage.card.scanGift'),
       gift: 'A free dessert',
-      note: 'On bills of $20 or more',
+      note: 'On your next visit, on bills of $20 or more',
       table: 'Table 12',
       link: 'or go to abar.food/q/ABCD2345',
     });

@@ -41,7 +41,7 @@ describe('redeem labels', () => {
   it('puts the guest first, then what they got or why not', () => {
     expect(activityRow(fakeActivity())).toEqual({
       title: 'Sam',
-      detail: 'A free tiramisu with your first meal.',
+      detail: 'A free tiramisu',
     });
     expect(activityRow(fakeActivity({ result: 'expired' }))).toEqual({
       title: 'Sam',
@@ -69,7 +69,7 @@ describe('redeem labels', () => {
 
   it('says what to give first, for a gift and for a reward paid with points', () => {
     expect(rewardWords(fakeStaffReward())).toEqual({
-      what: 'A free tiramisu with your first meal.',
+      what: 'A free tiramisu',
       from: 'Welcome to Bella Casa',
       more: null,
     });

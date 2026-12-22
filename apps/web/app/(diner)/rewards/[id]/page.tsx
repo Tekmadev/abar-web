@@ -11,7 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton, SkeletonGroup } from '@/components/ui/skeleton';
 import { RewardScreen } from '@/components/welcome/reward-screen';
 import { readSession } from '@/lib/auth/server';
-import { getMyProfile, getMyRewards, UserApiError } from '@/lib/auth/user-api';
+import { getMyRewards, UserApiError } from '@/lib/auth/user-api';
 import { reportServerError } from '@/lib/report-server-error';
 import { getRestaurantProfile } from '@/lib/restaurants/api';
 import { appBannerDismissed } from '@/lib/welcome/server';
@@ -24,19 +24,16 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** A3: one of the signed-in diner's rewards (`/rewards/<id>`), right after claiming it or later. */
-export default function RewardPage({ params, searchParams }: PageProps<'/rewards/[id]'>) {
+/** A3: one of the signed-in diner's rewards (`/rewards/<id>`). */
+export default function RewardPage({ params }: PageProps<'/rewards/[id]'>) {
   return (
     <Suspense fallback={<RewardSkeleton />}>
-      <Reward params={params} searchParams={searchParams} />
+      <Reward params={params} />
     </Suspense>
   );
 }
 
-async function Reward({
-  params,
-  searchParams,
-}: Pick<PageProps<'/rewards/[id]'>, 'params' | 'searchParams'>) {
+async function Reward({ params }: Pick<PageProps<'/rewards/[id]'>, 'params'>) {
   const { id } = await params;
   const session = await readSession();
   if (!UUID.test(id) || session === null) return <RewardNotFound />;
@@ -56,11 +53,6 @@ async function Reward({
   await connection();
   const now = new Date();
   const profile = await getRestaurantProfile(reward.restaurant_slug).catch(() => null);
-  const query = await searchParams;
-  const note = query.new === '1' ? 'new' : query.again === '1' ? 'again' : null;
-  // A gift just claimed is the moment to ask for an email, if the account has none.
-  const account = note === 'new' ? await getMyProfile(session.accessToken).catch(() => null) : null;
-  const google = query.google === 'linked' ? true : query.google === 'not_linked' ? false : null;
 
   return (
     <RewardScreen
@@ -68,9 +60,6 @@ async function Reward({
       now={now}
       timeZone={profile?.timezone ?? DEFAULT_TIME_ZONE}
       currency={profile?.currency ?? DEFAULT_CURRENCY}
-      note={note}
-      googleLinked={google}
-      hasEmail={account === null ? undefined : account.email !== null}
       bannerHidden={await appBannerDismissed()}
     />
   );

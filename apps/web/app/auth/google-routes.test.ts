@@ -26,7 +26,7 @@ vi.mock('@/lib/auth/gotrue', () => gotrue);
 const reportServerError = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 vi.mock('@/lib/report-server-error', () => ({ reportServerError }));
 
-const claimPage = '/r/bella-casa/welcome';
+const claimPage = '/r/bella-casa/order/3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f/claim';
 const flow = { verifier: 'v'.repeat(43), next: claimPage };
 
 function request(path: string, cookie?: string) {

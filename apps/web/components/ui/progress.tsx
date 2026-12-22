@@ -1,6 +1,7 @@
 import { t } from '@tekmadev/abar-shared/copy';
 
 import { cn } from '@/lib/cn';
+import { countText } from '@/lib/count';
 
 export interface ProgressProps {
   value: number;
@@ -32,7 +33,7 @@ export function Progress({
   const safeMax = max > 0 && Number.isFinite(max) ? max : 1;
   const current = clampProgress(value, safeMax);
   const percent = (current / safeMax) * 100;
-  const valueText = t('a11y.progress', { value: current, max: safeMax });
+  const valueText = t('a11y.progress', { value: countText(current), max: countText(safeMax) });
 
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
