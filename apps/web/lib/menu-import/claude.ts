@@ -12,7 +12,7 @@ import { RULES } from './prompt';
  * The newest top model, so that the fewest dishes need a look. Moving to a newer one is this line,
  * its prices below, and a run of the sample menus (docs/AI.md, "Checking the menu import").
  */
-export const IMPORT_MODEL = 'claude-opus-5-5';
+export const IMPORT_MODEL = 'claude-opus-5-6';
 /** US dollars per million tokens (platform.claude.com/docs, Pricing). */
 export const PRICES = { input: 4, cacheRead: 0.2, cacheWrite: 5, output: 20 } as const;
 
@@ -29,8 +29,11 @@ export interface Usage {
 
 export interface Answered {
   json: string;
-  /** 'cut' when it ran out of room, 'refusal' when Claude would not answer. */
-  ended: 'end' | 'cut' | 'refusal';
+  /**
+   * 'cut' when it ran out of room, 'refusal' when Claude would not answer, 'mismatch' when the
+   * answer never took the shape asked for.
+   */
+  ended: 'end' | 'cut' | 'refusal' | 'mismatch';
   model: string;
   usage: Usage;
 }
@@ -85,6 +88,20 @@ function blockOf(file: FileBlock, page: number): Anthropic.Beta.BetaContentBlock
   }
 }
 
+function endedBy(reason: string | null): Answered['ended'] {
+  switch (reason) {
+    case 'end_turn':
+      return 'end';
+    case 'refusal':
+      return 'refusal';
+    // Newer than the SDK's own list of reasons.
+    case 'schema_enforcement_failed':
+      return 'mismatch';
+    default:
+      return 'cut';
+  }
+}
+
 export function claudeWith(apiKey: string): Ask {
   const client = new Anthropic({ apiKey, maxRetries: 2 });
   return async (files, question, signal) => {
@@ -109,13 +126,9 @@ export function claudeWith(apiKey: string): Ask {
       )
       .finalMessage();
     return {
-      json: message.content.map((block) => (block.type === 'text' ? block.text : '')).join(''),
-      ended:
-        message.stop_reason === 'end_turn'
-          ? 'end'
-          : message.stop_reason === 'refusal'
-            ? 'refusal'
-            : 'cut',
+      // The last one: when another model takes over halfway, what the first began comes before it.
+      json: message.content.filter((block) => block.type === 'text').at(-1)?.text ?? '',
+      ended: endedBy(message.stop_reason),
       model: message.model,
       usage: {
         input: message.usage.input_tokens,

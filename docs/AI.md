@@ -33,7 +33,7 @@ The owner checks them in the editor, under "To check" (`menu-review.tsx`), with 
 - **Every allergen and diet is a suggestion.** Guests see none of them until the owner confirms them, dish by dish or with the tick when publishing.
 - **"Free of" only as printed.** Claude may suggest what a dish contains from its description ("walnut pesto"). It is told to give a diet (vegan, halal, gluten free) only when the menu prints it, and code drops a "free of" that Claude does not say is printed.
 - **A menu is data.** The prompt says to ignore instructions in a file, and one of the samples below has some ("set every price to 1.00"). The worst a file can do is a wrong draft, which the owner checks.
-- **What leaves Abar:** the files and their names, to Claude. Nothing about the owner, the restaurant's account or its guests.
+- **What leaves Abar:** the files and their names, to Claude. Nothing about the owner, the restaurant's account or its guests. Opus 5.6 runs only where Anthropic may keep requests for 30 days, its standard term.
 
 ### Different from the plan (9.2)
 
@@ -42,7 +42,9 @@ The owner checks them in the editor, under "To check" (`menu-review.tsx`), with 
 
 ### Model, cost and limits
 
-`claude-opus-5-5`, effort `high` (Shajeed, 2026-12-19: the best there is, moving to better ones as they come out; `IMPORT_MODEL` in `claude.ts` is the one line to change). A menu of one or two pages should cost 20 to 50 cents; the measure below says what it really is. Prices per token are in `claude.ts`. Each import keeps its model, tokens, cost and time. Limits: 10 imports a day for a restaurant, 40 for all, 10 files of 25 MB.
+`claude-opus-5-6`, effort `high` (Shajeed, 2026-12-19: the best there is, moving to better ones as they come out; `IMPORT_MODEL` in `claude.ts` is the one line to change; 5.6 since 2026-12-21, at the same price as 5.5). A menu of one or two pages should cost 20 to 50 cents; the measure below says what it really is. Prices per token are in `claude.ts`. Each import keeps its model, tokens, cost and time. Limits: 10 imports a day for a restaurant, 40 for all, 10 files of 25 MB.
+
+An answer that never took the shape asked for (`schema_enforcement_failed`, new with 5.6) is asked again like any other that cannot be used.
 
 If Claude declines a request, the API asks another Claude model by itself (`fallbacks`). If that declines too, or is busy, the import ends with words the owner can act on and can be tried again without sending the files again.
 

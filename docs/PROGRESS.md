@@ -27,6 +27,7 @@ A busy evening was played against the database for the first time, and it did no
 Both were tested against Claude for the first time on 2026-12-20. Reports: `docs/evals/`.
 
 - **Menu import passed:** every name, price and option of the 129 dishes on five sample menus right. 21 to 42 seconds and $0.09 to $0.26 a menu.
+- **Menu import on Opus 5.6** (branch `feat/menu-import-opus-5-6`, Shajeed asked 2026-12-21): same price. An answer that never took the shape asked for is asked again, and when another model takes over halfway only its whole answer is read. The sample menus run again on it after the merge.
 - **Menu chat did not pass:** 68 of 75 answers right, and four of the wrong ones were about allergies. No dish was called safe that is not. The chat stays off.
 
 ### Shipped
@@ -195,7 +196,7 @@ What the import stands on. Nothing to see on the site yet, and it is off until `
 ### Shipped
 
 - **The database part** (migration `20261227090000_menu_imports`; docs/DATA_MODEL.md, "Importing a menu"): where the files go, one server reading at a time, every answer kept, and the drafts written in one step. Every allergen and diet is an unconfirmed suggestion.
-- **The reader** (`apps/web/lib/menu-import`; docs/AI.md, "Menu import"): PDFs, photos from any phone, CSV and Excel. Claude Opus 5.5 gives the outline and then the dishes, and code turns the prices into cents and marks what the owner has to check, with the reason. A plain price list in a spreadsheet is read without Claude.
+- **The reader** (`apps/web/lib/menu-import`; docs/AI.md, "Menu import"): PDFs, photos from any phone, CSV and Excel. Claude Opus gives the outline and then the dishes (5.5 at first, 5.6 since 2026-12-21), and code turns the prices into cents and marks what the owner has to check, with the reason. A plain price list in a spreadsheet is read without Claude.
 - **Five made-up sample menus** with what each prints, a scorer, and a job on GitHub that has Claude read them and says whether the import may be used.
 - **The daily job** deletes the files of menus after 30 days.
 - **Shared** (0.2.35): the shapes of an import, its errors, and the reasons for a look.

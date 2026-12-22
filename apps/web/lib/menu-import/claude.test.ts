@@ -11,8 +11,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Claude's answer as the API streams it, in two pieces. */
-function stream(text: string, stopReason = 'end_turn'): Response {
+/** Claude's answer as the API streams it, in two pieces. `begun` is a text block before it. */
+function stream(text: string, stopReason = 'end_turn', begun?: string): Response {
+  const blocks = [...(begun === undefined ? [] : [begun]), text];
   const events = [
     {
       type: 'message_start',
@@ -32,13 +33,15 @@ function stream(text: string, stopReason = 'end_turn'): Response {
         },
       },
     },
-    { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
-    ...[text.slice(0, 5), text.slice(5)].map((piece) => ({
-      type: 'content_block_delta',
-      index: 0,
-      delta: { type: 'text_delta', text: piece },
-    })),
-    { type: 'content_block_stop', index: 0 },
+    ...blocks.flatMap((block, index) => [
+      { type: 'content_block_start', index, content_block: { type: 'text', text: '' } },
+      ...[block.slice(0, 5), block.slice(5)].map((piece) => ({
+        type: 'content_block_delta',
+        index,
+        delta: { type: 'text_delta', text: piece },
+      })),
+      { type: 'content_block_stop', index },
+    ]),
     {
       type: 'message_delta',
       delta: { stop_reason: stopReason, stop_sequence: null },
@@ -137,9 +140,15 @@ describe('asking Claude', () => {
     ['max_tokens', 'cut'],
     ['refusal', 'refusal'],
     ['pause_turn', 'cut'],
+    ['schema_enforcement_failed', 'mismatch'],
   ])('that stops with %s is %s', async (reason, ended) => {
     const { ask } = claude(() => stream('{}', reason));
     expect((await ask(files, 'What is it?', never)).ended).toBe(ended);
+  });
+
+  it('reads the whole answer when another model took over halfway', async () => {
+    const { ask } = claude(() => stream('{"is_menu":true}', 'end_turn', '{"is_me'));
+    expect((await ask(files, 'What is it?', never)).json).toBe('{"is_menu":true}');
   });
 
   it('stops when it is told to', async () => {
