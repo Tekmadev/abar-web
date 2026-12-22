@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { ORDER_ALERT_STATUSES, REWARD_REMINDERS } from '../push';
 import { Uuid } from './common';
+import { WelcomeGift } from './opening';
 
 export const AUTOMATION_KINDS = [
   'welcome',
@@ -45,6 +46,18 @@ export function parseAutomationConfig<K extends AutomationKindName>(
 }
 
 /**
+ * What a restaurant does for its guests by itself, as its owner reads and sets it:
+ * `get_automations()`, and the answer of `save_birthday_gift()` and `set_reminders()`.
+ */
+export const RestaurantAutomations = z.object({
+  /** The gift guests get for their birthday; null: none. */
+  birthday_gift: WelcomeGift.nullable(),
+  /** Whether guests hear that a gift is ready, and that a reward is about to end. */
+  reminders: z.boolean(),
+});
+export type RestaurantAutomations = z.infer<typeof RestaurantAutomations>;
+
+/**
  * What a notification about an order carries (`data`), for the app to open that order. Later
  * kinds of notification will have another `type`, which an older app ignores.
  */
@@ -61,7 +74,10 @@ export const OrderPushData = z.object({
 });
 export type OrderPushData = z.infer<typeof OrderPushData>;
 
-/** What a reminder about a reward carries (`data`), for the app to open that reward. */
+/**
+ * What a notification about a reward carries (`data`), for the app to open that reward. The one
+ * about a birthday gift says `ready`: to the app it is a gift that can be used from now on.
+ */
 export const RewardPushData = z.object({
   type: z.literal('reward'),
   reward_id: Uuid,

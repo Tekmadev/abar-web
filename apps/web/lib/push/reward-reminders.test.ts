@@ -43,6 +43,8 @@ let due: unknown[];
 /** What Expo answers about a token. */
 let expo: (token: string) => object;
 let other: Record<string, () => Response>;
+/** How many birthday gifts each call gives; then none. */
+let gifts: number[];
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -51,6 +53,7 @@ beforeEach(() => {
   due = [];
   expo = (token) => ({ status: 'ok', id: `ticket-${token}` });
   other = {};
+  gifts = [];
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init: { body: string }) => {
@@ -59,6 +62,7 @@ beforeEach(() => {
       calls.push({ to, body });
       const answer = other[to];
       if (answer !== undefined) return Promise.resolve(answer());
+      if (to === 'give_birthday_gifts') return Promise.resolve(Response.json(gifts.shift() ?? 0));
       if (to === 'begin_reward_reminders') return Promise.resolve(Response.json(due.shift() ?? []));
       if (to === 'send') {
         return Promise.resolve(
@@ -80,7 +84,8 @@ async function run() {
   return running;
 }
 
-const called = () => calls.map((call) => call.to);
+/** Every call after the birthday gifts, which come first each time. */
+const called = () => calls.map((call) => call.to).filter((to) => to !== 'give_birthday_gifts');
 const bodiesOf = (to: string) => calls.filter((call) => call.to === to).map((call) => call.body);
 const reported = () => reportServerError.mock.calls.map(([error]) => (error as Error).message);
 
@@ -113,6 +118,15 @@ describe('what a phone shows', () => {
     });
   });
 
+  it('tells of a birthday gift, which the app opens like any gift that is ready', () => {
+    const [delivery] = rewardDeliveries(reminder(1, 1, { kind: 'birthday' }));
+    expect(delivery?.push).toMatchObject({
+      title: 'A treat for your birthday',
+      body: 'A free tiramisu at Bella Casa. Use it by January 20, 2027.',
+      data: { type: 'reward', reward_id: uuid(1001), reminder: 'ready' },
+    });
+  });
+
   it('names a reward bought with points by its title', () => {
     const [delivery] = rewardDeliveries(
       reminder(1, 1, { title: 'Free espresso', reward_description: '', points_spent: 500 }),
@@ -131,6 +145,32 @@ describe('what a phone shows', () => {
 
 describe('the daily run', () => {
   it('ends at once when nobody is to be told', async () => {
+    expect(await run()).toBe('done');
+    expect(called()).toEqual(['begin_reward_reminders']);
+    expect(reportServerError).not.toHaveBeenCalled();
+  });
+
+  it('gives the birthday gifts first, until none are left', async () => {
+    gifts = [200, 3];
+    expect(await run()).toBe('done');
+    expect(calls.map((call) => call.to)).toEqual([
+      'give_birthday_gifts',
+      'give_birthday_gifts',
+      'begin_reward_reminders',
+    ]);
+    expect(bodiesOf('give_birthday_gifts')).toEqual([{ p_limit: 200 }, { p_limit: 200 }]);
+  });
+
+  it('sends the reminders also when the gifts fail, which is reported', async () => {
+    other = { give_birthday_gifts: () => new Response(null, { status: 500 }) };
+    due = [[reminder(1)]];
+    expect(await run()).toBe('failed');
+    expect(called()).toContain('send');
+    expect(reported()).toEqual(['give_birthday_gifts answered 500']);
+  });
+
+  it('gives nothing, and reports nothing, before the gifts are in the database', async () => {
+    other = { give_birthday_gifts: () => new Response(null, { status: 404 }) };
     expect(await run()).toBe('done');
     expect(called()).toEqual(['begin_reward_reminders']);
     expect(reportServerError).not.toHaveBeenCalled();

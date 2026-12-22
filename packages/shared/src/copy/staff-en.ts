@@ -1409,7 +1409,8 @@ export const staffEn = {
       stop: 'Stop',
       stopNamed: 'Stop offering {reward}',
     },
-    /** The gift new guests get, over the rewards for points. */
+    /** What guests get without points, and what they hear: the list under the rewards for points. */
+    given: { title: 'Gifts and reminders' },
     welcome: {
       title: 'Welcome gift',
       body: 'New guests get it with their first order, for their next visit.',
@@ -1425,6 +1426,30 @@ export const staffEn = {
       },
       change: 'Change the gift',
       add: 'Add a gift',
+    },
+    birthday: {
+      title: 'Birthday gift',
+      body: 'Guests get it a week before their birthday.',
+      bodyFrom: 'Guests get it a week before their birthday, to use on a bill of {amount} or more.',
+      none: 'Guests get nothing for their birthday.',
+      add: 'Add a gift',
+      addNamed: 'Add a birthday gift',
+      change: 'Change',
+      changeNamed: 'Change the birthday gift',
+      stop: 'Stop',
+      stopNamed: 'Stop the birthday gift',
+      /** What the gift is called on the guest's side. */
+      name: 'Happy birthday from {restaurant}',
+      nameHint: 'Like "A free dessert".',
+      /** Over the form: who gets it. */
+      form: 'For guests who have been here before and told Abar their birthday. They get it once a year, a week ahead.',
+      expiryHint: 'After their birthday.',
+      saved: 'Guests get "{gift}" for their birthday now.',
+      stopped: 'The birthday gift has stopped. Guests who already have one can still use it.',
+    },
+    reminders: {
+      title: 'Reminders',
+      body: 'Guests with the Abar app hear when a gift is ready, and a week before a reward ends.',
     },
     former: {
       title: 'Not on offer',

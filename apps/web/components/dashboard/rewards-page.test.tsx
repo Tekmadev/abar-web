@@ -17,6 +17,11 @@ const actions = vi.hoisted(() => ({
   setPointsRewardActiveAction: vi.fn(),
 }));
 vi.mock('@/lib/dashboard/actions', () => actions);
+const automationsActions = vi.hoisted(() => ({
+  saveBirthdayGiftAction: vi.fn(),
+  setRemindersAction: vi.fn(),
+}));
+vi.mock('@/lib/dashboard/automations-actions', () => automationsActions);
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -77,8 +82,7 @@ describe('the Rewards page', () => {
       />
     );
     const { rerender } = render(view());
-    const section = () =>
-      screen.queryByRole('region', { name: tStaff('rewardsPage.welcome.title') });
+    const section = () => screen.queryByRole('region', { name: tStaff('rewardsPage.given.title') });
     expect(section()).not.toBeInTheDocument();
 
     rerender(welcome(giftOnCard(fakeGift())));
@@ -105,6 +109,101 @@ describe('the Rewards page', () => {
     expect(section()).toHaveTextContent(tStaff('rewardsPage.welcome.noOrders.body'));
     rerender(welcome(null, false));
     expect(section()).toHaveTextContent(tStaff('rewardsPage.welcome.noOrders.none'));
+  });
+
+  describe('gifts and reminders', () => {
+    const CAKE = fakeGift({ title: 'Happy birthday from Bella Casa', description: 'A free cake' });
+    const { id: _id, title: _title, ...KEPT } = CAKE;
+    const given = (birthday_gift: typeof CAKE | null, reminders = true) => (
+      <RewardsPageView
+        restaurant={BELLA}
+        page={fakePointsRewardsPage()}
+        automations={{ birthday_gift, reminders }}
+      />
+    );
+    const say = (key: 'none' | 'body' | 'stopped' | 'title') =>
+      tStaff(`rewardsPage.birthday.${key}`);
+    const dialog = () => screen.getByRole('dialog', { name: say('title') });
+
+    it('sets a birthday gift: only what is typed is sent, and the page says so', async () => {
+      const user = userEvent.setup();
+      automationsActions.saveBirthdayGiftAction.mockResolvedValue({
+        ok: true,
+        automations: { birthday_gift: CAKE, reminders: true },
+      });
+      render(given(null));
+      expect(screen.getByText(say('none'))).toBeInTheDocument();
+      await user.click(button('Add a birthday gift'));
+      expect(dialog()).toHaveAccessibleDescription(/been here before/);
+      await user.click(save());
+      expect(automationsActions.saveBirthdayGiftAction).not.toHaveBeenCalled();
+      expect(field('name')).toHaveFocus();
+      expect(field('name')).toBeInvalid();
+
+      await user.type(field('name'), ' A free  cake ');
+      await user.type(field('minSpend'), '20');
+      await user.click(save());
+      expect(automationsActions.saveBirthdayGiftAction).toHaveBeenCalledWith(BELLA.id, KEPT);
+      await closed();
+      expect(screen.getByText('Guests get "A free cake" for their birthday now.')).toBeVisible();
+      expect(track).toHaveBeenCalledWith('birthday_gift_saved', { restaurant: BELLA.slug });
+    });
+
+    it('keeps the form and what is in it when saving fails', async () => {
+      const user = userEvent.setup();
+      automationsActions.saveBirthdayGiftAction.mockRejectedValue(new Error('offline'));
+      render(given(CAKE));
+      expect(screen.getByText(/on a bill of \$20 or more/)).toBeInTheDocument();
+      await user.click(button('Change the birthday gift'));
+      await user.click(save());
+      expect(await screen.findByText(tStaff('rewardsPage.errors.failed'))).toBeInTheDocument();
+      expect(field('name')).toHaveValue('A free cake');
+      expect(track).not.toHaveBeenCalled();
+    });
+
+    it('stops it, and still knows what it was when it is added again', async () => {
+      const user = userEvent.setup();
+      automationsActions.saveBirthdayGiftAction.mockResolvedValue({
+        ok: true,
+        automations: { birthday_gift: null, reminders: true },
+      });
+      const { rerender } = render(given(CAKE));
+      await user.click(button('Stop the birthday gift'));
+      expect(automationsActions.saveBirthdayGiftAction).toHaveBeenCalledWith(BELLA.id, null);
+      expect(await screen.findByText(say('stopped'))).toBeInTheDocument();
+      expect(track).toHaveBeenCalledWith('birthday_gift_stopped', { restaurant: BELLA.slug });
+      rerender(given(null));
+      await user.click(button('Add a birthday gift'));
+      expect(field('name')).toHaveValue('A free cake');
+    });
+
+    it('switches reminders, and says when that failed', async () => {
+      const user = userEvent.setup();
+      automationsActions.setRemindersAction.mockResolvedValueOnce({
+        ok: true,
+        automations: { birthday_gift: null, reminders: false },
+      });
+      const { rerender } = render(given(null));
+      const reminders = () =>
+        screen.getByRole('switch', { name: tStaff('rewardsPage.reminders.title') });
+      expect(reminders()).toBeChecked();
+      await user.click(reminders());
+      expect(automationsActions.setRemindersAction).toHaveBeenCalledWith(BELLA.id, false);
+      expect(track).toHaveBeenCalledWith('reminders_switched', {
+        restaurant: BELLA.slug,
+        on: false,
+      });
+      rerender(given(null, false));
+      expect(reminders()).not.toBeChecked();
+
+      automationsActions.setRemindersAction.mockResolvedValueOnce({
+        ok: false,
+        error: 'unavailable',
+      });
+      await user.click(reminders());
+      expect(await screen.findByText(tStaff('rewardsPage.errors.failed'))).toBeInTheDocument();
+      expect(reminders()).not.toBeChecked();
+    });
   });
 
   it('adds a reward with its rules, says so, and gives the focus back', async () => {

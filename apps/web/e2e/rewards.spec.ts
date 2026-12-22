@@ -5,6 +5,7 @@ import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
 
 import { encodeSession } from '../lib/auth/session';
+import { openMenus } from './menu-owner';
 import { checkPage } from './page-fit';
 import { MOCK_STAFF } from './redeem-mock';
 import { MOCK, SUPABASE_MOCK_KEY, SUPABASE_MOCK_URL } from './supabase-mock';
@@ -97,7 +98,10 @@ test('an owner opens the rewards from the menu and sees what each costs', async 
   await expect(pizza).toContainText(tStaff('rewardsPage.list.spend', { amount: '$250' }));
   await expect(pizza).toContainText(tStaff('rewardsPage.list.minSpend', { amount: '$30' }));
   await expect(heading(page, tStaff('rewardsPage.former.title'), 2)).toBeVisible();
-  const welcome = page.getByRole('region', { name: tStaff('rewardsPage.welcome.title') });
+  const welcome = page
+    .getByRole('region', { name: tStaff('rewardsPage.given.title') })
+    .getByRole('listitem')
+    .filter({ has: heading(page, tStaff('rewardsPage.welcome.title'), 3) });
   await expect(
     welcome.getByRole('link', { name: tStaff('rewardsPage.welcome.change') }),
   ).toBeVisible();
@@ -204,4 +208,64 @@ test('staff see what a guest paid for with points', async ({ page, request, base
   await button(page, tStaff('redeem.verify.redeem')).click();
   await expect(heading(page, tStaff('redeem.done.title'))).toBeVisible();
   await expect(page.getByText('Free tiramisu').filter({ visible: true }).first()).toBeVisible();
+});
+
+test('an owner sets a birthday gift, changes it, stops it, and switches reminders off', async ({
+  page,
+  request,
+}, testInfo) => {
+  // A restaurant of this test's own: the gift is one for the whole restaurant.
+  const menus = await openMenus(
+    page,
+    request,
+    testInfo,
+    { areaCode: '672', test: 7 },
+    { open: true },
+  );
+  const rewards = menus.replace('/dashboard/menu', '/dashboard/rewards');
+  await page.goto(rewards);
+  await expect(heading(page, tStaff('rewardsPage.title'))).toBeVisible();
+  const birthday = page
+    .getByRole('listitem')
+    .filter({ has: heading(page, tStaff('rewardsPage.birthday.title'), 3) });
+  await expect(birthday).toContainText(tStaff('rewardsPage.birthday.none'));
+  await checkPage(page);
+
+  await button(page, tStaff('rewardsPage.birthday.addNamed')).click();
+  await expect(form(page)).toContainText(tStaff('rewardsPage.birthday.form'));
+  await checkPage(page);
+  await save(page).click();
+  await expect(field(page, 'name')).toBeFocused();
+  await field(page, 'name').fill('A free dessert');
+  await field(page, 'minSpend').fill('20');
+  await save(page).click();
+  await expect(form(page)).toBeHidden();
+  await expect(
+    page.getByText(tStaff('rewardsPage.birthday.saved', { gift: 'A free dessert' })),
+  ).toBeVisible();
+  await expect(birthday).toContainText('A free dessert');
+  await expect(birthday).toContainText(tStaff('rewardsPage.birthday.bodyFrom', { amount: '$20' }));
+
+  await button(page, tStaff('rewardsPage.birthday.changeNamed')).click();
+  await expect(field(page, 'name')).toHaveValue('A free dessert');
+  await expect(field(page, 'expiry')).toHaveValue('14');
+  await field(page, 'minSpend').fill('');
+  await save(page).click();
+  await expect(birthday).toContainText(tStaff('rewardsPage.birthday.body'));
+
+  const reminders = page.getByRole('switch', { name: tStaff('rewardsPage.reminders.title') });
+  await expect(reminders).toBeChecked();
+  await reminders.click();
+  await expect(reminders).not.toBeChecked();
+  await checkPage(page);
+
+  await button(page, tStaff('rewardsPage.birthday.stopNamed')).click();
+  await expect(page.getByText(tStaff('rewardsPage.birthday.stopped'))).toBeVisible();
+  await expect(birthday).toContainText(tStaff('rewardsPage.birthday.none'));
+  await checkPage(page);
+
+  // It is all kept, and a stopped gift is gone from the page.
+  await page.reload();
+  await expect(birthday).toContainText(tStaff('rewardsPage.birthday.none'));
+  await expect(reminders).not.toBeChecked();
 });

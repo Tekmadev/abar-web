@@ -9,6 +9,7 @@ import { rewardDate, rewardNames } from '@/lib/welcome/labels';
 import {
   beginRewardReminders,
   finishRewardReminders,
+  giveBirthdayGifts,
   PushNotReadyError,
   type RewardReminder,
 } from './database';
@@ -16,16 +17,19 @@ import { deliver, type Delivery } from './deliver';
 import { MAX_PUSHES } from './expo';
 
 /**
- * Reminding guests of the rewards they have, on phones with the app: a gift that can be used from
- * today, and a reward that is about to end. Run once a day (app/api/cron/reminders). Whom to
- * remind, and that nobody hears it twice or at night, is the database's work
- * (docs/DATA_MODEL.md, "Reminders").
+ * The day's gifts and reminders (app/api/cron/reminders). First the birthday gifts of guests whose
+ * birthday is within a week, then what guests hear on phones with the app: that a birthday gift is
+ * there, that a gift can be used from today, and that a reward is about to end. Who gets a gift,
+ * whom to tell, and that nobody hears it twice or at night, is the database's work
+ * (docs/DATA_MODEL.md, "Birthday gifts" and "Reminders").
  */
 
 const AREA = 'reward-reminders';
 
 /** How many guests to ask the database for at a time. */
 const BATCH = 50;
+/** Gifts are quicker: nothing leaves the database. */
+const GIFTS = 200;
 
 /** A function runs for five minutes at most. Whoever is not reached by then is told tomorrow. */
 const TIME_MS = 4 * 60 * 1000;
@@ -40,14 +44,19 @@ export class ReminderTimeError extends Error {
 /** One notification per phone of the guest. */
 export function rewardDeliveries(reminder: RewardReminder): Delivery[] {
   const { kind, reward_id } = reminder;
-  const data: RewardPushData = { type: 'reward', reward_id, reminder: kind };
+  // To the app a birthday gift is one that can be used from now on.
+  const data: RewardPushData = {
+    type: 'reward',
+    reward_id,
+    reminder: kind === 'birthday' ? 'ready' : kind,
+  };
   const text = rewardReminderText(kind, {
     reward: rewardNames(reminder).what,
     restaurant: reminder.restaurant_name,
     days: reminder.days_left,
     date: rewardDate(reminder.expires_at, reminder.timezone),
   });
-  // The one before it ends takes the place of the one that said it was ready.
+  // The one before it ends takes the place of the one that said it was there.
   const replaces = `reward-${reward_id}`;
   return reminder.phones.map(({ id, token }) => ({
     phoneId: id,
@@ -95,15 +104,34 @@ async function sendBatch(reminders: readonly RewardReminder[]): Promise<void> {
 }
 
 /**
+ * Gives every birthday gift that is due. False when that failed, which is reported: the reminders
+ * go out all the same.
+ */
+async function giveGifts(until: number): Promise<boolean> {
+  try {
+    while (Date.now() < until) {
+      if ((await giveBirthdayGifts(GIFTS)) < GIFTS) break;
+    }
+    return true;
+  } catch (error) {
+    // Its migration comes after the reminders': until it is approved there is nothing to give.
+    if (error instanceof PushNotReadyError) return true;
+    await reportServerError(error, AREA);
+    return false;
+  }
+}
+
+/**
  * Sends everything that is due. `not_ready` while the migration waits for approval, which is no
  * error. Never throws: what goes wrong is reported.
  */
 export async function sendRewardReminders(): Promise<'done' | 'not_ready' | 'failed'> {
   const until = Date.now() + TIME_MS;
+  const gave = await giveGifts(until);
   try {
     while (Date.now() < until) {
       const reminders = await beginRewardReminders(BATCH);
-      if (reminders.length === 0) return 'done';
+      if (reminders.length === 0) return gave ? 'done' : 'failed';
       await sendBatch(reminders);
     }
     throw new ReminderTimeError(

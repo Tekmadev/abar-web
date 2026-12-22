@@ -31,6 +31,9 @@ function call(authorization?: string) {
   );
 }
 
+const RPC = 'https://exampleprodref.supabase.co/rest/v1/rpc';
+const GIFTS_URL = `${RPC}/give_birthday_gifts`;
+
 let fetchSpy: MockInstance<typeof fetch>;
 let answer: () => Response;
 
@@ -38,7 +41,10 @@ beforeEach(() => {
   serverVars.CRON_SECRET = SECRET;
   serverVars.SUPABASE_SECRET_KEY = 'sb_secret_fake';
   answer = () => Response.json([]);
-  fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(answer()));
+  // No birthday gift is due; `answer` is what the reminders get.
+  fetchSpy = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation((url) => Promise.resolve(url === GIFTS_URL ? Response.json(0) : answer()));
 });
 afterEach(() => {
   reportServerError.mockClear();
@@ -51,14 +57,18 @@ describe('GET /api/cron/reminders', () => {
     expect(connection).toHaveBeenCalled();
   });
 
-  it('asks the database whom to remind, with the secret key, and answers 200', async () => {
+  it('gives the birthday gifts, asks whom to remind, with the secret key, and answers 200', async () => {
     const response = await call(`Bearer ${SECRET}`);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: 'done' });
     expect(response.headers.get('Cache-Control')).toBe('no-store');
-    const [url, init] = fetchSpy.mock.calls[0] ?? [];
-    expect(url).toBe('https://exampleprodref.supabase.co/rest/v1/rpc/begin_reward_reminders');
-    expect(new Headers(init?.headers).get('apikey')).toBe('sb_secret_fake');
+    expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual([
+      GIFTS_URL,
+      `${RPC}/begin_reward_reminders`,
+    ]);
+    for (const [, init] of fetchSpy.mock.calls) {
+      expect(new Headers(init?.headers).get('apikey')).toBe('sb_secret_fake');
+    }
   });
 
   it('answers 401 without the cron secret, before any database call', async () => {

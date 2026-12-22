@@ -7,7 +7,7 @@ import {
   ORDER_READY_MIN_APP_VERSION,
   ORDER_READY_SOUND,
   orderAlertText,
-  REWARD_REMINDERS,
+  REWARD_NEWS,
   rewardReminderText,
 } from './push';
 import { ORDER_STATUSES, OrderPushData, RewardPushData } from './schemas';
@@ -100,6 +100,13 @@ describe('reminders about a reward', () => {
     });
   });
 
+  it('say that a birthday gift is there', () => {
+    expect(rewardReminderText('birthday', about)).toEqual({
+      title: 'A treat for your birthday',
+      body: 'A free tiramisu at Bella Casa. Use it by January 20, 2027.',
+    });
+  });
+
   it.each([
     [7, 'Your reward ends in 7 days'],
     [2, 'Your reward ends in 2 days'],
@@ -119,7 +126,7 @@ describe('reminders about a reward', () => {
   });
 
   it('fit a title on a locked phone', () => {
-    for (const kind of REWARD_REMINDERS) {
+    for (const kind of REWARD_NEWS) {
       expect(rewardReminderText(kind, { ...about, days: 30 }).title.length).toBeLessThan(40);
     }
   });
