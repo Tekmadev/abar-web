@@ -35,6 +35,9 @@ export async function sticksOut(page: Page): Promise<string[]> {
 
 /** What every page has to pass, in each of its states: axe, and everything fits. */
 export async function checkPage(page: Page) {
+  // A waiting page has its title already. What comes in the place of its grey blocks would be read
+  // while it is still being drawn.
+  await expect(page.locator('.animate-shimmer').filter({ visible: true })).toHaveCount(0);
   await expectNoViolations(page);
   expect(await sticksOut(page), 'what does not fit').toEqual([]);
 }
