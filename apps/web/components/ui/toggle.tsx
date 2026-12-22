@@ -14,7 +14,10 @@ export type ToggleProps = Omit<ComponentPropsWithRef<typeof Switch.Root>, 'child
   showState?: boolean;
 };
 
-/** An on/off switch with its label. The whole row is at least 48px tall. */
+/**
+ * An on/off switch with its label. The whole row is at least 48px tall. With large text the switch
+ * goes under its words instead of squeezing them.
+ */
 export function Toggle({
   label,
   description,
@@ -34,8 +37,14 @@ export function Toggle({
   const isOn = checked ?? inner;
 
   return (
-    <div className={cn('flex min-h-touch items-center gap-3', disabled && 'opacity-40', className)}>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <div
+      className={cn(
+        'flex min-h-touch flex-wrap items-center gap-3',
+        disabled && 'opacity-40',
+        className,
+      )}
+    >
+      <div className="flex min-w-28 flex-1 flex-col gap-0.5">
         <label
           htmlFor={switchId}
           className={cn('text-body font-medium text-ink', !disabled && 'cursor-pointer')}
