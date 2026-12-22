@@ -26,7 +26,8 @@ export interface ExpoPush {
   body: string;
   /** For the app, when the notification is tapped. */
   data: Readonly<Record<string, string | boolean | undefined>>;
-  priority: 'high';
+  /** `default` may wait on an Android phone that is asleep. */
+  priority: 'high' | 'default';
   /** Seconds after which it is not worth showing any more. */
   ttl: number;
   /** Android: the channel decides the sound and the vibration. */

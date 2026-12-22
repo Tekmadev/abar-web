@@ -217,6 +217,11 @@ Shajeed decided these on 2026-12-22, after an outside review of the product. The
 132. **Friends joining a group from the browser.** Four friends will not all install an app. Once the app's group ordering is done and tried on two phones, a friend can join from the browser, with the same account as everywhere. Starting a group stays in the app, and only someone in the app can be the host (Shajeed, 2026-12-22: "agreed but only if the app user is the only host"). Changes the decision of 2026-12-18; what it means when the host leaves is in `docs/GROUP_ORDERING.md`, "Later: friends in the browser", with one rule to confirm.
 133. **After the MVP.** Clover first, then wallet passes, then paying at the table. Clover shows orders from another app while they are still to be paid, which is how Abar works; Square shows only paid ones, so it fits once guests can pay with Abar. To try first: whether a Clover device can take the payment for an order Abar made. Clover's table-service product does not take orders from outside.
 
+### Reminders (W8)
+
+134. **What counts as a yes to reminders.** A guest who allowed notifications in the app agreed to hear "when a reward is ready, before one expires, and on your birthday". Safe option chosen: only the first two are sent, to those guests alone. "We miss you" with an offer is a restaurant's advertising, which that statement does not cover, so it needs a statement of its own (and the lawyer's eye, Q31) before it goes out by push.
+135. **How often.** Safe option chosen: one message every three days from a restaurant, the promise next to the box for its offers, and one a day from all restaurants together. A guest with rewards at six places who gets close to the limit loses the later reminders of a day to the next day. Look again when the first restaurants have a month of numbers.
+
 ### Accounts and settings
 
 18. **Xcode license.** The Xcode license on the build machine is not accepted, so `/usr/bin/git` and `python3` fail unless `DEVELOPER_DIR=/Library/Developer/CommandLineTools` is set. Fix: Shajeed runs `sudo xcodebuild -license accept` once.

@@ -206,9 +206,9 @@ export const serverEnvSchema = z.object({
     z.string().min(32, 'Must be at least 32 characters').optional(),
   ),
   /**
-   * Vercel sends it as `Authorization: Bearer <CRON_SECRET>` when it calls the daily keep-alive
-   * cron job (app/api/cron/keep-alive). Not trimmed: Vercel sends the value exactly as stored, so
-   * a pasted space or line break is refused here instead of failing every call with a 401.
+   * Vercel sends it as `Authorization: Bearer <CRON_SECRET>` when it calls the daily cron jobs
+   * (app/api/cron). Not trimmed: Vercel sends the value exactly as stored, so a pasted space or
+   * line break is refused here instead of failing every call with a 401.
    */
   CRON_SECRET: z.preprocess(
     blankToUndefined,

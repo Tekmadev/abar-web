@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { isCronAuthorized } from '@/lib/cron/authorized';
 
 import { isDatabaseUnavailable, type LeadStore } from './store';
 
@@ -13,8 +13,9 @@ import { isDatabaseUnavailable, type LeadStore } from './store';
  *
  * - Form, menu chat and menu import all switched off: 404, and nothing else happens.
  * - No `Authorization: Bearer <CRON_SECRET>`, or a wrong one: 401, before any database call.
- * - Database answered: 200, after the menu chat's upkeep (lib/chat/upkeep.ts) and the menu import's
- *   (lib/menu-import/upkeep.ts), which report their own failures and do not change the answer.
+ * - Database answered: 200, after the menu chat's upkeep (lib/chat/upkeep.ts), the menu import's
+ *   (lib/menu-import/upkeep.ts) and the notifications' (lib/push/upkeep.ts), which report their own
+ *   failures and do not change the answer.
  * - Database unreachable (no answer, timeout, HTTP 5xx such as 540 when paused): 503, reported.
  *   Any other failure: 500, reported. Vercel does not retry; the next run is a day later.
  *
@@ -28,7 +29,7 @@ export interface KeepAliveDeps {
   cronSecret: string | undefined;
   /** The lead store, or `undefined` when its settings are missing. */
   store: Pick<LeadStore, 'keepAlive'> | undefined;
-  /** What the menu chat and the menu import need done once a day. Never throws. */
+  /** What the menu chat, menu imports and notifications need done once a day. Never throws. */
   upkeep: () => Promise<void>;
   /** Reports a failure (Sentry) and waits until it is sent. */
   reportError: (error: unknown) => Promise<void>;
@@ -36,19 +37,6 @@ export interface KeepAliveDeps {
 
 export class KeepAliveConfigError extends Error {
   override name = 'KeepAliveConfigError';
-}
-
-function sha256(value: string): Buffer {
-  return createHash('sha256').update(value).digest();
-}
-
-/**
- * Whether the `Authorization` header is `Bearer <secret>`. Compares SHA-256 digests in constant
- * time, so neither the secret's length nor how much of it matched shows in the response time.
- */
-export function isCronAuthorized(header: string | null, secret: string): boolean {
-  if (header === null) return false;
-  return timingSafeEqual(sha256(header), sha256(`Bearer ${secret}`));
 }
 
 function answer(status: number, body: { status: string }): Response {

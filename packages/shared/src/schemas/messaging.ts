@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ORDER_ALERT_STATUSES } from '../push';
+import { ORDER_ALERT_STATUSES, REWARD_REMINDERS } from '../push';
 import { Uuid } from './common';
 
 export const AUTOMATION_KINDS = [
@@ -60,3 +60,11 @@ export const OrderPushData = z.object({
   rings: z.boolean().optional(),
 });
 export type OrderPushData = z.infer<typeof OrderPushData>;
+
+/** What a reminder about a reward carries (`data`), for the app to open that reward. */
+export const RewardPushData = z.object({
+  type: z.literal('reward'),
+  reward_id: Uuid,
+  reminder: z.enum(REWARD_REMINDERS),
+});
+export type RewardPushData = z.infer<typeof RewardPushData>;

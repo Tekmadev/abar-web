@@ -3,6 +3,17 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.46 (reminders of rewards)
+
+Once a day the website reminds guests with the app of the rewards they have: a gift for the next visit can be used from today, or a reward is about to end. Only guests who agreed to notifications (`push-2026-12`), never at night, each reminder once.
+
+- `RewardPushData` (`/schemas`): what such a notification carries: `type` `reward`, `reward_id` and `reminder` (`ready` or `expiring`). They use the `rewards` channel every app version has, so an app from before this shows them as they are.
+- `REWARD_REMINDERS`, `RewardReminderKind` and `rewardReminderText()` (`/push`): the kinds and the words. The server uses them; the app needs neither.
+- Database types: `begin_reward_reminders` and `finish_reward_reminders`, for the server alone.
+- For the dashboard alone: `FIRST_REWARD_POINTS`, what a first reward is suggested at (500 points for a café, 1,000 for a sit-down place), and the database functions of the team's own panel.
+
+**App action:** when a notification is opened, try `RewardPushData` where `OrderPushData` does not fit, and open that reward (`reward_id`, from `get_my_rewards`), or the list of rewards when it is gone by then. Works over the air.
+
 ## 0.2.45 (a check against robots)
 
 A check that a person is asking, before a sign-in code is texted (Cloudflare Turnstile). It is off until Shajeed sets its keys, and Supabase's own part goes on last, once the app sends tokens.

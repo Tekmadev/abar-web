@@ -2,6 +2,29 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W8, first part: reminders of rewards (branch `feat/reward-reminders`)
+
+The first of the automations, and the one that needs nothing new: guests with the app already said yes to it.
+
+### Shipped
+
+- **Two reminders on the phone:** "Your gift is ready" on the first day a gift for the next visit can be used, and "Your reward ends in 7 days" before any reward ends. Each names what the guest gets and where.
+- **A daily job** on the website (`/api/cron/reminders`, around noon in Toronto) that sends them through Expo, as order alerts are sent.
+- **The rules in the database:** only with the guest's yes, once per reminder, never at night at the restaurant, at most one every three days from a restaurant and one a day from all together (`docs/DATA_MODEL.md`, "Reminders").
+- **A day's failure is made up for:** what Expo did not take is tried again the next day.
+- **Expo's receipts** are now read every night too, so a phone that lost the app is forgotten also when no order alert follows.
+
+### Changed from the plan
+
+- The plan has a jobs worker that runs all day. Vercel's free plan allows one run a day per job, which is enough for reminders counted in days. The rating request an hour after a meal needs the worker (or Vercel Pro).
+- Reminders are on for every restaurant from the start, without a setting on the dashboard: they only speak of what a guest already has. The page for automations comes with the others.
+
+### Known issues
+
+- Nobody is reminded until the migration `20270108090000` is on the database, and tapping a notification only opens the app until the app's next version opens the reward.
+- Guests without the app hear nothing yet: texts and emails are the next parts.
+- Whether a notification reached the phone is not written on the message: the receipts only turn off phones that lost the app.
+
 ## Before the first pilot, fifth item: a first reward that fits the place (branch `feat/first-reward`)
 
 Shajeed decided on 2026-12-22 that a restaurant's first reward is suggested at 500 points for a café and 1,000 for a sit-down place (OPEN_QUESTIONS 5).

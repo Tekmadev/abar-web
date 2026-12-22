@@ -36,12 +36,15 @@ export const ACCESS_PATH = '/access';
  */
 export const KEEP_ALIVE_PATH = '/api/cron/keep-alive';
 
+/** Route of the daily job that reminds guests of their rewards (app/api/cron/reminders). */
+export const REMINDERS_PATH = '/api/cron/reminders';
+
 /**
  * Paths the opening-soon page itself needs: the page, the privacy notice, the terms of use and
  * error reporting, plus team access, the app's check against robots (the team uses the app before
- * launch) and the keep-alive job. proxy.ts never sees `/api/` (its
- * matcher), nor the page's logo, icons and images (files with an extension); the job is listed
- * anyway, so a change to the matcher cannot silently redirect it.
+ * launch) and the daily jobs. proxy.ts never sees `/api/` (its matcher), nor the page's logo,
+ * icons and images (files with an extension); the jobs are listed anyway, so a change to the
+ * matcher cannot silently redirect them.
  */
 const OPEN_PATHS = [
   OPENING_SOON_PATH,
@@ -51,6 +54,7 @@ const OPEN_PATHS = [
   ROBOT_CHECK_PATH,
   '/sentry-tunnel',
   KEEP_ALIVE_PATH,
+  REMINDERS_PATH,
 ] as const;
 
 export interface PrelaunchInput {
