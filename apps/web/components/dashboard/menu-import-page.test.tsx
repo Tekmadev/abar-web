@@ -58,6 +58,13 @@ const page = (props: Partial<MenuImportPageProps> = {}) => (
 );
 const button = (name: string) => screen.getByRole('button', { name });
 const title = (name: string) => screen.findByRole('heading', { level: 1, name });
+/** The page's next step is there and has the focus, which it gets just after it is drawn. */
+const arrivedAt = async (name: string) => {
+  const heading = await title(name);
+  await waitFor(() => {
+    expect(heading).toHaveFocus();
+  });
+};
 const choose = (...files: File[]) => {
   fireEvent.change(
     screen.getByLabelText(tStaff('menuImport.choose.files'), { selector: 'input' }),
@@ -149,7 +156,7 @@ describe('sending them', () => {
     act(() => {
       finish();
     });
-    expect(await title(tStaff('menuImport.reading.title'))).toHaveFocus();
+    await arrivedAt(tStaff('menuImport.reading.title'));
     const [restaurantId, importId, files] = actions.startMenuImportAction.mock.calls[0] ?? [];
     expect(restaurantId).toBe(fakeManagedRestaurant().id);
     expect(files).toEqual([
@@ -304,7 +311,7 @@ describe('the reading', () => {
     render(page({ initial: { ...READ, menus: [] } }));
     expect(await title(tStaff('menuImport.done.goneTitle'))).toBeInTheDocument();
     await user.click(button(tStaff('menuImport.done.another')));
-    expect(await title(tStaff('menuImport.title'))).toHaveFocus();
+    await arrivedAt(tStaff('menuImport.title'));
     expect(window.location.search).toBe('');
     expect(actions.followMenuImportAction).not.toHaveBeenCalled();
   });
@@ -327,7 +334,7 @@ describe('a menu that could not be read', () => {
     await user.click(button(tStaff('menuImport.failed.retry')));
     expect(await screen.findByText(tStaff('menuImport.start.failed'))).toBeInTheDocument();
     await user.click(button(tStaff('menuImport.failed.retry')));
-    expect(await title(tStaff('menuImport.reading.title'))).toHaveFocus();
+    await arrivedAt(tStaff('menuImport.reading.title'));
     expect(actions.retryMenuImportAction).toHaveBeenCalledWith(IMPORT_ID);
     expect(actions.followMenuImportAction).toHaveBeenCalledWith(IMPORT_ID);
   });
@@ -340,7 +347,7 @@ describe('a menu that could not be read', () => {
     render(page());
     choose(PDF);
     await start();
-    expect(await title(tStaff('menuImport.failed.title'))).toHaveFocus();
+    await arrivedAt(tStaff('menuImport.failed.title'));
     expect(screen.getByText(/40 pages/)).toBeInTheDocument();
     expect(track).toHaveBeenCalledWith('menu_import_failed', {
       restaurant: 'bella-casa',
