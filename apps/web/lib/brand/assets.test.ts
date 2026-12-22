@@ -11,10 +11,12 @@ import {
   type BrandAsset,
   EMAIL_LOGO,
   LOADER,
-  LOADER_STILL,
   LOGO,
   MANIFEST_ICONS,
   OG_IMAGE,
+  SEAT_IN,
+  SYMBOL,
+  SYMBOL_ARRIVE,
 } from './assets';
 import { brandOgImage } from './metadata';
 
@@ -150,7 +152,9 @@ const svgs = [
   ...[
     ...Object.values(LOGO),
     ...Object.values(LOADER),
-    ...Object.values(LOADER_STILL),
+    ...Object.values(SYMBOL),
+    SEAT_IN,
+    SYMBOL_ARRIVE,
     WORDMARK_REVERSED,
   ].map((asset) => ({ ...asset, palette: TOKEN_COLORS })),
   { ...NOTIFICATION_ICON.svg, palette: new Set([ANDROID_NOTIFICATION_WHITE]) },
@@ -188,10 +192,41 @@ describe('brand kit files', () => {
     }
   });
 
-  it('loaders hold still when Reduce Motion is on', () => {
-    for (const asset of Object.values(LOADER)) {
+  it('animations hold still when Reduce Motion is on', () => {
+    for (const asset of [...Object.values(LOADER), SEAT_IN, SYMBOL_ARRIVE]) {
       expect(read(asset).toString('utf8')).toMatch(/prefers-reduced-motion:\s*reduce/);
     }
+  });
+
+  it('only the loader goes round: the other animations play once and stay on their last frame', () => {
+    for (const asset of Object.values(LOADER)) {
+      expect(read(asset).toString('utf8')).toMatch(/animation:s\d 1800ms linear infinite/);
+    }
+    for (const [asset, ms] of [
+      [SEAT_IN, 1100],
+      [SYMBOL_ARRIVE, 2200],
+    ] as const) {
+      const plays = [
+        ...read(asset)
+          .toString('utf8')
+          .matchAll(/animation:s\d (\d+)ms linear (.*?)\}/g),
+      ];
+      expect(plays).toHaveLength(8);
+      for (const [, duration, how] of plays)
+        expect([Number(duration), how]).toEqual([ms, '1 both']);
+    }
+  });
+
+  it('your seat is drawn on its own, in the colour of the table', () => {
+    // The table first, then the seven other seats as one shape, and your seat last.
+    const fills = (asset: BrandAsset) => pathsOf(read(asset)).map(({ fill }) => fill);
+    expect(fills(SYMBOL.light)).toEqual([colors.brand, colors.reward, colors.brand]);
+    expect(fills(SYMBOL.dark)).toEqual([colors.bg, colors.reward, colors.bg]);
+  });
+
+  it('carries no content credentials, which are bigger than the drawing', () => {
+    for (const asset of svgs) expect(read(asset).toString('utf8')).not.toMatch(/metadata|c2pa/);
+    expect(readFileSync(new URL('icon.svg', appDir), 'utf8')).not.toMatch(/metadata|c2pa/);
   });
 
   it('has the favicon, the SVG icon and a 180 px Apple touch icon', () => {
@@ -233,7 +268,7 @@ describe('brand files for the mobile app', () => {
   });
 
   it('the notification icon is the outline of the colour symbol, in white', () => {
-    const symbol = read(LOADER_STILL.light);
+    const symbol = read(SYMBOL.light);
     const icon = read(NOTIFICATION_ICON.svg);
     // All the symbol's shapes in one path, so they make one silhouette. The seat rings stay
     // holes: the kit draws them winding the other way round from the disc.

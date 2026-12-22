@@ -26,6 +26,7 @@ import { type ReactNode, useState } from 'react';
 
 import { AbarLogo } from '@/components/brand/abar-logo';
 import { BrandLoader } from '@/components/brand/brand-loader';
+import { TableSunArt } from '@/components/brand/table-sun-art';
 import { LeadFormView, type LeadFormViewState } from '@/components/leads/lead-form-view';
 import { ThemeScope } from '@/components/theme/theme-scope';
 import { Banner } from '@/components/ui/banner';
@@ -766,6 +767,12 @@ function BrandSection() {
           <BrandLoader tone="dark" />
         </div>
       </Row>
+      <Row label="Welcome art, once">
+        <TableSunArt className="w-40" />
+      </Row>
+      <p className="text-small text-muted">
+        A whole page on its way shows the <a href="/dev/loading">loading screen</a>.
+      </p>
     </Section>
   );
 }

@@ -33,7 +33,7 @@ Text follows the size a person sets in their browser: `tokens.css` writes it in 
 
 ## Motion
 
-Motion explains, confirms or celebrates, and never blocks (`motion`): 120 ms for feedback, 220 ms for a state change, 380 ms for a sheet. Entrances ease out, exits ease in. The one authored moment on the menu is the cart count popping when a dish is added (`animate-pop-in`). On the Orders screen it is a new order's slow wash (`animate-attention`, 2.4 s, until accepted), which is the one looping motion in the product: it marks work waiting, across a kitchen. On the opening-soon page it is the table coming up and turning to its place (`animate-table-rise`), once. Reduced motion swaps movement for nothing, globally.
+Motion explains, confirms or celebrates, and never blocks (`motion`): 120 ms for feedback, 220 ms for a state change, 380 ms for a sheet. Entrances ease out, exits ease in. The one authored moment on the menu is the cart count popping when a dish is added (`animate-pop-in`). On the Orders screen it is a new order's slow wash (`animate-attention`, 2.4 s, until accepted), which is the one looping motion on a finished page: it marks work waiting, across a kitchen (the loader loops too, while a page is on its way). On the opening-soon page it is the table coming up and turning to its place (`animate-table-rise`), once. Reduced motion swaps movement for nothing, globally.
 
 ## The kit (`apps/web/components/ui`)
 
@@ -53,7 +53,15 @@ Every screen is built from the kit, and every kit part shows all its states in t
 - **Feedback**: `Banner`, `Toast` (for things that happen out of view, such as "Link copied"), `EmptyState`, `Skeleton`, `Spinner`, `Progress`.
 - **Overlays**: `Sheet` for tasks on a phone, `Modal` only when a choice must interrupt. A form in a `Modal` starts on its first field (`initialFocus`), and a field that gets the focus in a long form shows with its label. Its title, its close button and its buttons (`actions`) stay in view while what is between them scrolls; in a window too low for that (`short:`, such as a phone on its side) it all scrolls as one. `onSubmit` makes the modal a form around its fields and buttons. Two buttons are side by side on a phone where their words fit, else the main one is on top, with a quiet action such as "Delete section" apart from them (`aside`). `Sheet` has `fill` for a task that needs the whole height from the start, such as the menu chat: it keeps its size while its content grows and stays above a phone's keyboard (`useVisibleArea`).
 
-The brand mark shows only through `AbarLogo`, `BrandLoader` and `TableSunArt` (`components/brand`).
+## The brand mark
+
+The Table sun is a table with eight seats, and one of them, in the table's own colour, is pulled out: yours. It shows only through the parts in `components/brand`, never redrawn. Every animation has the still symbol in its place under reduced motion (`BrandAnimation`).
+
+- **AbarLogo**: the mark and the wordmark, on light or on dark.
+- **LoadingScreen**: Abar's loading screen, for a whole page on its way. On the way to a menu (`scene="table"`) your seat slides in to the table, once, large, and holds there. On any other page the loader goes round. It leaves the moment the page is there and never holds one back to finish. The loader waits 300 ms before it shows, so a quick page comes without a flash, and after two seconds the word "Loading" joins it, so a slow connection does not look like a stuck page. See it held at `/dev/loading`.
+- **BrandLoader**: the same loader for a wait inside a page, 48, 64 or 96 px. Inside a button, `Spinner`.
+- **TableSunArt**: the large mark on a welcome screen. Everyone arrives, your seat last, once in 2.2 s.
+- **Skeleton** stays for the part of a page still on its way while the rest is drawn, as in the dashboard's frame.
 
 ## Patterns
 

@@ -10,7 +10,6 @@ import { seedMenu } from '@/test/restaurant-fixture';
 import { MenuLoadError } from './menu-load-error';
 import { OrderSheet } from './order-sheet';
 import { DishFactsLine, PhotoTile } from './parts';
-import { RestaurantSkeleton } from './restaurant-skeleton';
 import { MENU_CLOCK_MS, useNow } from './use-clock';
 
 const refresh = vi.hoisted(() => vi.fn());
@@ -29,13 +28,6 @@ describe('MenuLoadError', () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t('common.retry') }));
     expect(refresh).toHaveBeenCalledOnce();
-  });
-});
-
-describe('RestaurantSkeleton', () => {
-  it('tells screen readers the page is loading', () => {
-    render(<RestaurantSkeleton />);
-    expect(screen.getByRole('status')).toHaveTextContent(t('a11y.loading'));
   });
 });
 

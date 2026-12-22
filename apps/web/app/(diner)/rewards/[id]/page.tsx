@@ -5,10 +5,10 @@ import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 
+import { LoadingScreen } from '@/components/brand/loading-screen';
 import { MenuLoadError } from '@/components/diner/menu-load-error';
 import { MessagePage } from '@/components/errors/message-page';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton, SkeletonGroup } from '@/components/ui/skeleton';
 import { RewardScreen } from '@/components/welcome/reward-screen';
 import { readSession } from '@/lib/auth/server';
 import { getMyRewards, UserApiError } from '@/lib/auth/user-api';
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 /** A3: one of the signed-in diner's rewards (`/rewards/<id>`). */
 export default function RewardPage({ params }: PageProps<'/rewards/[id]'>) {
   return (
-    <Suspense fallback={<RewardSkeleton />}>
+    <Suspense fallback={<LoadingScreen />}>
       <Reward params={params} />
     </Suspense>
   );
@@ -80,15 +80,5 @@ function RewardNotFound() {
         body={t('reward.notFoundBody')}
       />
     </MessagePage>
-  );
-}
-
-function RewardSkeleton() {
-  return (
-    <SkeletonGroup className="mx-auto flex min-h-dvh max-w-phone flex-col gap-6 bg-bg px-screen pt-6">
-      <Skeleton className="h-9 w-2/3" />
-      <Skeleton className="h-96 w-full rounded-reward-card" />
-      <Skeleton className="h-button-lg w-full rounded-pill" />
-    </SkeletonGroup>
   );
 }

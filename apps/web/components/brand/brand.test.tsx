@@ -1,11 +1,12 @@
 import { t } from '@tekmadev/abar-shared/copy';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { LOADER, LOADER_STILL, LOGO } from '@/lib/brand/assets';
+import { LOADER, LOGO, SEAT_IN, SYMBOL, SYMBOL_ARRIVE } from '@/lib/brand/assets';
 
 import { AbarLogo } from './abar-logo';
 import { BrandLoader } from './brand-loader';
+import { LoadingScreen } from './loading-screen';
 import { TableSunArt } from './table-sun-art';
 
 describe('AbarLogo', () => {
@@ -53,7 +54,7 @@ describe('BrandLoader', () => {
     const { container } = render(<BrandLoader />);
     const still = container.querySelector('picture > source');
     expect(still).toHaveAttribute('media', '(prefers-reduced-motion: reduce)');
-    expect(still).toHaveAttribute('srcset', LOADER_STILL.light.src);
+    expect(still).toHaveAttribute('srcset', SYMBOL.light.src);
   });
 
   it('takes its own label, tone and size', () => {
@@ -64,7 +65,7 @@ describe('BrandLoader', () => {
     expect(screen.getByRole('status')).toHaveClass('mx-auto');
     expect(container.querySelector('img')).toHaveAttribute('src', LOADER.dark.src);
     expect(container.querySelector('img')).toHaveClass('size-24');
-    expect(container.querySelector('source')).toHaveAttribute('srcset', LOADER_STILL.dark.src);
+    expect(container.querySelector('source')).toHaveAttribute('srcset', SYMBOL.dark.src);
   });
 
   it('has a small size', () => {
@@ -83,12 +84,37 @@ describe('TableSunArt', () => {
     expect(screen.queryByRole('img')).toBeNull();
   });
 
-  it('plays the loader, then settles on the still symbol; Reduce Motion shows only the still', () => {
+  it('plays once and ends on the still symbol; Reduce Motion shows only the still symbol', () => {
     const { container } = render(<TableSunArt />);
-    const [still, loader] = container.querySelectorAll('img');
-    expect(still).toHaveAttribute('src', LOADER_STILL.light.src);
-    expect(still).toHaveClass('motion-safe:animate-settle-in');
-    expect(loader).toHaveAttribute('src', LOADER.light.src);
-    expect(loader).toHaveClass('motion-safe:animate-settle-out', 'motion-reduce:hidden');
+    const art = container.querySelector('img');
+    expect(art).toHaveAttribute('src', SYMBOL_ARRIVE.src);
+    expect(art).toHaveAttribute('fetchpriority', 'high');
+    const still = container.querySelector('picture > source');
+    expect(still).toHaveAttribute('media', '(prefers-reduced-motion: reduce)');
+    expect(still).toHaveAttribute('srcset', SYMBOL.light.src);
+  });
+});
+
+describe('LoadingScreen', () => {
+  it('shows the loader for a page on its way, and says so', () => {
+    const { container } = render(<LoadingScreen />);
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent(
+      t('a11y.loading'),
+    );
+    expect(container.querySelector('img')).toHaveAttribute('src', LOADER.light.src);
+    // Not for a page that comes at once.
+    expect(container.querySelector('img')).toHaveClass('animate-loader-in');
+  });
+
+  it("slides the guest's seat in on the way to a menu", () => {
+    const { container } = render(<LoadingScreen scene="table" />);
+    expect(screen.getByRole('status')).toHaveTextContent(t('a11y.loading'));
+    expect(container.querySelector('img')).toHaveAttribute('src', SEAT_IN.src);
+    expect(container.querySelector('img')).toHaveClass('animate-fade-in');
+  });
+
+  it.each(['table', 'page'] as const)('holds still with Reduce Motion on (%s)', (scene) => {
+    const { container } = render(<LoadingScreen scene={scene} />);
+    expect(container.querySelector('picture > source')).toHaveAttribute('srcset', SYMBOL.light.src);
   });
 });

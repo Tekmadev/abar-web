@@ -151,14 +151,11 @@
    */
   --animate-attention: abar-attention 2.4s var(--abar-ease-move) infinite;
   /*
-   * Welcome-screen Table sun (components/brand/table-sun-art.tsx). The brand loader loops every
-   * 2.2 s; on its second loop the table is full from 3.61 s to 3.9 s. In that window the still
-   * symbol fades in underneath, then the loader fades out on top of it. Never both at once: two
-   * half-faded copies would let the background show through. All motion stops within five
-   * seconds (WCAG 2.2.2).
+   * The loading screen (components/brand/loading-screen.tsx): a page that comes within 300 ms
+   * shows no loader at all, and one that takes over two seconds says in a word that it is coming.
    */
-  --animate-settle-in: abar-fade-in var(--abar-duration-fast) var(--abar-ease-move) 3.62s both;
-  --animate-settle-out: abar-settle-out var(--abar-duration-fast) var(--abar-ease-move) 3.74s both;
+  --animate-loader-in: abar-fade-in var(--abar-duration-base) var(--abar-ease-enter) 0.3s both;
+  --animate-loader-word-in: abar-fade-in var(--abar-duration-slow) var(--abar-ease-enter) 2s both;
   /*
    * The opening-soon page's one moment: the table comes up and turns to its place. It starts in
    * view, so it needs no script and nothing waits for it.
@@ -233,14 +230,6 @@
     }
     100% {
       opacity: 1;
-    }
-  }
-
-  /* Hidden at the end, so the browser stops drawing the faded-out loop. */
-  @keyframes abar-settle-out {
-    to {
-      opacity: 0;
-      visibility: hidden;
     }
   }
 
