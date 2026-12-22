@@ -27,7 +27,7 @@ A busy evening was played against the database for the first time, and it did no
 Both were tested against Claude for the first time on 2026-12-20. Reports: `docs/evals/`.
 
 - **Menu import passed:** every name, price and option of the 129 dishes on five sample menus right. 21 to 42 seconds and $0.09 to $0.26 a menu.
-- **Menu import on Opus 5.6** (branch `feat/menu-import-opus-5-6`, Shajeed asked 2026-12-21): same price. An answer that never took the shape asked for is asked again, and when another model takes over halfway only its whole answer is read. The sample menus run again on it after the merge.
+- **Menu import on Opus 5.6** (branch `feat/menu-import-opus-5-6`, Shajeed asked 2026-12-21): same price. An answer that never took the shape asked for is asked again, and when another model takes over halfway only its whole answer is read. The sample menus on it: every dish, price and option right, a little faster and cheaper than 5.5 (`docs/evals/menu-import-2026-12-21.md`).
 - **Menu chat did not pass:** 68 of 75 answers right, and four of the wrong ones were about allergies. No dish was called safe that is not. The chat stays off.
 
 ### Shipped
