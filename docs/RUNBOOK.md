@@ -109,9 +109,11 @@ Shajeed does all of it; a build session never sees the secret key. In this order
 2. **The widget.** At https://dash.cloudflare.com/?to=/:account/turnstile choose Add widget. Name: Abar. Hostname: `abar.food`, which covers `dashboard.abar.food` and `orders.abar.food`. Mode: Managed. If it asks for a region, keep the worldwide one: it cannot be changed later. Cloudflare then shows a site key and a secret key.
 3. **The site.** In Vercel, project abar-web, Settings, Environment Variables, for **Production only**: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (the site key) and `TURNSTILE_SECRET_KEY` (the secret key, marked sensitive). Redeploy. The build stops if one is missing.
 4. **Try it at once:** sign in at https://abar.food/dashboard with a real number. The code should come as before. If it does not, delete both variables and redeploy.
-5. **The app.** Wait until everybody who tests has the app version that sends a token (shared 0.2.45, "App action"). An older one asks Supabase without a token, and after step 6 nobody can sign in or order with it.
+5. **The app and the team's panel, both before step 6.** Supabase then refuses every sign-in that brings no token.
+   - **Everybody who tests has app 0.8.0 or newer.** It is the first one that can send a token. An older one cannot learn it from an over-the-air update: it takes the new build itself (the APK, or on an iPhone the build from Xcode). With an app 0.7 nobody can get a code, or order without an account, after step 6. An app whose build is older than `min_supported_build` asks for the new one (DATA_MODEL, "App releases"), so record 0.8.0 with its own build number there.
+   - **The panel has the site key.** In Vercel, project abar-admin, for Production only: `TURNSTILE_SITE_KEY`, the same site key as in step 3 (never the secret key). Redeploy, and sign in there once. If the panel's address does not end in `abar.food`, add it to the widget's hostnames first. Without the key, nobody can sign in to the panel after step 6.
 6. **Supabase:** https://supabase.com/dashboard/project/iycyawpuhjfhrjacftup/auth/protection, Bot and Abuse Protection, "Enable CAPTCHA protection", provider Cloudflare Turnstile, the same secret key, Save.
-7. **Try all four at once:** a code on the website, an order on the website without an account, a code in the app, an order in the app without an account. If any fails, switch step 6 off again: it counts right away, without a deploy.
+7. **Try all five at once:** a code on the website, an order on the website without an account, a code in the app, an order in the app without an account, and signing in to the panel. If any fails, switch step 6 off again: it counts right away, without a deploy.
 
 After step 6:
 
@@ -217,6 +219,8 @@ select id, 'owner', 'Your name' from auth.users where lower(email) = lower('you@
 ```
 
 It must say that one row was added. Then sign in to the panel, scan its code with an authenticator app, and add a second authenticator on another device: Supabase has no recovery codes.
+
+**The check against robots:** before Supabase's own check goes on, the panel needs `TURNSTILE_SITE_KEY`, or nobody can sign in to it ("Check against robots", step 5).
 
 **Somebody else:** make their account as in step 2, then add them on the panel's Team page before they sign in.
 
