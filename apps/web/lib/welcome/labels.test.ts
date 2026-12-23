@@ -91,6 +91,15 @@ describe('rewardNames', () => {
     ).toEqual({ what: 'Free coffee', more: 'Any size.' });
   });
 
+  it('says it once when the title and the description are the same', () => {
+    const same = { title: 'Free tiramisu', reward_description: 'Free tiramisu' };
+    expect(rewardNames({ ...same, points_spent: null })).toEqual({
+      what: 'Free tiramisu',
+      more: '',
+    });
+    expect(rewardNames({ ...same, points_spent: 1000 }).more).toBe('');
+  });
+
   it('never leaves a reward without a name', () => {
     expect(rewardNames({ title: 'Free coffee', reward_description: '' })).toEqual({
       what: 'Free coffee',

@@ -69,7 +69,7 @@ export function RewardCheck({
             <Tag variant="success" icon={<CircleCheck />}>
               {tStaff('redeem.verify.valid')}
             </Tag>
-            <p className="text-body text-muted">{from}</p>
+            {from === null ? null : <p className="text-body text-muted">{from}</p>}
           </div>
           {more === null ? null : <p className="text-body text-ink">{more}</p>}
         </div>
