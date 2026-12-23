@@ -81,4 +81,14 @@ describe('redeem labels', () => {
     });
     expect(rewardWords({ ...bought, description: 'Made here.' }).more).toBe('Made here.');
   });
+
+  it('says it once when the title and the description are the same', () => {
+    const same = { title: 'Free tiramisu', description: 'Free tiramisu' };
+    expect(rewardWords(fakeStaffReward(same))).toEqual({
+      what: 'Free tiramisu',
+      from: null,
+      more: null,
+    });
+    expect(rewardWords(fakeStaffReward({ ...same, points_spent: 1000 })).more).toBeNull();
+  });
 });

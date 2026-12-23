@@ -12,12 +12,14 @@ import { DINER_LOCALE, formatMoney, timeOfDay } from '@/lib/restaurants/labels';
 /**
  * What a reward is, then what to add. A gift is what its description says ("A free tiramisu"), and
  * its title is only where it is from ("Welcome to Bella Casa"); a reward bought with points is its
- * title. The staff's screens say it the same way (`rewardWords`).
+ * title. When both say the same, there is nothing to add. The staff's screens say it the same way
+ * (`rewardWords`).
  */
 export function rewardNames(
   reward: Pick<MyReward, 'title' | 'reward_description' | 'points_spent'>,
 ): { what: string; more: string } {
   const { title, reward_description: description } = reward;
+  if (description === title) return { what: title, more: '' };
   const bought = (reward.points_spent ?? null) !== null;
   return bought || description === ''
     ? { what: title, more: description }
