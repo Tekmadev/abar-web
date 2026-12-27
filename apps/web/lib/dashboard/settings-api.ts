@@ -45,6 +45,10 @@ export const saveOrdering = (accessToken: string, restaurantId: string, input: O
 export const setRestaurantPaused = (accessToken: string, restaurantId: string, paused: boolean) =>
   change('set_restaurant_paused', accessToken, { p_restaurant_id: restaurantId, p_paused: paused });
 
+/** Whether a test restaurant takes orders outside its hours too. Refused for every other one. */
+export const setOrderAnyTime = (accessToken: string, restaurantId: string, on: boolean) =>
+  change('set_order_any_time', accessToken, { p_restaurant_id: restaurantId, p_on: on });
+
 /** Signs an Orders screen out from afar. */
 export const signOutScreen = (accessToken: string, deviceId: string) =>
   change('sign_out_screen', accessToken, { p_device_id: deviceId });

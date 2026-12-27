@@ -2,6 +2,20 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Orders at any time on a test restaurant (branch `feat/order-any-time`)
+
+Shajeed's request, 2026-12-27: test ordering at night, when the restaurant is closed.
+
+### Shipped
+
+- **A switch in the dashboard's settings,** "Take orders at any time", only on restaurants the team marked as test ones, and off at first.
+- **While it is on,** opening hours and the times of a part of the menu stop no order, alone or in a group, and guests are not told the restaurant is closed (`docs/DATA_MODEL.md`, "Test restaurants"). The app needs no new version.
+
+### Known issues
+
+- The switch shows once the migration `20270111090000` is on the database.
+- Another test restaurant is put on the list by hand (RUNBOOK, "Test restaurants").
+
 ## W8, second part: a gift for guests' birthdays (branch `feat/birthday-gift`)
 
 Guests already tell Abar their birthday "for a birthday surprise". Now there can be one.

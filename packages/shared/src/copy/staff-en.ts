@@ -834,6 +834,13 @@ export const staffEn = {
       save: 'Save',
       saved: 'Saved. Guests see it now.',
     },
+    /** Only on a restaurant the Abar team marked as one for trying things out. */
+    testing: {
+      title: 'Testing',
+      anyTime: 'Take orders at any time',
+      anyTimeBody:
+        'Guests can order while you are closed, and do not see your hours. Only a test restaurant has this switch.',
+    },
     screens: {
       title: 'Orders screens',
       none: 'No screen is signed in.',

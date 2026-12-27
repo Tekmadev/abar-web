@@ -240,6 +240,8 @@ export function guestProfile(
   const own = Object.keys(like).filter((key) => key in columns);
   return {
     ...Object.fromEntries(own.map((key) => [key, columns[key]])),
+    // A test restaurant that takes orders at any time shows no hours.
+    ...(columns.order_any_time === true ? { hours: [] } : {}),
     id,
     slug,
     welcome_offer:

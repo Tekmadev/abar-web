@@ -16,6 +16,7 @@ export const fakeSettings = (overrides: Partial<SettingsPage> = {}): SettingsPag
   can_take_orders: true,
   takes_orders: true,
   order_url: null,
+  order_any_time: null,
   screens: [FAKE_SCREEN],
   guests: 0,
   waiting_rewards: 0,

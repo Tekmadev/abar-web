@@ -26,6 +26,9 @@ describe('a restaurant’s settings', () => {
     // From before some restaurants took no orders, and in Quebec.
     expect(SettingsPage.parse(settings).can_take_orders).toBe(true);
     expect(SettingsPage.parse({ ...settings, can_take_orders: false }).can_take_orders).toBe(false);
+    // From before the switch, and on a test restaurant.
+    expect(SettingsPage.parse(settings).order_any_time).toBeNull();
+    expect(SettingsPage.parse({ ...settings, order_any_time: true }).order_any_time).toBe(true);
     expect(SettingsResult.parse({ ok: true, settings }).ok).toBe(true);
     expect(SettingsResult.parse({ ok: false, error: 'needs_link' })).toEqual({
       ok: false,

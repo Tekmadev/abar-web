@@ -26,6 +26,11 @@ export const SettingsPage = z.object({
    */
   takes_orders: z.boolean(),
   order_url: z.string().nullable(),
+  /**
+   * Whether a test restaurant takes orders outside its hours too; null for every other restaurant,
+   * which has no such switch. A database from before 20270111090000 has no such key.
+   */
+  order_any_time: z.boolean().nullable().default(null),
   screens: z.array(PairedScreen),
   /** What deleting the restaurant would take from its guests. */
   guests: z.int().min(0),

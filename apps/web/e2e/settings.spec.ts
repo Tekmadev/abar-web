@@ -25,8 +25,9 @@ async function openSettings(
   request: APIRequestContext,
   testInfo: Parameters<typeof openMenus>[2],
   number: number,
+  data: { test?: boolean } = {},
 ) {
-  const menus = await openMenus(page, request, testInfo, owner(number), { open: true });
+  const menus = await openMenus(page, request, testInfo, owner(number), { open: true, ...data });
   const slug = new URLSearchParams(menus.split('?')[1]).get('restaurant') ?? '';
   // In the side column on a computer, beside "Sign out" on a phone.
   await page
@@ -140,6 +141,40 @@ test('guests follow a link to order, or find the restaurant closed for a while',
   await expect(page.getByText(tStaff('settingsPage.closing.opened'))).toBeVisible();
   await guest.reload();
   await expect(guest.getByText(t('app.restaurant.paused', { restaurant: NAME }))).toHaveCount(0);
+});
+
+test('a test restaurant takes orders at any time once its owner says so', async ({
+  page,
+  request,
+  browser,
+  baseURL,
+}, testInfo) => {
+  const slug = await openSettings(page, request, testInfo, 5, { test: true });
+  const guest = await asGuest(browser, baseURL, slug);
+  const closedNow = guest.getByText(t('app.restaurant.closedNow'), { exact: false });
+  await expect(closedNow.filter({ visible: true }).first()).toBeVisible();
+
+  const testing = part(page, tStaff('settingsPage.testing.title'));
+  const anyTime = testing.getByRole('switch', { name: tStaff('settingsPage.testing.anyTime') });
+  await expect(anyTime).toBeEnabled();
+  await expect(anyTime).not.toBeChecked();
+  await checkPage(page);
+  await anyTime.click();
+  await expect(anyTime).toBeChecked();
+  await checkPage(page);
+  await page.reload();
+  await expect(anyTime).toBeChecked();
+  await guest.reload();
+  await expect(guest.getByRole('heading', { level: 1, name: NAME })).toBeVisible();
+  await expect(closedNow).toHaveCount(0);
+
+  await expect(anyTime).toBeEnabled();
+  await anyTime.click();
+  await expect(anyTime).not.toBeChecked();
+  await page.reload();
+  await expect(anyTime).not.toBeChecked();
+  await guest.reload();
+  await expect(closedNow.filter({ visible: true }).first()).toBeVisible();
 });
 
 test('a restaurant in Quebec has its menu and rewards, and takes no orders', async ({

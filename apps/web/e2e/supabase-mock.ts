@@ -53,7 +53,7 @@
  * And editing a menu and publishing it (W3, menu-editor-mock.ts), for the restaurants a test made:
  * `POST /mock/menus` (`{ "phone", "restaurant" }`) makes one with a live menu, or with none when
  * `"live": false`; the dishes named in `"review"` are still to be checked, and `"open": true` lets
- * guests in.
+ * guests in. `"test": true` makes it a test restaurant, which is closed today.
  *
  * And opening a restaurant (W9, opening-mock.ts), for the same ones: its tables and their codes, the
  * welcome gift, and the step after which guests find it here. And how a restaurant is doing
@@ -1367,6 +1367,14 @@ function makeMenuRestaurant(
       region: 'ON',
       hours: Array.from({ length: 7 }, (_, day) => ({ day, open: '00:00', close: '23:59' })),
       status: 'live',
+    });
+  }
+  if (input.test === true && made !== undefined) {
+    // Open for an hour, three days from now.
+    const day = (new Date().getUTCDay() + 3) % 7;
+    Object.assign(made.columns, {
+      hours: [{ day, open: '12:00', close: '13:00' }],
+      order_any_time: false,
     });
   }
   return { session, slug: restaurant.slug };

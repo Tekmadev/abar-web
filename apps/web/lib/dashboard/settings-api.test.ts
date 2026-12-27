@@ -8,6 +8,7 @@ import {
   deleteRestaurant,
   getRestaurantSettings,
   saveOrdering,
+  setOrderAnyTime,
   setRestaurantPaused,
   signOutScreen,
 } from './settings-api';
@@ -61,6 +62,11 @@ describe("a restaurant's settings", () => {
         'set_restaurant_paused',
         () => setRestaurantPaused('token', ID, true),
         { p_restaurant_id: ID, p_paused: true },
+      ],
+      [
+        'set_order_any_time',
+        () => setOrderAnyTime('token', ID, true),
+        { p_restaurant_id: ID, p_on: true },
       ],
       [
         'sign_out_screen',
