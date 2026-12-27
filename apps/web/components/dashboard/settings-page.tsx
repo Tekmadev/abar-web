@@ -11,9 +11,11 @@ import type {
 import {
   type ReactNode,
   type Ref,
+  startTransition,
   type SubmitEvent,
   useEffect,
   useId,
+  useOptimistic,
   useRef,
   useState,
 } from 'react';
@@ -23,11 +25,13 @@ import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { ChoiceRow } from '@/components/ui/choice-row';
 import { TextButton, textButtonVariants } from '@/components/ui/text-button';
+import { Toggle } from '@/components/ui/toggle';
 import { usePageLive } from '@/components/ui/typed-before-hydration';
 import { track } from '@/lib/analytics/client';
 import { dayOrTime } from '@/lib/dashboard/labels';
 import {
   saveOrderingAction,
+  setOrderAnyTimeAction,
   setPausedAction,
   signOutScreenAction,
 } from '@/lib/dashboard/settings-actions';
@@ -46,7 +50,7 @@ import { DeleteRestaurantModal } from './settings-delete';
 import { SetupTextField } from './setup-parts';
 
 /** The parts of the page that change something, each with its own notice. */
-type PartKey = 'ordering' | 'screens' | 'closing';
+type PartKey = 'ordering' | 'testing' | 'screens' | 'closing';
 interface Notice {
   part: PartKey;
   tone: 'success' | 'danger';
@@ -70,8 +74,9 @@ export interface SettingsPageViewProps {
 
 /**
  * C10, its basics: the restaurant's details and look, how guests order, the tablets that show
- * orders, closing for a while and deleting. `settings` is what the server read; every change reads
- * it again (`lib/dashboard/settings-actions.ts`).
+ * orders, closing for a while and deleting. A test restaurant also has a switch for its hours.
+ * `settings` is what the server read; every change reads it again
+ * (`lib/dashboard/settings-actions.ts`).
  */
 export function SettingsPageView({ restaurant, settings, setup, hrefs }: SettingsPageViewProps) {
   const live = usePageLive();
@@ -80,6 +85,8 @@ export function SettingsPageView({ restaurant, settings, setup, hrefs }: Setting
   const [question, setQuestion] = useState<{ about: Question; open: boolean } | null>(null);
   /** `turn` makes each opening a fresh form. */
   const [deleting, setDeleting] = useState({ open: false, turn: 0 });
+  /** The switch moves at once, and back when the change failed. */
+  const [anyTime, showAnyTime] = useOptimistic(settings.order_any_time);
   const noticeRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // What was pressed may be gone, or have moved.
@@ -121,6 +128,17 @@ export function SettingsPageView({ restaurant, settings, setup, hrefs }: Setting
       part: 'closing',
       tone: 'success',
       text: tStaff('settingsPage.closing.opened'),
+    });
+  };
+  const switchAnyTime = (on: boolean) => {
+    if (busy !== null) return;
+    setBusy('testing');
+    setNotice(null);
+    startTransition(async () => {
+      showAnyTime(on);
+      const result = await settingsAnswer(setOrderAnyTimeAction(restaurant.id, on));
+      setBusy(null);
+      if (!result.ok) failed('testing', result.error);
     });
   };
   const signOut = async (screen: PairedScreen) => {
@@ -230,6 +248,18 @@ export function SettingsPageView({ restaurant, settings, setup, hrefs }: Setting
             }}
           />
         </Part>
+        {anyTime === null ? null : (
+          <Part title={tStaff('settingsPage.testing.title')}>
+            {noticeOf('testing')}
+            <Toggle
+              label={tStaff('settingsPage.testing.anyTime')}
+              description={tStaff('settingsPage.testing.anyTimeBody')}
+              checked={anyTime}
+              disabled={!live}
+              onCheckedChange={switchAnyTime}
+            />
+          </Part>
+        )}
         <Part title={tStaff('settingsPage.screens.title')}>
           {noticeOf('screens')}
           <Screens

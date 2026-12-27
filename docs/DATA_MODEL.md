@@ -430,7 +430,17 @@ What the dashboard's settings page shows and changes (migration `20261230090000_
 - **Closing for a while.** `set_restaurant_paused` moves a restaurant between `live` and `paused`, for managers too. Paused, guests still see the menu and keep their rewards and points, and nothing new starts: no order, no welcome gift. Orders already sent are finished as usual. A draft is refused (`not_open`): `open_restaurant` is the only way to open for the first time.
 - **Signing a screen out.** `sign_out_screen` revokes a device and ends its staff unlock. The tablet asks for its orders every 30 seconds, and shows that it is signed out with the next question.
 - **Deleting.** `delete_restaurant` is for an owner who types the name, and waits while an order or a group's bill is open. It hides the restaurant: the status goes back to `draft` with `deleted_at`, its members and screens go, and a menu being read is not read to its end. A check keeps a deleted restaurant a draft. Its rows stay, because consents, orders, points and the audit log are records. The audit log keeps who ran it, its status and its address, which is what bringing it back takes (RUNBOOK, "A deleted restaurant"). An address guests know is never given to another restaurant; the address of a draft that never opened is free again.
-- **The audit log** gets `restaurant.ordering_changed`, `restaurant.paused`, `restaurant.resumed`, `restaurant.deleted` and `device.signed_out`.
+- **The audit log** gets `restaurant.ordering_changed`, `restaurant.paused`, `restaurant.resumed`, `restaurant.deleted`, `restaurant.order_any_time_changed` and `device.signed_out`.
+
+### Test restaurants
+
+Shajeed, 2026-12-27: orders have to be tried at night too, when a restaurant is closed (migration `20270111090000_order_any_time`).
+
+- **The list** is `private.test_restaurants`, one row for each restaurant that is only for trying things out. Nobody but the database reads or writes it, so no owner can put a restaurant on it: the team does, by hand (RUNBOOK, "Test restaurants"). The migration added the ones whose name ended in "(Test)" that day; a name does nothing after that.
+- **The switch** is `order_any_time`, off at first. `set_order_any_time` changes it, for the restaurant's members, and answers `not_found` for a restaurant that is not on the list. `get_restaurant_settings` answers `order_any_time` as null for those, and the dashboard then shows no switch.
+- **While it is on,** `private.order_refusal` never says `restaurant_closed` and `private.price_order_lines` never says `not_available_now`, for an order alone and for a group. Everything else that stops an order still does: closed for a while, ordering off, a dish sold out or switched off.
+- **Guests are not told the times either:** `get_restaurant_profile` answers with no hours, as for a restaurant that has not entered any, and `get_published_menu` with no times on its sections (`private.without_times`). So the website, every version of the app and the menu chat follow the switch without knowing of it. The restaurant's own hours stay as they are, and the dashboard keeps showing them.
+- A new rule about the time of day that stops an order asks `private.order_any_time(restaurant)` too.
 
 ## The team's panel
 

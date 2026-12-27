@@ -266,6 +266,20 @@ end $$;
 
 It comes back closed, with its people, menu, codes, guests and points. The owner opens it again in the settings and sets the Orders screens up anew. Either all of it happens or nothing: an error about the address means that a newer restaurant has it (only possible for one that never opened), so give it another one.
 
+### Test restaurants
+
+A restaurant that is only for trying things out can take orders at any time, also at night (DATA_MODEL, "Test restaurants"). Its **Settings** in the dashboard then have a part "Testing" with the switch **Take orders at any time**. It is off at first. Switch it off again to see what guests see while the restaurant is closed.
+
+Only a restaurant on the team's list has the switch, so no real restaurant can turn it on by accident. To put another one on the list, Shajeed runs this in Supabase's SQL editor, with the restaurant's address in it:
+
+```sql
+insert into private.test_restaurants (restaurant_id)
+select id from public.restaurants where slug = 'bella-casa'
+on conflict do nothing;
+```
+
+To take one off, which makes its opening hours count again at once: `delete from private.test_restaurants where restaurant_id = (select id from public.restaurants where slug = 'bella-casa');`
+
 ### Menu chat
 
 "Ask about the menu" on a restaurant's page. How it works, its limits and its evals are in `docs/AI.md`. It shows only when all of these hold: the chat's switch in the database is on, the restaurant is live, and its plan has `ai_menu_chat`; on the website also `ABAR_MENU_CHAT=1` in Vercel. The app and the `menu-chat` function follow the database switch alone.

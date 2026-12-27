@@ -3069,6 +3069,7 @@ export type Database = {
         Args: { p_bill_total_cents?: number; p_group_id: string; p_split: string };
         Returns: Json;
       };
+      set_order_any_time: { Args: { p_on: boolean; p_restaurant_id: string }; Returns: Json };
       set_order_status: {
         Args: {
           p_from: Database['public']['Enums']['order_status'];

@@ -23,7 +23,7 @@ type Answer = readonly [number, unknown];
 type Args = Record<string, unknown>;
 
 export const SETTINGS_ROUTES =
-  'rpc/(?:get_restaurant_settings|save_ordering|set_restaurant_paused|sign_out_screen|delete_restaurant)';
+  'rpc/(?:get_restaurant_settings|save_ordering|set_order_any_time|set_restaurant_paused|sign_out_screen|delete_restaurant)';
 
 const notMine: Answer = [403, { code: '42501', message: 'permission denied' }];
 const invalid: Answer = [400, { code: '22023', message: 'invalid' }];
@@ -44,6 +44,8 @@ const shown = (
   can_take_orders: takesOrdersThere(columns.region),
   takes_orders: columns.ordering_mode !== 'loyalty_only',
   order_url: typeof columns.external_order_url === 'string' ? columns.external_order_url : null,
+  // Only a test restaurant has the column here ("test" of `POST /mock/menus`).
+  order_any_time: typeof columns.order_any_time === 'boolean' ? columns.order_any_time : null,
   screens: screens
     .filter((screen) => screen.active && screen.slug === slug)
     .map(({ id, label, pairedAt, seenAt }) => ({
@@ -92,6 +94,12 @@ export function answerSettings(
       if (!args.p_takes_orders && url === null && there) return no('needs_link');
       columns.ordering_mode = args.p_takes_orders ? 'abar_screen' : 'loyalty_only';
       columns.external_order_url = args.p_takes_orders ? null : url;
+      return saved();
+    }
+    case 'rpc/set_order_any_time': {
+      if (typeof args.p_on !== 'boolean') return invalid;
+      if (typeof columns.order_any_time !== 'boolean') return no('not_found');
+      columns.order_any_time = args.p_on;
       return saved();
     }
     case 'rpc/set_restaurant_paused': {

@@ -16,6 +16,7 @@ vi.mock('@/lib/analytics/client', () => ({ track }));
 const actions = vi.hoisted(() => ({
   deleteRestaurantAction: vi.fn(),
   saveOrderingAction: vi.fn(),
+  setOrderAnyTimeAction: vi.fn(),
   setPausedAction: vi.fn(),
   signOutScreenAction: vi.fn(),
 }));
@@ -260,5 +261,52 @@ describe('deleting the restaurant', () => {
     await user.click(dialog.getByRole('button', { name: 'Cancel' }));
     dialog = await open(user);
     expect(dialog.getByRole('textbox')).toHaveValue('');
+  });
+});
+
+describe('a test restaurant', () => {
+  const anyTime = () => screen.getByRole('switch', { name: 'Take orders at any time' });
+
+  it('is the only one with a switch for its hours', () => {
+    const { rerender } = render(view());
+    expect(screen.queryByRole('region', { name: 'Testing' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    rerender(view({ order_any_time: false }));
+    expect(within(part('Testing')).getByRole('switch')).not.toBeChecked();
+    expect(anyTime()).toHaveAccessibleDescription(/Guests can order while you are closed/);
+  });
+
+  it('takes orders at any time once it is switched on', async () => {
+    let answer: (result: unknown) => void = () => undefined;
+    actions.setOrderAnyTimeAction.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const { rerender } = render(view({ order_any_time: false }));
+    await userEvent.click(anyTime());
+    expect(actions.setOrderAnyTimeAction).toHaveBeenCalledWith(fakeManagedRestaurant().id, true);
+    // It moves at once, and a second press waits for the answer.
+    expect(anyTime()).toBeChecked();
+    await userEvent.click(anyTime());
+    expect(actions.setOrderAnyTimeAction).toHaveBeenCalledTimes(1);
+    rerender(view({ order_any_time: true }));
+    answer({ ok: true, settings: fakeSettings({ order_any_time: true }) });
+    await waitFor(() => {
+      expect(anyTime()).toBeChecked();
+    });
+    await userEvent.click(anyTime());
+    expect(actions.setOrderAnyTimeAction).toHaveBeenLastCalledWith(
+      fakeManagedRestaurant().id,
+      false,
+    );
+  });
+
+  it('goes back and says so when it could not be switched', async () => {
+    actions.setOrderAnyTimeAction.mockResolvedValue({ ok: false, error: 'unavailable' });
+    render(view({ order_any_time: false }));
+    await userEvent.click(anyTime());
+    expect(await within(part('Testing')).findByText(/That did not work/)).toBeInTheDocument();
+    expect(anyTime()).not.toBeChecked();
   });
 });

@@ -18,6 +18,7 @@ vi.mock('next/cache', () => ({ refresh }));
 const api = vi.hoisted(() => ({
   deleteRestaurant: vi.fn(),
   saveOrdering: vi.fn(),
+  setOrderAnyTime: vi.fn(),
   setRestaurantPaused: vi.fn(),
   signOutScreen: vi.fn(),
 }));
@@ -56,7 +57,9 @@ describe('the settings', () => {
     expect(api.setRestaurantPaused).toHaveBeenCalledWith(TOKEN, ID, true);
     await expect(actions.signOutScreenAction(FAKE_SCREEN.id)).resolves.toEqual(DONE);
     expect(api.signOutScreen).toHaveBeenCalledWith(TOKEN, FAKE_SCREEN.id);
-    expect(refresh).toHaveBeenCalledTimes(3);
+    await expect(actions.setOrderAnyTimeAction(ID, true)).resolves.toEqual(DONE);
+    expect(api.setOrderAnyTime).toHaveBeenCalledWith(TOKEN, ID, true);
+    expect(refresh).toHaveBeenCalledTimes(4);
   });
 
   it('ask the database nothing about what cannot be right', async () => {
@@ -74,6 +77,8 @@ describe('the settings', () => {
     }
     await expect(actions.setPausedAction(ID, 'yes')).resolves.toEqual(NOT_FOUND);
     await expect(actions.setPausedAction(7, true)).resolves.toEqual(NOT_FOUND);
+    await expect(actions.setOrderAnyTimeAction(ID, 'on')).resolves.toEqual(NOT_FOUND);
+    await expect(actions.setOrderAnyTimeAction(null, true)).resolves.toEqual(NOT_FOUND);
     await expect(actions.signOutScreenAction(undefined)).resolves.toEqual(NOT_FOUND);
     await expect(actions.deleteRestaurantAction('bella', 'Bella Casa')).resolves.toEqual(NOT_FOUND);
     for (const name of ['  ', null, 'x'.repeat(200)]) {

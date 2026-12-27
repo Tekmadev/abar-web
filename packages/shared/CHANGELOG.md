@@ -3,6 +3,15 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.48 (orders at any time on a test restaurant)
+
+A switch in the dashboard's settings, only for restaurants the Abar team marked as test ones: orders go through whatever the time is. Off at first.
+
+- Nothing changes in what the app reads. While the switch is on, `get_restaurant_profile` answers with no `hours` (`[]`, as for a restaurant that has not entered any), `get_published_menu` with no `availability` on its sections, and `place_order` and the group functions never answer `restaurant_closed` or `not_available_now`.
+- For the dashboard alone: `order_any_time` in `SettingsPage`, the words `settingsPage.testing`, and `set_order_any_time` in the database types.
+
+**App action:** none.
+
 ## 0.2.47 (birthday gifts)
 
 An owner can set a gift for guests' birthdays. The database gives it a week before the birthday to guests who have been at the restaurant and told Abar their birthday, once a year, and their phone hears of it.

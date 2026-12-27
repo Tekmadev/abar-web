@@ -8,7 +8,13 @@ import { z } from 'zod';
 import { answerAs } from '@/lib/auth/answer-as';
 import { currentSession } from '@/lib/auth/server';
 
-import { deleteRestaurant, saveOrdering, setRestaurantPaused, signOutScreen } from './settings-api';
+import {
+  deleteRestaurant,
+  saveOrdering,
+  setOrderAnyTime,
+  setRestaurantPaused,
+  signOutScreen,
+} from './settings-api';
 import type { DeleteActionResult, SettingsActionResult } from './settings-flow';
 
 /**
@@ -46,6 +52,16 @@ export async function setPausedAction(
   const restaurant = Uuid.safeParse(restaurantId);
   if (!restaurant.success || typeof paused !== 'boolean') return NOT_FOUND;
   return change((accessToken) => setRestaurantPaused(accessToken, restaurant.data, paused));
+}
+
+/** "Take orders at any time", on a test restaurant. */
+export async function setOrderAnyTimeAction(
+  restaurantId: unknown,
+  on: unknown,
+): Promise<SettingsActionResult> {
+  const restaurant = Uuid.safeParse(restaurantId);
+  if (!restaurant.success || typeof on !== 'boolean') return NOT_FOUND;
+  return change((accessToken) => setOrderAnyTime(accessToken, restaurant.data, on));
 }
 
 /** "Sign out" beside an Orders screen, after the question. */
