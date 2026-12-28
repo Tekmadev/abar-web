@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
+import { WINBACK_DAYS } from '@tekmadev/abar-shared/opening';
 
 import { encodeSession } from '../lib/auth/session';
 import { openMenus } from './menu-owner';
@@ -268,4 +269,55 @@ test('an owner sets a birthday gift, changes it, stops it, and switches reminder
   await page.reload();
   await expect(birthday).toContainText(tStaff('rewardsPage.birthday.none'));
   await expect(reminders).not.toBeChecked();
+});
+
+test('an owner sets a gift for guests who stop coming, after how many days, and stops it', async ({
+  page,
+  request,
+}, testInfo) => {
+  const menus = await openMenus(
+    page,
+    request,
+    testInfo,
+    { areaCode: '879', test: 0 },
+    { open: true },
+  );
+  await page.goto(menus.replace('/dashboard/menu', '/dashboard/rewards'));
+  const winback = page
+    .getByRole('listitem')
+    .filter({ has: heading(page, tStaff('rewardsPage.winback.title'), 3) });
+  await expect(winback).toContainText(tStaff('rewardsPage.winback.none'));
+
+  await button(page, tStaff('rewardsPage.winback.addNamed')).click();
+  const since = page.getByRole('textbox', { name: tStaff('rewardsPage.winback.since') });
+  await expect(since).toHaveValue('30');
+  await checkPage(page);
+  await field(page, 'name').fill('A free mango lassi');
+  await since.fill('3');
+  await save(page).click();
+  await expect(since).toBeFocused();
+  await expect(form(page)).toContainText(tStaff('rewardsPage.winback.sinceError', WINBACK_DAYS));
+  await checkPage(page);
+  await since.fill('45');
+  await save(page).click();
+  await expect(form(page)).toBeHidden();
+  await expect(
+    page.getByText(tStaff('rewardsPage.winback.saved', { gift: 'A free mango lassi' })),
+  ).toBeVisible();
+  await expect(winback).toContainText('A free mango lassi');
+  await expect(winback).toContainText(tStaffPlural('rewardsPage.winback.body', 45));
+  await checkPage(page);
+
+  await page.reload();
+  await button(page, tStaff('rewardsPage.winback.changeNamed')).click();
+  await expect(since).toHaveValue('45');
+  await field(page, 'minSpend').fill('15');
+  await save(page).click();
+  await expect(winback).toContainText(
+    tStaffPlural('rewardsPage.winback.bodyFrom', 45, { amount: '$15' }),
+  );
+
+  await button(page, tStaff('rewardsPage.winback.stopNamed')).click();
+  await expect(page.getByText(tStaff('rewardsPage.winback.stopped'))).toBeVisible();
+  await expect(winback).toContainText(tStaff('rewardsPage.winback.none'));
 });

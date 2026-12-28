@@ -3,6 +3,20 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.49 (win-back gifts, and offers by notification)
+
+An owner can set a gift for guests who stopped coming, with the number of days without a visit (30 at first). A guest's phone hears of it: "We miss you at Bella Casa". That is a restaurant's offer, so it goes only to guests who said yes to that restaurant's offers by notification, which no statement covered until now. Apple asks for that yes to be given in the app, with a way to take it back there (App Review Guidelines, 4.5.4), so both statements are for the app alone.
+
+- `offersConsent('push', restaurant)` (`/consent-wordings`): the statement `offers-push-2026-12`, for a switch per restaurant on the account screen. `get_my_account` already answers `consents.restaurants[].push`, and `update_consent` takes it like the ones for texts and emails.
+- `appPromoConsentText(restaurant)` and `APP_PROMO_CONSENT_VERSIONS` (`/consent-wordings`): the app's own offers box, for notifications, texts and emails in one. `claim_order_perks` takes the three versions with `p_source` `app_claim`, and refuses the one for notifications from the website, whose box stays as it was.
+- `account.promos.push` ("Notification offers") and `appConsent` (the two statements) in `appEn`, and `account.promos.title` is now "Offers from restaurants".
+- The gift is a reward like any other in `get_my_rewards`, with `rules.kind` `winback`. Its notification carries `RewardPushData` with `reminder` `ready`, on the channel `offers`, which every app version has.
+- `REWARD_NEWS`, `RewardNews` (`/push`): with `winback`, for `rewardReminderText()`.
+- For the dashboard: `winback_gift` in `RestaurantAutomations`, `WinbackGift`, `WinbackGiftInput` (`/schemas`), `WINBACK_DAYS` (`/opening`) and the staff words `rewardsPage.winback`.
+- Database types: `give_winback_gifts` for the server alone; `save_winback_gift` for a restaurant's owner.
+
+**App action:** until the app asks, nobody gets a win-back gift. Two changes, both over the air. On the account screen, a third switch per restaurant, "Notification offers", that shows `offersConsent('push', name)` before it turns on and records its version (the other two should show `offersConsent` as well, not the box's text). In the claim, show `appPromoConsentText` next to the box and send `APP_PROMO_CONSENT_VERSIONS`. The database takes both once migration `20270112090000` is on it.
+
 ## 0.2.48 (orders at any time on a test restaurant)
 
 A switch in the dashboard's settings, only for restaurants the Abar team marked as test ones: orders go through whatever the time is. Off at first.

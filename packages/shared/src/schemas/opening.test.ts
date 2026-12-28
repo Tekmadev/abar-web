@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { MAX_TABLES } from '../opening';
-import { OpeningResult, RestaurantOpening, TableLabels, WelcomeGiftInput } from './opening';
+import {
+  OpeningResult,
+  RestaurantOpening,
+  TableLabels,
+  WelcomeGiftInput,
+  WinbackGiftInput,
+} from './opening';
 
 const opening = {
   status: 'draft',
@@ -93,5 +99,20 @@ describe('WelcomeGiftInput', () => {
     ['a field it does not know', { title: 'Mine' }],
   ])('refuses %s', (_what, change) => {
     expect(WelcomeGiftInput.safeParse({ ...gift, ...change }).success).toBe(false);
+    const winback = { ...gift, days_since_visit: 30 };
+    expect(WinbackGiftInput.safeParse({ ...winback, ...change }).success).toBe(false);
+  });
+
+  it('takes the days without a visit for a win-back gift, a week to a year', () => {
+    const days = (days_since_visit: unknown) =>
+      WinbackGiftInput.safeParse({ ...gift, days_since_visit }).success;
+    expect([6, 7, 365, 366, 7.5, undefined].map(days)).toEqual([
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
   });
 });

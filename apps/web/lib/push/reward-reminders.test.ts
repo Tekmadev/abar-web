@@ -43,8 +43,9 @@ let due: unknown[];
 /** What Expo answers about a token. */
 let expo: (token: string) => object;
 let other: Record<string, () => Response>;
-/** How many birthday gifts each call gives; then none. */
+/** How many birthday gifts each call gives, and win-back gifts; then none. */
 let gifts: number[];
+let winbacks: number[];
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -54,6 +55,7 @@ beforeEach(() => {
   expo = (token) => ({ status: 'ok', id: `ticket-${token}` });
   other = {};
   gifts = [];
+  winbacks = [];
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init: { body: string }) => {
@@ -63,6 +65,7 @@ beforeEach(() => {
       const answer = other[to];
       if (answer !== undefined) return Promise.resolve(answer());
       if (to === 'give_birthday_gifts') return Promise.resolve(Response.json(gifts.shift() ?? 0));
+      if (to === 'give_winback_gifts') return Promise.resolve(Response.json(winbacks.shift() ?? 0));
       if (to === 'begin_reward_reminders') return Promise.resolve(Response.json(due.shift() ?? []));
       if (to === 'send') {
         return Promise.resolve(
@@ -84,8 +87,8 @@ async function run() {
   return running;
 }
 
-/** Every call after the birthday gifts, which come first each time. */
-const called = () => calls.map((call) => call.to).filter((to) => to !== 'give_birthday_gifts');
+/** Every call after the gifts, which come first each time. */
+const called = () => calls.map((call) => call.to).filter((to) => !to.startsWith('give_'));
 const bodiesOf = (to: string) => calls.filter((call) => call.to === to).map((call) => call.body);
 const reported = () => reportServerError.mock.calls.map(([error]) => (error as Error).message);
 
@@ -127,6 +130,16 @@ describe('what a phone shows', () => {
     });
   });
 
+  it("tells of a win-back gift on the phone's channel for offers", () => {
+    const [delivery] = rewardDeliveries(reminder(1, 1, { kind: 'winback' }));
+    expect(delivery?.push).toMatchObject({
+      title: 'We miss you at Bella Casa',
+      body: 'A free tiramisu, for your next visit. Use it by January 20, 2027.',
+      data: { type: 'reward', reward_id: uuid(1001), reminder: 'ready' },
+      channelId: 'offers',
+    });
+  });
+
   it('names a reward bought with points by its title', () => {
     const [delivery] = rewardDeliveries(
       reminder(1, 1, { title: 'Free espresso', reward_description: '', points_spent: 500 }),
@@ -150,31 +163,42 @@ describe('the daily run', () => {
     expect(reportServerError).not.toHaveBeenCalled();
   });
 
-  it('gives the birthday gifts first, until none are left', async () => {
+  it('gives the gifts first, until none are left', async () => {
     gifts = [200, 3];
+    winbacks = [200];
     expect(await run()).toBe('done');
     expect(calls.map((call) => call.to)).toEqual([
       'give_birthday_gifts',
       'give_birthday_gifts',
+      'give_winback_gifts',
+      'give_winback_gifts',
       'begin_reward_reminders',
     ]);
     expect(bodiesOf('give_birthday_gifts')).toEqual([{ p_limit: 200 }, { p_limit: 200 }]);
+    expect(bodiesOf('give_winback_gifts')).toEqual([{ p_limit: 200 }, { p_limit: 200 }]);
   });
 
-  it('sends the reminders also when the gifts fail, which is reported', async () => {
-    other = { give_birthday_gifts: () => new Response(null, { status: 500 }) };
+  it.each([
+    ['give_birthday_gifts', 'give_winback_gifts'],
+    ['give_winback_gifts', 'give_birthday_gifts'],
+  ])('goes on with the rest when %s fails, which is reported', async (fails, goesOn) => {
+    other = { [fails]: () => new Response(null, { status: 500 }) };
     due = [[reminder(1)]];
     expect(await run()).toBe('failed');
+    expect(bodiesOf(goesOn)).toHaveLength(1);
     expect(called()).toContain('send');
-    expect(reported()).toEqual(['give_birthday_gifts answered 500']);
+    expect(reported()).toEqual([`${fails} answered 500`]);
   });
 
-  it('gives nothing, and reports nothing, before the gifts are in the database', async () => {
-    other = { give_birthday_gifts: () => new Response(null, { status: 404 }) };
-    expect(await run()).toBe('done');
-    expect(called()).toEqual(['begin_reward_reminders']);
-    expect(reportServerError).not.toHaveBeenCalled();
-  });
+  it.each(['give_birthday_gifts', 'give_winback_gifts'])(
+    'gives nothing, and reports nothing, before %s is in the database',
+    async (name) => {
+      other = { [name]: () => new Response(null, { status: 404 }) };
+      expect(await run()).toBe('done');
+      expect(called()).toEqual(['begin_reward_reminders']);
+      expect(reportServerError).not.toHaveBeenCalled();
+    },
+  );
 
   it('sends until none are left, and says which went out', async () => {
     due = [[reminder(1), reminder(2)], [reminder(3)]];

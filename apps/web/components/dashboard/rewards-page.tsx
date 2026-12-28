@@ -6,7 +6,6 @@ import type {
   ManagedRestaurant,
   PointsRewardsPage,
   RestaurantAutomations,
-  WelcomeGift,
 } from '@tekmadev/abar-shared/schemas';
 import { Gift, Plus } from 'lucide-react';
 import { startTransition, useEffect, useOptimistic, useRef, useState } from 'react';
@@ -17,11 +16,20 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { TextButton } from '@/components/ui/text-button';
 import { track } from '@/lib/analytics/client';
 import { setPointsRewardActiveAction } from '@/lib/dashboard/actions';
-import { saveBirthdayGiftAction, setRemindersAction } from '@/lib/dashboard/automations-actions';
-import { automationsAnswer } from '@/lib/dashboard/automations-flow';
+import {
+  saveBirthdayGiftAction,
+  saveWinbackGiftAction,
+  setRemindersAction,
+} from '@/lib/dashboard/automations-actions';
+import {
+  automationsAnswer,
+  type GivenGift,
+  givenGift,
+  type GivenGiftDetails,
+} from '@/lib/dashboard/automations-flow';
 import { pointsRewardRules, rateLine, spendFor } from '@/lib/dashboard/reward-labels';
 
-import { BirthdayFormModal } from './birthday-form';
+import { GivenGiftFormModal } from './given-gift-form';
 import {
   rewardAnswer,
   RewardFormModal,
@@ -33,8 +41,8 @@ import { RewardsGiven, type WelcomeOnPage } from './rewards-given';
 /** What just happened: a change, by the reward's name, or why there was none. */
 type Notice =
   | { kind: 'added' | 'saved' | 'stopped' | 'offeredAgain'; reward: string }
-  | { kind: 'birthdaySaved'; gift: string }
-  | { kind: 'birthdayStopped' }
+  | { kind: 'giftSaved'; given: GivenGift; gift: string }
+  | { kind: 'giftStopped'; given: GivenGift }
   | { kind: 'failed'; problem: RewardProblem };
 
 export interface RewardsPageViewProps {
@@ -42,7 +50,7 @@ export interface RewardsPageViewProps {
   page: PointsRewardsPage;
   /** The gift new guests get (null: none). Left out when it could not be read. */
   welcome?: WelcomeOnPage;
-  /** The birthday gift and the reminders. Left out when they could not be read. */
+  /** The birthday and win-back gifts and the reminders. Left out when they could not be read. */
   automations?: RestaurantAutomations;
 }
 
@@ -62,13 +70,16 @@ export function RewardsPageView({ restaurant, page, welcome, automations }: Rewa
   const [notice, setNotice] = useState<Notice | null>(null);
   /** The reward being stopped or offered again. */
   const [moving, setMoving] = useState<string | null>(null);
-  /** The birthday gift's form, with the gift it starts from: also one stopped a moment ago. */
-  const [birthday, setBirthday] = useState<{
-    gift: WelcomeGift | null;
+  /** The form of a gift given by itself, with the gift it starts from. */
+  const [giving, setGiving] = useState<{
+    kind: GivenGift;
+    gift: GivenGiftDetails | null;
     open: boolean;
     turn: number;
   } | null>(null);
-  /** The birthday gift is being stopped, or the reminders switched. */
+  /** What was stopped a moment ago, for the form to start from when it is added again. */
+  const [stopped, setStopped] = useState<Partial<Record<GivenGift, GivenGiftDetails>>>({});
+  /** One of those gifts is being stopped, or the reminders switched. */
   const [changing, setChanging] = useState(false);
   /** The switch moves at once, and back when the change failed. */
   const [reminders, showReminders] = useOptimistic(automations?.reminders ?? true);
@@ -86,7 +97,7 @@ export function RewardsPageView({ restaurant, page, welcome, automations }: Rewa
     if (
       notice?.kind === 'stopped' ||
       notice?.kind === 'offeredAgain' ||
-      notice?.kind === 'birthdayStopped'
+      notice?.kind === 'giftStopped'
     ) {
       noticeRef.current?.focus();
     }
@@ -109,20 +120,21 @@ export function RewardsPageView({ restaurant, page, welcome, automations }: Rewa
     setNotice({ kind: active ? 'offeredAgain' : 'stopped', reward: result.reward.title });
   };
 
-  const stopBirthday = async () => {
-    const gift = automations?.birthday_gift ?? null;
+  const stopGift = async (kind: GivenGift) => {
+    const gift = givenGift(automations, kind) ?? null;
     if (changing || gift === null) return;
     setChanging(true);
     setNotice(null);
-    const result = await automationsAnswer(saveBirthdayGiftAction(restaurant.id, null));
+    const save = kind === 'birthday' ? saveBirthdayGiftAction : saveWinbackGiftAction;
+    const result = await automationsAnswer(save(restaurant.id, null));
     setChanging(false);
     if (!result.ok) {
       setNotice({ kind: 'failed', problem: 'unavailable' });
       return;
     }
-    setBirthday((last) => ({ gift, open: false, turn: last?.turn ?? 0 }));
-    track('birthday_gift_stopped', { restaurant: restaurant.slug });
-    setNotice({ kind: 'birthdayStopped' });
+    setStopped((last) => ({ ...last, [kind]: gift }));
+    track(`${kind}_gift_stopped`, { restaurant: restaurant.slug });
+    setNotice({ kind: 'giftStopped', given: kind });
   };
   const switchReminders = (on: boolean) => {
     if (changing) return;
@@ -200,15 +212,16 @@ export function RewardsPageView({ restaurant, page, welcome, automations }: Rewa
         automations={automations === undefined ? undefined : { ...automations, reminders }}
         currency={currency}
         busy={changing}
-        onBirthday={() => {
+        onGift={(kind) => {
           setNotice(null);
-          setBirthday((last) => ({
-            gift: automations?.birthday_gift ?? last?.gift ?? null,
+          setGiving((last) => ({
+            kind,
+            gift: givenGift(automations, kind) ?? stopped[kind] ?? null,
             open: true,
             turn: (last?.turn ?? 0) + 1,
           }));
         }}
-        onStopBirthday={() => void stopBirthday()}
+        onStopGift={(kind) => void stopGift(kind)}
         onReminders={switchReminders}
       />
 
@@ -246,20 +259,21 @@ export function RewardsPageView({ restaurant, page, welcome, automations }: Rewa
         </section>
       )}
 
-      {birthday === null ? null : (
-        <BirthdayFormModal
-          key={birthday.turn}
-          open={birthday.open}
-          restaurantId={restaurant.id}
-          gift={birthday.gift}
+      {giving === null ? null : (
+        <GivenGiftFormModal
+          key={giving.turn}
+          kind={giving.kind}
+          open={giving.open}
+          restaurant={restaurant}
+          gift={giving.gift}
           currency={currency}
           onClose={() => {
-            setBirthday((last) => (last === null ? null : { ...last, open: false }));
+            setGiving((last) => (last === null ? null : { ...last, open: false }));
           }}
           onDone={(gift) => {
-            track('birthday_gift_saved', { restaurant: restaurant.slug });
-            setNotice({ kind: 'birthdaySaved', gift: gift.description });
-            setBirthday((last) => (last === null ? null : { ...last, open: false }));
+            track(`${giving.kind}_gift_saved`, { restaurant: restaurant.slug });
+            setNotice({ kind: 'giftSaved', given: giving.kind, gift: gift.description });
+            setGiving((last) => (last === null ? null : { ...last, open: false }));
           }}
         />
       )}
@@ -291,10 +305,10 @@ function noticeTitle(notice: Notice, currency: string): string {
   switch (notice.kind) {
     case 'failed':
       return rewardProblemMessage(notice.problem, currency);
-    case 'birthdaySaved':
-      return tStaff('rewardsPage.birthday.saved', { gift: notice.gift });
-    case 'birthdayStopped':
-      return tStaff('rewardsPage.birthday.stopped');
+    case 'giftSaved':
+      return tStaff(`rewardsPage.${notice.given}.saved`, { gift: notice.gift });
+    case 'giftStopped':
+      return tStaff(`rewardsPage.${notice.given}.stopped`);
     default:
       return tStaff(`rewardsPage.${notice.kind}`, { reward: notice.reward });
   }

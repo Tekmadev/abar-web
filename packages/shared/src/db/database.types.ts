@@ -2966,6 +2966,7 @@ export type Database = {
       get_restaurant_settings: { Args: { p_restaurant_id: string }; Returns: Json };
       get_staff: { Args: { p_restaurant_id: string }; Returns: Json };
       give_birthday_gifts: { Args: { p_limit?: number }; Returns: number };
+      give_winback_gifts: { Args: { p_limit?: number }; Returns: number };
       hand_over_group: { Args: { p_group_id: string; p_member_id: string }; Returns: Json };
       hold_menu_import: { Args: { p_import_id: string }; Returns: boolean };
       join_group_order: { Args: { p_code: string }; Returns: Json };
@@ -3050,6 +3051,7 @@ export type Database = {
         Returns: Json;
       };
       save_welcome_gift: { Args: { p_gift: Json; p_restaurant_id: string }; Returns: Json };
+      save_winback_gift: { Args: { p_gift: Json; p_restaurant_id: string }; Returns: Json };
       send_group_order: {
         Args: {
           p_cart_version: number;

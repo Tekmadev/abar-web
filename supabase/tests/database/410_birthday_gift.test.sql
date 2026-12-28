@@ -113,14 +113,15 @@ select is(public.give_birthday_gifts(), 0, 'without an offer, nobody gets a gift
 
 select tests.authenticate_as('owner_a');
 select is(
-  public.get_automations(tests.uid('rest_a')), '{"birthday_gift": null, "reminders": true}',
+  public.get_automations(tests.uid('rest_a')), '{"birthday_gift": null, "winback_gift": null, "reminders": true}',
   'at first there is no birthday gift, and reminders are on'
 );
 select is(
   public.save_birthday_gift(tests.uid('rest_a'), tests.gift('  A free   tiramisu ', 10, 2000))
     #- '{birthday_gift,id}',
   '{"birthday_gift": {"title": "Birthday gift", "description": "A free tiramisu",
-    "min_spend_cents": 2000, "dine_in_only": true, "expiry_days": 10}, "reminders": true}',
+    "min_spend_cents": 2000, "dine_in_only": true, "expiry_days": 10}, "winback_gift": null,
+    "reminders": true}',
   'the owner sets one, and reads it back tidied'
 );
 select throws_ok(

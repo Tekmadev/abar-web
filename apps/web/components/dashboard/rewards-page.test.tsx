@@ -19,6 +19,7 @@ const actions = vi.hoisted(() => ({
 vi.mock('@/lib/dashboard/actions', () => actions);
 const automationsActions = vi.hoisted(() => ({
   saveBirthdayGiftAction: vi.fn(),
+  saveWinbackGiftAction: vi.fn(),
   setRemindersAction: vi.fn(),
 }));
 vi.mock('@/lib/dashboard/automations-actions', () => automationsActions);
@@ -204,6 +205,98 @@ describe('the Rewards page', () => {
       rerender(given(null));
       await user.click(button('Add a gift for birthdays'));
       expect(field('name')).toHaveValue('A free cake');
+    });
+
+    describe('the win-back gift', () => {
+      const LASSI = {
+        ...fakeGift({ title: 'We miss you at Bella Casa', description: 'A free mango lassi' }),
+        min_spend_cents: null,
+        days_since_visit: 45,
+      };
+      const winback = (winback_gift?: typeof LASSI | null) => (
+        <RewardsPageView
+          restaurant={BELLA}
+          page={fakePointsRewardsPage()}
+          automations={{ birthday_gift: null, reminders: true, winback_gift }}
+        />
+      );
+      const row = () =>
+        screen
+          .getByRole('heading', { level: 3, name: tStaff('rewardsPage.winback.title') })
+          .closest('li');
+      const since = () =>
+        screen.getByRole('textbox', { name: tStaff('rewardsPage.winback.since') });
+
+      it('asks after how many days, thirty at first, and refuses less than a week', async () => {
+        const user = userEvent.setup();
+        automationsActions.saveWinbackGiftAction.mockResolvedValue({
+          ok: true,
+          automations: { birthday_gift: null, reminders: true, winback_gift: LASSI },
+        });
+        const { rerender } = render(winback(null));
+        expect(row()).toHaveTextContent(tStaff('rewardsPage.winback.none'));
+        await user.click(button('Add a gift for guests who stop coming'));
+        expect(
+          screen.getByRole('dialog', { name: tStaff('rewardsPage.winback.title') }),
+        ).toHaveAccessibleDescription(/hear "We miss you at Bella Casa" from the Abar app/);
+        expect(since()).toHaveValue('30');
+        await user.clear(since());
+        await user.type(since(), '6');
+        await user.click(save());
+        expect(field('name')).toHaveFocus();
+        await user.type(field('name'), 'A free mango lassi');
+        await user.click(save());
+        expect(since()).toHaveFocus();
+        expect(since()).toHaveAccessibleDescription(/from 7 to 365/);
+        expect(automationsActions.saveWinbackGiftAction).not.toHaveBeenCalled();
+
+        await user.type(since(), '{Backspace}45');
+        await user.click(save());
+        expect(automationsActions.saveWinbackGiftAction).toHaveBeenCalledWith(BELLA.id, {
+          description: 'A free mango lassi',
+          min_spend_cents: null,
+          dine_in_only: true,
+          expiry_days: 14,
+          days_since_visit: 45,
+        });
+        await closed();
+        expect(
+          screen.getByText('From now on, guests who stop coming get "A free mango lassi".'),
+        ).toBeVisible();
+        expect(track).toHaveBeenCalledWith('winback_gift_saved', { restaurant: BELLA.slug });
+        rerender(winback(LASSI));
+        expect(row()).toHaveTextContent("Guests get it when they haven't been here for 45 days.");
+      });
+
+      it('stops it, and starts again from what it was', async () => {
+        const user = userEvent.setup();
+        automationsActions.saveWinbackGiftAction.mockResolvedValue({
+          ok: true,
+          automations: { birthday_gift: null, reminders: true, winback_gift: null },
+        });
+        const { rerender } = render(winback(LASSI));
+        await user.click(button('Stop the win-back gift'));
+        expect(automationsActions.saveWinbackGiftAction).toHaveBeenCalledWith(BELLA.id, null);
+        expect(await screen.findByText(tStaff('rewardsPage.winback.stopped'))).toBeInTheDocument();
+        expect(track).toHaveBeenCalledWith('winback_gift_stopped', { restaurant: BELLA.slug });
+        rerender(winback(null));
+        // The other gift's form knows nothing of it.
+        await user.click(button('Add a gift for birthdays'));
+        expect(field('name')).toHaveValue('');
+        await user.click(button(tStaff('rewardsPage.form.cancel')));
+        await closed();
+        await user.click(button('Add a gift for guests who stop coming'));
+        expect(field('name')).toHaveValue('A free mango lassi');
+        expect(since()).toHaveValue('45');
+      });
+
+      it('has no row while the database cannot give it yet', () => {
+        render(winback(undefined));
+        expect(
+          screen.queryByRole('heading', { name: tStaff('rewardsPage.winback.title') }),
+        ).not.toBeInTheDocument();
+        expect(screen.getByText(tStaff('rewardsPage.birthday.none'))).toBeInTheDocument();
+      });
     });
 
     it('switches reminders, and says when that failed', async () => {

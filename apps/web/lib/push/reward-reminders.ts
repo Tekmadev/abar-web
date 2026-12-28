@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { PUSH_CHANNELS, rewardReminderText } from '@tekmadev/abar-shared/push';
+import { isRewardReminder, PUSH_CHANNELS, rewardReminderText } from '@tekmadev/abar-shared/push';
 import type { RewardPushData } from '@tekmadev/abar-shared/schemas';
 
 import { reportServerError } from '@/lib/report-server-error';
@@ -10,6 +10,7 @@ import {
   beginRewardReminders,
   finishRewardReminders,
   giveBirthdayGifts,
+  giveWinbackGifts,
   PushNotReadyError,
   type RewardReminder,
 } from './database';
@@ -17,11 +18,11 @@ import { deliver, type Delivery } from './deliver';
 import { MAX_PUSHES } from './expo';
 
 /**
- * The day's gifts and reminders (app/api/cron/reminders). First the birthday gifts of guests whose
- * birthday is within a week, then what guests hear on phones with the app: that a birthday gift is
- * there, that a gift can be used from today, and that a reward is about to end. Who gets a gift,
- * whom to tell, and that nobody hears it twice or at night, is the database's work
- * (docs/DATA_MODEL.md, "Birthday gifts" and "Reminders").
+ * The day's gifts and reminders (app/api/cron/reminders). First the gifts: for guests whose birthday
+ * is within a week, and for those who stopped coming. Then what guests hear on phones with the app:
+ * that such a gift is there, that a gift can be used from today, and that a reward is about to end.
+ * Who gets a gift, whom to tell, and that nobody hears it twice or at night, is the database's work
+ * (docs/DATA_MODEL.md, "Birthday gifts", "Win-back gifts" and "Reminders").
  */
 
 const AREA = 'reward-reminders';
@@ -44,11 +45,11 @@ export class ReminderTimeError extends Error {
 /** One notification per phone of the guest. */
 export function rewardDeliveries(reminder: RewardReminder): Delivery[] {
   const { kind, reward_id } = reminder;
-  // To the app a birthday gift is one that can be used from now on.
+  // To the app a birthday or win-back gift is one that can be used from now on.
   const data: RewardPushData = {
     type: 'reward',
     reward_id,
-    reminder: kind === 'birthday' ? 'ready' : kind,
+    reminder: isRewardReminder(kind) ? kind : 'ready',
   };
   const text = rewardReminderText(kind, {
     reward: rewardNames(reminder).what,
@@ -66,7 +67,8 @@ export function rewardDeliveries(reminder: RewardReminder): Delivery[] {
       data,
       priority: 'default',
       ttl: TTL_SECONDS,
-      channelId: PUSH_CHANNELS.rewards,
+      // On Android a guest can switch a restaurant's offers off and keep the news of their rewards.
+      channelId: kind === 'winback' ? PUSH_CHANNELS.offers : PUSH_CHANNELS.rewards,
       sound: 'default',
       interruptionLevel: 'active',
       collapseId: replaces,
@@ -104,13 +106,13 @@ async function sendBatch(reminders: readonly RewardReminder[]): Promise<void> {
 }
 
 /**
- * Gives every birthday gift that is due. False when that failed, which is reported: the reminders
- * go out all the same.
+ * Gives every gift of a kind that is due. False when that failed, which is reported: the rest goes
+ * on all the same.
  */
-async function giveGifts(until: number): Promise<boolean> {
+async function giveAll(give: (limit: number) => Promise<number>, until: number): Promise<boolean> {
   try {
     while (Date.now() < until) {
-      if ((await giveBirthdayGifts(GIFTS)) < GIFTS) break;
+      if ((await give(GIFTS)) < GIFTS) break;
     }
     return true;
   } catch (error) {
@@ -127,7 +129,9 @@ async function giveGifts(until: number): Promise<boolean> {
  */
 export async function sendRewardReminders(): Promise<'done' | 'not_ready' | 'failed'> {
   const until = Date.now() + TIME_MS;
-  const gave = await giveGifts(until);
+  const birthdays = await giveAll(giveBirthdayGifts, until);
+  const winbacks = await giveAll(giveWinbackGifts, until);
+  const gave = birthdays && winbacks;
   try {
     while (Date.now() < until) {
       const reminders = await beginRewardReminders(BATCH);

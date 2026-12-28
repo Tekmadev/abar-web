@@ -6,7 +6,13 @@ import {
   QR_CODE_MAX_LENGTH,
   QR_CODE_MIN_LENGTH,
 } from '../constants';
-import { MAX_GIFT_LENGTH, MAX_GIFT_MIN_SPEND_CENTS, MAX_TABLES, OPENING_NEEDS } from '../opening';
+import {
+  MAX_GIFT_LENGTH,
+  MAX_GIFT_MIN_SPEND_CENTS,
+  MAX_TABLES,
+  OPENING_NEEDS,
+  WINBACK_DAYS,
+} from '../opening';
 import { Timestamp, Uuid } from './common';
 
 /**
@@ -75,6 +81,19 @@ export const WelcomeGiftInput = z.strictObject({
   expiry_days: z.int().min(1).max(MAX_REWARD_EXPIRY_DAYS),
 });
 export type WelcomeGiftInput = z.infer<typeof WelcomeGiftInput>;
+
+/** The gift for guests who stopped coming, as its owner reads it. */
+export const WinbackGift = WelcomeGift.extend({
+  /** Guests get it after this many days without a visit. */
+  days_since_visit: z.int().min(1),
+});
+export type WinbackGift = z.infer<typeof WinbackGift>;
+
+/** The same gift as its owner fills it in (`save_winback_gift()`). */
+export const WinbackGiftInput = WelcomeGiftInput.extend({
+  days_since_visit: z.int().min(WINBACK_DAYS.min).max(WINBACK_DAYS.max),
+});
+export type WinbackGiftInput = z.infer<typeof WinbackGiftInput>;
 
 /** Why a change to the tables, the gift or the status was refused. */
 export const OPENING_ERRORS = [

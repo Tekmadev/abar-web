@@ -129,6 +129,11 @@ export function giveBirthdayGifts(limit: number): Promise<number> {
   return call('give_birthday_gifts', { p_limit: limit }, z.int().min(0));
 }
 
+/** The same for the win-back gifts: guests who stayed away as long as the restaurant chose. */
+export function giveWinbackGifts(limit: number): Promise<number> {
+  return call('give_winback_gifts', { p_limit: limit }, z.int().min(0));
+}
+
 /** The next reminders to send, each answered once; empty when none are left. */
 export function beginRewardReminders(limit: number): Promise<RewardReminder[]> {
   return call('begin_reward_reminders', { p_limit: limit }, z.array(RewardReminder));

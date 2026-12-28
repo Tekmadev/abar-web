@@ -364,7 +364,7 @@ A guest's first order at a restaurant brings its welcome gift, for the next visi
 **What the page asks**
 
 - `get_my_order_perks(order_id)` answers for the session that placed the order, signed in or not, and for everybody who had something in a group's round: `gift` (`offered`, `coming` until the kitchen accepts, `given` with the reward's id) and `points` (`offered`, `coming` until it is served, `given`, or `billed`), each null when there is nothing to say, and `needs`: `sign_up`, `email`, `claim` (nothing but the call below), or null.
-- `claim_order_perks` makes the order the caller's and answers with the same. Sent again, it gives nothing more. It records the visit's QR code, and one `consents` row per wording of a ticked offers box (`promo-sms-2026-12` and `promo-email-2026-12`, the same statement for texts and emails), with the source `web_claim` or `app_claim`.
+- `claim_order_perks` makes the order the caller's and answers with the same. Sent again, it gives nothing more. It records the visit's QR code, and one `consents` row per wording of a ticked offers box, with the source `web_claim` or `app_claim`. On the website they are `promo-sms-2026-12` and `promo-email-2026-12`, the same statement for both; the app's box covers notifications as well (`promo-app-push-2026-12`, `promo-app-sms-2026-12`, `promo-app-email-2026-12`). A wording for notifications is taken from the app alone, and only one that names `{restaurant}`.
 - **At the same moment.** Whoever may give a gift, points or a bill takes the same locks in the same order: the guest's bills at the restaurant, then the orders, then the number's gift. `bills_hold_orders`, and the lock at the start of `private.order_earns_gift`, are there for that alone. `pnpm test:race` plays orders accepted, claimed and billed at once, and a guest who signs in while staff type their bill.
 
 ## Creating a restaurant (W2)
@@ -523,20 +523,20 @@ Migration `20261222090000_order_alerts`. When an Orders screen accepts an order,
 
 ## Reminders (W8b)
 
-Migration `20270108090000_reward_reminders`. Once a day the website reminds guests of the rewards they have, on phones with the app. Three kinds: a gift for the next visit can be used from now on (`ready`), a reward is about to end (`expiring`), and a birthday gift is there (`birthday`, migration `20270110090000_birthday_gift`). `apps/web/lib/push/reward-reminders.ts` sends them; the database decides everything else, so no copy of the server can get it wrong. The service role alone may call these functions.
+Migration `20270108090000_reward_reminders`. Once a day the website reminds guests of the rewards they have, on phones with the app. Four kinds: a gift for the next visit can be used from now on (`ready`), a reward is about to end (`expiring`), a birthday gift is there (`birthday`, migration `20270110090000_birthday_gift`), and a restaurant misses a guest and has a gift for them (`winback`, migration `20270112090000_win_back`). `apps/web/lib/push/reward-reminders.ts` sends them; the database decides everything else, so no copy of the server can get it wrong. The service role alone may call these functions.
 
-1. `begin_reward_reminders(limit)` finds what is due, writes each as a row in `messages` (`push_only`, `sending`, template `reward_ready`, `reward_expiring` or `reward_birthday`, `payload` the reward's id) and returns it with the phones to tell, ten at most, and what the notification says. The server asks again until the list is empty.
+1. `begin_reward_reminders(limit)` finds what is due, writes each as a row in `messages` (`push_only`, `sending`, template `reward_` and the kind, `payload` the reward's id) and returns it with the phones to tell, ten at most, and what the notification says. The server asks again until the list is empty.
 2. `finish_reward_reminders(sent, failed)` says which ones Expo took for at least one phone. A `sent` one is never sent again. A `failed` one is tried again the next day while it still counts, as the same row. One the server never spoke of (it stopped half-way) stays `sending` and is not sent again: better one reminder too few than the same one twice.
 
 **Who is reminded.** All of this has to hold:
 
 - The reward is active, can be used now and has not ended, at a restaurant that is `live` (one that closed for a while sends none).
-- `expiring`: seven days before the end by the restaurant's calendar, or as many as the restaurant's `expiry_reminder` automation says (`daysBefore`), but never earlier than half-way through the time the guest has. `ready`: only for a reward that had to wait (`starts_at`), in the first two days. `birthday`: until the birthday, seven days.
-- The guest's latest answer to Abar's own push statement (`push-2026-12`, no restaurant) is yes, and they have a phone that still has the app.
-- It is between 9 in the morning and 9 in the evening at the restaurant.
-- The guest had no message from this restaurant in the last three days, and none from any restaurant in the last 20 hours. Of several rewards the one that ends first goes first.
+- `expiring`: seven days before the end by the restaurant's calendar, or as many as the restaurant's `expiry_reminder` automation says (`daysBefore`), but never earlier than half-way through the time the guest has. `ready`: only for a reward that had to wait (`starts_at`), in the first two days. `birthday`: until the birthday, seven days. `winback`: for seven days after the gift, unless the guest came back, or took back their yes to the restaurant's offers.
+- The guest's latest answer to Abar's own push statement (`push-2026-12`, no restaurant) is yes, and they have a phone that still has the app (`private.takes_notifications`).
+- It is between 9 in the morning and 9 in the evening at the restaurant (`private.in_message_hours`).
+- The guest had no message from this restaurant in the last three days, and none from any restaurant in the last 20 hours (`private.heard_lately`). Of several rewards the one that ends first goes first.
 
-**Switching them off.** A restaurant without an `automations` row for `expiry_reminder` has reminders on; a row with `enabled = false` switches `ready` and `expiring` off. The owner has a switch for it on the Rewards page (`set_reminders`). News of a birthday gift is part of the gift and stops with it. For every restaurant at once, the gifts too: `automations` in `private.feature_switches`.
+**Switching them off.** A restaurant without an `automations` row for `expiry_reminder` has reminders on; a row with `enabled = false` switches `ready` and `expiring` off. The owner has a switch for it on the Rewards page (`set_reminders`). News of a birthday or win-back gift is part of the gift and stops with it. For every restaurant at once, the gifts too: `automations` in `private.feature_switches`.
 
 **What a notification holds.** What the guest gets, the restaurant's name, the days left or the last day, and `data` for the app to open the reward (shared `RewardPushData`). Not the reward's code: a locked phone shows notifications to anyone near it.
 
@@ -557,9 +557,29 @@ Migration `20270110090000_birthday_gift`. An owner can set a gift for guests' bi
 
 **What they get** is an ordinary reward with the offer's rules (`private.offer_rules`). It can be used at once, and its days count from the birthday: with 14 days, until the end of the 14th day after it. Changing or stopping the gift leaves the ones already given as they are.
 
-**The owner's side.** `get_automations(restaurant)` answers `{ birthday_gift, reminders }` (shared `RestaurantAutomations`), and so do `save_birthday_gift(restaurant, gift)`, where null stops it, and `set_reminders(restaurant, enabled)`. All three are for the restaurant's own members. Starting a stopped gift again uses the same offer.
+**The owner's side.** `get_automations(restaurant)` answers `{ birthday_gift, winback_gift, reminders }` (shared `RestaurantAutomations`), and so do `save_birthday_gift(restaurant, gift)`, where null stops it, and `set_reminders(restaurant, enabled)`. All three are for the restaurant's own members. Starting a stopped gift again uses the same offer.
 
 `410_birthday_gift.test.sql` plays the days with `private.give_birthday_gifts(now, limit)`.
+
+## Win-back gifts (W8d)
+
+Migration `20270112090000_win_back`. An owner can set a gift for guests who stopped coming, and after how many days without a visit they get it: 7 to 365, 30 at first (shared `WINBACK_DAYS`). It is an offer of kind `winback`, one active at a time in a restaurant (`offers_one_active_winback`); the days are `daysSinceVisit` in the `winback` row of `automations`, which also has to be on.
+
+**A yes of its own.** "We miss you" with a gift is a restaurant's advertising, so it goes only to guests whose latest answer to that restaurant's offers by notification is yes (`private.agreed_to_offers`), on top of the yes to Abar's notifications. The app alone asks for it, since Apple wants that yes, and a way to take it back, in the app itself (App Review Guidelines, 4.5.4): `offers-push-2026-12` on the account screen, `promo-app-push-2026-12` in the app's offers box. The website's box covers texts and emails, as before.
+
+**Who gets it.** `give_winback_gifts(limit)`, for the service role alone, runs in the daily job after the birthday gifts and before the reminders. A guest gets the gift when all of this holds:
+
+- They have been at the restaurant (`visit_count` above 0), last at least that many days ago by its calendar, and the restaurant is `live`.
+- They said yes, and could be told right now: the hours, the phone and the limits of Reminders. A gift nobody hears of brings nobody back.
+- They had no win-back gift from this restaurant since that last visit, nor in the last 180 days, so that staying away never pays. And none from any restaurant in the last 20 hours: of several, the one they were at last goes first.
+- No other reward waits for them there: the end of that one is what they hear about.
+- They have no order there that the kitchen has yet to take.
+
+**What they get** is an ordinary reward with the offer's rules, to use at once and until the end of the last day: with 14 days, the 14th day after today. Changing or stopping the gift leaves the ones already given as they are.
+
+**The owner's side.** `save_winback_gift(restaurant, gift)`, where null stops it, answers like `get_automations`, which has `winback_gift` with `days_since_visit`. It and `save_birthday_gift` share `private.save_gift`.
+
+`430_win_back.test.sql` plays the days with `private.give_winback_gifts(now, limit)`.
 
 ## Staff and redeeming
 
@@ -670,7 +690,7 @@ The app changes the number with `updateUser({ phone })`, which keeps it in `auth
 
 ### Offers and notifications
 
-`consents.push` is the Abar-wide notifications choice. `consents.restaurants` lists every restaurant the guest has joined (`guest_restaurants`), by name: `restaurant_id`, `name`, `slug`, and the latest `email`, `sms` and `push` choice for that restaurant. Each choice is `{ granted, wording_version }`, or null when the guest never answered (from `current_consents`). Offers are per restaurant: `update_consent` refuses a restaurant's wording (one whose text names `{restaurant}`: `promo-sms-2026-12` and `promo-email-2026-12` from the sign-up box, which covers both channels in one sentence, and `offers-sms-2026-12` and `offers-email-2026-12` from the account screen, one sentence per switch) without a restaurant (22023). Changes go through `update_consent` as before.
+`consents.push` is the Abar-wide notifications choice. `consents.restaurants` lists every restaurant the guest has joined (`guest_restaurants`), by name: `restaurant_id`, `name`, `slug`, and the latest `email`, `sms` and `push` choice for that restaurant. Each choice is `{ granted, wording_version }`, or null when the guest never answered (from `current_consents`). Offers are per restaurant: `update_consent` refuses a restaurant's wording (one whose text names `{restaurant}`: those of the sign-up box, which covers all its channels in one statement, and `offers-sms-2026-12`, `offers-email-2026-12` and `offers-push-2026-12` from the account screen, one statement per switch) without a restaurant (22023). Changes go through `update_consent` as before.
 
 ### Orders
 
@@ -1449,7 +1469,7 @@ Policies:
 | `updated_at`         | timestamp with time zone | no   | `now()`             |
 | `points_price`       | integer                  | yes  |                     |
 
-Indexes: `offers_id_restaurant_id_key`, `offers_one_active_birthday`, `offers_one_active_welcome`, `offers_pkey`, `offers_points_idx`, `offers_restaurant_idx`, `offers_reward_item_idx`
+Indexes: `offers_id_restaurant_id_key`, `offers_one_active_birthday`, `offers_one_active_welcome`, `offers_one_active_winback`, `offers_pkey`, `offers_points_idx`, `offers_restaurant_idx`, `offers_reward_item_idx`
 
 Triggers: `offers_audit`, `offers_set_updated_at`
 

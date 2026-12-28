@@ -87,8 +87,14 @@ import {
   MENU_IMPORT_MEDIA_TYPES,
   REVIEW_REASONS,
 } from '../menu-limits';
-import { MAX_GIFT_LENGTH, MAX_GIFT_MIN_SPEND_CENTS, MAX_TABLES, OPENING_NEEDS } from '../opening';
-import { ORDER_ALERT_STATUSES } from '../push';
+import {
+  MAX_GIFT_LENGTH,
+  MAX_GIFT_MIN_SPEND_CENTS,
+  MAX_TABLES,
+  OPENING_NEEDS,
+  WINBACK_DAYS,
+} from '../opening';
+import { ORDER_ALERT_STATUSES, REWARD_NEWS } from '../push';
 import { ORDERED_BEFORE_LIMIT } from '../rules/menu';
 import { ORDER_TRANSITIONS } from '../rules/orders';
 import type { CartIssueCode } from '../rules/pricing';
@@ -754,10 +760,20 @@ describe('opening a restaurant (W9)', () => {
   it('has the same limits', () => {
     expect(latest('private.max_tables')).toContain(`select ${MAX_TABLES} `);
     expect(latest('private.table_label')).toContain(`between 1 and ${MAX_TABLE_LABEL_LENGTH} and`);
-    const gift = latest('public.save_welcome_gift');
-    expect(gift).toContain(`length(v_description) not between 1 and ${MAX_GIFT_LENGTH} `);
-    expect(gift).toContain(`v_expiry_days not between 1 and ${MAX_REWARD_EXPIRY_DAYS}`);
-    expect(gift).toContain(`v_min_spend not between 1 and ${MAX_GIFT_MIN_SPEND_CENTS}`);
+    for (const gift of [latest('public.save_welcome_gift'), latest('private.save_gift')]) {
+      expect(gift).toContain(`length(v_description) not between 1 and ${MAX_GIFT_LENGTH} `);
+      expect(gift).toContain(`v_expiry_days not between 1 and ${MAX_REWARD_EXPIRY_DAYS}`);
+      expect(gift).toContain(`v_min_spend not between 1 and ${MAX_GIFT_MIN_SPEND_CENTS}`);
+    }
+  });
+
+  it('gives the win-back gift after the same number of days, and tells the same news', () => {
+    const { min, max, suggested } = WINBACK_DAYS;
+    expect(latest('public.save_winback_gift')).toContain(`v_days not between ${min} and ${max}`);
+    expect(latest('private.winback_days')).toContain(`else ${suggested}\n`);
+    const sent = /template_key in \(([^)]+)\)/.exec(latest('public.finish_reward_reminders'))?.[1];
+    const news = [...(sent ?? '').matchAll(/'reward_(\w+)'/g)].map((match) => match[1]);
+    expect(news.sort()).toEqual([...REWARD_NEWS].sort());
   });
 
   it('needs the same things, and refuses for the same reasons', () => {

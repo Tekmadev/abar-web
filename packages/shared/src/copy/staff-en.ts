@@ -871,7 +871,7 @@ export const staffEn = {
     },
     agree: {
       title: 'What guests agree to',
-      body: 'Guests who want your offers tick a box with these words. Every yes is kept on record.',
+      body: 'Guests who want your offers tick a box with these words. In the Abar app the box also covers notifications. Every yes is kept on record.',
     },
     remove: {
       title: 'Delete this restaurant',
@@ -1456,6 +1456,37 @@ export const staffEn = {
       expiryHint: 'After their birthday.',
       saved: 'Guests get "{gift}" for their birthday now.',
       stopped: 'The birthday gift has stopped. Guests who already have one can still use it.',
+    },
+    /** For guests who stopped coming. Its news is an offer, so a guest has to have said yes to them. */
+    winback: {
+      title: 'Win-back gift',
+      body: {
+        one: "Guests get it when they haven't been here for {count} day.",
+        other: "Guests get it when they haven't been here for {count} days.",
+      },
+      bodyFrom: {
+        one: "Guests get it when they haven't been here for {count} day, to use on a bill of {amount} or more.",
+        other:
+          "Guests get it when they haven't been here for {count} days, to use on a bill of {amount} or more.",
+      },
+      none: 'Guests who stop coming get nothing.',
+      add: 'Add a gift',
+      addNamed: 'Add a gift for guests who stop coming',
+      change: 'Change',
+      changeNamed: 'Change the win-back gift',
+      stop: 'Stop',
+      stopNamed: 'Stop the win-back gift',
+      /** What the gift is called on the guest's side. */
+      name: 'We miss you at {restaurant}',
+      nameHint: 'Like "A free mango lassi".',
+      /** Over the form: who gets it, and how they hear of it. */
+      form: 'Guests who stop coming hear "We miss you at {restaurant}" from the Abar app. Only those who said yes to your offers by notification get it, at most once in half a year.',
+      since: 'Days without a visit',
+      sinceHint: 'Counted from their last order or bill.',
+      sinceError: 'Enter a number of days from {min} to {max}.',
+      expiryHint: 'From the day they get it.',
+      saved: 'From now on, guests who stop coming get "{gift}".',
+      stopped: 'The win-back gift has stopped. Guests who already have one can still use it.',
     },
     reminders: {
       title: 'Reminders',

@@ -104,6 +104,8 @@ test('from signing up to open in under ten minutes', async ({ page, browser }, t
   await link(page, tStaff('setup.next.menu')).click();
   await link(page, tStaff('menuPage.imports.action')).click();
   await expect(heading(page, tStaff('menuImport.title'))).toBeVisible();
+  // Files given to the page before its scripts run would be lost.
+  await expect(button(page, tStaff('menuImport.choose.action'))).toBeEnabled();
   await page
     .locator('input[type=file]')
     .last()
