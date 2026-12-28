@@ -16,6 +16,8 @@ export default defineConfig({
     'copy/launch': 'src/copy/launch.ts',
     // The words about an order's points; the website reads them on the server only.
     'copy/order-perks': 'src/copy/order-perks.ts',
+    // The words about deleting an account, for its page on the website and for the app.
+    'copy/account-deletion': 'src/copy/account-deletion.ts',
     business: 'src/business.ts',
     chat: 'src/chat.ts',
     consent: 'src/consent.ts',

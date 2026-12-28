@@ -1,5 +1,5 @@
 /** @vitest-environment node */
-import { ROBOT_CHECK_PATH } from '@tekmadev/abar-shared/constants';
+import { DELETE_ACCOUNT_PATH, ROBOT_CHECK_PATH } from '@tekmadev/abar-shared/constants';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -90,6 +90,12 @@ describe('resolvePrelaunchRoute', () => {
   });
 
   it('sends every other address on the site to the root, temporarily', () => {
+    // Open from launch on: it texts codes (docs/RUNBOOK.md, "Deleting an account").
+    expect(route('abar.food', DELETE_ACCOUNT_PATH)).toEqual({
+      kind: 'redirect',
+      pathname: '/',
+      temporary: true,
+    });
     expect(route('abar.food', '/r/bella-casa')).toEqual({
       kind: 'redirect',
       pathname: '/',

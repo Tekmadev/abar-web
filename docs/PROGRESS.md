@@ -2,6 +2,24 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Deleting an account (branch `feat/delete-account`)
+
+Apple and Google ask for it before the app goes to the stores (OPEN_QUESTIONS 43).
+
+### Shipped
+
+- **A page to delete an account without the app,** `/delete-account`: confirm the number, see what would be lost, delete. It says beforehand what goes and what restaurants keep.
+- **The database side, for the page and the app alike** (`docs/DATA_MODEL.md`, "Deleting an account"): the person goes from every table; orders, bills and stars stay with the restaurant, as nobody's.
+- **It waits when it should:** while an order is in the kitchen or a table's bill is open, and for whoever runs a restaurant.
+- The phone and code form of the staff screens is now `PhoneSignIn`, shared with this page.
+
+### Known issues
+
+- Nothing works until the migration `20270113090000` is on the database.
+- On abar.food the page is behind the opening-soon page until launch. It has to be open when the app goes to the stores (RUNBOOK, "Deleting an account").
+- The app has no button for it yet (shared 0.2.50, "App action").
+- What is kept, and the words, wait for Shajeed's yes (OPEN_QUESTIONS 139).
+
 ## W8, third part: a gift for guests who stopped coming (branch `feat/win-back`)
 
 Shajeed's choice, 2026-12-28: win-back starts with app notifications.

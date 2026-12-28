@@ -284,3 +284,9 @@ export const LEAD_LIMITS = {
  * answers). Answers 404 while the check is off.
  */
 export const ROBOT_CHECK_PATH = '/robot-check';
+
+/**
+ * The website's page where people delete their account without the app. Google Play asks for its
+ * address in the store listing (docs/RUNBOOK.md, "Deleting an account").
+ */
+export const DELETE_ACCOUNT_PATH = '/delete-account';

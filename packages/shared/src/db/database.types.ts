@@ -2790,6 +2790,7 @@ export type Database = {
         Returns: Json;
       };
       delete_menu_choice: { Args: { p_choice_id: string; p_menu_id: string }; Returns: Json };
+      delete_my_account: { Args: Record<PropertyKey, never>; Returns: Json };
       delete_restaurant: { Args: { p_name: string; p_restaurant_id: string }; Returns: Json };
       edit_menu: { Args: { p_menu_id: string }; Returns: Json };
       ensure_guest: { Args: { p_first_name: string }; Returns: string };
@@ -2841,6 +2842,7 @@ export type Database = {
         Returns: undefined;
       };
       forget_menu_import_files: { Args: { p_import_ids: string[] }; Returns: undefined };
+      get_account_deletion: { Args: Record<PropertyKey, never>; Returns: Json };
       get_automations: { Args: { p_restaurant_id: string }; Returns: Json };
       get_draft_menu: { Args: { p_menu_id: string }; Returns: Json };
       get_due_push_tickets: { Args: Record<PropertyKey, never>; Returns: string[] };

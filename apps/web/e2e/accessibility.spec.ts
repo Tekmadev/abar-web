@@ -29,6 +29,7 @@ for (const path of [
   // starts: the form closed behind its button, the links to the legal pages at its foot. Open
   // and with errors: below.
   '/dev/opening-soon',
+  '/delete-account',
   '/this-page-does-not-exist',
 ]) {
   test(`no accessibility violations on ${path}`, async ({ page }) => {

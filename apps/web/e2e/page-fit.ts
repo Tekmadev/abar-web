@@ -9,6 +9,7 @@ export const GUEST_PAGES = [
   '/dev/claim',
   '/dev/reward',
   '/opening-soon',
+  '/delete-account',
   '/terms',
 ];
 

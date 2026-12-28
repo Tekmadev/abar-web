@@ -3,6 +3,16 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.50 (deleting an account)
+
+A guest can delete their account for good. Apple asks that it can be started inside the app (App Review Guidelines, 5.1.1(v)); Google Play also asks for a page on the web, which is `https://abar.food/delete-account`.
+
+- `/copy/account-deletion`: the words, the same in the app and on the website, with `tAccountDeletion()` and `tAccountDeletionPlural()`. The label of the button on the account screen stays `account.profile.deleteAccount` in `appEn`.
+- `AccountDeletion`, `AccountDeletionBlock`, `ACCOUNT_DELETION_BLOCKS`, `DeleteAccountResult`, `ACCOUNT_DELETION_MINUTES` (`/schemas`), and `DELETE_ACCOUNT_PATH` (`/constants`).
+- Database types: `get_account_deletion` and `delete_my_account`, both called with the guest's own session.
+
+**App action:** needed before the app goes to the stores. On the account screen, "Delete account" calls `get_account_deletion()`. With `blocked`, show `blocked.<reason>`; else show `confirm` with what would be lost, and `goes` and `stays`. Then `delete_my_account()`. It answers `sign_in_again` when the last sign-in is more than ten minutes old: text a code to the account's number (or sign in with Google again) and call it once more. After `ok`, forget the session and everything stored on the phone, and show `done`. Do not call Supabase's sign-out first or after: the session is already gone. Nothing here works before migration `20270113090000` is on the database.
+
 ## 0.2.49 (win-back gifts, and offers by notification)
 
 An owner can set a gift for guests who stopped coming, with the number of days without a visit (30 at first). A guest's phone hears of it: "We miss you at Bella Casa". That is a restaurant's offer, so it goes only to guests who said yes to that restaurant's offers by notification, which no statement covered until now. Apple asks for that yes to be given in the app, with a way to take it back there (App Review Guidelines, 4.5.4), so both statements are for the app alone.

@@ -72,6 +72,8 @@ export interface AnalyticsEvents {
    * `order_viewed`, so `gift: none` also stands for a number that had the gift before.
    */
   order_perks_claimed: { restaurant: string; gift: string; points: string };
+  /** Somebody deleted their account on `/delete-account`. */
+  account_deleted: Record<string, never>;
   /** A device became the restaurant's Orders screen (D1). `restaurant` is its slug. */
   orders_screen_paired: { restaurant: string };
   /** "Sign out this screen" on the Orders screen: the device is no longer the screen. */

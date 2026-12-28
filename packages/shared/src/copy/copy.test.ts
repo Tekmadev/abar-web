@@ -1,5 +1,12 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
+import { ACCOUNT_DELETION_BLOCKS } from '../schemas';
+import {
+  accountDeletionEn,
+  type AccountDeletionPluralKey,
+  tAccountDeletion,
+  tAccountDeletionPlural,
+} from './account-deletion';
 import { type AppCopyKey, appEn, tApp, tAppPlural } from './app';
 import * as dinerCopy from './index';
 import {
@@ -35,10 +42,18 @@ function leaves(node: unknown, path: string[] = []): [string, string][] {
 
 // Diner copy (`en`), staff copy (`staffEn`), app-only copy (`appEn`), the legal pages' text
 // (`legalEn`), the opening-soon page's words (`launchEn`), the words about an order's points
-// (`orderPerksEn`) and the notifications' words (`pushEn`) follow the same rules.
-const all = [en, staffEn, appEn, legalEn, launchEn, orderPerksEn, pushEn].flatMap((catalog) =>
-  leaves(catalog),
-);
+// (`orderPerksEn`), those about deleting an account (`accountDeletionEn`) and the notifications'
+// words (`pushEn`) follow the same rules.
+const all = [
+  en,
+  staffEn,
+  appEn,
+  legalEn,
+  launchEn,
+  orderPerksEn,
+  accountDeletionEn,
+  pushEn,
+].flatMap((catalog) => leaves(catalog));
 
 describe('copy catalog', () => {
   it('has strings', () => {
@@ -482,6 +497,35 @@ describe('the words about what an order gives', () => {
     expect(() => loose('nope')).toThrow(/Missing order perks copy key: nope/);
     const loosePlural = tOrderPerksPlural as (key: string, count: number) => string;
     expect(() => loosePlural('nope', 2)).toThrow(/Missing order perks plural copy key: nope/);
+  });
+});
+
+describe('the words about deleting an account', () => {
+  it('stay out of the diner copy module, which every diner page downloads', () => {
+    expect(Object.keys(dinerCopy)).not.toContain('accountDeletionEn');
+  });
+
+  it('say why it has to wait, for every reason the database gives', () => {
+    for (const reason of ACCOUNT_DELETION_BLOCKS) {
+      expect(accountDeletionEn.blocked).toHaveProperty(`${reason}.title`);
+      expect(accountDeletionEn.blocked).toHaveProperty(`${reason}.body`);
+    }
+  });
+
+  it('looks up keys, and throws on a missing one', () => {
+    expect(tAccountDeletion('confirm.keep')).toBe('Keep my account');
+    expect(tAccountDeletion('blocked.restaurant.body', { email: 'hello@example.com' })).toMatch(
+      /write to us at hello@example\.com\.$/,
+    );
+    expect(tAccountDeletionPlural('confirm.rewards', 1)).toBe("1 reward you haven't used");
+    expect(tAccountDeletionPlural('confirm.points', 3)).toBe('Your points at 3 restaurants');
+    expectTypeOf<'confirm.points'>().toExtend<AccountDeletionPluralKey>();
+    // @ts-expect-error a missing placeholder value is a type error
+    tAccountDeletion('blocked.restaurant.body');
+    const loose = tAccountDeletion as (key: string) => string;
+    expect(() => loose('nope')).toThrow(/Missing account deletion copy key: nope/);
+    const loosePlural = tAccountDeletionPlural as (key: string, count: number) => string;
+    expect(() => loosePlural('nope', 2)).toThrow(/Missing account deletion plural copy key: nope/);
   });
 });
 

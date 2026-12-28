@@ -13,7 +13,11 @@
 //  10. an order claimed four times at once: one gift, and its points once;
 //  11. an order claimed while its bill is typed: one gift, and no meal counted twice;
 //  12. a bill typed while the kitchen accepts that guest's order: both go through, and one gift;
-//  13. a bill typed while a guest signs in and their order follows them: both go through too.
+//  13. a bill typed while a guest signs in and their order follows them: both go through too;
+//  14. an account deleted while its reward is redeemed, or its bill typed: both go through, and
+//      nothing of the guest is left;
+//  15. a bill typed while its guest's account goes: the account goes, and no bill is made;
+//  16. an account deleted twice at once: once.
 //
 //   pnpm test:race          against the local Supabase stack (`supabase db start`)
 //
@@ -28,7 +32,7 @@ const accountCode = () =>
   Array.from({ length: 8 }, () => '23456789ABCDEFGH'[randomInt(16)]).join('');
 const ACCOUNT = accountCode();
 /** Who comes for the first time, each with a first order or two of their own. */
-const NEWCOMERS = ['ann', 'bob', 'cem', 'dee', 'eve', 'fay'];
+const NEWCOMERS = ['ann', 'bob', 'cem', 'dee', 'eve', 'fay', 'gus', 'hal', 'ivy', 'jan'];
 const NEWCOMER_CODES = Object.fromEntries(NEWCOMERS.map((who) => [who, accountCode()]));
 const [PHONE, ...PHONES] = fictionalPhones(1 + NEWCOMERS.length);
 /** A meal of $25.00, by who placed it; `theirs` when they had signed up before. */
@@ -93,7 +97,10 @@ ${ORDERS.filter(({ status }) => status === 'served')
   .join('\n')}
 insert into auth.users (id, aud, role, is_anonymous, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values (${uid('browser of fay')}, 'authenticated', 'authenticated', true, '{}', '{}', now(), now());
-insert into public.guest_restaurants (guest_id, restaurant_id) values (${uid('fay')}, ${uid('restaurant')});
+insert into public.guest_restaurants (guest_id, restaurant_id)
+values ${['fay', 'hal', 'ivy'].map((who) => `(${uid(who)}, ${uid('restaurant')})`).join(', ')};
+insert into public.rewards (offer_id, guest_id, restaurant_id, code, expires_at, rules_snapshot)
+values (${uid('offer')}, ${uid('gus')}, ${uid('restaurant')}, 'RACE55', now() + interval '14 days', '{}');
 insert into public.orders (id, restaurant_id, user_id, channel, subtotal_cents, currency, idempotency_key)
 values (${uid('fay one')}, ${uid('restaurant')}, ${uid('browser of fay')}, 'web', 2500, 'CAD', '${tag} fay one');
 update public.orders set status = 'accepted' where id = ${uid('fay one')};
@@ -117,12 +124,13 @@ commit;`;
 /**
  * One call as an Orders screen (its number), or as a guest (their name). The transaction stays open a
  * moment after it, so every other call has started before the first one commits. `before` runs ahead
- * of the call, in the same transaction.
+ * of the call, in the same transaction. A guest signed in with a texted code just now, which deleting
+ * an account asks for.
  */
 const as = (who, call, before = '') => `
 begin;
 ${before}
-select set_config('request.jwt.claims', json_build_object('sub', ${uid(typeof who === 'number' ? `tablet ${who}` : who)}, 'role', 'authenticated', 'is_anonymous', ${typeof who === 'number'})::text, true) \\g /dev/null
+select set_config('request.jwt.claims', json_build_object('sub', ${uid(typeof who === 'number' ? `tablet ${who}` : who)}, 'role', 'authenticated', 'is_anonymous', ${typeof who === 'number'}, 'amr', json_build_array(json_build_object('method', '${typeof who === 'number' ? 'anonymous' : 'otp'}', 'timestamp', extract(epoch from now())::bigint)))::text, true) \\g /dev/null
 set local role authenticated;
 select ${call};
 select pg_sleep(0.4) \\g /dev/null
@@ -316,6 +324,79 @@ select pg_sleep(0.3) \\g /dev/null`;
     'and the order is theirs',
   );
   console.log('ok: a bill typed while its guest signs in, neither waits for the other');
+
+  const leave = 'public.delete_my_account()';
+  /** What is left of a guest: the profile, the sign-in, rewards, points and visits. */
+  const left = (who) =>
+    counts(`(select count(*) from public.guests where id = ${uid(who)}),
+      (select count(*) from auth.users where id = ${uid(who)}),
+      (select count(*) from public.rewards where guest_id = ${uid(who)}),
+      (select count(*) from public.points_ledger where guest_id = ${uid(who)}),
+      (select count(*) from public.guest_restaurants where guest_id = ${uid(who)})`);
+  const NOTHING = [0, 0, 0, 0, 0];
+  const billsAt = `(select count(*) from public.bills where restaurant_id = ${uid('restaurant')})`;
+
+  // The screen has the reward in hand first.
+  allWent(
+    await answersOf([
+      [
+        7,
+        `public.redeem_reward('RACE55')`,
+        `select 1 from public.rewards where code = 'RACE55' for update \\g /dev/null
+select pg_sleep(0.3) \\g /dev/null`,
+      ],
+      ['gus', leave],
+    ]),
+    'the reward is redeemed and the account goes',
+  );
+  assert.deepEqual(await left('gus'), NOTHING, 'nothing of the guest is left');
+  assert.deepEqual(
+    await counts(
+      `(select count(*) from public.redemption_attempts where code_tried = 'RACE55' and result = 'redeemed' and reward_id is null and restaurant_id = ${uid('restaurant')})`,
+    ),
+    [1],
+    'and the restaurant still sees that something was redeemed',
+  );
+  const [billsBefore] = await counts(billsAt);
+  allWent(
+    await answersOf([
+      [
+        7,
+        `public.add_bill('${NEWCOMER_CODES.hal}', 4000, ${uid('bill of hal')})`,
+        billsInHand.replace(uid('fay'), uid('hal')),
+      ],
+      ['hal', leave],
+    ]),
+    'the bill is typed and the account goes',
+  );
+  assert.deepEqual(await left('hal'), NOTHING, 'nothing of the guest is left');
+  assert.deepEqual(await counts(billsAt), [billsBefore + 1], 'and the restaurant keeps the bill');
+  console.log('ok: an account deleted while staff redeem or type a bill, nothing left behind');
+
+  // The other way around: the account has its locks first. The screen's call may fail, as any call
+  // about somebody who is gone, but it writes nothing.
+  const [gone] = await Promise.all([
+    answersOf([['ivy', leave]]),
+    new Promise((resolve) => setTimeout(resolve, 200)).then(() =>
+      answersOf([
+        [8, `public.add_bill('${NEWCOMER_CODES.ivy}', 4000, ${uid('bill of ivy')})`],
+      ]).then(
+        ([answer]) => assert.equal(answer.ok, false, 'no bill for an account that is gone'),
+        (error) => assert.match(String(error), /foreign key/, 'nor a line that points at it'),
+      ),
+    ),
+  ]);
+  allWent(gone, 'the account goes');
+  assert.deepEqual(await left('ivy'), NOTHING, 'nothing of the guest is left');
+  assert.deepEqual(await counts(billsAt), [billsBefore + 1], 'and no bill was made');
+  console.log('ok: a bill typed while its account goes, no bill');
+
+  const twice = await Promise.allSettled([1, 2].map(() => answersOf([['jan', leave]])));
+  const failed = twice.filter(({ status }) => status === 'rejected');
+  assert.equal(failed.length, 1, 'one of the two finds nobody there');
+  assert.match(String(failed[0].reason), /Not signed in/, 'and says so');
+  assert.deepEqual(await left('jan'), NOTHING, 'the account is gone');
+  console.log('ok: an account deleted twice at once, once');
 } finally {
   await run(cleanUp);
 }

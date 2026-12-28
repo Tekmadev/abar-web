@@ -698,6 +698,32 @@ The app changes the number with `updateUser({ phone })`, which keeps it in `auth
 
 `get_my_ordered_before` feeds the app's "Ordered before" at the top of a restaurant's menu. It stores nothing: it reads the guest's orders, which are kept as before. A visit is one of the caller's own orders that the kitchen took (accepted to served; shared `ORDERED_BEFORE_STATUSES`), or all the rounds of one group, where only the lines whose `group_member_id` is the caller's seat count, never those of the host or other members, even though the rounds carry the host's `user_id`. Two of a dish in one visit is one visit, and a line whose dish was deleted (`item_id` null) is skipped. A dish counts from 2 visits (`ORDERED_BEFORE_MIN_VISITS`), and the answer has at most 10 (`ORDERED_BEFORE_CANDIDATES`), so the app can show the first 3 still on the menu (`ORDERED_BEFORE_LIMIT`), each as its own section shows it.
 
+## Deleting an account
+
+Migration `20270113090000_delete_account` lets a guest delete their account, in the app and at `/delete-account`. The stores ask for both (App Review Guidelines, 5.1.1(v); Google Play, "account deletion requirements"). Nothing is kept aside, so it cannot be undone.
+
+| Function                 | Who                               | Returns                                                                                                                                                                                                           |
+| ------------------------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_account_deletion()` | signed in, not anonymous          | What to say before asking (shared `AccountDeletion`): `has_account` (false for a number that never signed up), `blocked` (why it cannot go now, or null), `rewards` still to use and `restaurants_with_points`.   |
+| `delete_my_account()`    | signed in, anonymous sessions too | `{ ok: true }` once everything is gone, or `{ ok: false, error }` (shared `DeleteAccountResult`): `sign_in_again`, or what `blocked` says. The session it was called with is over. An Orders screen's is refused. |
+
+The erasing itself is `private.erase_account(user_id)`, which only the team can call directly, for somebody who lost their number and wrote to us (RUNBOOK, "Deleting an account").
+
+**What goes.** The guest's profile (name, number, email, birthday), their sign-in with its sessions, Google and phones, points, rewards, visits, consents, messages, recent restaurants, accepted terms, menu chats, dishes chosen in a group but never sent, and every note they typed on an order, a dish or a rating. The sign-ins the account took over (`redeem_merge_ticket`) go with it.
+
+**What stays, without anybody's name.** Orders with their dishes and prices, bills, a group's rounds and parts, and a rating's stars: a restaurant needs them for its books. The dashboard's counts of guests and visits fall by this guest; sales do not. A phone number is not remembered either, so whoever signs up again is new and can get a welcome gift again (OPEN_QUESTIONS 139).
+
+**What is in the way** (`private.account_deletion_blocked`), each one something its owner can end:
+
+- `order_open`: the kitchen still has an order of theirs, from the last day.
+- `group_open`: they sit in a group, or had something on a table's bill that is not settled.
+- `restaurant`: they run a restaurant. It would be left without anyone.
+- `team`: they are on the Abar team.
+
+**Who is asking.** The sign-in must be less than ten minutes old (`private.account_deletion_time`, shared `ACCOUNT_DELETION_MINUTES`): a texted code, Google or a password. Supabase Auth writes the time in the token (`amr`), and refreshing the token does not change it. So an unlocked phone in someone else's hand is not enough.
+
+**How.** It takes its locks in the order "What a first order gives" names, so staff who scan a reward or type a bill at that moment and this call wait for each other (`scripts/redeem-race.mjs`). It lifts the guard of the append-only tables for its own transaction, and tells no screen about old orders that lose their guest (`abar.deleting_account`). `440_delete_account.test.sql` looks for the guest in every column of every table afterwards, so **a new table that holds something about a guest** either goes with the guest (`on delete cascade`) or is handled here, or that test fails.
+
 ## Deferred to later phases
 
 These are designed but not built in W1, because they belong to the feature that uses them. Until then the tables allow no client writes for them.
@@ -706,7 +732,7 @@ These are designed but not built in W1, because they belong to the feature that 
 - Consent changes from settings and the push primer, and push token registration, arrived early with app sign-in support (above). Claiming a welcome reward arrived with W4 (above).
 - A cleanup job that deletes anonymous accounts once their things have moved (or after a long time unused), and old merge tickets.
 - Guest lists and stats for owners. Messaging and the jobs worker (W8); order alerts came first (above). The chat log's purge after 90 days arrived with W5b (above).
-- Deleting a guest account: append-only tables block cascades on purpose; the admin functions that anonymize and delete come with the privacy flows (W8). An owner deletes a restaurant from its settings (above), which hides it; erasing one for good has no function yet.
+- Erasing a restaurant for good. An owner deletes one from its settings (above), which hides it. Deleting a guest's account arrived first (above).
 - Restaurant leads: the invitation email, its unsubscribe link (which will set `withdrawn_at`) and onboarding prefilled from a lead come with the email step (W2). The purge of leads who never sign up, 24 months after they submit the form, is not automated yet.
 
 ## Testing
