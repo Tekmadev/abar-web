@@ -3,6 +3,7 @@ import { tLaunch } from '@tekmadev/abar-shared/copy/launch';
 import type { Metadata } from 'next';
 
 import { OpeningSoonView } from '@/components/launch/opening-soon-view';
+import { SiteStructuredData } from '@/components/search/site-structured-data';
 import { brandOgImage } from '@/lib/brand/metadata';
 import { leadFormSetup } from '@/lib/leads/config';
 import { siteCopyright } from '@/lib/legal/copyright';
@@ -11,11 +12,14 @@ import { legalPagesPublished } from '@/lib/legal/page-view';
 const title = `${t('brand.name')} · ${tLaunch('metaTitle')}`;
 
 export const metadata: Metadata = {
-  title: tLaunch('metaTitle'),
-  description: t('brand.tagline'),
+  title: { absolute: title },
+  description: tLaunch('metaDescription'),
+  // The page's address is `/` (proxy.ts rewrites it): search engines keep that one of the two.
+  alternates: { canonical: '/' },
   openGraph: {
     title,
-    description: t('brand.tagline'),
+    description: tLaunch('metaDescription'),
+    url: '/',
     siteName: t('brand.name'),
     type: 'website',
     images: [brandOgImage],
@@ -30,10 +34,13 @@ export const metadata: Metadata = {
  */
 export default function OpeningSoonPage() {
   return (
-    <OpeningSoonView
-      leadForm={leadFormSetup()}
-      legalLinks={legalPagesPublished()}
-      copyright={siteCopyright()}
-    />
+    <>
+      <SiteStructuredData />
+      <OpeningSoonView
+        leadForm={leadFormSetup()}
+        legalLinks={legalPagesPublished()}
+        copyright={siteCopyright()}
+      />
+    </>
   );
 }

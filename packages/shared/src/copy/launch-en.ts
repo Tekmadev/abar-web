@@ -6,7 +6,11 @@
  * The page is told with pictures (Shajeed, 2026-12-20): a title and a line each, no more.
  */
 export const launchEn = {
-  metaTitle: 'Opening soon',
+  /** The page's title in search results and shared links, after "Abar". */
+  metaTitle: 'Restaurant ordering and rewards in Canada',
+  /** The lines under it there: first what Abar is, for people who have never heard of it. */
+  metaDescription:
+    'Abar is a new way to order and earn rewards at restaurants in Canada. Scan the code on your table, order, and come back for a gift. Opening soon.',
   badge: 'Opening soon',
   title: 'Your next visit comes with a gift',
   body: 'Scan the code on your table, order, and come back for your gift.',
@@ -27,6 +31,35 @@ export const launchEn = {
   restaurants: {
     title: 'Turn first visits into regulars',
     body: 'A gift brings guests back. Points and birthday treats keep them coming.',
+  },
+  /**
+   * What Abar is, for people who want to know more, and for the search engines and AI assistants
+   * that quote it. Only what Abar does today: a wrong line here is repeated elsewhere.
+   */
+  about: {
+    title: 'What is Abar?',
+    body: 'Abar is a new way to order and earn rewards at restaurants in Canada, on the web and in an app.',
+    questions: {
+      how: {
+        question: 'How does it work?',
+        answer:
+          "Scan the code on your table, pick your food and order from your phone. You don't need the app.",
+      },
+      back: {
+        question: 'What do I get for coming back?',
+        answer:
+          'Your first order brings a gift for your next visit, and every bill earns points you can spend on rewards.',
+      },
+      restaurant: {
+        question: 'What does a restaurant get?',
+        answer:
+          'An online menu, a code for every table, a screen for orders, and gifts, points and birthday treats that bring guests back.',
+      },
+      when: {
+        question: 'When does Abar open?',
+        answer: 'Soon, starting with restaurants in Canada.',
+      },
+    },
   },
   /** What each picture shows, for people who do not see it. */
   pictures: {

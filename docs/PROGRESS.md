@@ -2,6 +2,23 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## Found by Google and AI assistants (branch `feat/found-on-google`)
+
+Shajeed's request, 2026-12-28: abar.food did not show up on Google, and the site has to be ready before Search Console, for search engines and AI assistants alike.
+
+### Shipped
+
+- **A title and description that say what Abar is,** in search results and shared links. Before, they said "Opening soon".
+- **`/robots.txt` and `/sitemap.xml`,** one address per page, and who Abar is as data on the home page.
+- **"What is Abar?"** near the foot of the opening-soon page: one line and four questions that open.
+- **A test that every new page is either for search engines or says it is not** (RUNBOOK, "Google and AI assistants").
+
+### Known issues
+
+- Google and the assistants decide by themselves when, and whether, they show the site.
+- Search Console is Shajeed's to set up, once this is on abar.food (RUNBOOK, the same part).
+- Restaurants' pages are not in the sitemap yet: before launch nobody sees them (OPEN_QUESTIONS 140).
+
 ## Orders at any time on a test restaurant (branch `feat/order-any-time`)
 
 Shajeed's request, 2026-12-27: test ordering at night, when the restaurant is closed.

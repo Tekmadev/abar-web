@@ -2,6 +2,8 @@ import { expect, type Page, test } from '@playwright/test';
 import { t } from '@tekmadev/abar-shared/copy';
 import { tLaunch } from '@tekmadev/abar-shared/copy/launch';
 
+import { checkPage } from './page-fit';
+
 // The page abar.food shows before launch, with the lead form on (/dev/opening-soon, with
 // fictional business details). The form itself: lead-form.spec.ts.
 const PATH = '/dev/opening-soon';
@@ -38,6 +40,18 @@ test('an owner goes from the opening to the form', async ({ page }) => {
   await expect(page).toHaveURL(/#restaurants$/);
   await expect(page.getByRole('heading', { name: t('leads.heading') })).toBeInViewport();
   await expect(page.locator('#restaurants summary')).toBeInViewport();
+});
+
+test('the questions about Abar open from the keyboard, one line each', async ({ page }) => {
+  await page.goto(PATH);
+  const about = page.getByRole('region', { name: tLaunch('about.title') });
+  const answer = about.getByText(tLaunch('about.questions.how.answer'));
+  await expect(about.getByText(tLaunch('about.body'))).toBeVisible();
+  await expect(answer).toBeHidden();
+  await about.locator('summary').first().focus();
+  await page.keyboard.press('Enter');
+  await expect(answer).toBeVisible();
+  await checkPage(page);
 });
 
 test.describe('with Reduce Motion on', () => {

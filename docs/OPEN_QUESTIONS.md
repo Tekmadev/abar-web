@@ -224,6 +224,10 @@ Shajeed decided these on 2026-12-22, after an outside review of the product. The
 136. **Who gets a birthday gift, and when.** The plan says "birthday (7 days before)". Safe options chosen, each a small change later: only guests who have been at the restaurant (someone who only looked at the menu gets none), once a year, usable from the day it is given, and its days count from the birthday. A restaurant gives none until its owner sets one. A guest who tells their birthday late, up to the day itself, still gets it that day. For the lawyer (question 31): the guests' privacy notice has to say what the birthday is for.
 137. **Does the reminders switch stop the birthday news?** Safe option chosen: no. The switch stops "your gift is ready" and "your reward ends in 7 days"; hearing of a birthday gift is part of the gift, and stops when the owner stops the gift. The guest's own choice in the app stops all of them.
 
+### Search engines
+
+140. **Restaurants' pages on Google.** Before launch every address but the public ones leads to the opening-soon page, so none of them can be found. At launch the sitemap should list the live restaurants, and test restaurants must stay out of it and say `noindex`. The site cannot tell them apart yet: `private.test_restaurants` is the database's alone, so this needs a small migration (a flag in `get_restaurant_profile`, and a list of live restaurants). To decide then: whether an owner may keep their page out of Google.
+
 ### Accounts and settings
 
 18. **Xcode license.** The Xcode license on the build machine is not accepted, so `/usr/bin/git` and `python3` fail unless `DEVELOPER_DIR=/Library/Developer/CommandLineTools` is set. Fix: Shajeed runs `sudo xcodebuild -license accept` once.

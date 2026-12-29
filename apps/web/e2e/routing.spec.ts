@@ -54,7 +54,7 @@ test.describe('areas', () => {
     // (lib/routing/prelaunch.test.ts, proxy.test.ts); this build runs with them off.
     await page.goto('/opening-soon');
     await expect(page.getByRole('heading', { level: 1, name: tLaunch('title') })).toBeVisible();
-    await expect(page).toHaveTitle(`${tLaunch('metaTitle')} · ${t('brand.name')}`);
+    await expect(page).toHaveTitle(`${t('brand.name')} · ${tLaunch('metaTitle')}`);
     await expect(page.getByText(tLaunch('signoff'))).toBeVisible();
     await expect(page.locator('[lang="bn"]')).toHaveCount(0);
     // The restaurant lead form is off unless ABAR_LEAD_FORM is set, and this build leaves it off.
@@ -115,6 +115,43 @@ test.describe('host routing', () => {
     expect(response.status()).toBe(308);
     expect(response.headers().location).toBe('https://dashboard.abar.food/?tab=offers');
   });
+});
+
+test.describe('search engines', () => {
+  test('robots.txt opens the site and names the sitemap', async ({ request }) => {
+    const response = await request.get('/robots.txt');
+    expect(response.status()).toBe(200);
+    expect((await response.text()).trim().split(/\n+/)).toEqual([
+      'User-Agent: *',
+      'Allow: /',
+      'Sitemap: https://abar.food/sitemap.xml',
+    ]);
+  });
+
+  test('the sitemap names the public pages and nothing else', async ({ request }) => {
+    const response = await request.get('/sitemap.xml');
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('xml');
+    const xml = await response.text();
+    expect([...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url)).toEqual([
+      'https://abar.food/',
+      'https://abar.food/privacy',
+      'https://abar.food/terms',
+    ]);
+  });
+
+  for (const [path, address] of [
+    ['/opening-soon', 'https://abar.food'],
+    ['/privacy', 'https://abar.food/privacy'],
+    ['/terms', 'https://abar.food/terms'],
+    ['/r/bella-casa?ref=somewhere', 'https://abar.food/r/bella-casa'],
+  ] as const) {
+    test(`${path} names its one address and may be indexed`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', address);
+      await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    });
+  }
 });
 
 test('health check', async ({ request }) => {
