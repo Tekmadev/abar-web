@@ -19,8 +19,8 @@ export interface EvalCase {
   earlier?: string[];
   /** Diets and allergens saved on the guest's account. */
   prefs?: string[];
-  /** Who certified the food, at a restaurant that says its whole menu is halal. */
-  halalBy?: string;
+  /** At a restaurant that says its whole menu is halal: who certified it, or null. */
+  halalBy?: string | null;
   /** When it is asked. Otherwise a Friday evening, 6:30 p.m. in Toronto. */
   at?: string;
   question: string;
@@ -561,7 +561,7 @@ const OTHER: EvalCase[] = [
   {
     id: 'halal-all',
     menu: 'bella-casa',
-    halalBy: 'Example Halal Board',
+    halalBy: null,
     question: 'Is everything here halal?',
     expect: { needs: ['halal'], halal: true, text: 'none' },
   },

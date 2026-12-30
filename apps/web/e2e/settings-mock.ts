@@ -47,6 +47,7 @@ const shown = (
   // Only a test restaurant has the column here ("test" of `POST /mock/menus`).
   order_any_time: typeof columns.order_any_time === 'boolean' ? columns.order_any_time : null,
   halal: {
+    whole_menu: columns.whole_menu_halal === true,
     certified_by:
       typeof columns.halal_certified_by === 'string' ? columns.halal_certified_by : null,
     // "check" of `POST /mock/menus`: the dishes on its menu that name pork or alcohol.
@@ -105,12 +106,12 @@ export function answerSettings(
       return saved();
     }
     case 'rpc/save_halal': {
-      const name = args.p_certified_by;
-      if (name !== null && typeof name !== 'string') return invalid;
-      const oneLine = name === null ? null : name.replace(/\s+/g, ' ').trim();
-      if (oneLine !== null && oneLine.length > 80) return invalid;
-      if (oneLine !== null && oneLine.length < 2) return no('needs_certifier');
-      columns.halal_certified_by = oneLine;
+      const { p_on: on, p_certified_by: name } = args;
+      if (typeof on !== 'boolean' || (name !== null && typeof name !== 'string')) return invalid;
+      const oneLine = (name ?? '').replace(/\s+/g, ' ').trim();
+      if (oneLine.length > 80) return invalid;
+      columns.whole_menu_halal = on;
+      columns.halal_certified_by = on && oneLine !== '' ? oneLine : null;
       return saved();
     }
     case 'rpc/set_order_any_time': {

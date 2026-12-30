@@ -207,10 +207,12 @@ export const RestaurantProfile = z.object({
    */
   menu_chat: z.boolean().default(false),
   /**
-   * The restaurant says its whole menu is halal, and this is who certified its food; null where it
-   * does not say so. Never show the word without this name beside it (docs/DATA_MODEL.md, "A halal
-   * restaurant"). A database from before 20270114090000 has no such column.
+   * The restaurant says that its whole menu is halal: its own word, never shown as if Abar had
+   * checked it (docs/DATA_MODEL.md, "A halal restaurant"). A database from before 20270114090000
+   * has neither of the two.
    */
+  whole_menu_halal: z.boolean().default(false),
+  /** Who certified its food, if the restaurant told. Null whenever `whole_menu_halal` is false. */
   halal_certified_by: z.string().nullable().default(null),
 });
 export type RestaurantProfile = z.infer<typeof RestaurantProfile>;

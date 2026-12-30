@@ -87,12 +87,17 @@ describe('RestaurantView', () => {
     expect(orderBar()).not.toBeInTheDocument();
   });
 
-  it('says a whole menu is halal only with who certified it', () => {
+  it('says a whole menu is halal, and whose word that is', () => {
     const { unmount } = renderView();
     expect(screen.queryByText('100% Halal')).not.toBeInTheDocument();
     unmount();
-    const profile = { ...seedProfile('bella-casa'), halal_certified_by: 'Example Halal Board' };
-    renderView({ profile });
+    const halal = { ...seedProfile('bella-casa'), whole_menu_halal: true };
+    const own = renderView({ profile: halal });
+    expect(screen.getByText('100% Halal').closest('p')).toHaveTextContent(
+      '100% Halal Stated by the restaurant',
+    );
+    own.unmount();
+    renderView({ profile: { ...halal, halal_certified_by: 'Example Halal Board' } });
     const badge = screen.getByText('100% Halal').closest('p');
     expect(badge).toHaveTextContent('100% Halal Certified by Example Halal Board');
     expect(screen.getByRole('banner')).toContainElement(badge);

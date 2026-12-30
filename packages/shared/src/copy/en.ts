@@ -357,7 +357,9 @@ export const en = {
     dishes: 'From the menu:',
     askServer: "The menu doesn't say. Please ask your server.",
     /** Someone asked about halal, at a restaurant that says so of its whole menu. */
-    allHalal: 'The restaurant says its whole menu is halal. Certified by {certifier}.',
+    allHalal: 'The restaurant says its whole menu is halal.',
+    /** After it, when the restaurant told. */
+    allHalalCertified: 'Certified by {certifier}.',
     /** After that, when they also need something the menu does not say. */
     askServerElse: 'For anything else, please ask your server.',
     offTopic: 'I can only help with this menu. Ask me about a dish.',
@@ -819,9 +821,11 @@ export const en = {
       opensAt: 'Opens at {time}',
       opensOn: 'Opens {day} at {time}',
       table: 'Table {table}',
-      /** The restaurant says its whole menu is halal. Always shown with the line after it. */
+      /** The restaurant says its whole menu is halal. One of the two lines after it goes with it. */
       halal: '100% Halal',
       halalCertifiedBy: 'Certified by {certifier}',
+      /** When it did not tell who certified it: whose word it is. */
+      halalStated: 'Stated by the restaurant',
       share: 'Share',
       shareMessage: "Here's the menu at {restaurant}: {url}",
       servedBetween: 'Served {start} to {end}',

@@ -2435,6 +2435,7 @@ export type Database = {
           theme: Json | null;
           timezone: string;
           updated_at: string;
+          whole_menu_halal: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -2468,6 +2469,7 @@ export type Database = {
           theme?: Json | null;
           timezone?: string;
           updated_at?: string;
+          whole_menu_halal?: boolean;
         };
         Update: {
           address_line1?: string | null;
@@ -2500,6 +2502,7 @@ export type Database = {
           theme?: Json | null;
           timezone?: string;
           updated_at?: string;
+          whole_menu_halal?: boolean;
         };
         Relationships: [];
       };
@@ -2965,6 +2968,7 @@ export type Database = {
           theme: Json;
           timezone: string;
           welcome_offer: Json;
+          whole_menu_halal: boolean;
         }[];
       };
       get_restaurant_settings: { Args: { p_restaurant_id: string }; Returns: Json };
@@ -3030,7 +3034,10 @@ export type Database = {
         Args: { p_for_everyone?: boolean; p_group_id: string; p_line: Json; p_line_id: string };
         Returns: Json;
       };
-      save_halal: { Args: { p_certified_by: string; p_restaurant_id: string }; Returns: Json };
+      save_halal: {
+        Args: { p_certified_by: string; p_on: boolean; p_restaurant_id: string };
+        Returns: Json;
+      };
       save_menu_choice: { Args: { p_choice: Json; p_menu_id: string }; Returns: Json };
       save_menu_import_parts: { Args: { p_import_id: string; p_parts: Json }; Returns: undefined };
       save_menu_item: { Args: { p_item: Json; p_menu_id: string }; Returns: Json };

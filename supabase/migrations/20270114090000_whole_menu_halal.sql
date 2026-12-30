@@ -2,21 +2,28 @@
 -- guests as a badge at the top of its page and used by the menu chat. See docs/DATA_MODEL.md, "A
 -- halal restaurant".
 --
--- * It is the restaurant's word, and it always names who certified the food. Canada's Food and Drug
---   Regulations (B.01.050) let nobody use the word "halal" for a food, in advertising too, without
---   the name of the person or body that certified it (OPEN_QUESTIONS 141). So there is no separate
---   on and off: the name is the switch.
+-- * It is the restaurant's word, never Abar's. Who certified the food is asked for and may be left
+--   out for now (Shajeed, 2026-12-30). Canada's Food and Drug Regulations (B.01.050) want that name
+--   wherever food is called halal, in advertising too, so the owner is told (OPEN_QUESTIONS 141).
 -- * It says nothing about a dish's allergens or other diets, which stay the owner's to confirm.
 
-alter table public.restaurants add column halal_certified_by text
-  constraint restaurants_halal_certifier_is_a_name check (
-    length(halal_certified_by) between 2 and 80
-    and halal_certified_by = btrim(halal_certified_by)
-    and halal_certified_by !~ '[[:cntrl:]]'
+alter table public.restaurants
+  add column whole_menu_halal boolean not null default false,
+  add column halal_certified_by text,
+  add constraint restaurants_halal_certifier_is_a_name check (
+    halal_certified_by is null
+    or (
+      whole_menu_halal
+      and length(halal_certified_by) between 1 and 80
+      and halal_certified_by = btrim(halal_certified_by)
+      and halal_certified_by !~ '[[:cntrl:]]'
+    )
   );
 
+comment on column public.restaurants.whole_menu_halal is
+  'The restaurant says its whole menu is halal. Written by save_halal() only.';
 comment on column public.restaurants.halal_certified_by is
-  'Who certified the food of a restaurant that says its whole menu is halal. Null: it does not say so. Written by save_halal() only.';
+  'Who certified the food where whole_menu_halal is on, if the restaurant said. Written by save_halal() only.';
 
 -- ---------------------------------------------------------------------------------------------
 -- Dishes to look at first
@@ -94,6 +101,7 @@ as $$
     'takes_orders', r.ordering_mode <> 'loyalty_only',
     'order_url', r.external_order_url,
     'halal', jsonb_build_object(
+      'whole_menu', r.whole_menu_halal,
       'certified_by', r.halal_certified_by,
       'dishes_to_check', private.halal_dishes_to_check(r.id)
     ),
@@ -120,9 +128,9 @@ as $$
   where r.id = p_restaurant_id
 $$;
 
--- Says that the whole menu is halal, by naming who certified it, or takes that back (null). The
--- log keeps who said it, when and with which name.
-create function public.save_halal(p_restaurant_id uuid, p_certified_by text)
+-- Says that the whole menu is halal, with who certified it if the owner tells, or takes that back,
+-- and the name with it. The log keeps who said it, when and with which name.
+create function public.save_halal(p_restaurant_id uuid, p_on boolean, p_certified_by text)
 returns jsonb
 language plpgsql
 volatile
@@ -131,38 +139,44 @@ set search_path = ''
 as $$
 declare
   -- One line: a name copied from a certificate may bring line breaks.
-  v_name text := btrim(regexp_replace(p_certified_by, '[[:space:][:cntrl:]]+', ' ', 'g'));
+  v_name text := case when p_on then
+    nullif(btrim(regexp_replace(p_certified_by, '[[:space:][:cntrl:]]+', ' ', 'g')), '')
+  end;
+  v_was_on boolean;
   v_was text;
 begin
   perform private.require_member(p_restaurant_id);
+  if p_on is null then
+    raise exception 'On or off?' using errcode = '22023';
+  end if;
   if length(v_name) > 80 then
     raise exception 'The name of the certifier is too long' using errcode = '22023';
   end if;
-  if length(v_name) < 2 then
-    return private.settings_refusal('needs_certifier');
-  end if;
 
-  select r.halal_certified_by into v_was
+  select r.whole_menu_halal, r.halal_certified_by into v_was_on, v_was
   from public.restaurants r where r.id = p_restaurant_id for update;
-  if v_was is distinct from v_name then
-    update public.restaurants r set halal_certified_by = v_name where r.id = p_restaurant_id;
+  if (v_was_on, v_was) is distinct from (p_on, v_name) then
+    update public.restaurants r
+    set whole_menu_halal = p_on, halal_certified_by = v_name
+    where r.id = p_restaurant_id;
     perform private.audit(
       p_restaurant_id, 'restaurant.halal_changed', 'restaurants', p_restaurant_id,
-      jsonb_build_object('certified_by', v_name)
+      jsonb_build_object('on', p_on, 'certified_by', v_name)
     );
   end if;
   return private.settings_saved(p_restaurant_id);
 end;
 $$;
 
-comment on function public.save_halal(uuid, text) is
-  'Says that a restaurant''s whole menu is halal, with who certified it, or takes that back (null). For its members.';
+comment on function public.save_halal(uuid, boolean, text) is
+  'Says that a restaurant''s whole menu is halal, with who certified it (optional), or takes that back. For its members.';
 
 -- ---------------------------------------------------------------------------------------------
 -- What guests are told
 -- ---------------------------------------------------------------------------------------------
 
--- As before, with `halal_certified_by`. A new column in the answer, so the function is made anew.
+-- As before, with `whole_menu_halal` and `halal_certified_by`. New columns in the answer, so the
+-- function is made anew.
 drop function public.get_restaurant_profile(text);
 
 create function public.get_restaurant_profile(p_slug text)
@@ -185,6 +199,7 @@ returns table (
   currency text,
   welcome_offer jsonb,
   menu_chat boolean,
+  whole_menu_halal boolean,
   halal_certified_by text
 )
 language sql
@@ -217,7 +232,7 @@ as $$
         and (o.ends_at is null or o.ends_at > now())
     ) as welcome_offer,
     r.status = 'live' and private.has_feature(r.id, 'ai_menu_chat') as menu_chat,
-    r.halal_certified_by
+    r.whole_menu_halal, r.halal_certified_by
   from public.restaurants r
   where r.slug = lower(p_slug)
     and private.is_visible_restaurant(r.id, r.status)
@@ -226,9 +241,9 @@ $$;
 comment on function public.get_restaurant_profile(text) is
   'Public profile of a live or paused restaurant (members also see drafts). Empty when not visible. '
   'menu_chat: whether guests may ask about its menu now. '
-  'halal_certified_by: who certified the food where the whole menu is halal, as the restaurant says.';
+  'whole_menu_halal: the restaurant says so, and halal_certified_by who certified it, if it told.';
 
--- As before, with `halal_certified_by`, which the menu chat answers from.
+-- As before, with the same two, which the menu chat answers from.
 create or replace function public.get_published_menu(p_slug text)
 returns jsonb
 language sql
@@ -240,6 +255,7 @@ as $$
     'restaurant_id', r.id,
     'currency', r.currency,
     'timezone', r.timezone,
+    'whole_menu_halal', r.whole_menu_halal,
     'halal_certified_by', r.halal_certified_by,
     'menus', coalesce((
       select jsonb_agg(
@@ -272,8 +288,9 @@ revoke all on function private.names_pork_or_alcohol(text)
   from public, anon, authenticated, service_role;
 revoke all on function private.halal_dishes_to_check(uuid)
   from public, anon, authenticated, service_role;
-revoke all on function public.save_halal(uuid, text) from public, anon, authenticated, service_role;
-grant execute on function public.save_halal(uuid, text) to authenticated;
+revoke all on function public.save_halal(uuid, boolean, text)
+  from public, anon, authenticated, service_role;
+grant execute on function public.save_halal(uuid, boolean, text) to authenticated;
 
 revoke all on function public.get_restaurant_profile(text)
   from public, anon, authenticated, service_role;

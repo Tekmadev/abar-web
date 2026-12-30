@@ -114,10 +114,10 @@ describe('reading menus', () => {
     });
     expect(callAt(-1).filters.select).toBe('*');
     // A database from before a column of the profile.
-    const { halal_certified_by: _, ...before } = row;
+    const { whole_menu_halal: _, ...before } = row;
     respond([before]);
     await expect(api.getPreviewProfile('token', row.id)).resolves.toMatchObject({
-      halal_certified_by: null,
+      whole_menu_halal: false,
     });
   });
 });

@@ -92,7 +92,6 @@ describe('deleting a restaurant', () => {
 it('has words for everything that can go wrong', () => {
   const said: Record<SettingsProblem, string> = {
     needs_link: 'Check the address. It starts with https://',
-    needs_certifier: 'Type the full name of who certified your food.',
     not_in_region: 'Abar takes no orders in your province yet. Guests get your menu and rewards.',
     wrong_name: 'Type the name as it is: Bella Casa',
     orders_open: 'Guests are waiting for their orders. Finish those first.',

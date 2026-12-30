@@ -45,9 +45,10 @@ export interface PublishedMenu {
   currency: string;
   timezone: string;
   /**
-   * Who certified the food of a restaurant that says its whole menu is halal; null when it does not
-   * say so. A database from before 20270114090000 has no such key.
+   * The restaurant says its whole menu is halal, and who certified the food if it told. A database
+   * from before 20270114090000 has neither key.
    */
+  whole_menu_halal?: boolean;
   halal_certified_by?: string | null;
   menus: { name: string; sections: PublishedSection[] }[];
 }
@@ -202,7 +203,7 @@ export function verdictOf(facts: DishFacts, { diets, avoid }: Needs): Verdict {
  */
 export function verdictOnMenu({ menu }: MenuView, { facts }: Dish, needs: Needs): Verdict {
   const said = (diet: Diet) =>
-    diet === 'halal' && Boolean(menu.halal_certified_by) && !facts.askAbout.includes(diet);
+    diet === 'halal' && menu.whole_menu_halal === true && !facts.askAbout.includes(diet);
   return verdictOf(facts, { ...needs, diets: needs.diets.filter((diet) => !said(diet)) });
 }
 

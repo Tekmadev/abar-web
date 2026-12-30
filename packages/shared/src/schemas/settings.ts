@@ -32,12 +32,16 @@ export const SettingsPage = z.object({
    */
   order_any_time: z.boolean().nullable().default(null),
   /**
-   * "Our whole menu is halal": who certified it, null while the restaurant does not say so, and the
+   * "Our whole menu is halal", who certified it (null when the restaurant did not tell), and the
    * dishes on the live menus to look at first, because they name pork or alcohol. A database from
    * before 20270114090000 has no such key.
    */
   halal: z
-    .object({ certified_by: z.string().nullable(), dishes_to_check: z.array(z.string()) })
+    .object({
+      whole_menu: z.boolean(),
+      certified_by: z.string().nullable(),
+      dishes_to_check: z.array(z.string()),
+    })
     .nullable()
     .default(null),
   screens: z.array(PairedScreen),
@@ -61,8 +65,6 @@ export type OrderingInput = z.infer<typeof OrderingInput>;
 export const SETTINGS_ERRORS = [
   'not_found',
   'needs_link',
-  /** Nothing says "halal" without the name of who certified it. */
-  'needs_certifier',
   /** Abar takes no orders where the restaurant is. */
   'not_in_region',
   'not_open',

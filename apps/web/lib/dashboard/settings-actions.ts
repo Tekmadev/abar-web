@@ -51,19 +51,21 @@ export async function saveOrderingAction(
 const Certifier = z
   .string()
   .transform(certifierName)
-  .pipe(z.string().min(2).max(MAX_HALAL_CERTIFIER_LENGTH))
-  .nullable();
+  .pipe(z.string().max(MAX_HALAL_CERTIFIER_LENGTH));
 
-/** "Show it to guests" under Halal, with who certified the food, and the switch going off (null). */
+/** "Our whole menu is halal", with who certified the food, which may stay empty. */
 export async function saveHalalAction(
   restaurantId: unknown,
+  on: unknown,
   certifiedBy: unknown,
 ): Promise<SettingsActionResult> {
   const restaurant = Uuid.safeParse(restaurantId);
   const name = Certifier.safeParse(certifiedBy);
-  if (!restaurant.success) return NOT_FOUND;
-  if (!name.success) return { ok: false, error: 'needs_certifier' };
-  return change((accessToken) => saveHalal(accessToken, restaurant.data, name.data));
+  // The page sends nothing else.
+  if (!restaurant.success || typeof on !== 'boolean' || !name.success) return NOT_FOUND;
+  return change((accessToken) =>
+    saveHalal(accessToken, restaurant.data, on, on && name.data !== '' ? name.data : null),
+  );
 }
 
 /** "Close for now", after the question, and "Open again". */

@@ -76,9 +76,10 @@ export interface Plan {
   /** Show "Menu details can change. Please confirm allergens with your server." with it. */
   confirm: boolean;
   /**
-   * They asked about halal, and the restaurant says its whole menu is: who certified it. The web
-   * and the app say it as the restaurant's word, never as Claude's or Abar's.
+   * They asked about halal, and the restaurant says its whole menu is, with who certified it if it
+   * told. The web and the app say it as the restaurant's word, never as Claude's or Abar's.
    */
+  wholeMenuHalal: boolean;
   halalCertifiedBy: string | null;
 }
 
@@ -163,7 +164,8 @@ export function planAnswer(reading: Reading, asking: Asking, view: MenuView): Pl
   const codes: TagCode[] = [...needs.diets, ...needs.avoid];
   const dietary = asked.dietary || reading.topic === 'dietary' || reading.needs.length > 0;
   const topic: Topic = dietary || asked.health ? 'dietary' : reading.topic;
-  const asksHalal = [...asked.diets, ...needsOf(reading.needs).diets].includes('halal');
+  const wholeMenuHalal = view.menu.whole_menu_halal === true &&
+    [...asked.diets, ...needsOf(reading.needs).diets].includes('halal');
 
   const plan = (outcome: Outcome, dishes: ShownDish[], { more = 0, speaks = false } = {}): Plan => ({
     outcome,
@@ -174,7 +176,8 @@ export function planAnswer(reading: Reading, asking: Asking, view: MenuView): Pl
     speaks,
     confirm: topic === 'dietary' || (topic !== 'off_topic' && codes.length > 0) ||
       dishes.some(({ dish }) => hasDietaryFacts(dish)),
-    halalCertifiedBy: asksHalal ? view.menu.halal_certified_by ?? null : null,
+    wholeMenuHalal,
+    halalCertifiedBy: wholeMenuHalal ? view.menu.halal_certified_by ?? null : null,
   });
   const judged = (dish: Dish): ShownDish => ({
     dish,

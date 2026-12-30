@@ -527,16 +527,18 @@ function RestaurantHeader({
             />
           ) : null}
         </div>
-        {profile.halal_certified_by === null ? null : (
-          // The restaurant's own word, so no check mark: Abar did not look. Canada lets nobody say
-          // "halal" without who certified it, so the two never come apart.
+        {profile.whole_menu_halal ? (
+          // The restaurant's own word, so no check mark: Abar did not look. The line beside it says
+          // whose word it is, and names who certified the food when the restaurant told.
           <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-small">
             <Tag variant="primary">{t('app.restaurant.halal')}</Tag>{' '}
             <span className="min-w-40 flex-1 text-pretty wrap-anywhere">
-              {t('app.restaurant.halalCertifiedBy', { certifier: profile.halal_certified_by })}
+              {profile.halal_certified_by === null
+                ? t('app.restaurant.halalStated')
+                : t('app.restaurant.halalCertifiedBy', { certifier: profile.halal_certified_by })}
             </span>
           </p>
-        )}
+        ) : null}
         {search}
       </div>
     </header>

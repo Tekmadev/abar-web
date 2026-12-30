@@ -61,13 +61,13 @@ describe("a restaurant's settings", () => {
       ],
       [
         'save_halal',
-        () => saveHalal('token', ID, 'Example Halal Board'),
-        { p_restaurant_id: ID, p_certified_by: 'Example Halal Board' },
+        () => saveHalal('token', ID, true, 'Example Halal Board'),
+        { p_restaurant_id: ID, p_on: true, p_certified_by: 'Example Halal Board' },
       ],
       [
         'save_halal',
-        () => saveHalal('token', ID, null),
-        { p_restaurant_id: ID, p_certified_by: null },
+        () => saveHalal('token', ID, false, null),
+        { p_restaurant_id: ID, p_on: false, p_certified_by: null },
       ],
       [
         'set_restaurant_paused',

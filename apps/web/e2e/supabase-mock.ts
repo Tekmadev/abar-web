@@ -225,6 +225,7 @@ function loadSeed(): SeedAnswers {
         id: '00000000-0000-4000-8000-0000000e2e03',
         slug: MOCK.halalSlug,
         name: 'Cedar Table',
+        whole_menu_halal: true,
         halal_certified_by: MOCK.halalCertifier,
       },
     },
@@ -242,6 +243,7 @@ function loadSeed(): SeedAnswers {
       [MOCK.halalSlug]: {
         ...seed.menus.petal,
         restaurant_id: '00000000-0000-4000-8000-0000000e2e03',
+        whole_menu_halal: true,
         halal_certified_by: MOCK.halalCertifier,
       },
     },

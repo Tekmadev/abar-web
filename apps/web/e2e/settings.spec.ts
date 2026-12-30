@@ -177,7 +177,7 @@ test('a test restaurant takes orders at any time once its owner says so', async 
   await expect(closedNow.filter({ visible: true }).first()).toBeVisible();
 });
 
-test('a whole menu is halal once its owner names who certified it', async ({
+test('a whole menu is halal once its owner says so, with who certified it or without', async ({
   page,
   request,
   browser,
@@ -191,29 +191,33 @@ test('a whole menu is halal once its owner names who certified it', async ({
 
   const halal = part(page, tStaff('settingsPage.halal.title'));
   const whole = halal.getByRole('switch', { name: tStaff('settingsPage.halal.whole') });
-  const certifier = halal.getByRole('textbox', { name: tStaff('settingsPage.halal.certifier') });
-  const save = halal.getByRole('button', { name: tStaff('settingsPage.halal.save') });
+  const certifier = halal.getByRole('textbox', {
+    name: new RegExp(`^${tStaff('settingsPage.halal.certifier')}`),
+  });
   await expect(whole).toBeEnabled();
   await whole.click();
   await expect(halal).toContainText(tStaff('settingsPage.halal.check', { dishes: 'Diavola' }));
-  await save.click();
-  await expect(certifier).toBeFocused();
-  await expect(halal).toContainText(tStaff('settingsPage.errors.certifier'));
   await checkPage(page);
-  // Nothing is said without a name.
+  // Guests see nothing before "Show it to guests".
   await guest.reload();
   await expect(guest.getByRole('heading', { level: 1, name: NAME })).toBeVisible();
   await expect(badge).toHaveCount(0);
 
+  await halal.getByRole('button', { name: tStaff('settingsPage.halal.save') }).click();
+  await expect(halal).toContainText(tStaff('settingsPage.halal.saved'));
+  await checkPage(page);
+  await guest.reload();
+  await expect(badge).toBeVisible();
+  await expect(guest.getByRole('banner')).toContainText(t('app.restaurant.halalStated'));
+  await checkPage(guest);
+
+  const save = halal.getByRole('button', { name: tStaff('settingsPage.halal.saveName') });
   await certifier.fill('Example Halal Board');
   await save.click();
-  await expect(halal).toContainText(tStaff('settingsPage.halal.saved'));
   await expect(save).toHaveCount(0);
-  await checkPage(page);
   await page.reload();
   await expect(certifier).toHaveValue('Example Halal Board');
   await guest.reload();
-  await expect(badge).toBeVisible();
   await expect(guest.getByRole('banner')).toContainText(
     t('app.restaurant.halalCertifiedBy', { certifier: 'Example Halal Board' }),
   );

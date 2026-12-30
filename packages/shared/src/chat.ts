@@ -38,9 +38,10 @@ export interface ChatAnswer {
   /** Show the allergen disclaimer and "Confirm with your server". */
   readonly confirm: boolean;
   /**
-   * They asked about halal, and the restaurant says its whole menu is: who certified it. Null
-   * otherwise. `chatAnswerText` puts it into words.
+   * They asked about halal, and the restaurant says its whole menu is. `chatAnswerText` puts it
+   * into words, with who certified it if the restaurant told.
    */
+  readonly wholeMenuHalal: boolean;
   readonly halalCertifiedBy: string | null;
 }
 
@@ -132,6 +133,7 @@ export function readChatEvent(json: string): ChatEvent | null {
           more: count(value.more),
           text: words(value.text),
           confirm: value.confirm !== false,
+          wholeMenuHalal: value.whole_menu_halal === true,
           halalCertifiedBy: words(value.halal_certified_by),
         },
       };
@@ -201,16 +203,18 @@ export function chatDishGroups(answer: ChatAnswer): ChatDishGroup[] {
   });
 }
 
-/**
- * What an answer opens with: the assistant's own words, a fixed sentence, or nothing. That a whole
- * menu is halal is said as the restaurant's own word, with who certified it.
- */
+/** That a whole menu is halal, as the restaurant's own word, or null when nobody asked. */
+function halalText({ wholeMenuHalal, halalCertifiedBy }: ChatAnswer): string | null {
+  if (!wholeMenuHalal) return null;
+  if (halalCertifiedBy === null) return t('chat.allHalal');
+  // "Example Foods Inc." brings a full stop of its own.
+  const certifier = halalCertifiedBy.replace(/\.$/, '');
+  return `${t('chat.allHalal')} ${t('chat.allHalalCertified', { certifier })}`;
+}
+
+/** What an answer opens with: the assistant's own words, a fixed sentence, or nothing. */
 export function chatAnswerText(answer: ChatAnswer): string | null {
-  const halal =
-    answer.halalCertifiedBy === null
-      ? null
-      : // "Example Foods Inc." brings a full stop of its own.
-        t('chat.allHalal', { certifier: answer.halalCertifiedBy.replace(/\.$/, '') });
+  const halal = halalText(answer);
   switch (answer.outcome) {
     case 'answered':
       return answer.text ?? halal ?? (answer.dishes.length === 0 ? t('chat.askServer') : null);

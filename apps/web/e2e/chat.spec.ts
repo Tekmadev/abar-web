@@ -117,7 +117,8 @@ test.describe('the menu chat', () => {
   test('a halal menu is said to be one by the restaurant, with who certified it', async ({
     page,
   }) => {
-    const said = t('chat.allHalal', { certifier: MOCK.halalCertifier });
+    const certifier = MOCK.halalCertifier;
+    const said = `${t('chat.allHalal')} ${t('chat.allHalalCertified', { certifier })}`;
     await openChat(page, `/r/${MOCK.halalSlug}`);
     await ask(page, 'Is everything here halal?');
     await expect(chat(page).getByText(said, { exact: true })).toBeVisible();

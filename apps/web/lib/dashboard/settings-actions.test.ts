@@ -63,12 +63,15 @@ describe('the settings', () => {
     expect(refresh).toHaveBeenCalledTimes(4);
   });
 
-  it('say who certified a halal menu, on one line, and take it back', async () => {
-    await expect(actions.saveHalalAction(ID, '  Example\n Halal Board ')).resolves.toEqual(DONE);
-    expect(api.saveHalal).toHaveBeenLastCalledWith(TOKEN, ID, 'Example Halal Board');
-    await expect(actions.saveHalalAction(ID, null)).resolves.toEqual(DONE);
-    expect(api.saveHalal).toHaveBeenLastCalledWith(TOKEN, ID, null);
-    expect(refresh).toHaveBeenCalledTimes(2);
+  it('say that a menu is halal, with who certified it on one line or without', async () => {
+    const { saveHalalAction } = actions;
+    await expect(saveHalalAction(ID, true, '  Example\n Halal Board ')).resolves.toEqual(DONE);
+    expect(api.saveHalal).toHaveBeenLastCalledWith(TOKEN, ID, true, 'Example Halal Board');
+    await expect(saveHalalAction(ID, true, ' \n ')).resolves.toEqual(DONE);
+    expect(api.saveHalal).toHaveBeenLastCalledWith(TOKEN, ID, true, null);
+    await expect(saveHalalAction(ID, false, 'Example Halal Board')).resolves.toEqual(DONE);
+    expect(api.saveHalal).toHaveBeenLastCalledWith(TOKEN, ID, false, null);
+    expect(refresh).toHaveBeenCalledTimes(3);
   });
 
   it('ask the database nothing about what cannot be right', async () => {
@@ -84,14 +87,13 @@ describe('the settings', () => {
         error: 'needs_link',
       });
     }
-    await expect(actions.saveHalalAction('bella', 'Example Halal Board')).resolves.toEqual(
-      NOT_FOUND,
-    );
-    for (const name of ['', ' \n ', 'x', 'x'.repeat(81), true, undefined]) {
-      await expect(actions.saveHalalAction(ID, name)).resolves.toEqual({
-        ok: false,
-        error: 'needs_certifier',
-      });
+    for (const [restaurant, on, name] of [
+      ['bella', true, ''],
+      [ID, 'yes', ''],
+      [ID, true, 'x'.repeat(81)],
+      [ID, true, null],
+    ]) {
+      await expect(actions.saveHalalAction(restaurant, on, name)).resolves.toEqual(NOT_FOUND);
     }
     await expect(actions.setPausedAction(ID, 'yes')).resolves.toEqual(NOT_FOUND);
     await expect(actions.setPausedAction(7, true)).resolves.toEqual(NOT_FOUND);

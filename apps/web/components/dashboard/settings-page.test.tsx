@@ -86,58 +86,65 @@ describe('the settings page', () => {
 
 describe('a halal menu', () => {
   const BOARD = 'Example Halal Board';
-  const saidBy = (certified_by: string | null, dishes_to_check: string[] = []) =>
-    fakeSettings({ halal: { certified_by, dishes_to_check } });
+  const { id } = fakeManagedRestaurant();
+  const says = (whole_menu: boolean, certified_by: string | null = null, dishes: string[] = []) =>
+    fakeSettings({ halal: { whole_menu, certified_by, dishes_to_check: dishes } });
   const toggle = () => screen.getByRole('switch', { name: 'Our whole menu is halal' });
-  const field = () => screen.getByRole('textbox', { name: 'Who certified your food' });
+  const field = () => screen.getByRole('textbox', { name: /^Who certified your food/ });
 
-  it('asks who certified the food before guests see anything', async () => {
+  it('is shown to guests on "Show it to guests", also without who certified it', async () => {
     const user = userEvent.setup();
-    actions.saveHalalAction.mockResolvedValue({ ok: true, settings: saidBy(BOARD) });
+    actions.saveHalalAction.mockResolvedValue({ ok: true, settings: says(true) });
     const { rerender } = render(view());
     expect(toggle()).not.toBeChecked();
     await user.click(toggle());
     expect(toggle()).toBeChecked();
-    await user.click(button('Show it to guests'));
-    expect(field()).toBeInvalid();
-    expect(field()).toHaveFocus();
-    expect(part('Halal')).toHaveTextContent('Type the full name of who certified your food.');
+    expect(field()).toHaveAccessibleName(/optional/i);
     expect(actions.saveHalalAction).not.toHaveBeenCalled();
-    await user.type(field(), ' Example  Halal Board');
-    expect(field()).toBeValid();
     await user.click(button('Show it to guests'));
-    expect(actions.saveHalalAction).toHaveBeenCalledExactlyOnceWith(
-      fakeManagedRestaurant().id,
-      BOARD,
-    );
-    rerender(view(saidBy(BOARD)));
+    expect(actions.saveHalalAction).toHaveBeenCalledExactlyOnceWith(id, true, '');
+    rerender(view(says(true)));
     expect(part('Halal')).toContainElement(await screen.findByText('Saved. Guests see it now.'));
-    expect(field()).toHaveValue(BOARD);
     expect(screen.queryByRole('button', { name: 'Show it to guests' })).not.toBeInTheDocument();
-    // Never who certified it.
     expect(track).toHaveBeenCalledExactlyOnceWith('halal_changed', {
       restaurant: 'bella-casa',
       on: true,
     });
   });
 
-  it('goes off at once, and never saves a name nobody asked for', async () => {
+  it('takes who certified it later, and never tells analytics', async () => {
+    const user = userEvent.setup();
+    actions.saveHalalAction.mockResolvedValue({ ok: true, settings: says(true, BOARD) });
+    const { rerender } = render(view(says(true)));
+    expect(within(part('Halal')).queryByRole('button', { name: 'Save' })).toBeNull();
+    await user.type(field(), ' Example  Halal Board');
+    await user.click(within(part('Halal')).getByRole('button', { name: 'Save' }));
+    expect(actions.saveHalalAction).toHaveBeenCalledExactlyOnceWith(
+      id,
+      true,
+      ' Example  Halal Board',
+    );
+    rerender(view(says(true, BOARD)));
+    expect(await screen.findByText('Saved. Guests see it now.')).toBeInTheDocument();
+    expect(field()).toHaveValue(BOARD);
+    expect(within(part('Halal')).queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it('goes off at once, and saves nothing that guests never saw', async () => {
     const user = userEvent.setup();
     const { rerender } = render(view());
     await user.click(toggle());
     await user.click(toggle());
-    expect(screen.queryByRole('textbox', { name: 'Who certified your food' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /^Who certified your food/ })).toBeNull();
     expect(actions.saveHalalAction).not.toHaveBeenCalled();
 
     rerender(<div />);
-    actions.saveHalalAction.mockResolvedValue({ ok: true, settings: saidBy(null) });
-    rerender(view(saidBy(BOARD)));
+    actions.saveHalalAction.mockResolvedValue({ ok: true, settings: says(false) });
+    rerender(view(says(true, BOARD)));
     expect(toggle()).toBeChecked();
     await user.click(toggle());
-    expect(actions.saveHalalAction).toHaveBeenCalledExactlyOnceWith(
-      fakeManagedRestaurant().id,
-      null,
-    );
+    expect(actions.saveHalalAction).toHaveBeenCalledExactlyOnceWith(id, false, BOARD);
     expect(await screen.findByText('Guests no longer see it.')).toBeInTheDocument();
     expect(toggle()).not.toBeChecked();
     expect(track).toHaveBeenCalledWith('halal_changed', { restaurant: 'bella-casa', on: false });
@@ -146,7 +153,7 @@ describe('a halal menu', () => {
   it('stays on when switching it off failed', async () => {
     const user = userEvent.setup();
     actions.saveHalalAction.mockRejectedValue(new Error('offline'));
-    render(view(saidBy(BOARD)));
+    render(view(says(true, BOARD)));
     await user.click(toggle());
     expect(await within(part('Halal')).findByRole('alert')).toHaveTextContent('That did not work.');
     expect(toggle()).toBeChecked();
@@ -154,14 +161,15 @@ describe('a halal menu', () => {
     expect(track).not.toHaveBeenCalled();
   });
 
-  it('names the dishes to look at first, only while it is on', async () => {
+  it('names the dishes to look at before guests see it', async () => {
     const user = userEvent.setup();
-    render(view(saidBy(null, ['Bacon burger', 'Beef stew'])));
+    render(view(says(false, null, ['Bacon burger', 'Beef stew'])));
     expect(part('Halal')).not.toHaveTextContent('Bacon burger');
     await user.click(toggle());
     expect(part('Halal')).toHaveTextContent(
       'Make sure these are halal too: Bacon burger, Beef stew.',
     );
+    expect(actions.saveHalalAction).not.toHaveBeenCalled();
   });
 
   it('is not there while the database does not know it', () => {

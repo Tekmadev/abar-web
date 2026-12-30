@@ -449,8 +449,8 @@ function AboutRow({ what, href, children }: { what: string; href: string; childr
 }
 
 /**
- * "Our whole menu is halal". Guests see it only with who certified it, so switching it on asks for
- * the name first, and nothing is said until that is saved. Switching it off counts at once.
+ * "Our whole menu is halal". Switching it on shows what to look at first, and guests see nothing
+ * until "Show it to guests"; switching it off counts at once. Who certified the food may stay empty.
  */
 function Halal({
   restaurant,
@@ -469,30 +469,24 @@ function Halal({
   onSaved: (on: boolean) => void;
   onFailed: (problem: SettingsProblem) => void;
 }) {
-  const said = halal.certified_by;
-  const [on, setOn] = useState(said !== null);
-  const [typed, setTyped] = useState(said ?? '');
-  const [wrong, setWrong] = useState(false);
-  const nameRef = useRef<HTMLInputElement>(null);
+  const said = halal.whole_menu;
+  const [on, setOn] = useState(said);
+  const [typed, setTyped] = useState(halal.certified_by ?? '');
 
-  const save = async (certifiedBy: string | null) => {
+  const save = async (next: boolean) => {
     if (busy) return;
     onBusy(true);
-    const result = await settingsAnswer(saveHalalAction(restaurant.id, certifiedBy));
+    const result = await settingsAnswer(saveHalalAction(restaurant.id, next, typed));
     onBusy(false);
     if (!result.ok) {
       setOn(true);
       onFailed(result.error);
       return;
     }
-    const saved = result.settings.halal?.certified_by ?? null;
-    setOn(saved !== null);
     // Taken back, the name stays in the field for the next time it is switched on.
-    if (saved !== null) setTyped(saved);
-    if ((saved === null) !== (said === null)) {
-      track('halal_changed', { restaurant: restaurant.slug, on: saved !== null });
-    }
-    onSaved(saved !== null);
+    if (next) setTyped(result.settings.halal?.certified_by ?? '');
+    if (next !== said) track('halal_changed', { restaurant: restaurant.slug, on: next });
+    onSaved(next);
   };
 
   return (
@@ -501,10 +495,7 @@ function Halal({
       className="flex flex-col gap-4"
       onSubmit={(event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
-        const name = certifierName(typed);
-        setWrong(name.length < 2);
-        if (name.length < 2) nameRef.current?.focus();
-        else void save(name);
+        void save(true);
       }}
     >
       <Toggle
@@ -515,25 +506,20 @@ function Halal({
         onCheckedChange={(next) => {
           if (busy) return;
           setOn(next);
-          setWrong(false);
-          if (!next && said !== null) void save(null);
+          if (!next && said) void save(false);
         }}
       />
       {on ? (
         <>
           <div className="max-w-md">
             <SetupTextField
-              ref={nameRef}
+              optional
               label={tStaff('settingsPage.halal.certifier')}
               hint={tStaff('settingsPage.halal.certifierHint')}
               value={typed}
               autoComplete="off"
               maxLength={MAX_HALAL_CERTIFIER_LENGTH}
-              error={wrong ? tStaff('settingsPage.errors.certifier') : undefined}
-              onValueChange={(name) => {
-                setTyped(name);
-                setWrong(false);
-              }}
+              onValueChange={setTyped}
             />
           </div>
           {halal.dishes_to_check.length === 0 ? null : (
@@ -544,9 +530,9 @@ function Halal({
               })}
             />
           )}
-          {said !== null && certifierName(typed) === said ? null : (
+          {said && certifierName(typed) === (halal.certified_by ?? '') ? null : (
             <Button type="submit" size="sm" loading={busy} disabled={!live} className="self-start">
-              {tStaff('settingsPage.halal.save')}
+              {tStaff(said ? 'settingsPage.halal.saveName' : 'settingsPage.halal.save')}
             </Button>
           )}
         </>
