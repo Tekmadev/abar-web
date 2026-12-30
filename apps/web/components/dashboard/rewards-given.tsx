@@ -1,6 +1,7 @@
 'use client';
 
-import { tStaff } from '@tekmadev/abar-shared/copy/staff';
+import { tStaff, tStaffPlural } from '@tekmadev/abar-shared/copy/staff';
+import { WINBACK_DAYS } from '@tekmadev/abar-shared/opening';
 import type { RestaurantAutomations } from '@tekmadev/abar-shared/schemas';
 import type { ReactNode } from 'react';
 
@@ -8,6 +9,7 @@ import { TextButton, textButtonVariants } from '@/components/ui/text-button';
 import { Toggle } from '@/components/ui/toggle';
 import { usePageLive } from '@/components/ui/typed-before-hydration';
 import { cn } from '@/lib/cn';
+import { type GivenGift, givenGift, type GivenGiftDetails } from '@/lib/dashboard/automations-flow';
 import type { CardRestaurant } from '@/lib/dashboard/opening-flow';
 import { formatMoney } from '@/lib/restaurants/labels';
 
@@ -20,16 +22,16 @@ export interface WelcomeOnPage {
 }
 
 /**
- * What guests get without points, and what they hear about it: the welcome gift, the birthday gift
- * and the reminders, a row each. A part that could not be read is left out.
+ * What guests get without points, and what they hear about it: the welcome gift, the birthday gift,
+ * the win-back gift and the reminders, a row each. A part that could not be read is left out.
  */
 export function RewardsGiven({
   welcome,
   automations,
   currency,
   busy,
-  onBirthday,
-  onStopBirthday,
+  onGift,
+  onStopGift,
   onReminders,
 }: {
   welcome: WelcomeOnPage | undefined;
@@ -37,13 +39,13 @@ export function RewardsGiven({
   currency: string;
   /** A change is on its way. */
   busy: boolean;
-  onBirthday: () => void;
-  onStopBirthday: () => void;
+  /** Set this gift, or change it. */
+  onGift: (kind: GivenGift) => void;
+  onStopGift: (kind: GivenGift) => void;
   onReminders: (on: boolean) => void;
 }) {
   const live = usePageLive();
   if (welcome === undefined && automations === undefined) return null;
-  const birthday = automations?.birthday_gift;
   return (
     <section aria-labelledby="rewards-given" className="flex flex-col gap-3">
       <h2 id="rewards-given" className="font-heading text-h3 text-ink">
@@ -63,46 +65,45 @@ export function RewardsGiven({
             </a>
           </GiftRow>
         )}
-        {birthday === undefined ? null : (
-          <GiftRow
-            title={tStaff('rewardsPage.birthday.title')}
-            what={birthday?.description}
-            detail={
-              birthday === null
-                ? tStaff('rewardsPage.birthday.none')
-                : birthday.min_spend_cents === null
-                  ? tStaff('rewardsPage.birthday.body')
-                  : tStaff('rewardsPage.birthday.bodyFrom', {
-                      amount: formatMoney(birthday.min_spend_cents, currency, true),
-                    })
-            }
-          >
-            <TextButton
-              size="touch"
-              disabled={!live || busy}
-              aria-label={tStaff(
-                birthday === null
-                  ? 'rewardsPage.birthday.addNamed'
-                  : 'rewardsPage.birthday.changeNamed',
-              )}
-              onClick={onBirthday}
+        {GIVEN.map((kind) => {
+          const gift = givenGift(automations, kind);
+          if (gift === undefined) return null;
+          return (
+            <GiftRow
+              key={kind}
+              title={tStaff(`rewardsPage.${kind}.title`)}
+              what={gift?.description}
+              detail={givenDetail(kind, gift, currency)}
             >
-              {tStaff(
-                birthday === null ? 'rewardsPage.birthday.add' : 'rewardsPage.birthday.change',
-              )}
-            </TextButton>
-            {birthday === null ? null : (
               <TextButton
                 size="touch"
                 disabled={!live || busy}
-                aria-label={tStaff('rewardsPage.birthday.stopNamed')}
-                onClick={onStopBirthday}
+                aria-label={tStaff(
+                  gift === null
+                    ? `rewardsPage.${kind}.addNamed`
+                    : `rewardsPage.${kind}.changeNamed`,
+                )}
+                onClick={() => {
+                  onGift(kind);
+                }}
               >
-                {tStaff('rewardsPage.birthday.stop')}
+                {tStaff(gift === null ? `rewardsPage.${kind}.add` : `rewardsPage.${kind}.change`)}
               </TextButton>
-            )}
-          </GiftRow>
-        )}
+              {gift === null ? null : (
+                <TextButton
+                  size="touch"
+                  disabled={!live || busy}
+                  aria-label={tStaff(`rewardsPage.${kind}.stopNamed`)}
+                  onClick={() => {
+                    onStopGift(kind);
+                  }}
+                >
+                  {tStaff(`rewardsPage.${kind}.stop`)}
+                </TextButton>
+              )}
+            </GiftRow>
+          );
+        })}
         {automations === undefined ? null : (
           <li className="py-3">
             <Toggle
@@ -117,6 +118,23 @@ export function RewardsGiven({
       </ul>
     </section>
   );
+}
+
+const GIVEN = ['birthday', 'winback'] as const satisfies readonly GivenGift[];
+
+function givenDetail(kind: GivenGift, gift: GivenGiftDetails | null, currency: string): string {
+  if (gift === null) return tStaff(`rewardsPage.${kind}.none`);
+  const amount =
+    gift.min_spend_cents === null ? null : formatMoney(gift.min_spend_cents, currency, true);
+  if (kind === 'birthday') {
+    return amount === null
+      ? tStaff('rewardsPage.birthday.body')
+      : tStaff('rewardsPage.birthday.bodyFrom', { amount });
+  }
+  const days = gift.days_since_visit ?? WINBACK_DAYS.suggested;
+  return amount === null
+    ? tStaffPlural('rewardsPage.winback.body', days)
+    : tStaffPlural('rewardsPage.winback.bodyFrom', days, { amount });
 }
 
 function welcomeDetail({ gift, takesOrders }: WelcomeOnPage, currency: string): string {

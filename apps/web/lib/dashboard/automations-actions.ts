@@ -1,18 +1,23 @@
 'use server';
 
-import { type RestaurantAutomations, Uuid, WelcomeGiftInput } from '@tekmadev/abar-shared/schemas';
+import {
+  type RestaurantAutomations,
+  Uuid,
+  WelcomeGiftInput,
+  WinbackGiftInput,
+} from '@tekmadev/abar-shared/schemas';
 import { refresh } from 'next/cache';
 import { z } from 'zod';
 
 import { answerAs } from '@/lib/auth/answer-as';
 import { currentSession } from '@/lib/auth/server';
 
-import { saveBirthdayGift, setReminders } from './automations-api';
-import { type AutomationsActionResult, birthdayGiftTitle } from './automations-flow';
+import { saveBirthdayGift, saveWinbackGift, setReminders } from './automations-api';
+import { type AutomationsActionResult, type GivenGift, givenGiftTitle } from './automations-flow';
 import { getRestaurantSetup } from './setup-api';
 
 /**
- * The server actions of the birthday gift and the reminders. Each is a public POST endpoint: every
+ * The server actions of the gifts given by themselves and the reminders. Each is a public POST endpoint: every
  * input is checked here, Postgres decides who may do what, and none throws to the browser. A
  * change, and a sign-in that ended, bring the page back up to date in the same answer.
  */
@@ -34,25 +39,44 @@ async function change(
 const NOT_FOUND = { ok: false, error: 'not_found' } as const;
 const INVALID = { ok: false, error: 'invalid' } as const;
 
-/** "Save" in the birthday gift's form, and "Stop" (null). */
-export async function saveBirthdayGiftAction(
+/** "Save" in a gift's form, and "Stop" (null). */
+async function saveGift<Input extends object>(
+  kind: GivenGift,
+  schema: z.ZodType<Input>,
+  save: (
+    accessToken: string,
+    restaurantId: string,
+    gift: (Input & { title: string }) | null,
+  ) => Promise<RestaurantAutomations>,
   restaurantId: unknown,
   gift: unknown,
 ): Promise<AutomationsActionResult> {
   const restaurant = Uuid.safeParse(restaurantId);
-  const input = WelcomeGiftInput.nullable().safeParse(gift);
+  const input = schema.nullable().safeParse(gift);
   if (!restaurant.success) return NOT_FOUND;
   if (!input.success) return INVALID;
   return change(async (accessToken) => {
-    if (input.data === null) return saveBirthdayGift(accessToken, restaurant.data, null);
+    if (input.data === null) return save(accessToken, restaurant.data, null);
     // The gift's name comes from the restaurant's, which the browser has no say in.
     const setup = await getRestaurantSetup(accessToken, restaurant.data);
     if (setup === null) return null;
-    return saveBirthdayGift(accessToken, restaurant.data, {
-      ...input.data,
-      title: birthdayGiftTitle(setup.name),
-    });
+    const title = givenGiftTitle(kind, setup.name);
+    return save(accessToken, restaurant.data, { ...input.data, title });
   });
+}
+
+export async function saveBirthdayGiftAction(
+  restaurantId: unknown,
+  gift: unknown,
+): Promise<AutomationsActionResult> {
+  return saveGift('birthday', WelcomeGiftInput, saveBirthdayGift, restaurantId, gift);
+}
+
+export async function saveWinbackGiftAction(
+  restaurantId: unknown,
+  gift: unknown,
+): Promise<AutomationsActionResult> {
+  return saveGift('winback', WinbackGiftInput, saveWinbackGift, restaurantId, gift);
 }
 
 /** The switch for reminders. */

@@ -33,6 +33,14 @@ export const pushEn = {
       title: 'A treat for your birthday',
       body: '{reward} at {restaurant}. Use it by {date}.',
     },
+    /**
+     * For a guest who has not been at the restaurant for a while and said yes to its offers by
+     * notification. The restaurant comes first: this one is from them.
+     */
+    winback: {
+      title: 'We miss you at {restaurant}',
+      body: '{reward}, for your next visit. Use it by {date}.',
+    },
     expiring: {
       today: 'Your reward ends today',
       tomorrow: 'Your reward ends tomorrow',

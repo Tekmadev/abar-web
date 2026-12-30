@@ -9,7 +9,7 @@ create extension if not exists pgtap with schema extensions;
 
 \ir helpers.psql
 
-select plan(147);
+select plan(152);
 
 -- More people for this file (fictional 555-01xx numbers, stored without the plus like Supabase
 -- Auth does): three new diners with confirmed phones, a Google account with no phone yet, and an
@@ -119,6 +119,9 @@ select is(
   (select array_agg(version || ' ' || channel || ' ' || body_sha256 order by version)
    from public.consent_wordings where version like 'promo-%'),
   array[
+    'promo-app-email-2026-12 email a70c9f149b0684a3be96fe016c57d6b22abecd33717399786291e6875e19c4ee',
+    'promo-app-push-2026-12 push a70c9f149b0684a3be96fe016c57d6b22abecd33717399786291e6875e19c4ee',
+    'promo-app-sms-2026-12 sms a70c9f149b0684a3be96fe016c57d6b22abecd33717399786291e6875e19c4ee',
     'promo-email-2026-12 email 3d38449da41a707d8047a8c108eb2f0b99c6bcd025f3884f51838985f50e1b01',
     'promo-sms-2026-12 sms 3d38449da41a707d8047a8c108eb2f0b99c6bcd025f3884f51838985f50e1b01'
   ],
@@ -411,6 +414,14 @@ select throws_ok(
   $$select public.claim_order_perks(tests.uid('nora 1'), 'web_claim', array['promo-sms-2026-12', 'push-2026-12'])$$,
   '22023', null, 'one wrong wording refuses the whole box'
 );
+select throws_ok(
+  $$select public.claim_order_perks(tests.uid('nora 1'), 'app_claim', array['push-2026-12'])$$,
+  '22023', null, 'nor is the push statement one in the app: it does not name the restaurant'
+);
+select throws_ok(
+  $$select public.claim_order_perks(tests.uid('nora 1'), 'web_claim', array['promo-app-push-2026-12'])$$,
+  '22023', null, 'a yes to notifications is not given on the website'
+);
 select is(
   public.claim_order_perks(tests.uid('anon 1'), 'web_claim', array['promo-sms-2026-12']),
   '{"ok":false,"error":"unavailable"}'::jsonb, 'somebody else''s order is not hers to claim'
@@ -567,6 +578,26 @@ select is(
   (select count(*)::int from public.consents
    where guest_id = (select value::uuid from kept where name = 'nora_guest') and channel = 'sms'),
   2, 'a box ticked again is recorded again'
+);
+
+-- The app's own box covers notifications too.
+select is(
+  private.agreed_to_offers((select value::uuid from kept where name = 'nora_guest'), tests.uid('rest_a'), 'push'),
+  false, 'a yes to texts and emails is none to notifications'
+);
+select tests.authenticate_as('nora');
+select lives_ok(
+  $$select public.claim_order_perks(tests.uid('nora 3'), 'app_claim',
+    array['promo-app-push-2026-12', 'promo-app-sms-2026-12', 'promo-app-email-2026-12'])$$,
+  'the box in the app is one yes for each of its channels'
+);
+select tests.as_postgres();
+select is(
+  (select array_agg(c.channel || ' ' || private.agreed_to_offers(c.guest_id, tests.uid('rest_a'), c.channel)
+     order by c.channel)
+   from public.consents c
+   where c.guest_id = (select value::uuid from kept where name = 'nora_guest') and c.source = 'app_claim'),
+  array['sms true', 'push true', 'email true'], 'notifications, texts and emails'
 );
 
 -- Restaurant B's gift went to an old account that had Nora's number.

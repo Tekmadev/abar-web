@@ -22,7 +22,8 @@ const currentSession = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/auth/server', () => ({ currentSession }));
 vi.mock('@/lib/report-server-error', () => ({ reportServerError: vi.fn() }));
 
-const { saveBirthdayGiftAction, setRemindersAction } = await import('./automations-actions');
+const { saveBirthdayGiftAction, saveWinbackGiftAction, setRemindersAction } =
+  await import('./automations-actions');
 
 const OWNER = fakeSession();
 const { id: ID } = fakeSetup();
@@ -94,6 +95,40 @@ describe('the birthday gift', () => {
       ok: false,
       error: 'not_found',
     });
+    expect(request).not.toHaveBeenCalled();
+  });
+});
+
+describe('the win-back gift', () => {
+  const WINBACK = { ...GIFT, days_since_visit: 30 };
+
+  it("is saved with its days, under the restaurant's name", async () => {
+    await expect(saveWinbackGiftAction(ID, WINBACK)).resolves.toEqual({
+      ok: true,
+      automations: NOW,
+    });
+    expect(request).toHaveBeenCalledExactlyOnceWith('rpc/save_winback_gift', OWNER.accessToken, {
+      method: 'POST',
+      body: { p_restaurant_id: ID, p_gift: { ...WINBACK, title: 'We miss you at Bella Casa' } },
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('is stopped with nothing', async () => {
+    await expect(saveWinbackGiftAction(ID, null)).resolves.toMatchObject({ ok: true });
+    expect(request).toHaveBeenCalledWith('rpc/save_winback_gift', OWNER.accessToken, {
+      method: 'POST',
+      body: { p_restaurant_id: ID, p_gift: null },
+    });
+  });
+
+  it('needs its days, and a birthday gift has none', async () => {
+    const invalid = { ok: false, error: 'invalid' };
+    await expect(saveWinbackGiftAction(ID, GIFT)).resolves.toEqual(invalid);
+    await expect(saveWinbackGiftAction(ID, { ...GIFT, days_since_visit: 6 })).resolves.toEqual(
+      invalid,
+    );
+    await expect(saveBirthdayGiftAction(ID, WINBACK)).resolves.toEqual(invalid);
     expect(request).not.toHaveBeenCalled();
   });
 });

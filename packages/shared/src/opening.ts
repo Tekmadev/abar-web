@@ -15,3 +15,6 @@ export const MAX_TABLES = 200;
 export const MAX_GIFT_LENGTH = 120;
 export const MAX_GIFT_MIN_SPEND_CENTS = 500_000;
 export const DEFAULT_GIFT_EXPIRY_DAYS = 14;
+
+/** After how many days without a visit a guest gets the win-back gift (`save_winback_gift()`). */
+export const WINBACK_DAYS = { min: 7, max: 365, suggested: 30 } as const;

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   hasOrderReadyPager,
   isOrderAlertStatus,
+  isRewardReminder,
   ORDER_ALERT_STATUSES,
   ORDER_READY_MIN_APP_VERSION,
   ORDER_READY_SOUND,
@@ -107,6 +108,13 @@ describe('reminders about a reward', () => {
     });
   });
 
+  it('say that a restaurant misses a guest, and what it has for them', () => {
+    expect(rewardReminderText('winback', about)).toEqual({
+      title: 'We miss you at Bella Casa',
+      body: 'A free tiramisu, for your next visit. Use it by January 20, 2027.',
+    });
+  });
+
   it.each([
     [7, 'Your reward ends in 7 days'],
     [2, 'Your reward ends in 2 days'],
@@ -117,6 +125,10 @@ describe('reminders about a reward', () => {
       title,
       body: 'A free tiramisu at Bella Casa',
     });
+  });
+
+  it('are reminders only of a reward that is ready or about to end', () => {
+    expect(REWARD_NEWS.filter(isRewardReminder)).toEqual(['ready', 'expiring']);
   });
 
   it('leave a name that looks like a placeholder alone', () => {

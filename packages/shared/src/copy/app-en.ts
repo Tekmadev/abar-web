@@ -1,6 +1,7 @@
 /**
- * English copy only the React Native app shows: the account screen, the account's QR code, points,
- * group orders, the Scan tab's recently opened restaurants and a menu's "Ordered before". Diner words the web shows too stay in `en` (`./en`), and staff words in
+ * English copy only the React Native app shows: the account screen, its own consent statements, the
+ * account's QR code, points, group orders, the Scan tab's recently opened restaurants and a menu's
+ * "Ordered before". Diner words the web shows too stay in `en` (`./en`), and staff words in
  * `staffEn` (`./staff-en`).
  *
  * It lives apart because `en` is one object: every web page that calls `t()` in the browser
@@ -10,10 +11,28 @@
  */
 export const appEn = {
   /**
+   * Statements a guest agrees to in the app alone; the others are `en.consent`. Never edit one that
+   * was shown: a changed text is a new version in `../consent-wordings.ts` and a new migration.
+   */
+  appConsent: {
+    /**
+     * A restaurant's offers by notification (version offers-push-2026-12). Apple asks for this yes,
+     * and for a way to take it back, in the app itself (App Review Guidelines, 4.5.4).
+     */
+    offersPush:
+      "{restaurant} may send me offers and news by notification through Abar, no more than one message every 3 days. I can turn them off at any time in my profile or in my phone's settings.",
+    /**
+     * The app's offers box, which covers notifications as well as `en.consent.promo` does texts and
+     * emails (versions promo-app-push-2026-12, promo-app-sms-2026-12, promo-app-email-2026-12).
+     */
+    promo:
+      '{restaurant} may send me offers and news by notification, text and email through Abar, no more than one message every 3 days. Message and data rates may apply. I can turn them off in my profile, reply STOP or unsubscribe at any time.',
+  },
+  /**
    * "Your account" (get_my_account). Email and number changes go through Supabase Auth: a link for
    * a new email (`email.pendingCurrent` too while `email_pending_current_link` is true), a texted
    * code for a new number. Offers are per restaurant, so the offers section
-   * lists the restaurants the diner joined, each with an email and a text switch; turning one on
+   * lists the restaurants the diner joined, each with a switch for email, texts and notifications; turning one on
    * shows that restaurant's offers wording for the channel first (`offersConsent()`).
    */
   account: {
@@ -59,10 +78,11 @@ export const appEn = {
       disconnectBody: "You'll sign in with your mobile number. Your email stays on your account.",
     },
     promos: {
-      title: 'Offers by email and text',
+      title: 'Offers from restaurants',
       body: 'Restaurants you visit can send you offers through Abar. Turn them off any time. Emails about your account always arrive.',
       email: 'Email offers',
       sms: 'Text offers',
+      push: 'Notification offers',
       restaurantsEmpty: 'Offers from restaurants you join show here.',
     },
     notifications: {

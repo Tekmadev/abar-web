@@ -174,7 +174,8 @@ select is(
     'register_push_token', 'remove_group_line', 'remove_group_member', 'remove_staff',
     'remove_table', 'rename_table', 'resolve_qr_code', 'retry_menu_import', 'save_birthday_gift', 'save_group_line', 'save_halal',
     'save_menu_choice', 'save_menu_item', 'save_menu_section', 'save_my_email', 'save_ordering',
-    'save_points_reward', 'save_welcome_gift', 'send_group_order', 'set_dish_availability',
+    'save_points_reward', 'save_welcome_gift', 'save_winback_gift', 'send_group_order',
+    'set_dish_availability',
     'set_group_member_paid', 'set_group_ready', 'set_group_split', 'set_order_any_time',
     'set_order_status',
     'set_points_reward_active', 'set_reminders', 'set_restaurant_paused', 'set_staff_pin', 'sign_out_screen',
@@ -197,12 +198,12 @@ select is(
   array[
     'begin_menu_chat', 'begin_order_alert', 'begin_reward_reminders', 'fail_menu_import',
     'finish_menu_chat', 'finish_menu_import', 'finish_push_tickets', 'finish_reward_reminders',
-    'forget_menu_import_files', 'get_due_push_tickets', 'get_published_menu', 'get_restaurant_profile', 'give_birthday_gifts', 'hold_menu_import', 'lead_keep_alive',
+    'forget_menu_import_files', 'get_due_push_tickets', 'get_published_menu', 'get_restaurant_profile', 'give_birthday_gifts', 'give_winback_gifts', 'hold_menu_import', 'lead_keep_alive',
     'lease_menu_import', 'mark_restaurant_lead_notified', 'menu_chat_upkeep',
     'old_menu_import_files', 'record_push_tickets', 'release_menu_import', 'save_menu_import_parts',
     'submit_restaurant_lead'
   ],
-  'the service role can call the diner read functions and the restaurant lead, menu chat, menu import, notification and birthday gift functions, never the ones that act for the signed-in caller'
+  'the service role can call the diner read functions and the restaurant lead, menu chat, menu import, notification and gift functions, never the ones that act for the signed-in caller'
 );
 
 select is(
@@ -213,11 +214,11 @@ select is(
   array[
     'begin_menu_chat', 'begin_order_alert', 'begin_reward_reminders', 'fail_menu_import',
     'finish_menu_chat', 'finish_menu_import', 'finish_push_tickets', 'finish_reward_reminders',
-    'forget_menu_import_files', 'get_due_push_tickets', 'give_birthday_gifts', 'hold_menu_import', 'lead_keep_alive', 'lease_menu_import', 'mark_restaurant_lead_notified',
+    'forget_menu_import_files', 'get_due_push_tickets', 'give_birthday_gifts', 'give_winback_gifts', 'hold_menu_import', 'lead_keep_alive', 'lease_menu_import', 'mark_restaurant_lead_notified',
     'menu_chat_upkeep', 'old_menu_import_files', 'record_push_tickets', 'release_menu_import',
     'save_menu_import_parts', 'submit_restaurant_lead'
   ],
-  'only the restaurant lead, menu chat, menu import, notification and birthday gift functions are reserved for server code'
+  'only the restaurant lead, menu chat, menu import, notification and gift functions are reserved for server code'
 );
 
 select is(

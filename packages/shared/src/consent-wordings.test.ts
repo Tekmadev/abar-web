@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
 import {
+  APP_PROMO_CONSENT_VERSIONS,
+  appPromoConsentText,
   CONSENT_WORDING_VERSIONS,
   CONSENT_WORDINGS,
   consentWording,
@@ -83,5 +85,34 @@ describe('consent wordings', () => {
     }
     expect(consentWording('offersSms').channel).toBe('sms');
     expect(consentWording('offersEmail').channel).toBe('email');
+  });
+
+  it('offers by notification have a statement of their own, apart from the one about rewards', () => {
+    const push = offersConsent('push', 'Bella Casa');
+    expect(push.version).toBe('offers-push-2026-12');
+    expect(consentWording('offersPush').channel).toBe('push');
+    expect(push.text).toMatch(/^Bella Casa may send me offers and news by notification through/);
+    expect(push.text).toMatch(/no more than one message every 3 days/);
+    expect(push.text).toMatch(
+      /turn them off at any time in my profile or in my phone's settings.$/,
+    );
+    expect(push.text).not.toMatch(/email|by text|STOP/);
+  });
+
+  it('the box in the app is one statement for notifications, texts and emails', () => {
+    const box = (['promoAppPush', 'promoAppSms', 'promoAppEmail'] as const).map(consentWording);
+    expect(box.map(({ channel }) => channel)).toEqual(['push', 'sms', 'email']);
+    expect(APP_PROMO_CONSENT_VERSIONS).toEqual(box.map(({ version }) => version));
+    expect(new Set(box.map(({ text }) => text)).size).toBe(1);
+    const text = appPromoConsentText('Bella Casa');
+    expect(text).toMatch(/^Bella Casa may send me offers and news by notification, text and email/);
+    expect(text).toMatch(/no more than one message every 3 days/);
+    expect(text).toMatch(/turn them off in my profile, reply STOP or unsubscribe at any time.$/);
+    expect(text).not.toMatch(/\{\w+\}/);
+  });
+
+  it('the website asks for nothing it cannot take: notifications belong to the app', () => {
+    expect(promoConsentText('Bella Casa')).not.toMatch(/notification/);
+    expect(PROMO_CONSENT_VERSIONS).toHaveLength(2);
   });
 });

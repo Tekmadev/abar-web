@@ -123,6 +123,9 @@ export interface AnalyticsEvents {
   /** The birthday gift was set or changed, or stopped (C5). Never what it is. */
   birthday_gift_saved: { restaurant: string };
   birthday_gift_stopped: { restaurant: string };
+  /** The same for the gift that brings guests back. */
+  winback_gift_saved: { restaurant: string };
+  winback_gift_stopped: { restaurant: string };
   /** A restaurant's reminders of rewards were switched on or off. */
   reminders_switched: { restaurant: string; on: boolean };
   /** A new restaurant was made in the setup pages (C1). Its name stays out of here. */

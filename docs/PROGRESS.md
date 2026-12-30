@@ -2,6 +2,25 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## W8, third part: a gift for guests who stopped coming (branch `feat/win-back`)
+
+Shajeed's choice, 2026-12-28: win-back starts with app notifications.
+
+### Shipped
+
+- **A win-back gift an owner sets** on the Rewards page: what the guest gets, after how many days without a visit (30 at first), a minimum bill, how long it lasts, and whether only when they eat there.
+- **Given by itself, and the phone tells them:** "We miss you at Bella Casa". Once in half a year at the most, never at night, and under the limits that hold for every message (`docs/DATA_MODEL.md`, "Win-back gifts").
+- **Only for guests who said yes to that restaurant's offers by notification.** That yes is new, with statements of its own, and is given in the app alone (OPEN_QUESTIONS 138).
+
+### Changed from the plan
+
+- The plan has win-back by text and email as well. Those come later, with the texts and emails of W8.
+
+### Known issues
+
+- Nobody gets a gift until the migration `20270115090000` is on the database and the app asks for the yes (shared 0.2.52, "App action").
+- The wording of the new statements waits for the lawyer (OPEN_QUESTIONS 31).
+
 ## "Our whole menu is halal" (branch `feat/whole-menu-halal`)
 
 Shajeed's request, 2026-12-30: a restaurant whose food is all halal says so once, not on every dish.
