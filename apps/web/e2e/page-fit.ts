@@ -6,6 +6,8 @@ import { expect } from './test';
 /** Guest pages that have to hold on a narrow screen and with large text. */
 export const GUEST_PAGES = [
   '/r/bella-casa?t=12',
+  // With "100% Halal" and who certified it in its header.
+  '/r/cedar-table?t=12',
   '/dev/claim',
   '/dev/reward',
   '/opening-soon',

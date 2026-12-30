@@ -23,7 +23,7 @@ type Answer = readonly [number, unknown];
 type Args = Record<string, unknown>;
 
 export const SETTINGS_ROUTES =
-  'rpc/(?:get_restaurant_settings|save_ordering|set_order_any_time|set_restaurant_paused|sign_out_screen|delete_restaurant)';
+  'rpc/(?:get_restaurant_settings|save_ordering|save_halal|set_order_any_time|set_restaurant_paused|sign_out_screen|delete_restaurant)';
 
 const notMine: Answer = [403, { code: '42501', message: 'permission denied' }];
 const invalid: Answer = [400, { code: '22023', message: 'invalid' }];
@@ -46,6 +46,15 @@ const shown = (
   order_url: typeof columns.external_order_url === 'string' ? columns.external_order_url : null,
   // Only a test restaurant has the column here ("test" of `POST /mock/menus`).
   order_any_time: typeof columns.order_any_time === 'boolean' ? columns.order_any_time : null,
+  halal: {
+    whole_menu: columns.whole_menu_halal === true,
+    certified_by:
+      typeof columns.halal_certified_by === 'string' ? columns.halal_certified_by : null,
+    // "check" of `POST /mock/menus`: the dishes on its menu that name pork or alcohol.
+    dishes_to_check: Array.isArray(columns.dishes_to_check)
+      ? (columns.dishes_to_check as string[])
+      : [],
+  },
   screens: screens
     .filter((screen) => screen.active && screen.slug === slug)
     .map(({ id, label, pairedAt, seenAt }) => ({
@@ -94,6 +103,15 @@ export function answerSettings(
       if (!args.p_takes_orders && url === null && there) return no('needs_link');
       columns.ordering_mode = args.p_takes_orders ? 'abar_screen' : 'loyalty_only';
       columns.external_order_url = args.p_takes_orders ? null : url;
+      return saved();
+    }
+    case 'rpc/save_halal': {
+      const { p_on: on, p_certified_by: name } = args;
+      if (typeof on !== 'boolean' || (name !== null && typeof name !== 'string')) return invalid;
+      const oneLine = (name ?? '').replace(/\s+/g, ' ').trim();
+      if (oneLine.length > 80) return invalid;
+      columns.whole_menu_halal = on;
+      columns.halal_certified_by = on && oneLine !== '' ? oneLine : null;
       return saved();
     }
     case 'rpc/set_order_any_time': {

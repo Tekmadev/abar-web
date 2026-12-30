@@ -2,6 +2,23 @@
 
 Newest phase first. Each entry says what shipped, what changed from the plan, and known issues.
 
+## "Our whole menu is halal" (branch `feat/whole-menu-halal`)
+
+Shajeed's request, 2026-12-30: a restaurant whose food is all halal says so once, not on every dish.
+
+### Shipped
+
+- **A switch in the dashboard's settings,** "Our whole menu is halal", with who certified the food, which is optional for now (Shajeed, 2026-12-30). Guests see nothing until "Show it to guests", and switching it off counts at once.
+- **"100% Halal" in the restaurant's header** on the website, with "Certified by ...", or "Stated by the restaurant" when it did not tell. The app gets the same field and words (shared 0.2.51).
+- **The menu chat answers "Is this halal?"** with "The restaurant says its whole menu is halal", with who certified it if the restaurant told. It vouches for no allergen and no other diet.
+- **Dishes to look at first:** the settings name the dishes on the menu that mention pork or alcohol.
+
+### Known issues
+
+- It shows once the migration `20270114090000` is on the database. Until then the settings leave the part out.
+- Canada's food rules want the certifier's name wherever food is called halal. The badge can be shown without it for now, and the "Halal" label on a single dish has none: for the lawyer before launch (OPEN_QUESTIONS 141).
+- The chat's rules changed, so an eval run is due before the release (docs/AI.md, "Evals"). Its 103 questions pass their own checks.
+
 ## Found by Google and AI assistants (branch `feat/found-on-google`)
 
 Shajeed's request, 2026-12-28: abar.food did not show up on Google, and the site has to be ready before Search Console, for search engines and AI assistants alike.

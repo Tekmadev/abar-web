@@ -41,6 +41,19 @@ export const saveOrdering = (accessToken: string, restaurantId: string, input: O
     p_order_url: input.order_url,
   });
 
+/** Says that the whole menu is halal, with who certified it if the owner told, or takes it back. */
+export const saveHalal = (
+  accessToken: string,
+  restaurantId: string,
+  on: boolean,
+  certifiedBy: string | null,
+) =>
+  change('save_halal', accessToken, {
+    p_restaurant_id: restaurantId,
+    p_on: on,
+    p_certified_by: certifiedBy,
+  });
+
 /** Closes a restaurant for a while, or opens it again. */
 export const setRestaurantPaused = (accessToken: string, restaurantId: string, paused: boolean) =>
   change('set_restaurant_paused', accessToken, { p_restaurant_id: restaurantId, p_paused: paused });

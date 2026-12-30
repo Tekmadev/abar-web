@@ -3,6 +3,7 @@ import { t } from '@tekmadev/abar-shared/copy';
 
 import { expectNoViolations } from './axe';
 import { PRELAUNCH_BASE_URL } from './prelaunch-server';
+import { MOCK } from './supabase-mock';
 import { expect, test } from './test';
 
 // The menu chat (W5b): the page and its route against the real Edge Function's rules, with Claude
@@ -111,6 +112,26 @@ test.describe('the menu chat', () => {
     await expect(next.getByText(t('chat.forNeeds', { needs: 'no tree nuts' }))).toBeVisible();
     await expect(next.getByRole('heading', { name: t('chat.verdicts.ask') })).toBeVisible();
     await expect(next.getByText(/is on the menu today/)).toHaveCount(0);
+  });
+
+  test('a halal menu is said to be one by the restaurant, with who certified it', async ({
+    page,
+  }) => {
+    const certifier = MOCK.halalCertifier;
+    const said = `${t('chat.allHalal')} ${t('chat.allHalalCertified', { certifier })}`;
+    await openChat(page, `/r/${MOCK.halalSlug}`);
+    await ask(page, 'Is everything here halal?');
+    await expect(chat(page).getByText(said, { exact: true })).toBeVisible();
+    await expect(chat(page).getByRole('heading', { name: t('chat.verdicts.fits') })).toBeVisible();
+    await expect(chat(page).getByRole('heading', { name: t('chat.verdicts.ask') })).toHaveCount(0);
+    await expectNoViolations(page);
+    await expectNoSidewaysScroll(page);
+
+    // Elsewhere a dish nobody marked is one to ask about.
+    await openChat(page);
+    await ask(page, 'Is the Margherita halal?');
+    await expect(chat(page).getByRole('heading', { name: t('chat.verdicts.ask') })).toBeVisible();
+    await expect(chat(page).getByText(/whole menu is halal/)).toHaveCount(0);
   });
 
   test('the question stays in view above an open keyboard', async ({ page }) => {

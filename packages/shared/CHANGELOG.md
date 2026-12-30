@@ -3,6 +3,18 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
+## 0.2.51 (a halal restaurant)
+
+A restaurant can say that its whole menu is halal, with who certified its food if it tells. (0.2.49 and 0.2.50 belong to work that is not merged yet.)
+
+- `RestaurantProfile.whole_menu_halal` (`/schemas`): whether it says so. False from a database without the column and in a profile saved before.
+- `RestaurantProfile.halal_certified_by`: who certified the food, on one line and at most 80 characters, or null when the restaurant did not tell. Always null while `whole_menu_halal` is false.
+- Words (`/copy`): `app.restaurant.halal` ("100% Halal"), and beside it always whose word that is: `app.restaurant.halalCertifiedBy` ("Certified by {certifier}"), or `app.restaurant.halalStated` ("Stated by the restaurant") when `halal_certified_by` is null. No check mark and no icon that looks as if Abar had checked it.
+- The menu chat (`/chat`): `ChatAnswer.wholeMenuHalal` and `ChatAnswer.halalCertifiedBy`, read from the answer's `whole_menu_halal` and `halal_certified_by`. `chatAnswerText()` puts them into words ("The restaurant says its whole menu is halal."), so an app that uses it needs nothing else.
+- For the dashboard alone: `halal` in `SettingsPage`, `MAX_HALAL_CERTIFIER_LENGTH` (`/constants`), the words `settingsPage.halal`, and `save_halal` in the database types.
+
+**App action:** upgrade, and show the badge with its line in the restaurant's header when `whole_menu_halal` is true. A test that builds a `ChatAnswer` by hand needs `wholeMenuHalal` and `halalCertifiedBy`. Works over the air.
+
 ## 0.2.48 (orders at any time on a test restaurant)
 
 A switch in the dashboard's settings, only for restaurants the Abar team marked as test ones: orders go through whatever the time is. Off at first.

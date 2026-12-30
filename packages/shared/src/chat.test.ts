@@ -21,6 +21,8 @@ const answer = (fields: Partial<ChatAnswer> = {}): ChatAnswer => ({
   more: 0,
   text: null,
   confirm: false,
+  wholeMenuHalal: false,
+  halalCertifiedBy: null,
   ...fields,
 });
 
@@ -77,6 +79,23 @@ describe('readChatEvent', () => {
         confirm: true,
       }),
     });
+  });
+
+  it('reads that a whole menu is halal, and takes nothing else for it', () => {
+    const read = (fields: Record<string, unknown>) =>
+      readChatEvent(JSON.stringify({ type: 'answer', outcome: 'answered', ...fields }));
+    const reads = (fields: Partial<ChatAnswer>) => ({
+      type: 'answer',
+      answer: answer({ confirm: true, ...fields }),
+    });
+    expect(read({ whole_menu_halal: true, halal_certified_by: 'Example Halal Board' })).toEqual(
+      reads({ wholeMenuHalal: true, halalCertifiedBy: 'Example Halal Board' }),
+    );
+    expect(read({ whole_menu_halal: true, halal_certified_by: '' })).toEqual(
+      reads({ wholeMenuHalal: true }),
+    );
+    for (const none of [undefined, null, false, 'yes', 1])
+      expect(read({ whole_menu_halal: none })).toEqual(reads({}));
   });
 
   it('leaves out what it does not know', () => {
@@ -148,6 +167,25 @@ describe('what an answer says', () => {
     );
     expect(chatAnswerText(answer({ outcome: 'off_topic' }))).toBe(t('chat.offTopic'));
     expect(chatAnswerText(answer({ outcome: 'refused' }))).toBe(t('chat.refused'));
+  });
+
+  it('says that a whole menu is halal as the word of the restaurant', () => {
+    const said = 'The restaurant says its whole menu is halal.';
+    const dishes = [{ id: 'a', verdict: 'fits' }] as const;
+    const halal = (fields: Partial<ChatAnswer>) =>
+      chatAnswerText(answer({ wholeMenuHalal: true, dishes, ...fields }));
+    expect(halal({})).toBe(said);
+    expect(halal({ halalCertifiedBy: 'Example Halal Board' })).toBe(
+      `${said} Certified by Example Halal Board.`,
+    );
+    expect(halal({ halalCertifiedBy: 'Example Foods Inc.' })).toBe(
+      `${said} Certified by Example Foods Inc.`,
+    );
+    expect(halal({ outcome: 'ask_server' })).toBe(
+      `${said} For anything else, please ask your server.`,
+    );
+    expect(halal({ outcome: 'off_topic' })).toBe(t('chat.offTopic'));
+    expect(chatAnswerText(answer({ halalCertifiedBy: 'Example Halal Board', dishes }))).toBeNull();
   });
 
   it('says how many more dishes fit, or who knows about the rest', () => {
