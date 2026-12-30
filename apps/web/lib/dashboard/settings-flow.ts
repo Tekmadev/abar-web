@@ -81,6 +81,9 @@ export function orderingChanged(typed: TypedOrdering, settings: SettingsPage): b
   return !typed.takesOrders && typed.link.trim() !== (settings.order_url ?? '');
 }
 
+/** The name of who certified the food as the database keeps it: on one line, or empty. */
+export const certifierName = (typed: string): string => typed.replace(/\s+/g, ' ').trim();
+
 /** "12 guests lose their points and 3 unused rewards.", or null for a restaurant without guests. */
 export function lossLine({ guests, waiting_rewards }: SettingsPage): string | null {
   if (guests === 0) return null;

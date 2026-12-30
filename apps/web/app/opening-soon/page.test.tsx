@@ -136,6 +136,10 @@ describe('opening-soon page', () => {
       tLaunch('gift.title'),
       tLaunch('restaurants.title'),
       t('leads.heading'),
+      tLaunch('about.title'),
+      ...(['how', 'back', 'restaurant', 'when'] as const).map((key) =>
+        tLaunch(`about.questions.${key}.question`),
+      ),
     ]);
   });
 
@@ -263,9 +267,48 @@ describe('opening-soon page', () => {
     expect(screen.queryByRole('link', { name: t('legal.termsLink') })).toBeNull();
   });
 
-  it('has its own title and description, and the brand social image', () => {
-    expect(metadata.title).toBe(tLaunch('metaTitle'));
-    expect(metadata.description).toBe(t('brand.tagline'));
+  it('says what Abar is in search results and shared links, with the brand social image', () => {
+    const title = `${t('brand.name')} · ${tLaunch('metaTitle')}`;
+    expect(metadata.title).toEqual({ absolute: title });
+    expect(metadata.description).toBe(tLaunch('metaDescription'));
+    expect(metadata.openGraph).toMatchObject({ title, description: tLaunch('metaDescription') });
     expect(metadata.openGraph?.images).toEqual([brandOgImage]);
+    // Search engines cut a title at about 60 characters and a description at about 160.
+    expect(title.length).toBeLessThanOrEqual(60);
+    expect(tLaunch('metaDescription').length).toBeLessThanOrEqual(160);
+  });
+
+  it('answers what Abar is, on the page itself, in words that need no script', () => {
+    render(<OpeningSoonPage />);
+    const section = sectionOf(
+      screen.getByRole('heading', { level: 2, name: tLaunch('about.title') }),
+    );
+    expect(within(section).getByText(tLaunch('about.body'))).toBeVisible();
+    const questions = within(section).getAllByRole('group');
+    expect(questions.map((question) => question.querySelector('summary')?.textContent)).toEqual([
+      tLaunch('about.questions.how.question'),
+      tLaunch('about.questions.back.question'),
+      tLaunch('about.questions.restaurant.question'),
+      tLaunch('about.questions.when.question'),
+    ]);
+    // Closed at first, with the answer in the page for whoever reads its text.
+    for (const question of questions) {
+      expect(question).not.toHaveAttribute('open');
+      expect(question.querySelector('p')?.textContent).toMatch(/\w.*\.$/);
+    }
+  });
+
+  it('is one page for search engines, at abar.food', () => {
+    expect(metadata.alternates?.canonical).toBe('/');
+    expect(metadata.robots).toBeUndefined();
+  });
+
+  it('tells search engines who Abar is, without the name of the company behind it', () => {
+    const { container } = render(<OpeningSoonPage />);
+    const data = container.querySelector('script[type="application/ld+json"]')?.textContent ?? '';
+    const { '@graph': graph } = JSON.parse(data) as { '@graph': { name: string }[] };
+    expect(graph.map(({ name }) => name)).toEqual([t('brand.name'), t('brand.name')]);
+    expect(data).not.toContain('Example Company');
+    expect(data).not.toContain('Tekmadev');
   });
 });

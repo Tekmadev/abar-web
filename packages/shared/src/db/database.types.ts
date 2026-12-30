@@ -2417,6 +2417,7 @@ export type Database = {
           deleted_at: string | null;
           external_order_url: string | null;
           google_review_url: string | null;
+          halal_certified_by: string | null;
           hours: NonNullable<Json>;
           id: string;
           logo_path: string | null;
@@ -2434,6 +2435,7 @@ export type Database = {
           theme: Json | null;
           timezone: string;
           updated_at: string;
+          whole_menu_halal: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -2449,6 +2451,7 @@ export type Database = {
           deleted_at?: string | null;
           external_order_url?: string | null;
           google_review_url?: string | null;
+          halal_certified_by?: string | null;
           hours?: NonNullable<Json>;
           id?: string;
           logo_path?: string | null;
@@ -2466,6 +2469,7 @@ export type Database = {
           theme?: Json | null;
           timezone?: string;
           updated_at?: string;
+          whole_menu_halal?: boolean;
         };
         Update: {
           address_line1?: string | null;
@@ -2480,6 +2484,7 @@ export type Database = {
           deleted_at?: string | null;
           external_order_url?: string | null;
           google_review_url?: string | null;
+          halal_certified_by?: string | null;
           hours?: NonNullable<Json>;
           id?: string;
           logo_path?: string | null;
@@ -2497,6 +2502,7 @@ export type Database = {
           theme?: Json | null;
           timezone?: string;
           updated_at?: string;
+          whole_menu_halal?: boolean;
         };
         Relationships: [];
       };
@@ -2948,6 +2954,7 @@ export type Database = {
           currency: string;
           external_order_url: string;
           google_review_url: string;
+          halal_certified_by: string;
           hours: Json;
           id: string;
           logo_path: string;
@@ -2961,6 +2968,7 @@ export type Database = {
           theme: Json;
           timezone: string;
           welcome_offer: Json;
+          whole_menu_halal: boolean;
         }[];
       };
       get_restaurant_settings: { Args: { p_restaurant_id: string }; Returns: Json };
@@ -3025,6 +3033,10 @@ export type Database = {
       save_birthday_gift: { Args: { p_gift: Json; p_restaurant_id: string }; Returns: Json };
       save_group_line: {
         Args: { p_for_everyone?: boolean; p_group_id: string; p_line: Json; p_line_id: string };
+        Returns: Json;
+      };
+      save_halal: {
+        Args: { p_certified_by: string; p_on: boolean; p_restaurant_id: string };
         Returns: Json;
       };
       save_menu_choice: { Args: { p_choice: Json; p_menu_id: string }; Returns: Json };

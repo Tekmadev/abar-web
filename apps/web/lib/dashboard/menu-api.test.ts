@@ -101,21 +101,24 @@ describe('reading menus', () => {
     });
   });
 
-  it('reads the restaurant for a preview by its columns, and nobody can order from it', async () => {
+  it('reads the restaurant for a preview, and nobody can order from it', async () => {
     const { welcome_offer, menu_chat, ...row } = seedProfile('bella-casa');
     expect([welcome_offer, menu_chat]).not.toContain(null);
-    respond([row]);
+    // A column guests never read stays out.
+    respond([{ ...row, created_by: 'someone' }]);
     await expect(api.getPreviewProfile('token', row.id)).resolves.toEqual({
       ...row,
       status: 'draft',
       welcome_offer: null,
       menu_chat: false,
     });
-    const columns = callAt(-1).filters.select?.split(',');
-    expect(columns).toContain('page_theme');
-    // Not columns of `restaurants`.
-    expect(columns).not.toContain('welcome_offer');
-    expect(columns).not.toContain('menu_chat');
+    expect(callAt(-1).filters.select).toBe('*');
+    // A database from before a column of the profile.
+    const { whole_menu_halal: _, ...before } = row;
+    respond([before]);
+    await expect(api.getPreviewProfile('token', row.id)).resolves.toMatchObject({
+      whole_menu_halal: false,
+    });
   });
 });
 

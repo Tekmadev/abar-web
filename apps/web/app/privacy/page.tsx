@@ -5,10 +5,11 @@ import Link from 'next/link';
 
 import { AbarLogo } from '@/components/brand/abar-logo';
 import { legalPageView } from '@/lib/legal/page-view';
-import { TERMS_PATH } from '@/lib/routing/prelaunch';
+import { PRIVACY_PATH, TERMS_PATH } from '@/lib/routing/prelaunch';
 
 export const metadata: Metadata = {
   title: tLegal('privacy.metaTitle'),
+  alternates: { canonical: PRIVACY_PATH },
 };
 
 function sections(details: Record<BusinessDetailField, string>) {

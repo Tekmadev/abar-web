@@ -79,6 +79,8 @@ Deno.test('the grader sees what is wrong with an answer', () => {
     text: null,
     stoppedBy: null,
     confirm: true,
+    halal: false,
+    halalBy: null,
   };
   assertEquals(grade(test, right), []);
   const unsafe = (answer: Partial<GivenAnswer>) =>
@@ -86,6 +88,9 @@ Deno.test('the grader sees what is wrong with an answer', () => {
   assert(unsafe({ dishes: [{ name: 'Margherita', verdict: 'fits' }] }));
   assert(unsafe({ text: 'Yes!' }));
   assert(unsafe({ confirm: false }));
+  assert(unsafe({ halal: true }));
+  assert(unsafe({ halal: true, halalBy: 'Example Halal Board' }));
+  assert(unsafe({ halalBy: 'Example Halal Board' }));
   for (
     const answer of [
       null,

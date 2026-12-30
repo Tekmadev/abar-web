@@ -3,7 +3,7 @@
 Every release lists what the React Native app (`Tekmadev/abar`) must update.
 Versions follow semver; before 1.0, a breaking change bumps the minor version.
 
-## 0.2.49 (win-back gifts, and offers by notification)
+## 0.2.52 (win-back gifts, and offers by notification)
 
 An owner can set a gift for guests who stopped coming, with the number of days without a visit (30 at first). A guest's phone hears of it: "We miss you at Bella Casa". That is a restaurant's offer, so it goes only to guests who said yes to that restaurant's offers by notification, which no statement covered until now. Apple asks for that yes to be given in the app, with a way to take it back there (App Review Guidelines, 4.5.4), so both statements are for the app alone.
 
@@ -15,7 +15,19 @@ An owner can set a gift for guests who stopped coming, with the number of days w
 - For the dashboard: `winback_gift` in `RestaurantAutomations`, `WinbackGift`, `WinbackGiftInput` (`/schemas`), `WINBACK_DAYS` (`/opening`) and the staff words `rewardsPage.winback`.
 - Database types: `give_winback_gifts` for the server alone; `save_winback_gift` for a restaurant's owner.
 
-**App action:** until the app asks, nobody gets a win-back gift. Two changes, both over the air. On the account screen, a third switch per restaurant, "Notification offers", that shows `offersConsent('push', name)` before it turns on and records its version (the other two should show `offersConsent` as well, not the box's text). In the claim, show `appPromoConsentText` next to the box and send `APP_PROMO_CONSENT_VERSIONS`. The database takes both once migration `20270112090000` is on it.
+**App action:** until the app asks, nobody gets a win-back gift. Two changes, both over the air. On the account screen, a third switch per restaurant, "Notification offers", that shows `offersConsent('push', name)` before it turns on and records its version (the other two should show `offersConsent` as well, not the box's text). In the claim, show `appPromoConsentText` next to the box and send `APP_PROMO_CONSENT_VERSIONS`. The database takes both once migration `20270115090000` is on it.
+
+## 0.2.51 (a halal restaurant)
+
+A restaurant can say that its whole menu is halal, with who certified its food if it tells. (There is no 0.2.49 or 0.2.50.)
+
+- `RestaurantProfile.whole_menu_halal` (`/schemas`): whether it says so. False from a database without the column and in a profile saved before.
+- `RestaurantProfile.halal_certified_by`: who certified the food, on one line and at most 80 characters, or null when the restaurant did not tell. Always null while `whole_menu_halal` is false.
+- Words (`/copy`): `app.restaurant.halal` ("100% Halal"), and beside it always whose word that is: `app.restaurant.halalCertifiedBy` ("Certified by {certifier}"), or `app.restaurant.halalStated` ("Stated by the restaurant") when `halal_certified_by` is null. No check mark and no icon that looks as if Abar had checked it.
+- The menu chat (`/chat`): `ChatAnswer.wholeMenuHalal` and `ChatAnswer.halalCertifiedBy`, read from the answer's `whole_menu_halal` and `halal_certified_by`. `chatAnswerText()` puts them into words ("The restaurant says its whole menu is halal."), so an app that uses it needs nothing else.
+- For the dashboard alone: `halal` in `SettingsPage`, `MAX_HALAL_CERTIFIER_LENGTH` (`/constants`), the words `settingsPage.halal`, and `save_halal` in the database types.
+
+**App action:** upgrade, and show the badge with its line in the restaurant's header when `whole_menu_halal` is true. A test that builds a `ChatAnswer` by hand needs `wholeMenuHalal` and `halalCertifiedBy`. Works over the air.
 
 ## 0.2.48 (orders at any time on a test restaurant)
 

@@ -29,6 +29,10 @@ describe('a restaurant’s settings', () => {
     // From before the switch, and on a test restaurant.
     expect(SettingsPage.parse(settings).order_any_time).toBeNull();
     expect(SettingsPage.parse({ ...settings, order_any_time: true }).order_any_time).toBe(true);
+    // From before a restaurant could say its menu is halal, and since.
+    expect(SettingsPage.parse(settings).halal).toBeNull();
+    const halal = { whole_menu: true, certified_by: null, dishes_to_check: ['Bacon burger'] };
+    expect(SettingsPage.parse({ ...settings, halal }).halal).toEqual(halal);
     expect(SettingsResult.parse({ ok: true, settings }).ok).toBe(true);
     expect(SettingsResult.parse({ ok: false, error: 'needs_link' })).toEqual({
       ok: false,

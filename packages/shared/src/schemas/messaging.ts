@@ -59,7 +59,7 @@ export const RestaurantAutomations = z.object({
   /** The gift guests get for their birthday; null: none. */
   birthday_gift: WelcomeGift.nullable(),
   /**
-   * The gift for guests who stopped coming; null: none. A database from before 20270112090000 has no
+   * The gift for guests who stopped coming; null: none. A database from before 20270115090000 has no
    * such key.
    */
   winback_gift: WinbackGift.nullable().optional(),

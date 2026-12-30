@@ -31,7 +31,9 @@ export async function generateMetadata({ params }: PageProps<'/r/[slug]'>): Prom
   if (!isValidSlug(slug)) return { title: t('app.restaurant.notFoundTitle') };
   try {
     const profile = await getRestaurantProfile(slug);
-    return { title: profile?.name ?? t('app.restaurant.notFoundTitle') };
+    if (profile === null) return { title: t('app.restaurant.notFoundTitle') };
+    // One address for search engines, whichever table's code led here.
+    return { title: profile.name, alternates: { canonical: `/r/${slug}` } };
   } catch {
     return { title: t('app.restaurant.loadError') };
   }

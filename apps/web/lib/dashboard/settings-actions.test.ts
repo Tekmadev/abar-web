@@ -17,6 +17,7 @@ const refresh = vi.hoisted(() => vi.fn());
 vi.mock('next/cache', () => ({ refresh }));
 const api = vi.hoisted(() => ({
   deleteRestaurant: vi.fn(),
+  saveHalal: vi.fn(),
   saveOrdering: vi.fn(),
   setOrderAnyTime: vi.fn(),
   setRestaurantPaused: vi.fn(),
@@ -62,6 +63,17 @@ describe('the settings', () => {
     expect(refresh).toHaveBeenCalledTimes(4);
   });
 
+  it('say that a menu is halal, with who certified it on one line or without', async () => {
+    const { saveHalalAction } = actions;
+    await expect(saveHalalAction(ID, true, '  Example\n Halal Board ')).resolves.toEqual(DONE);
+    expect(api.saveHalal).toHaveBeenLastCalledWith(TOKEN, ID, true, 'Example Halal Board');
+    await expect(saveHalalAction(ID, true, ' \n ')).resolves.toEqual(DONE);
+    expect(api.saveHalal).toHaveBeenLastCalledWith(TOKEN, ID, true, null);
+    await expect(saveHalalAction(ID, false, 'Example Halal Board')).resolves.toEqual(DONE);
+    expect(api.saveHalal).toHaveBeenLastCalledWith(TOKEN, ID, false, null);
+    expect(refresh).toHaveBeenCalledTimes(3);
+  });
+
   it('ask the database nothing about what cannot be right', async () => {
     await expect(actions.saveOrderingAction('bella', ELSEWHERE)).resolves.toEqual(NOT_FOUND);
     for (const ordering of [
@@ -74,6 +86,14 @@ describe('the settings', () => {
         ok: false,
         error: 'needs_link',
       });
+    }
+    for (const [restaurant, on, name] of [
+      ['bella', true, ''],
+      [ID, 'yes', ''],
+      [ID, true, 'x'.repeat(81)],
+      [ID, true, null],
+    ]) {
+      await expect(actions.saveHalalAction(restaurant, on, name)).resolves.toEqual(NOT_FOUND);
     }
     await expect(actions.setPausedAction(ID, 'yes')).resolves.toEqual(NOT_FOUND);
     await expect(actions.setPausedAction(7, true)).resolves.toEqual(NOT_FOUND);

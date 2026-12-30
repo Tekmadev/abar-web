@@ -86,11 +86,10 @@ export async function getRestaurantLocale(
 const PreviewProfile = RestaurantProfile.omit({ welcome_offer: true, menu_chat: true });
 
 export async function getPreviewProfile(accessToken: string, restaurantId: string) {
-  const rows = await request(
-    `restaurants?${only('id', restaurantId)}&select=${Object.keys(PreviewProfile.shape).join(',')}`,
-    accessToken,
-    { method: 'GET' },
-  );
+  // Every column: one the database does not have yet is then its default, and not an error.
+  const rows = await request(`restaurants?${only('id', restaurantId)}&select=*`, accessToken, {
+    method: 'GET',
+  });
   const [profile] = parse(z.tuple([PreviewProfile]), rows, 'restaurants');
   // The welcome gift has its own page to look at, and nobody orders from a preview.
   return {

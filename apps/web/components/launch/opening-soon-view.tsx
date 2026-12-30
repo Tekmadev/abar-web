@@ -3,6 +3,7 @@ import { tLaunch } from '@tekmadev/abar-shared/copy/launch';
 import { ABAR_INSTAGRAM_URL } from '@tekmadev/abar-shared/rules';
 
 import { AbarLogo } from '@/components/brand/abar-logo';
+import { AboutSection } from '@/components/launch/about-section';
 import { InstagramGlyph } from '@/components/launch/instagram-glyph';
 import { LaunchPicture } from '@/components/launch/launch-picture';
 import { LeadFormLoader } from '@/components/leads/lead-form-loader';
@@ -22,7 +23,8 @@ import { PRIVACY_PATH, TERMS_PATH } from '@/lib/routing/prelaunch';
  * Told with pictures, in three parts (Shajeed, 2026-12-20: more pictures than words, short, and
  * exciting for owners and for guests): the Abar mark as a real table coming up like the sun, the
  * gift a guest gets, then restaurants, with the lead form when it is on. The opening's button
- * takes owners straight to the form. docs/DESIGN.md, "The opening-soon page".
+ * takes owners straight to the form. Last, what Abar is, in a line, with four questions that open
+ * (`AboutSection`). docs/DESIGN.md, "The opening-soon page".
  *
  * `legalLinks`: this build publishes /privacy and /terms (lib/legal/page-view.ts), so the
  * page links to both at its foot, where every visitor can find them, whether or not they
@@ -129,6 +131,8 @@ export function OpeningSoonView({
             </section>
           ) : null}
         </section>
+
+        <AboutSection />
       </main>
 
       <footer className="mx-auto flex w-full max-w-6xl flex-col gap-1 px-screen py-6">
