@@ -8,6 +8,7 @@ import {
   stopWords,
   type Topic,
 } from './answer.ts';
+import { buildMenuView, type MenuView } from './menu.ts';
 import { demoDish, demoView } from './testing.ts';
 
 interface Given {
@@ -22,10 +23,23 @@ interface Given {
   unavailable?: string[];
   lastShown?: string[];
   text?: string;
+  /** At a restaurant that says its whole menu is halal: who certified it, or null. */
+  halalBy?: string | null;
 }
+
+/** The menu of a restaurant that says all of it is halal, unless `certifiedBy` is undefined. */
+const saysHalal = (view: MenuView, certifiedBy: string | null | undefined): MenuView => ({
+  ...view,
+  menu: {
+    ...view.menu,
+    whole_menu_halal: certifiedBy !== undefined,
+    halal_certified_by: certifiedBy ?? null,
+  },
+});
 
 function answer(given: Given) {
   const at = given.at ?? 'bella-casa';
+  const view = saysHalal(demoView(at), given.halalBy);
   const reading: Reading = {
     topic: given.topic ?? 'general',
     about: given.about ?? null,
@@ -40,10 +54,10 @@ function answer(given: Given) {
     lastShown: (given.lastShown ?? []).map((name) => demoDish(at, name)),
   };
   const shown = finishAnswer(
-    planAnswer(reading, asking, demoView(at)),
+    planAnswer(reading, asking, view),
     given.text ?? '',
     given.question,
-    demoView(at),
+    view,
   );
   return {
     outcome: shown.outcome,
@@ -543,4 +557,96 @@ Deno.test('words that are stopped leave the dishes, or send the guest to their s
     { Margherita: null },
   ]);
   assertEquals(answer(given).outcome, 'ask_server');
+});
+
+/** Whether an answer says that the whole menu is halal, and who it says certified it. */
+function halal(given: Given) {
+  const at = given.at ?? 'bella-casa';
+  const view = saysHalal(demoView(at), given.halalBy);
+  const reading: Reading = { topic: 'general', about: null, needs: given.needs ?? [], dishes: [] };
+  const plan = planAnswer(reading, {
+    question: given.question,
+    earlier: given.earlier ?? [],
+    prefs: given.prefs ?? [],
+    unavailable: new Set(),
+    lastShown: [],
+  }, view);
+  return [plan.wholeMenuHalal, plan.halalCertifiedBy];
+}
+
+Deno.test('halal: a dish is one to ask about until the restaurant says something', () => {
+  const question = 'Is the chicken halal?';
+  const chicken = 'Pollo alla parmigiana';
+  assertEquals(answer({ question }).dishes, { [chicken]: 'ask' });
+  assertEquals(halal({ question }), [false, null]);
+  assertEquals(answer({ question, halalBy: 'Example Halal Board' }).dishes, { [chicken]: 'fits' });
+  assertEquals(halal({ question, halalBy: 'Example Halal Board' }), [true, 'Example Halal Board']);
+  // Its own word, without who certified it.
+  assertEquals(answer({ question, halalBy: null }).dishes, { [chicken]: 'fits' });
+  assertEquals(halal({ question, halalBy: null }), [true, null]);
+});
+
+Deno.test('halal: said of the whole menu, it covers every dish', () => {
+  const all = answer({ question: 'What here is halal?', halalBy: 'Example Halal Board' });
+  assertEquals(all.outcome, 'answered');
+  assertEquals([...new Set(Object.values(all.dishes))], ['fits']);
+  assertEquals(
+    Object.keys(all.dishes).length + all.more,
+    demoView('bella-casa').dishes.length,
+  );
+  assertEquals(all.text, null);
+  assertEquals(all.confirm, true);
+});
+
+Deno.test('halal: it vouches for no allergen and no other diet', () => {
+  const halalBy = 'Example Halal Board';
+  const nuts = answer({ question: 'Is the Gnocchi al pesto halal and without nuts?', halalBy });
+  assertEquals(nuts.dishes, { 'Gnocchi al pesto': 'conflicts' });
+  // Its allergens are not confirmed: halal says nothing about them.
+  const funghi = answer({ question: 'Is the Funghi halal? No peanuts please.', halalBy });
+  assertEquals(funghi.dishes, { Funghi: 'ask' });
+  assertEquals(answer({ question: 'Is the Funghi halal?', halalBy }).dishes, { Funghi: 'fits' });
+  assertEquals(answer({ question: 'Is the Margherita gluten free?', halalBy }).dishes, {
+    Margherita: 'conflicts',
+  });
+});
+
+Deno.test('halal: said only to who asks about it', () => {
+  const halalBy = 'Example Halal Board';
+  assertEquals(halal({ question: 'Is the Margherita gluten free?', halalBy }), [false, null]);
+  assertEquals(halal({ question: 'What is popular?', prefs: ['halal'], halalBy }), [false, null]);
+  assertEquals(halal({ question: 'And for dessert?', needs: ['halal'], halalBy }), [true, halalBy]);
+  assertEquals(halal({ question: 'I am pregnant. Is it halal?', halalBy }), [true, halalBy]);
+});
+
+Deno.test('halal: a dish the kitchen says to ask about stays one', () => {
+  const demo = demoView('bella-casa');
+  const item = demoDish('bella-casa', 'Margherita').item;
+  const view = buildMenuView({
+    ...demo.menu,
+    whole_menu_halal: true,
+    halal_certified_by: 'Example Halal Board',
+    menus: [{
+      name: 'Dinner',
+      sections: [{
+        id: 'section',
+        name: 'Pizza',
+        description: null,
+        availability: null,
+        items: [{
+          ...item,
+          allergens_unconfirmed: false,
+          tags: [{ code: 'halal', kind: 'diet', status: 'ask_staff' }],
+        }],
+      }],
+    }],
+  });
+  const plan = planAnswer({ topic: 'dietary', about: null, needs: [], dishes: [] }, {
+    question: 'Is the Margherita halal?',
+    earlier: [],
+    prefs: [],
+    unavailable: new Set(),
+    lastShown: [],
+  }, view);
+  assertEquals(plan.dishes.map(({ verdict }) => verdict), ['ask']);
 });

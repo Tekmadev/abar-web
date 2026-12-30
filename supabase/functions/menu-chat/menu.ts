@@ -44,6 +44,12 @@ export interface PublishedMenu {
   restaurant_id: string;
   currency: string;
   timezone: string;
+  /**
+   * The restaurant says its whole menu is halal, and who certified the food if it told. A database
+   * from before 20270114090000 has neither key.
+   */
+  whole_menu_halal?: boolean;
+  halal_certified_by?: string | null;
   menus: { name: string; sections: PublishedSection[] }[];
 }
 export interface PublishedSection {
@@ -188,6 +194,17 @@ export function verdictOf(facts: DishFacts, { diets, avoid }: Needs): Verdict {
   return diets.every((diet) => fitsDiet(facts, diet)) && avoid.every((allergen) => isFreeOf(facts, allergen))
     ? 'fits'
     : 'ask';
+}
+
+/**
+ * How a dish stands with what someone needs, on this menu. A restaurant that says its whole menu is
+ * halal says it of each dish, except one its kitchen says to ask about. It says nothing about
+ * allergens or any other diet: those are judged as always.
+ */
+export function verdictOnMenu({ menu }: MenuView, { facts }: Dish, needs: Needs): Verdict {
+  const said = (diet: Diet) =>
+    diet === 'halal' && menu.whole_menu_halal === true && !facts.askAbout.includes(diet);
+  return verdictOf(facts, { ...needs, diets: needs.diets.filter((diet) => !said(diet)) });
 }
 
 /** Whether a card for the dish shows anything about allergens or diets. */

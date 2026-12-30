@@ -206,6 +206,14 @@ export const RestaurantProfile = z.object({
    * before the switch (20270102090000) has no such column, which reads as off.
    */
   menu_chat: z.boolean().default(false),
+  /**
+   * The restaurant says that its whole menu is halal: its own word, never shown as if Abar had
+   * checked it (docs/DATA_MODEL.md, "A halal restaurant"). A database from before 20270114090000
+   * has neither of the two.
+   */
+  whole_menu_halal: z.boolean().default(false),
+  /** Who certified its food, if the restaurant told. Null whenever `whole_menu_halal` is false. */
+  halal_certified_by: z.string().nullable().default(null),
 });
 export type RestaurantProfile = z.infer<typeof RestaurantProfile>;
 

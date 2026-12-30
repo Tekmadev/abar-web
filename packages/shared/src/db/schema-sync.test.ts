@@ -39,6 +39,7 @@ import {
   MAX_DONE_ORDERS_ON_BOARD,
   MAX_DRAFT_RESTAURANTS,
   MAX_GROUP_PEOPLE,
+  MAX_HALAL_CERTIFIER_LENGTH,
   MAX_POINTS_PER_SPEND,
   MAX_POINTS_PRICE,
   MAX_POINTS_REWARD_DETAILS_LENGTH,
@@ -757,6 +758,14 @@ it('creating a restaurant has the same limits and errors (W2)', () => {
   expect(create).toContain(`) >= ${MAX_DRAFT_RESTAURANTS} then`);
   const errors = [...create.matchAll(/'error', '([a-z_]+)'/g)].map((match) => match[1]);
   expect(errors).toEqual([...CREATE_RESTAURANT_ERRORS]);
+});
+
+it('who certified a halal menu is as long as the badge has room for', () => {
+  const check = between('add constraint restaurants_halal_certifier_is_a_name', ');\n');
+  expect(check).toContain(`between 1 and ${MAX_HALAL_CERTIFIER_LENGTH}\n`);
+  expect(latest('public.save_halal')).toContain(
+    `length(v_name) > ${MAX_HALAL_CERTIFIER_LENGTH} then`,
+  );
 });
 
 describe('opening a restaurant (W9)', () => {

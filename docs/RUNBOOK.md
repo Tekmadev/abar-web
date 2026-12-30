@@ -166,7 +166,7 @@ The guest's phone gets a notification when the restaurant accepts their order, m
 
 ### Reminders of rewards on guests' phones
 
-Once a day, between 17:00 and 18:00 UTC (from noon in Toronto in winter, from one in summer), `GET /api/cron/reminders` gives the birthday and win-back gifts that are due (DATA_MODEL, "Birthday gifts" and "Win-back gifts") and tells guests with the app of them, that a gift can be used, or that a reward is about to end (DATA_MODEL, "Reminders"). Reminders work once migration `20270108090000` is approved, birthday gifts once `20270110090000` is, and win-back gifts once `20270112090000` is, where `CRON_SECRET` and `SUPABASE_SECRET_KEY` are set, which is Vercel production.
+Once a day, between 17:00 and 18:00 UTC (from noon in Toronto in winter, from one in summer), `GET /api/cron/reminders` gives the birthday and win-back gifts that are due (DATA_MODEL, "Birthday gifts" and "Win-back gifts") and tells guests with the app of them, that a gift can be used, or that a reward is about to end (DATA_MODEL, "Reminders"). Reminders work once migration `20270108090000` is approved, birthday gifts once `20270110090000` is, and win-back gifts once `20270115090000` is, where `CRON_SECRET` and `SUPABASE_SECRET_KEY` are set, which is Vercel production.
 
 **Did it run?** In Vercel, open the project's **Schedules** page, then the **Cron Jobs** tab, and **View Logs** beside `/api/cron/reminders`. 200 is a normal day, also when nobody was to be told; `not_ready` in the answer means the migration still waits. 500: look in Sentry, area `reward-reminders`. What was not sent is tried the next day. `vercel crons run /api/cron/reminders` runs it at once, and sends to real guests whatever is due.
 
@@ -392,6 +392,33 @@ While abar.food shows only the opening-soon page, the Abar team can open the who
 **Turning it off:** remove both variables and redeploy production. `/access` then says team access is off, and old cookies no longer open anything.
 
 **At launch:** with `ABAR_PRELAUNCH=0` everyone sees the real app and the code does nothing. Remove both variables, and delete `app/access`, `components/access`, `lib/access` and `lib/env/team-access.ts` (with their tests, `e2e/team-access.spec.ts` and the second server in `playwright.config.ts`) in the same follow-up PR that removes the opening-soon page.
+
+### Google and AI assistants
+
+How abar.food is found, by search engines and by the assistants that answer questions (ChatGPT, Claude, Perplexity, Copilot, Google's AI answers). There is no separate trick for the assistants: Google says that its AI answers need no special file or markup, and the others ask only that their crawlers may read the site (checked 2026-12-28; the pages are listed below).
+
+What the site does by itself:
+
+- **`/robots.txt`** lets every crawler in, the assistants' own included, and names the sitemap. It never names a page to stay out of: anyone can read it.
+- **`/sitemap.xml`** lists the pages for search engines (`lib/search/site.ts`): the home page, and the legal pages where they are published.
+- **A page that is not for search engines** says `robots: { index: false }`. `lib/search/search.test.ts` fails for a new page that does neither: decide, then add the line to the page or the page to the test's list. Previews on vercel.app are kept out by Vercel.
+- **One address per page** (`alternates.canonical`), so `/opening-soon` counts as `/`, and a restaurant's page is one page whichever table's code led there.
+- **Who Abar is**, as data on the home page (`lib/search/structured-data.ts`): the name Google shows above a result, the logo, what Abar is, Canada and the Instagram account.
+- **"What is Abar?"** near the foot of the opening-soon page: one line and four questions, which is what assistants quote. Keep it true: change the words (`launchEn.about`) when what Abar does changes.
+
+**Google Search Console** (Shajeed, once, after the change is on abar.food):
+
+1. Open https://search.google.com/search-console, choose **Add property**, then **Domain**, and enter `abar.food`.
+2. Copy the TXT record Google shows (`google-site-verification=...`). In Namecheap: Domain List, **Manage** next to abar.food, **Advanced DNS**, **Add new record**, type **TXT Record**, host `@`, and the copied text as the value. Leave the other TXT record (`v=spf1 ...`): the domain's email forwarding needs it.
+3. Back in Search Console choose **Verify**. It can take up to two or three days before Google sees the record. Never remove it afterwards.
+4. **Sitemaps**: enter `https://abar.food/sitemap.xml` and submit.
+5. Paste `https://abar.food/` in the bar at the top and choose **Request indexing**. A page shows up after a few days to a few weeks, and Google promises nothing.
+
+**Bing Webmaster Tools** (https://www.bing.com/webmasters) can take the property over from Search Console with **Import**. Its AI Performance report shows which pages Copilot quoted.
+
+**At launch**, in the pull request that removes the opening-soon page: give the new home page its title, description and the "What is Abar?" words, add the live restaurants to the sitemap, and keep test restaurants out of both (OPEN_QUESTIONS 140).
+
+Sources: Google's guide to its AI answers (https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) and to site names (https://developers.google.com/search/docs/appearance/site-names), OpenAI (https://developers.openai.com/api/docs/bots), Anthropic (https://support.claude.com/en/articles/8896518), Perplexity (https://docs.perplexity.ai/guides/bots) and Bing (https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a). Left out on purpose: `llms.txt`, which Google ignores and none of the others asks for, and FAQ markup, which Google stopped showing in May 2026.
 
 ### At release: Vercel Pro and a private repo
 

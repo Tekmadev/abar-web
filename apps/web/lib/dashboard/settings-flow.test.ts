@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeSettings } from '@/test/settings-fixture';
 
 import {
+  certifierName,
   checkOrdering,
   isItsName,
   lossLine,
@@ -62,6 +63,11 @@ describe('how guests order', () => {
     const kept = fakeSettings({ order_url: LINK });
     expect(orderingChanged({ takesOrders: true, link: 'other' }, kept)).toBe(false);
   });
+});
+
+it('keeps the name of who certified the food on one line', () => {
+  expect(certifierName('  Example \n Halal   Board ')).toBe('Example Halal Board');
+  expect(certifierName(' \n ')).toBe('');
 });
 
 describe('deleting a restaurant', () => {

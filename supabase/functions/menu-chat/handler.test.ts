@@ -106,6 +106,8 @@ Deno.test('streams checked sentences, then the whole answer, and keeps it', asyn
       more: 0,
       text,
       confirm: true,
+      whole_menu_halal: false,
+      halal_certified_by: null,
     },
   ]);
   assertEquals(seen.asked, [{
@@ -148,6 +150,8 @@ Deno.test('a dietary answer never streams or shows a word Claude wrote', async (
     more: 0,
     text: null,
     confirm: true,
+    whole_menu_halal: false,
+    halal_certified_by: null,
   });
   assertEquals(
     seen.finished[0]?.answer,
@@ -323,4 +327,24 @@ Deno.test('"it" is the dish shown last, from the conversation the database keeps
   });
   const answer = (await eventsOf(await handleMenuChat(ask('Does it have gluten?'), deps))).at(-1);
   assertEquals(answer?.type === 'answer' && answer.dishes, [{ id: id('Caesar'), verdict: 'conflicts' }]);
+});
+
+Deno.test('says that a menu is halal and who certified it, in no words of its own', async () => {
+  const { deps, seen } = setUp({
+    says: { topic: 'dietary', needs: ['halal'], dishes: [], text: 'Yes, everything is halal!' },
+  });
+  const menu = deps.backend.menu;
+  deps.backend.menu = async (slug) => {
+    const found = await menu(slug);
+    if (found === null) return null;
+    return { ...found, whole_menu_halal: true, halal_certified_by: 'Example Halal Board' };
+  };
+  const events = await eventsOf(await handleMenuChat(ask('Is the food halal?'), deps));
+  assertEquals(events.map(({ type }) => type), ['start', 'answer']);
+  const answer = events[1] as ChatEvent & { type: 'answer' };
+  assertEquals(answer.whole_menu_halal, true);
+  assertEquals([answer.halal_certified_by, answer.text], ['Example Halal Board', null]);
+  assertEquals([...new Set(answer.dishes.map(({ verdict }) => verdict))], ['fits']);
+  // Claude reads the menu as before: that it is halal is not for it to say.
+  assertEquals(seen.prompts[0]?.system.includes('Example Halal Board'), false);
 });

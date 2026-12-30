@@ -128,7 +128,9 @@ export function answerRestaurantRow(
     else if (!before && columns.external_order_url === null) columns.ordering_mode = 'abar_screen';
   }
   const row: Record<string, unknown> = { ...restaurant.columns, id, slug: restaurant.slug };
-  const columns = (url.searchParams.get('select') ?? '').split(',');
+  const select = url.searchParams.get('select') ?? '';
+  if (select === '*') return [200, [row]];
+  const columns = select.split(',');
   return [200, [Object.fromEntries(columns.map((column) => [column, row[column] ?? null]))]];
 }
 

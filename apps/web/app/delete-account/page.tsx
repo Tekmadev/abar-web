@@ -1,4 +1,5 @@
 import { completeBusinessDetails } from '@tekmadev/abar-shared/business';
+import { DELETE_ACCOUNT_PATH } from '@tekmadev/abar-shared/constants';
 import { tAccountDeletion } from '@tekmadev/abar-shared/copy/account-deletion';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -11,6 +12,8 @@ import { withLinks } from '@/lib/linked-text';
 
 export const metadata: Metadata = {
   title: tAccountDeletion('metaTitle'),
+  // Whoever looks for how to delete their account should find it. The sitemap names it from launch.
+  alternates: { canonical: DELETE_ACCOUNT_PATH },
 };
 
 /**

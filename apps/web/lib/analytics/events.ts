@@ -166,6 +166,8 @@ export interface AnalyticsEvents {
   next_step_opened: { restaurant: string; step: string };
   /** An owner or manager set how guests order (C10): through Abar, or with a link elsewhere. */
   ordering_changed: { restaurant: string; takes_orders: boolean };
+  /** "Our whole menu is halal" went on or off. Never who certified it. */
+  halal_changed: { restaurant: string; on: boolean };
   /** The restaurant closed for a while, and opened again (C10). */
   restaurant_paused: { restaurant: string };
   restaurant_resumed: { restaurant: string };

@@ -7,6 +7,7 @@ import { FAKE_SCREEN, fakeSettings } from '@/test/settings-fixture';
 import {
   deleteRestaurant,
   getRestaurantSettings,
+  saveHalal,
   saveOrdering,
   setOrderAnyTime,
   setRestaurantPaused,
@@ -57,6 +58,16 @@ describe("a restaurant's settings", () => {
         'save_ordering',
         () => saveOrdering('token', ID, { takes_orders: false, order_url: link }),
         { p_restaurant_id: ID, p_takes_orders: false, p_order_url: link },
+      ],
+      [
+        'save_halal',
+        () => saveHalal('token', ID, true, 'Example Halal Board'),
+        { p_restaurant_id: ID, p_on: true, p_certified_by: 'Example Halal Board' },
+      ],
+      [
+        'save_halal',
+        () => saveHalal('token', ID, false, null),
+        { p_restaurant_id: ID, p_on: false, p_certified_by: null },
       ],
       [
         'set_restaurant_paused',

@@ -41,6 +41,9 @@ export type ChatEvent =
     more: number;
     text: string | null;
     confirm: boolean;
+    /** They asked about halal, and the restaurant says its whole menu is. */
+    whole_menu_halal: boolean;
+    halal_certified_by: string | null;
   }
   | { type: 'error'; code: 'unavailable' };
 
@@ -145,6 +148,8 @@ const ASK_SERVER: Answer = {
   more: 0,
   text: null,
   confirm: true,
+  wholeMenuHalal: false,
+  halalCertifiedBy: null,
   stoppedBy: null,
 };
 
@@ -222,6 +227,8 @@ async function converse(
     more: answer.more,
     text: answer.text,
     confirm: answer.confirm,
+    whole_menu_halal: answer.wholeMenuHalal,
+    halal_certified_by: answer.halalCertifiedBy,
   });
   await deps.backend.finish({
     questionId: begun.question_id,

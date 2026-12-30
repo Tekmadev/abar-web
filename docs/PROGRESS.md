@@ -15,9 +15,9 @@ Apple and Google ask for it before the app goes to the stores (OPEN_QUESTIONS 43
 
 ### Known issues
 
-- Nothing works until the migration `20270113090000` is on the database.
+- Nothing works until the migration `20270116090000` is on the database.
 - On abar.food the page is behind the opening-soon page until launch. It has to be open when the app goes to the stores (RUNBOOK, "Deleting an account").
-- The app has no button for it yet (shared 0.2.50, "App action").
+- The app has no button for it yet (shared 0.2.53, "App action").
 - What is kept, and the words, wait for Shajeed's yes (OPEN_QUESTIONS 139).
 
 ## W8, third part: a gift for guests who stopped coming (branch `feat/win-back`)
@@ -36,8 +36,42 @@ Shajeed's choice, 2026-12-28: win-back starts with app notifications.
 
 ### Known issues
 
-- Nobody gets a gift until the migration `20270112090000` is on the database and the app asks for the yes (shared 0.2.49, "App action").
+- Nobody gets a gift until the migration `20270115090000` is on the database and the app asks for the yes (shared 0.2.52, "App action").
 - The wording of the new statements waits for the lawyer (OPEN_QUESTIONS 31).
+
+## "Our whole menu is halal" (branch `feat/whole-menu-halal`)
+
+Shajeed's request, 2026-12-30: a restaurant whose food is all halal says so once, not on every dish.
+
+### Shipped
+
+- **A switch in the dashboard's settings,** "Our whole menu is halal", with who certified the food, which is optional for now (Shajeed, 2026-12-30). Guests see nothing until "Show it to guests", and switching it off counts at once.
+- **"100% Halal" in the restaurant's header** on the website, with "Certified by ...", or "Stated by the restaurant" when it did not tell. The app gets the same field and words (shared 0.2.51).
+- **The menu chat answers "Is this halal?"** with "The restaurant says its whole menu is halal", with who certified it if the restaurant told. It vouches for no allergen and no other diet.
+- **Dishes to look at first:** the settings name the dishes on the menu that mention pork or alcohol.
+
+### Known issues
+
+- It shows once the migration `20270114090000` is on the database. Until then the settings leave the part out.
+- Canada's food rules want the certifier's name wherever food is called halal. The badge can be shown without it for now, and the "Halal" label on a single dish has none: for the lawyer before launch (OPEN_QUESTIONS 141).
+- The chat's rules changed, so an eval run is due before the release (docs/AI.md, "Evals"). Its 103 questions pass their own checks.
+
+## Found by Google and AI assistants (branch `feat/found-on-google`)
+
+Shajeed's request, 2026-12-28: abar.food did not show up on Google, and the site has to be ready before Search Console, for search engines and AI assistants alike.
+
+### Shipped
+
+- **A title and description that say what Abar is,** in search results and shared links. Before, they said "Opening soon".
+- **`/robots.txt` and `/sitemap.xml`,** one address per page, and who Abar is as data on the home page.
+- **"What is Abar?"** near the foot of the opening-soon page: one line and four questions that open.
+- **A test that every new page is either for search engines or says it is not** (RUNBOOK, "Google and AI assistants").
+
+### Known issues
+
+- Google and the assistants decide by themselves when, and whether, they show the site.
+- Search Console is Shajeed's to set up, once this is on abar.food (RUNBOOK, the same part).
+- Restaurants' pages are not in the sitemap yet: before launch nobody sees them (OPEN_QUESTIONS 140).
 
 ## Orders at any time on a test restaurant (branch `feat/order-any-time`)
 

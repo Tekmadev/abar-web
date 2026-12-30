@@ -242,6 +242,11 @@ Shajeed decided these on 2026-12-22, after an outside review of the product. The
      - A backup from before the deletion still has the account until it is overwritten, and Twilio keeps its own list of the texts it sent, with their numbers. The guests' privacy notice for launch (question 3) should say both, and link to the page.
      - The page opens to the public at launch, with the rest of the site. Before that, a public form that texts codes could be abused.
 
+### Search engines
+
+140. **Restaurants' pages on Google.** Before launch every address but the public ones leads to the opening-soon page, so none of them can be found. At launch the sitemap should list the live restaurants, and test restaurants must stay out of it and say `noindex`. The site cannot tell them apart yet: `private.test_restaurants` is the database's alone, so this needs a small migration (a flag in `get_restaurant_profile`, and a list of live restaurants). To decide then: whether an owner may keep their page out of Google.
+141. **"Halal" only with who certified the food.** Canada's Food and Drug Regulations, B.01.050, forbid the word in labelling and advertising without the name of the person or body that certified the food (Canada Gazette, Part II, SOR/2014-76, https://gazette.gc.ca/rp-pr/p2/2014/2014-04-23/html/sor-dors76-eng.html, which also says that the CFIA counts restaurant menus as advertising; and the CFIA's page on "Method of production claims", read on 2026-12-30). The switch "Our whole menu is halal" was first built to need that name. **Shajeed, 2026-12-30: "The halal badge certificate is optional for now."** So the settings ask for the name and say that the rules want it, and without one guests read "Stated by the restaurant". **For the lawyer (question 31), before launch:** whether the badge without a name may stay; the "Halal" label on a single dish, which has no name beside it either; and whether an owner may name themself as the one who certified the food, which the rule does not say.
+
 ### Accounts and settings
 
 18. **Xcode license.** The Xcode license on the build machine is not accepted, so `/usr/bin/git` and `python3` fail unless `DEVELOPER_DIR=/Library/Developer/CommandLineTools` is set. Fix: Shajeed runs `sudo xcodebuild -license accept` once.

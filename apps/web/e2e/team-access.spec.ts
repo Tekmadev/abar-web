@@ -51,6 +51,21 @@ test('everyone else sees only the opening-soon page', async ({ page }) => {
   ).toBeGreaterThan(0);
 });
 
+test('search engines get the public pages, and nothing about the ones that are not', async ({
+  request,
+}) => {
+  const home = await request.get('/');
+  expect(home.status()).toBe(200);
+  const html = await home.text();
+  expect(html).toContain('<link rel="canonical" href="https://abar.food"/>');
+  expect(html).toContain('<script type="application/ld+json">');
+  for (const path of ['/robots.txt', '/sitemap.xml']) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(200);
+    expect(await response.text(), path).not.toMatch(/access|dashboard|orders|\/r\/|\/q\//);
+  }
+});
+
 test('the access page is open to all, says nothing about the site and is not indexed', async ({
   page,
 }) => {
