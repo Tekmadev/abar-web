@@ -2,8 +2,10 @@ import 'server-only';
 
 import { LEGAL_VERSIONS } from '@tekmadev/abar-shared/legal';
 import {
+  AccountDeletion,
   type ClaimOrderPerksInput,
   ClaimOrderPerksResult,
+  DeleteAccountResult,
   MergeTicketToken,
   MyReward,
   OrderPerks,
@@ -292,4 +294,22 @@ export async function claimOrderPerks(
     },
   });
   return parse(ClaimOrderPerksResult, answer, 'claim_order_perks');
+}
+
+/** What deleting the diner's account would take, and what is in the way (`get_account_deletion`). */
+export async function getAccountDeletion(accessToken: string): Promise<AccountDeletion> {
+  const answer = await request('rpc/get_account_deletion', accessToken, {
+    method: 'POST',
+    body: {},
+  });
+  return parse(AccountDeletion, answer, 'get_account_deletion');
+}
+
+/**
+ * Deletes the account the token belongs to, for good, or says why not (`delete_my_account` in
+ * docs/DATA_MODEL.md, "Deleting an account"). The token is worth nothing afterwards.
+ */
+export async function deleteMyAccount(accessToken: string): Promise<DeleteAccountResult> {
+  const answer = await request('rpc/delete_my_account', accessToken, { method: 'POST', body: {} });
+  return parse(DeleteAccountResult, answer, 'delete_my_account');
 }

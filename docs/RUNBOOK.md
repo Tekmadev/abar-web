@@ -280,6 +280,21 @@ on conflict do nothing;
 
 To take one off, which makes its opening hours count again at once: `delete from private.test_restaurants where restaurant_id = (select id from public.restaurants where slug = 'bella-casa');`
 
+### Deleting an account
+
+Guests delete their account themselves, in the app or at https://abar.food/delete-account (DATA_MODEL, "Deleting an account"). Nobody at Abar has to do anything, and nobody can bring an account back.
+
+- **Before the app goes to the stores** the page must be open to everyone: Google Play asks for its address, and the app links to it. It opens with the launch switch (`ABAR_PRELAUNCH=0`). Set up the check against robots first (above), since the page texts codes. Google Play's Data safety form asks for this address too.
+- **Someone who no longer has their number** writes to the contact address. Check first that it is them: they write from the email on the account, or know what only they can know, such as a recent order. Then Shajeed runs this in Supabase's SQL editor, with their number in it. An empty answer means it is done; a word is what stands in the way (DATA_MODEL). It cannot be undone.
+
+  ```sql
+  select private.erase_account(user_id) from public.guests where phone_e164 = '+14165550123';
+  ```
+
+- **"You run a restaurant on Abar":** the owner first deletes the restaurant in its settings, then the account.
+- **After restoring a backup,** accounts deleted since that backup are back. There is no list of them, on purpose. Say so to whoever asks, and delete again on request.
+- **Twilio** keeps the texts it sent, with their numbers, for as long as its own settings say.
+
 ### Menu chat
 
 "Ask about the menu" on a restaurant's page. How it works, its limits and its evals are in `docs/AI.md`. It shows only when all of these hold: the chat's switch in the database is on, the restaurant is live, and its plan has `ai_menu_chat`; on the website also `ABAR_MENU_CHAT=1` in Vercel. The app and the `menu-chat` function follow the database switch alone.

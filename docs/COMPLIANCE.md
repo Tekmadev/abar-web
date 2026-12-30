@@ -15,9 +15,16 @@ Records of consent, from the app sign-in support step (push for now; SMS follows
 - Every statement a diner agrees to has a version. Its exact text is in the shared copy (`consent.push`) and in the `consent_wordings` table with its SHA-256, and a test checks that the two match. The push statement is version `push-2026-12`, in English.
 - The app shows the statement on the push primer and in Profile, and sends only the version with the diner's choice. `update_consent` looks that version up (it must be a push wording) and records the wording's hash itself; it never takes a hash from the client.
 - Only a diner who has claimed (signed in with a confirmed phone number and has a guest profile) can record a consent. An anonymous diner cannot.
-- Each change adds a row to `consents`: guest, restaurant (or none, for Abar-wide), channel, granted or withdrawn, wording version and hash, source and time. Rows are never edited or deleted (an append-only trigger refuses it), and `current_consents` gives the latest choice.
+- Each change adds a row to `consents`: guest, restaurant (or none, for Abar-wide), channel, granted or withdrawn, wording version and hash, source and time. Rows are never edited or deleted (an append-only trigger refuses it) while the account exists, and `current_consents` gives the latest choice. Deleting the account deletes them (OPEN_QUESTIONS 139 asks the lawyer whether proof has to be kept).
 - The source says where the choice was made. Clients may send `app_push_primer` (the primer screen before the phone asks for notification permission), `app_settings` (Profile in the app) and `web_settings` (the web settings page). The other sources (`web_claim`, `app_claim`, `sms_stop`, `sms_start`, `admin`) are written only by server code.
 - A changed statement gets a new version and is never edited in place, so every consent keeps pointing at the exact text the diner saw. The wording is a placeholder until the legal review (open questions 3 and 41).
+
+Deleting an account (`docs/DATA_MODEL.md`, "Deleting an account"):
+
+- A guest can do it alone, in the app and at `/delete-account`, after confirming their number once more. The page says before anything else what is deleted and what restaurants keep: what was ordered and what it cost, and the stars, without a name or number.
+- It happens at once and for good. It waits only while an order or a table's bill is open.
+- Copies elsewhere: backups until they are overwritten, and Twilio's own list of the texts it sent. The guests' privacy notice for launch has to name both.
+- Analytics hears only that an account was deleted, never whose.
 
 Reminders on phones with the app (W8b, `docs/DATA_MODEL.md`, "Reminders"):
 

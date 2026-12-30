@@ -44,6 +44,8 @@
  *
  * And the menu chat (W5b, chat-mock.ts): the real Edge Function, with Claude played by a few words.
  *
+ * And deleting an account (deletion-mock.ts: `get_account_deletion`, `delete_my_account`).
+ *
  * And the restaurants a signed-in diner opened (`record_restaurant_open`), which a test reads with
  * `GET /mock/recent-restaurants?phone=<E.164>` (with the key), newest first.
  *
@@ -83,6 +85,7 @@ import {
 import { answerAutomations, type AutomationsState } from './automations-mock.ts';
 // With their extensions: Node runs this file as it is (type stripping), without a bundler.
 import { answerMenuChat } from './chat-mock.ts';
+import { accountDeletion, deleteAccount } from './deletion-mock.ts';
 import { answerGroup, groupsOnBoard, makeGroup, type MockGroup } from './group-mock.ts';
 import {
   addLiveMenu,
@@ -645,7 +648,7 @@ async function answerDiner(
     importing ??
     opening ??
     settings ??
-    /^\/rest\/v1\/(guests|legal_acceptances|restaurants|rpc\/(?:create_restaurant|complete_sign_up|save_my_email|get_my_order_perks|claim_order_perks|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|get_automations|save_birthday_gift|save_winback_gift|set_reminders|record_restaurant_open|get_restaurant_numbers))$/.exec(
+    /^\/rest\/v1\/(guests|legal_acceptances|restaurants|rpc\/(?:create_restaurant|complete_sign_up|save_my_email|get_my_order_perks|claim_order_perks|get_account_deletion|delete_my_account|get_my_rewards|create_merge_ticket|redeem_merge_ticket|place_order|get_my_order|get_managed_restaurants|start_device_pairing|complete_device_pairing|get_orders_board|set_order_status|set_group_member_paid|close_group_from_screen|leave_orders_screen|get_redeem_screen|unlock_redeem|lock_redeem|check_reward|redeem_reward|find_guest|add_bill|undo_bill|get_staff|add_staff|set_staff_pin|remove_staff|get_points_rewards|save_points_reward|set_points_reward_active|get_automations|save_birthday_gift|save_winback_gift|set_reminders|record_restaurant_open|get_restaurant_numbers))$/.exec(
       url.pathname,
     )?.[1];
   if (name === undefined) return false;
@@ -934,6 +937,20 @@ async function answerDiner(
         name === 'rpc/get_my_order_perks'
           ? orderPerks(state, seed.profiles, diner, stored)
           : claimOrderPerks(state, seed.profiles, diner, stored, newRewardCode);
+      send(response, 200, answer);
+      return true;
+    }
+    case 'rpc/get_account_deletion':
+    case 'rpc/delete_my_account': {
+      const runsRestaurant =
+        managedRestaurants(seed, diner).length > 0 ||
+        state.setup.restaurants.some(({ ownerId }) => ownerId === diner.id);
+      if (name === 'rpc/get_account_deletion') {
+        send(response, 200, accountDeletion(state, diner, runsRestaurant));
+        return true;
+      }
+      const answer = deleteAccount(state, diner, runsRestaurant);
+      if (answer.ok) forgetSessions(state, diner.id);
       send(response, 200, answer);
       return true;
     }

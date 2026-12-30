@@ -101,6 +101,8 @@ import { ORDER_TRANSITIONS } from '../rules/orders';
 import type { CartIssueCode } from '../rules/pricing';
 import { rewardRulesFromOffer } from '../rules/rewards';
 import {
+  ACCOUNT_DELETION_BLOCKS,
+  ACCOUNT_DELETION_MINUTES,
   ACTIVE_ORDER_STATUSES,
   ACTIVITY_RESULTS,
   APP_PLATFORMS,
@@ -354,6 +356,16 @@ describe('staff and redeeming', () => {
     expect(body('private.codes_locked_until')).toContain(
       `'not_found', ${REWARD_CODE_LIMIT.tries}, interval '${REWARD_CODE_LIMIT.minutes} minutes'`,
     );
+  });
+
+  it('an account waits for the same things, and takes a sign-in as proof for as long', () => {
+    expect(body('private.account_deletion_time')).toContain(
+      `interval '${ACCOUNT_DELETION_MINUTES} minutes'`,
+    );
+    const blocks = [...body('private.account_deletion_blocked').matchAll(/then '([a-z_]+)'/g)];
+    expect(new Set(blocks.map((match) => match[1]))).toEqual(new Set(ACCOUNT_DELETION_BLOCKS));
+    const refusals = [...body('public.delete_my_account').matchAll(/'error', '([a-z_]+)'/g)];
+    expect(refusals.map((match) => match[1])).toEqual(['sign_in_again']);
   });
 
   it('staff names, numbers and lists have the same limits', () => {

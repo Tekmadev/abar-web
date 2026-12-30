@@ -74,6 +74,7 @@ describe('every page', () => {
   /** The pages search engines may show. Anything else says `robots: { index: false }`. */
   const FOR_SEARCH_ENGINES = [
     '(diner)/r/[slug]/page.tsx',
+    'delete-account/page.tsx',
     'opening-soon/page.tsx',
     'page.tsx',
     'privacy/page.tsx',

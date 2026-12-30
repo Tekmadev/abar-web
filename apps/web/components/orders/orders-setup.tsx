@@ -7,7 +7,8 @@ import { Store } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { type RefObject, type SubmitEvent, useEffect, useId, useRef, useState } from 'react';
 
-import { OwnerSignIn, STEP_TITLE_ID, StepHeading } from '@/components/auth/owner-sign-in';
+import { OwnerSignIn } from '@/components/auth/owner-sign-in';
+import { STEP_TITLE_ID, StepHeading } from '@/components/auth/sign-in-step';
 import { AbarLogo } from '@/components/brand/abar-logo';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';

@@ -53,6 +53,7 @@ module.exports = {
         `${base}/`,
         `${base}/opening-soon`,
         `${base}/dev/opening-soon`,
+        `${base}/delete-account`,
       ],
       numberOfRuns: 3,
       settings: {

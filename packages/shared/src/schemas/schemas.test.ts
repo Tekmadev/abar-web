@@ -4,6 +4,8 @@ import { Constants } from '../db';
 import { PAGE_COLOR_KEYS } from '../tokens/page';
 import { demoThemes, THEME_COLOR_KEYS } from '../tokens/themes';
 import {
+  ACCOUNT_DELETION_BLOCKS,
+  AccountDeletion,
   ACTIVE_ORDER_STATUSES,
   APP_PLATFORMS,
   APP_VARIANTS,
@@ -16,6 +18,7 @@ import {
   ClaimPointsRewardResult,
   CLIENT_CONSENT_SOURCES,
   CONSENT_CHANNELS,
+  DeleteAccountResult,
   EnsureGuestInput,
   HexColor,
   LatestAppReleaseInput,
@@ -1108,6 +1111,24 @@ describe('the account screen', () => {
         consents: { ...account.consents, restaurants: [{ restaurant_id: id(60) }] },
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('deleting an account', () => {
+  const account = { has_account: true, blocked: null, rewards: 2, restaurants_with_points: 1 };
+
+  it('AccountDeletion reads get_account_deletion', () => {
+    expect(AccountDeletion.parse(account).blocked).toBeNull();
+    expect(AccountDeletion.parse({ ...account, blocked: 'group_open' }).blocked).toBe('group_open');
+    expect(AccountDeletion.safeParse({ ...account, blocked: 'sign_in_again' }).success).toBe(false);
+  });
+
+  it('DeleteAccountResult is done, or one reason why not', () => {
+    expect(DeleteAccountResult.parse({ ok: true })).toEqual({ ok: true });
+    for (const error of ['sign_in_again', ...ACCOUNT_DELETION_BLOCKS]) {
+      expect(DeleteAccountResult.safeParse({ ok: false, error }).success, error).toBe(true);
+    }
+    expect(DeleteAccountResult.safeParse({ ok: false }).success).toBe(false);
   });
 });
 

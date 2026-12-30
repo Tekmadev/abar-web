@@ -63,6 +63,38 @@ export const MyAccount = z.object({
 });
 export type MyAccount = z.infer<typeof MyAccount>;
 
+/** Why an account cannot be deleted right now. Each one is something its owner can end. */
+export const ACCOUNT_DELETION_BLOCKS = ['order_open', 'group_open', 'restaurant', 'team'] as const;
+export const AccountDeletionBlock = z.enum(ACCOUNT_DELETION_BLOCKS);
+export type AccountDeletionBlock = z.infer<typeof AccountDeletionBlock>;
+
+/** `get_account_deletion()`: what deleting the caller's account would take, and what is in the way. */
+export const AccountDeletion = z.object({
+  /** False for a number that signed in and never became an account. */
+  has_account: z.boolean(),
+  blocked: AccountDeletionBlock.nullable(),
+  /** Rewards that could still be used. */
+  rewards: z.int().min(0),
+  restaurants_with_points: z.int().min(0),
+});
+export type AccountDeletion = z.infer<typeof AccountDeletion>;
+
+/** How long after signing in `delete_my_account()` still takes the sign-in as proof. */
+export const ACCOUNT_DELETION_MINUTES = 10;
+
+/**
+ * `delete_my_account()`: the account is gone, or why not. `sign_in_again`: the last texted code or
+ * Google sign-in is more than `ACCOUNT_DELETION_MINUTES` old, so ask for one and call again.
+ */
+export const DeleteAccountResult = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true) }),
+  z.object({
+    ok: z.literal(false),
+    error: z.enum(['sign_in_again', ...ACCOUNT_DELETION_BLOCKS]),
+  }),
+]);
+export type DeleteAccountResult = z.infer<typeof DeleteAccountResult>;
+
 /** Orders still on their way: `get_my_orders(p_active_only => true)` returns only these. */
 export const ACTIVE_ORDER_STATUSES = ['new', 'accepted', 'preparing', 'ready'] as const;
 
