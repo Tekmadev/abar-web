@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeSettings } from '@/test/settings-fixture';
 
 import {
+  certifierName,
   checkOrdering,
   isItsName,
   lossLine,
@@ -64,6 +65,11 @@ describe('how guests order', () => {
   });
 });
 
+it('keeps the name of who certified the food on one line', () => {
+  expect(certifierName('  Example \n Halal   Board ')).toBe('Example Halal Board');
+  expect(certifierName(' \n ')).toBe('');
+});
+
 describe('deleting a restaurant', () => {
   it('says what its guests lose', () => {
     expect(lossLine(fakeSettings())).toBeNull();
@@ -86,6 +92,7 @@ describe('deleting a restaurant', () => {
 it('has words for everything that can go wrong', () => {
   const said: Record<SettingsProblem, string> = {
     needs_link: 'Check the address. It starts with https://',
+    needs_certifier: 'Type the full name of who certified your food.',
     not_in_region: 'Abar takes no orders in your province yet. Guests get your menu and rewards.',
     wrong_name: 'Type the name as it is: Bella Casa',
     orders_open: 'Guests are waiting for their orders. Finish those first.',

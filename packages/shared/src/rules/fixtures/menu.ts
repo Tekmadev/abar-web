@@ -260,4 +260,5 @@ export const bellaCasaProfile: RestaurantProfile = {
   currency: 'CAD',
   welcome_offer: null,
   menu_chat: true,
+  halal_certified_by: null,
 };

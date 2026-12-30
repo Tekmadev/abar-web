@@ -87,6 +87,17 @@ describe('RestaurantView', () => {
     expect(orderBar()).not.toBeInTheDocument();
   });
 
+  it('says a whole menu is halal only with who certified it', () => {
+    const { unmount } = renderView();
+    expect(screen.queryByText('100% Halal')).not.toBeInTheDocument();
+    unmount();
+    const profile = { ...seedProfile('bella-casa'), halal_certified_by: 'Example Halal Board' };
+    renderView({ profile });
+    const badge = screen.getByText('100% Halal').closest('p');
+    expect(badge).toHaveTextContent('100% Halal Certified by Example Halal Board');
+    expect(screen.getByRole('banner')).toContainElement(badge);
+  });
+
   it('moves to a section from its chip', async () => {
     const user = userEvent.setup();
     renderView();

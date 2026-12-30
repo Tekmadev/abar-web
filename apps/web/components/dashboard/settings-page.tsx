@@ -1,5 +1,6 @@
 'use client';
 
+import { MAX_HALAL_CERTIFIER_LENGTH } from '@tekmadev/abar-shared/constants';
 import { t } from '@tekmadev/abar-shared/copy';
 import { tStaff } from '@tekmadev/abar-shared/copy/staff';
 import type {
@@ -30,12 +31,14 @@ import { usePageLive } from '@/components/ui/typed-before-hydration';
 import { track } from '@/lib/analytics/client';
 import { dayOrTime } from '@/lib/dashboard/labels';
 import {
+  saveHalalAction,
   saveOrderingAction,
   setOrderAnyTimeAction,
   setPausedAction,
   signOutScreenAction,
 } from '@/lib/dashboard/settings-actions';
 import {
+  certifierName,
   checkOrdering,
   orderingChanged,
   settingsAnswer,
@@ -50,7 +53,7 @@ import { DeleteRestaurantModal } from './settings-delete';
 import { SetupTextField } from './setup-parts';
 
 /** The parts of the page that change something, each with its own notice. */
-type PartKey = 'ordering' | 'testing' | 'screens' | 'closing';
+type PartKey = 'halal' | 'ordering' | 'testing' | 'screens' | 'closing';
 interface Notice {
   part: PartKey;
   tone: 'success' | 'danger';
@@ -226,6 +229,32 @@ export function SettingsPageView({ restaurant, settings, setup, hrefs }: Setting
         {/* Closed for now comes first: opening again is what someone is here for. */}
         {paused ? closing : null}
         {setup === null ? null : <About setup={setup} hrefs={hrefs} />}
+        {/* A database from before the switch says nothing about it. */}
+        {settings.halal === null ? null : (
+          <Part title={tStaff('settingsPage.halal.title')}>
+            {noticeOf('halal')}
+            <Halal
+              restaurant={restaurant}
+              halal={settings.halal}
+              live={live}
+              busy={busy === 'halal'}
+              onBusy={(next) => {
+                setNotice(null);
+                setBusy(next ? 'halal' : null);
+              }}
+              onSaved={(on) => {
+                setNotice({
+                  part: 'halal',
+                  tone: 'success',
+                  text: tStaff(on ? 'settingsPage.halal.saved' : 'settingsPage.halal.removed'),
+                });
+              }}
+              onFailed={(problem) => {
+                failed('halal', problem);
+              }}
+            />
+          </Part>
+        )}
         <Part title={tStaff('settingsPage.ordering.title')}>
           {noticeOf('ordering')}
           <Ordering
@@ -416,6 +445,113 @@ function AboutRow({ what, href, children }: { what: string; href: string; childr
         {tStaff('settingsPage.about.change')}
       </a>
     </li>
+  );
+}
+
+/**
+ * "Our whole menu is halal". Guests see it only with who certified it, so switching it on asks for
+ * the name first, and nothing is said until that is saved. Switching it off counts at once.
+ */
+function Halal({
+  restaurant,
+  halal,
+  live,
+  busy,
+  onBusy,
+  onSaved,
+  onFailed,
+}: {
+  restaurant: ManagedRestaurant;
+  halal: NonNullable<SettingsPage['halal']>;
+  live: boolean;
+  busy: boolean;
+  onBusy: (busy: boolean) => void;
+  onSaved: (on: boolean) => void;
+  onFailed: (problem: SettingsProblem) => void;
+}) {
+  const said = halal.certified_by;
+  const [on, setOn] = useState(said !== null);
+  const [typed, setTyped] = useState(said ?? '');
+  const [wrong, setWrong] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  const save = async (certifiedBy: string | null) => {
+    if (busy) return;
+    onBusy(true);
+    const result = await settingsAnswer(saveHalalAction(restaurant.id, certifiedBy));
+    onBusy(false);
+    if (!result.ok) {
+      setOn(true);
+      onFailed(result.error);
+      return;
+    }
+    const saved = result.settings.halal?.certified_by ?? null;
+    setOn(saved !== null);
+    // Taken back, the name stays in the field for the next time it is switched on.
+    if (saved !== null) setTyped(saved);
+    if ((saved === null) !== (said === null)) {
+      track('halal_changed', { restaurant: restaurant.slug, on: saved !== null });
+    }
+    onSaved(saved !== null);
+  };
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(event: SubmitEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const name = certifierName(typed);
+        setWrong(name.length < 2);
+        if (name.length < 2) nameRef.current?.focus();
+        else void save(name);
+      }}
+    >
+      <Toggle
+        label={tStaff('settingsPage.halal.whole')}
+        description={tStaff('settingsPage.halal.wholeBody')}
+        checked={on}
+        disabled={!live}
+        onCheckedChange={(next) => {
+          if (busy) return;
+          setOn(next);
+          setWrong(false);
+          if (!next && said !== null) void save(null);
+        }}
+      />
+      {on ? (
+        <>
+          <div className="max-w-md">
+            <SetupTextField
+              ref={nameRef}
+              label={tStaff('settingsPage.halal.certifier')}
+              hint={tStaff('settingsPage.halal.certifierHint')}
+              value={typed}
+              autoComplete="off"
+              maxLength={MAX_HALAL_CERTIFIER_LENGTH}
+              error={wrong ? tStaff('settingsPage.errors.certifier') : undefined}
+              onValueChange={(name) => {
+                setTyped(name);
+                setWrong(false);
+              }}
+            />
+          </div>
+          {halal.dishes_to_check.length === 0 ? null : (
+            <Banner
+              tone="warning"
+              title={tStaff('settingsPage.halal.check', {
+                dishes: halal.dishes_to_check.join(', '),
+              })}
+            />
+          )}
+          {said !== null && certifierName(typed) === said ? null : (
+            <Button type="submit" size="sm" loading={busy} disabled={!live} className="self-start">
+              {tStaff('settingsPage.halal.save')}
+            </Button>
+          )}
+        </>
+      ) : null}
+    </form>
   );
 }
 

@@ -186,6 +186,8 @@ export const CHAT_MAX_MESSAGES_PER_RESTAURANT_PER_DAY = 2000;
 export const SLUG_MIN_LENGTH = 2;
 export const SLUG_MAX_LENGTH = 60;
 export const MAX_RESTAURANT_NAME_LENGTH = 120;
+/** Who certified a halal restaurant's food (`restaurants.halal_certified_by`). */
+export const MAX_HALAL_CERTIFIER_LENGTH = 80;
 /** Restaurants an owner can have that are not live yet: more are left over, not being set up. */
 export const MAX_DRAFT_RESTAURANTS = 3;
 export const MAX_CUISINE_LENGTH = 60;

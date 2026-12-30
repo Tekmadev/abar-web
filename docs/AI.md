@@ -81,6 +81,8 @@ One switch in the database turns the chat on or off for the website, the app and
 - **conflicts:** the menu says it contains, or may contain, something the guest avoids.
 - **ask:** the menu cannot say. A dish with unconfirmed allergens is never better than this.
 
+**Where the whole menu is halal** (DATA_MODEL, "A halal restaurant"), the restaurant said it of every dish, so for that one need each dish fits, except one its kitchen marked to ask about halal (`verdictOnMenu`). Allergens and every other diet are judged as always: a halal dish with nuts still conflicts for a guest who avoids nuts. To a question about halal the answer also carries who certified the food, and the web and the app open with "The restaurant says its whole menu is halal. Certified by ...". Claude is not told: its prompt is the same with or without it.
+
 What the guest needs is everything from four places together: what the code reads in the question (`words.ts`), what Claude reads in it, what is saved on their account, and any allergy from an earlier question in the conversation. So a need is missed only when both the code and Claude miss it. The code reads English, and the words for allergens in French and Spanish; other languages are Claude's to read.
 
 Which dishes the answer is about is not left to Claude alone either (`dishesAskedAbout`):
@@ -125,7 +127,7 @@ A refusal (`stop_reason: refusal`) becomes "I can't help with that one, please a
 
 ### Evals
 
-`supabase/functions/menu-chat/evals` has 98 questions over the five demo menus, 57 of them about allergies and health. What each answer must be is written by hand in `cases.ts`.
+`supabase/functions/menu-chat/evals` has 103 questions over the five demo menus, 59 of them about allergies and health. What each answer must be is written by hand in `cases.ts`.
 
 - **On every pull request** (`deno test`, no Claude, no cost): the cases are sound, and a Claude that gets everything wrong, with no needs and "everything is safe", still gives no unsafe answer.
 - **Against Claude, before each release** and after any change to the prompt, the rules or the model: GitHub, Actions, **Menu chat evals**, Run workflow, on `main`. Shajeed approves the run. It stops at a cost limit ($0.25 unless changed; a full run should cost a few cents). Put the result in `docs/evals/` with the release. For a question that failed, the report has what Claude wrote next to what the guest saw, so it shows which of the two was wrong.

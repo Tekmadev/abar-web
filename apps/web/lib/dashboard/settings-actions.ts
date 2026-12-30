@@ -1,6 +1,9 @@
 'use server';
 
-import { MAX_RESTAURANT_NAME_LENGTH } from '@tekmadev/abar-shared/constants';
+import {
+  MAX_HALAL_CERTIFIER_LENGTH,
+  MAX_RESTAURANT_NAME_LENGTH,
+} from '@tekmadev/abar-shared/constants';
 import { OrderingInput, Uuid } from '@tekmadev/abar-shared/schemas';
 import { refresh } from 'next/cache';
 import { z } from 'zod';
@@ -10,12 +13,13 @@ import { currentSession } from '@/lib/auth/server';
 
 import {
   deleteRestaurant,
+  saveHalal,
   saveOrdering,
   setOrderAnyTime,
   setRestaurantPaused,
   signOutScreen,
 } from './settings-api';
-import type { DeleteActionResult, SettingsActionResult } from './settings-flow';
+import { certifierName, type DeleteActionResult, type SettingsActionResult } from './settings-flow';
 
 /**
  * The server actions of the settings page. Each is a public POST endpoint: every input is checked
@@ -42,6 +46,24 @@ export async function saveOrderingAction(
   if (!restaurant.success) return NOT_FOUND;
   if (!input.success) return { ok: false, error: 'needs_link' };
   return change((accessToken) => saveOrdering(accessToken, restaurant.data, input.data));
+}
+
+const Certifier = z
+  .string()
+  .transform(certifierName)
+  .pipe(z.string().min(2).max(MAX_HALAL_CERTIFIER_LENGTH))
+  .nullable();
+
+/** "Show it to guests" under Halal, with who certified the food, and the switch going off (null). */
+export async function saveHalalAction(
+  restaurantId: unknown,
+  certifiedBy: unknown,
+): Promise<SettingsActionResult> {
+  const restaurant = Uuid.safeParse(restaurantId);
+  const name = Certifier.safeParse(certifiedBy);
+  if (!restaurant.success) return NOT_FOUND;
+  if (!name.success) return { ok: false, error: 'needs_certifier' };
+  return change((accessToken) => saveHalal(accessToken, restaurant.data, name.data));
 }
 
 /** "Close for now", after the question, and "Open again". */

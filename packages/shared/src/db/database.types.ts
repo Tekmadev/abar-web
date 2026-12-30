@@ -2417,6 +2417,7 @@ export type Database = {
           deleted_at: string | null;
           external_order_url: string | null;
           google_review_url: string | null;
+          halal_certified_by: string | null;
           hours: NonNullable<Json>;
           id: string;
           logo_path: string | null;
@@ -2449,6 +2450,7 @@ export type Database = {
           deleted_at?: string | null;
           external_order_url?: string | null;
           google_review_url?: string | null;
+          halal_certified_by?: string | null;
           hours?: NonNullable<Json>;
           id?: string;
           logo_path?: string | null;
@@ -2480,6 +2482,7 @@ export type Database = {
           deleted_at?: string | null;
           external_order_url?: string | null;
           google_review_url?: string | null;
+          halal_certified_by?: string | null;
           hours?: NonNullable<Json>;
           id?: string;
           logo_path?: string | null;
@@ -2948,6 +2951,7 @@ export type Database = {
           currency: string;
           external_order_url: string;
           google_review_url: string;
+          halal_certified_by: string;
           hours: Json;
           id: string;
           logo_path: string;
@@ -3026,6 +3030,7 @@ export type Database = {
         Args: { p_for_everyone?: boolean; p_group_id: string; p_line: Json; p_line_id: string };
         Returns: Json;
       };
+      save_halal: { Args: { p_certified_by: string; p_restaurant_id: string }; Returns: Json };
       save_menu_choice: { Args: { p_choice: Json; p_menu_id: string }; Returns: Json };
       save_menu_import_parts: { Args: { p_import_id: string; p_parts: Json }; Returns: undefined };
       save_menu_item: { Args: { p_item: Json; p_menu_id: string }; Returns: Json };

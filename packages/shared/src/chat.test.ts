@@ -21,6 +21,7 @@ const answer = (fields: Partial<ChatAnswer> = {}): ChatAnswer => ({
   more: 0,
   text: null,
   confirm: false,
+  halalCertifiedBy: null,
   ...fields,
 });
 
@@ -77,6 +78,19 @@ describe('readChatEvent', () => {
         confirm: true,
       }),
     });
+  });
+
+  it('reads who certified a halal menu, and takes nothing else for it', () => {
+    const read = (halal: unknown) =>
+      readChatEvent(
+        JSON.stringify({ type: 'answer', outcome: 'answered', halal_certified_by: halal }),
+      );
+    expect(read('Example Halal Board')).toEqual({
+      type: 'answer',
+      answer: answer({ confirm: true, halalCertifiedBy: 'Example Halal Board' }),
+    });
+    for (const none of [undefined, null, '', true, 1])
+      expect(read(none)).toEqual({ type: 'answer', answer: answer({ confirm: true }) });
   });
 
   it('leaves out what it does not know', () => {
@@ -148,6 +162,22 @@ describe('what an answer says', () => {
     );
     expect(chatAnswerText(answer({ outcome: 'off_topic' }))).toBe(t('chat.offTopic'));
     expect(chatAnswerText(answer({ outcome: 'refused' }))).toBe(t('chat.refused'));
+  });
+
+  it('says that a whole menu is halal as the word of the restaurant, with who certified it', () => {
+    const halalCertifiedBy = 'Example Halal Board';
+    const said = 'The restaurant says its whole menu is halal. Certified by Example Halal Board.';
+    const dishes = [{ id: 'a', verdict: 'fits' }] as const;
+    expect(chatAnswerText(answer({ halalCertifiedBy, dishes }))).toBe(said);
+    expect(chatAnswerText(answer({ halalCertifiedBy, outcome: 'ask_server' }))).toBe(
+      `${said} For anything else, please ask your server.`,
+    );
+    expect(chatAnswerText(answer({ halalCertifiedBy: 'Example Foods Inc.', dishes }))).toBe(
+      'The restaurant says its whole menu is halal. Certified by Example Foods Inc.',
+    );
+    expect(chatAnswerText(answer({ halalCertifiedBy, outcome: 'off_topic' }))).toBe(
+      t('chat.offTopic'),
+    );
   });
 
   it('says how many more dishes fit, or who knows about the rest', () => {

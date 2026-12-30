@@ -356,6 +356,10 @@ export const en = {
     otherDishes: 'For any other dish, ask your server.',
     dishes: 'From the menu:',
     askServer: "The menu doesn't say. Please ask your server.",
+    /** Someone asked about halal, at a restaurant that says so of its whole menu. */
+    allHalal: 'The restaurant says its whole menu is halal. Certified by {certifier}.',
+    /** After that, when they also need something the menu does not say. */
+    askServerElse: 'For anything else, please ask your server.',
     offTopic: 'I can only help with this menu. Ask me about a dish.',
     refused: "I can't help with that one. Please ask your server.",
     full: "That's all for this chat. You can start a new one. Mention any allergy again in it.",
@@ -815,6 +819,9 @@ export const en = {
       opensAt: 'Opens at {time}',
       opensOn: 'Opens {day} at {time}',
       table: 'Table {table}',
+      /** The restaurant says its whole menu is halal. Always shown with the line after it. */
+      halal: '100% Halal',
+      halalCertifiedBy: 'Certified by {certifier}',
       share: 'Share',
       shareMessage: "Here's the menu at {restaurant}: {url}",
       servedBetween: 'Served {start} to {end}',

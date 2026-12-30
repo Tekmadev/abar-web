@@ -206,6 +206,12 @@ export const RestaurantProfile = z.object({
    * before the switch (20270102090000) has no such column, which reads as off.
    */
   menu_chat: z.boolean().default(false),
+  /**
+   * The restaurant says its whole menu is halal, and this is who certified its food; null where it
+   * does not say so. Never show the word without this name beside it (docs/DATA_MODEL.md, "A halal
+   * restaurant"). A database from before 20270114090000 has no such column.
+   */
+  halal_certified_by: z.string().nullable().default(null),
 });
 export type RestaurantProfile = z.infer<typeof RestaurantProfile>;
 

@@ -53,7 +53,8 @@
  * And editing a menu and publishing it (W3, menu-editor-mock.ts), for the restaurants a test made:
  * `POST /mock/menus` (`{ "phone", "restaurant" }`) makes one with a live menu, or with none when
  * `"live": false`; the dishes named in `"review"` are still to be checked, and `"open": true` lets
- * guests in. `"test": true` makes it a test restaurant, which is closed today.
+ * guests in. `"test": true` makes it a test restaurant, which is closed today, and `"check"` names
+ * the dishes to look at before saying that the whole menu is halal.
  *
  * And opening a restaurant (W9, opening-mock.ts), for the same ones: its tables and their codes, the
  * welcome gift, and the step after which guests find it here. And how a restaurant is doing
@@ -152,6 +153,9 @@ export const MOCK = {
   emptySlug: 'quiet-corner',
   /** Petal, paused. */
   pausedSlug: 'petal-paused',
+  /** Petal's menu at a restaurant that says all of it is halal, with who certified it. */
+  halalSlug: 'cedar-table',
+  halalCertifier: 'Example Halal Board',
   /** Bella Casa, table 12. */
   tableCode: '7KQ2MXPA',
   /** Harbour's counter: no table. */
@@ -216,6 +220,13 @@ function loadSeed(): SeedAnswers {
         status: 'paused',
         menu_chat: false,
       },
+      [MOCK.halalSlug]: {
+        ...petal,
+        id: '00000000-0000-4000-8000-0000000e2e03',
+        slug: MOCK.halalSlug,
+        name: 'Cedar Table',
+        halal_certified_by: MOCK.halalCertifier,
+      },
     },
     menus: {
       ...seed.menus,
@@ -227,6 +238,11 @@ function loadSeed(): SeedAnswers {
       [MOCK.pausedSlug]: {
         ...seed.menus.petal,
         restaurant_id: '00000000-0000-4000-8000-0000000e2e02',
+      },
+      [MOCK.halalSlug]: {
+        ...seed.menus.petal,
+        restaurant_id: '00000000-0000-4000-8000-0000000e2e03',
+        halal_certified_by: MOCK.halalCertifier,
       },
     },
   };
@@ -1376,6 +1392,9 @@ function makeMenuRestaurant(
       hours: [{ day, open: '12:00', close: '13:00' }],
       order_any_time: false,
     });
+  }
+  if (Array.isArray(input.check) && made !== undefined) {
+    made.columns.dishes_to_check = input.check.map(String);
   }
   return { session, slug: restaurant.slug };
 }

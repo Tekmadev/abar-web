@@ -39,6 +39,7 @@ const plain: ChatAnswer = {
   more: 0,
   text: null,
   confirm: false,
+  halalCertifiedBy: null,
 };
 
 const start = (fields: Record<string, unknown> = {}) => ({

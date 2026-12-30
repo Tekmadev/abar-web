@@ -834,6 +834,19 @@ export const staffEn = {
       save: 'Save',
       saved: 'Saved. Guests see it now.',
     },
+    halal: {
+      title: 'Halal',
+      whole: 'Our whole menu is halal',
+      wholeBody: 'Guests see "100% Halal" at the top of your page, with who certified it.',
+      certifier: 'Who certified your food',
+      certifierHint:
+        "Their full name, as on your certificate. Canada's food rules ask for it wherever food is called halal.",
+      /** Dishes that name pork or alcohol: "turkey bacon" may be fine, so it only asks. */
+      check: 'Make sure these are halal too: {dishes}.',
+      save: 'Show it to guests',
+      saved: 'Saved. Guests see it now.',
+      removed: 'Guests no longer see it.',
+    },
     /** Only on a restaurant the Abar team marked as one for trying things out. */
     testing: {
       title: 'Testing',
@@ -893,6 +906,7 @@ export const staffEn = {
     },
     errors: {
       link: 'Check the address. It starts with https://',
+      certifier: 'Type the full name of who certified your food.',
       wrongName: 'Type the name as it is: {restaurant}',
       ordersOpen: 'Guests are waiting for their orders. Finish those first.',
       ownerOnly: 'Only the owner can delete the restaurant.',

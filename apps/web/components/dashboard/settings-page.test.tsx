@@ -15,6 +15,7 @@ const track = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/analytics/client', () => ({ track }));
 const actions = vi.hoisted(() => ({
   deleteRestaurantAction: vi.fn(),
+  saveHalalAction: vi.fn(),
   saveOrderingAction: vi.fn(),
   setOrderAnyTimeAction: vi.fn(),
   setPausedAction: vi.fn(),
@@ -80,6 +81,92 @@ describe('the settings page', () => {
     expect(
       screen.queryByRole('region', { name: 'Delete this restaurant' }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('a halal menu', () => {
+  const BOARD = 'Example Halal Board';
+  const saidBy = (certified_by: string | null, dishes_to_check: string[] = []) =>
+    fakeSettings({ halal: { certified_by, dishes_to_check } });
+  const toggle = () => screen.getByRole('switch', { name: 'Our whole menu is halal' });
+  const field = () => screen.getByRole('textbox', { name: 'Who certified your food' });
+
+  it('asks who certified the food before guests see anything', async () => {
+    const user = userEvent.setup();
+    actions.saveHalalAction.mockResolvedValue({ ok: true, settings: saidBy(BOARD) });
+    const { rerender } = render(view());
+    expect(toggle()).not.toBeChecked();
+    await user.click(toggle());
+    expect(toggle()).toBeChecked();
+    await user.click(button('Show it to guests'));
+    expect(field()).toBeInvalid();
+    expect(field()).toHaveFocus();
+    expect(part('Halal')).toHaveTextContent('Type the full name of who certified your food.');
+    expect(actions.saveHalalAction).not.toHaveBeenCalled();
+    await user.type(field(), ' Example  Halal Board');
+    expect(field()).toBeValid();
+    await user.click(button('Show it to guests'));
+    expect(actions.saveHalalAction).toHaveBeenCalledExactlyOnceWith(
+      fakeManagedRestaurant().id,
+      BOARD,
+    );
+    rerender(view(saidBy(BOARD)));
+    expect(part('Halal')).toContainElement(await screen.findByText('Saved. Guests see it now.'));
+    expect(field()).toHaveValue(BOARD);
+    expect(screen.queryByRole('button', { name: 'Show it to guests' })).not.toBeInTheDocument();
+    // Never who certified it.
+    expect(track).toHaveBeenCalledExactlyOnceWith('halal_changed', {
+      restaurant: 'bella-casa',
+      on: true,
+    });
+  });
+
+  it('goes off at once, and never saves a name nobody asked for', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(view());
+    await user.click(toggle());
+    await user.click(toggle());
+    expect(screen.queryByRole('textbox', { name: 'Who certified your food' })).toBeNull();
+    expect(actions.saveHalalAction).not.toHaveBeenCalled();
+
+    rerender(<div />);
+    actions.saveHalalAction.mockResolvedValue({ ok: true, settings: saidBy(null) });
+    rerender(view(saidBy(BOARD)));
+    expect(toggle()).toBeChecked();
+    await user.click(toggle());
+    expect(actions.saveHalalAction).toHaveBeenCalledExactlyOnceWith(
+      fakeManagedRestaurant().id,
+      null,
+    );
+    expect(await screen.findByText('Guests no longer see it.')).toBeInTheDocument();
+    expect(toggle()).not.toBeChecked();
+    expect(track).toHaveBeenCalledWith('halal_changed', { restaurant: 'bella-casa', on: false });
+  });
+
+  it('stays on when switching it off failed', async () => {
+    const user = userEvent.setup();
+    actions.saveHalalAction.mockRejectedValue(new Error('offline'));
+    render(view(saidBy(BOARD)));
+    await user.click(toggle());
+    expect(await within(part('Halal')).findByRole('alert')).toHaveTextContent('That did not work.');
+    expect(toggle()).toBeChecked();
+    expect(field()).toHaveValue(BOARD);
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it('names the dishes to look at first, only while it is on', async () => {
+    const user = userEvent.setup();
+    render(view(saidBy(null, ['Bacon burger', 'Beef stew'])));
+    expect(part('Halal')).not.toHaveTextContent('Bacon burger');
+    await user.click(toggle());
+    expect(part('Halal')).toHaveTextContent(
+      'Make sure these are halal too: Bacon burger, Beef stew.',
+    );
+  });
+
+  it('is not there while the database does not know it', () => {
+    render(view({ halal: null }));
+    expect(screen.queryByRole('region', { name: 'Halal' })).not.toBeInTheDocument();
   });
 });
 
@@ -270,7 +357,9 @@ describe('a test restaurant', () => {
   it('is the only one with a switch for its hours', () => {
     const { rerender } = render(view());
     expect(screen.queryByRole('region', { name: 'Testing' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('switch', { name: 'Take orders at any time' }),
+    ).not.toBeInTheDocument();
     rerender(view({ order_any_time: false }));
     expect(within(part('Testing')).getByRole('switch')).not.toBeChecked();
     expect(anyTime()).toHaveAccessibleDescription(/Guests can order while you are closed/);

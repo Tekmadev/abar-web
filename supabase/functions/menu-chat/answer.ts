@@ -21,7 +21,7 @@ import {
   type PublishedItem,
   type TagCode,
   type Verdict,
-  verdictOf,
+  verdictOnMenu,
 } from './menu.ts';
 import { type Asked, DIET, INGREDIENT, mergeNeeds, needsOf, plain, readQuestion } from './words.ts';
 
@@ -75,6 +75,11 @@ export interface Plan {
   speaks: boolean;
   /** Show "Menu details can change. Please confirm allergens with your server." with it. */
   confirm: boolean;
+  /**
+   * They asked about halal, and the restaurant says its whole menu is: who certified it. The web
+   * and the app say it as the restaurant's word, never as Claude's or Abar's.
+   */
+  halalCertifiedBy: string | null;
 }
 
 const MAX_DISHES = 8;
@@ -158,6 +163,7 @@ export function planAnswer(reading: Reading, asking: Asking, view: MenuView): Pl
   const codes: TagCode[] = [...needs.diets, ...needs.avoid];
   const dietary = asked.dietary || reading.topic === 'dietary' || reading.needs.length > 0;
   const topic: Topic = dietary || asked.health ? 'dietary' : reading.topic;
+  const asksHalal = [...asked.diets, ...needsOf(reading.needs).diets].includes('halal');
 
   const plan = (outcome: Outcome, dishes: ShownDish[], { more = 0, speaks = false } = {}): Plan => ({
     outcome,
@@ -168,10 +174,11 @@ export function planAnswer(reading: Reading, asking: Asking, view: MenuView): Pl
     speaks,
     confirm: topic === 'dietary' || (topic !== 'off_topic' && codes.length > 0) ||
       dishes.some(({ dish }) => hasDietaryFacts(dish)),
+    halalCertifiedBy: asksHalal ? view.menu.halal_certified_by ?? null : null,
   });
   const judged = (dish: Dish): ShownDish => ({
     dish,
-    verdict: codes.length === 0 ? null : verdictOf(dish.facts, needs),
+    verdict: codes.length === 0 ? null : verdictOnMenu(view, dish, needs),
   });
 
   if (asked.health) return plan('ask_server', []);

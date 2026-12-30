@@ -39,6 +39,7 @@ import {
   MAX_DONE_ORDERS_ON_BOARD,
   MAX_DRAFT_RESTAURANTS,
   MAX_GROUP_PEOPLE,
+  MAX_HALAL_CERTIFIER_LENGTH,
   MAX_POINTS_PER_SPEND,
   MAX_POINTS_PRICE,
   MAX_POINTS_REWARD_DETAILS_LENGTH,
@@ -741,6 +742,14 @@ it('creating a restaurant has the same limits and errors (W2)', () => {
   expect(errors).toEqual([...CREATE_RESTAURANT_ERRORS]);
 });
 
+it('a halal menu names who certified it, as long as the badge has room for', () => {
+  const column = between('add column halal_certified_by', ');\n');
+  expect(column).toContain(`between 2 and ${MAX_HALAL_CERTIFIER_LENGTH}\n`);
+  expect(latest('public.save_halal')).toContain(
+    `length(v_name) > ${MAX_HALAL_CERTIFIER_LENGTH} then`,
+  );
+});
+
 describe('opening a restaurant (W9)', () => {
   const changes = [
     'public.add_tables',
@@ -787,6 +796,7 @@ it('shows the same settings, and refuses to change them for the same reasons', (
     'public.save_ordering',
     'public.set_restaurant_paused',
     'public.sign_out_screen',
+    'public.save_halal',
     'public.delete_restaurant',
   ].flatMap((name) =>
     [...latest(name).matchAll(/settings_refusal\('([a-z_]+)'/g)].map((match) => match[1]),

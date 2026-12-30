@@ -323,7 +323,8 @@
       ],
       "currency": "CAD",
       "timezone": "America/Toronto",
-      "restaurant_id": "a01811ae-64ff-42ca-8d6a-9b5217d5ab9d"
+      "restaurant_id": "a01811ae-64ff-42ca-8d6a-9b5217d5ab9d",
+      "halal_certified_by": null
     },
     "petal": {
       "menus": [
@@ -693,7 +694,8 @@
       ],
       "currency": "CAD",
       "timezone": "America/Vancouver",
-      "restaurant_id": "c17f24d6-7b97-4a41-8008-51731f2e4605"
+      "restaurant_id": "c17f24d6-7b97-4a41-8008-51731f2e4605",
+      "halal_certified_by": null
     },
     "harbour": {
       "menus": [
@@ -890,7 +892,8 @@
       ],
       "currency": "CAD",
       "timezone": "America/Halifax",
-      "restaurant_id": "f3ef8285-68e9-4cc4-8c97-918c56909ee7"
+      "restaurant_id": "f3ef8285-68e9-4cc4-8c97-918c56909ee7",
+      "halal_certified_by": null
     },
     "bella-casa": {
       "menus": [
@@ -1987,7 +1990,8 @@
       ],
       "currency": "CAD",
       "timezone": "America/Toronto",
-      "restaurant_id": "86e1eefb-fbdd-4bcd-8fcf-ac783e62cf6d"
+      "restaurant_id": "86e1eefb-fbdd-4bcd-8fcf-ac783e62cf6d",
+      "halal_certified_by": null
     },
     "verde-kitchen": {
       "menus": [
@@ -2261,7 +2265,8 @@
       ],
       "currency": "CAD",
       "timezone": "America/Toronto",
-      "restaurant_id": "7f1b9229-029d-4648-8fed-4178d882c633"
+      "restaurant_id": "7f1b9229-029d-4648-8fed-4178d882c633",
+      "halal_certified_by": null
     }
   },
   "profiles": {
@@ -2317,7 +2322,8 @@
         "reward_description": "A free dessert with any steak."
       },
       "google_review_url": null,
-      "external_order_url": null
+      "external_order_url": null,
+      "halal_certified_by": null
     },
     "petal": {
       "id": "c17f24d6-7b97-4a41-8008-51731f2e4605",
@@ -2364,7 +2370,8 @@
         "reward_description": "A free croissant with any coffee."
       },
       "google_review_url": null,
-      "external_order_url": null
+      "external_order_url": null,
+      "halal_certified_by": null
     },
     "harbour": {
       "id": "f3ef8285-68e9-4cc4-8c97-918c56909ee7",
@@ -2409,7 +2416,8 @@
         "reward_description": "A free cup of chowder with any main."
       },
       "google_review_url": null,
-      "external_order_url": "https://www.example.com/order/harbour"
+      "external_order_url": "https://www.example.com/order/harbour",
+      "halal_certified_by": null
     },
     "bella-casa": {
       "id": "86e1eefb-fbdd-4bcd-8fcf-ac783e62cf6d",
@@ -2455,7 +2463,8 @@
         "reward_description": "A free tiramisu"
       },
       "google_review_url": "https://www.example.com/reviews/bella-casa",
-      "external_order_url": null
+      "external_order_url": null,
+      "halal_certified_by": null
     },
     "verde-kitchen": {
       "id": "7f1b9229-029d-4648-8fed-4178d882c633",
@@ -2501,7 +2510,8 @@
         "reward_description": "A free smoothie with any bowl."
       },
       "google_review_url": null,
-      "external_order_url": null
+      "external_order_url": null,
+      "halal_certified_by": null
     }
   }
 }

@@ -32,6 +32,8 @@ export function settingsProblem(problem: SettingsProblem, restaurant: string): s
   switch (problem) {
     case 'needs_link':
       return tStaff('settingsPage.errors.link');
+    case 'needs_certifier':
+      return tStaff('settingsPage.errors.certifier');
     case 'not_in_region':
       return tStaff('canada.noOrdersYet');
     case 'wrong_name':
@@ -80,6 +82,9 @@ export function orderingChanged(typed: TypedOrdering, settings: SettingsPage): b
   if (typed.takesOrders !== settings.takes_orders) return true;
   return !typed.takesOrders && typed.link.trim() !== (settings.order_url ?? '');
 }
+
+/** The name of who certified the food as it is kept: on one line, as the database keeps it. */
+export const certifierName = (typed: string): string => typed.replace(/\s+/g, ' ').trim();
 
 /** "12 guests lose their points and 3 unused rewards.", or null for a restaurant without guests. */
 export function lossLine({ guests, waiting_rewards }: SettingsPage): string | null {

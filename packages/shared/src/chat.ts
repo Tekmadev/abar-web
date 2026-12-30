@@ -37,6 +37,11 @@ export interface ChatAnswer {
   readonly text: string | null;
   /** Show the allergen disclaimer and "Confirm with your server". */
   readonly confirm: boolean;
+  /**
+   * They asked about halal, and the restaurant says its whole menu is: who certified it. Null
+   * otherwise. `chatAnswerText` puts it into words.
+   */
+  readonly halalCertifiedBy: string | null;
 }
 
 /**
@@ -74,6 +79,8 @@ type Fields = Readonly<Record<string, unknown>>;
 
 const isFields = (value: unknown): value is Fields => typeof value === 'object' && value !== null;
 const list = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
+const words = (value: unknown): string | null =>
+  typeof value === 'string' && value !== '' ? value : null;
 const count = (value: unknown): number =>
   typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 0;
 const tagCodes = (value: unknown): TagCode[] =>
@@ -123,8 +130,9 @@ export function readChatEvent(json: string): ChatEvent | null {
           needs: tagCodes(value.needs),
           dishes,
           more: count(value.more),
-          text: typeof value.text === 'string' && value.text !== '' ? value.text : null,
+          text: words(value.text),
           confirm: value.confirm !== false,
+          halalCertifiedBy: words(value.halal_certified_by),
         },
       };
     }
@@ -193,13 +201,21 @@ export function chatDishGroups(answer: ChatAnswer): ChatDishGroup[] {
   });
 }
 
-/** The sentence an answer opens with: the assistant's own words, a fixed one, or none. */
+/**
+ * What an answer opens with: the assistant's own words, a fixed sentence, or nothing. That a whole
+ * menu is halal is said as the restaurant's own word, with who certified it.
+ */
 export function chatAnswerText(answer: ChatAnswer): string | null {
+  const halal =
+    answer.halalCertifiedBy === null
+      ? null
+      : // "Example Foods Inc." brings a full stop of its own.
+        t('chat.allHalal', { certifier: answer.halalCertifiedBy.replace(/\.$/, '') });
   switch (answer.outcome) {
     case 'answered':
-      return answer.text ?? (answer.dishes.length === 0 ? t('chat.askServer') : null);
+      return answer.text ?? halal ?? (answer.dishes.length === 0 ? t('chat.askServer') : null);
     case 'ask_server':
-      return t('chat.askServer');
+      return halal === null ? t('chat.askServer') : `${halal} ${t('chat.askServerElse')}`;
     case 'off_topic':
       return t('chat.offTopic');
     case 'refused':
